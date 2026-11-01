@@ -1,0 +1,1 @@
+typedef int stringed_strtable_placeholder_t;
