@@ -126,8 +126,10 @@ set_target_properties(cod_lnxded PROPERTIES
 # =============================================================================
 # game.mp.i386.so -- the game module, loaded with dlopen() from fs_game/main
 #
-# Exports only dllEntry and vmMain (the engine reaches everything else through
-# them), so the module's symbols can never interpose on the server's.
+# Every global is exported, as in retail (its .dynsym names all 1157 functions);
+# the engine itself only looks up dllEntry and vmMain.  Retail was linked
+# without -fPIC (it carries .rel.text); this build keeps CMake's default PIC so
+# the module also loads where text relocations are refused.
 # =============================================================================
 file(GLOB GAME_SOURCES CONFIGURE_DEPENDS ${SRC}/game_mp/*.c)
 list(APPEND GAME_SOURCES
@@ -142,12 +144,9 @@ add_library(game_mp SHARED ${GAME_SOURCES})
 lnxded_target_flags(game_mp)
 target_compile_definitions(game_mp PRIVATE GAMEDLL)
 target_link_libraries(game_mp PRIVATE m)
-target_link_options(game_mp PRIVATE
-  -Wl,--no-undefined
-  -Wl,--version-script=${SRC}/game_mp/game_mp.map)
+target_link_options(game_mp PRIVATE -Wl,--no-undefined)
 set_target_properties(game_mp PROPERTIES
   PREFIX ""
   OUTPUT_NAME "game.mp.i386"
   SUFFIX ".so"
-  LINK_DEPENDS ${SRC}/game_mp/game_mp.map
   LIBRARY_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/main)

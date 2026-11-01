@@ -164,6 +164,8 @@ initialize the console input (tty mode if wanted and possible)
 void Sys_ConsoleInputInit( void ) {
 	struct termios tc;
 
+	memset( &tc, 0, sizeof( tc ) );
+
 	// ttycon 0 or 1, if the process is backgrounded (running non interactively)
 	// then SIGTTIN or SIGTOU is emitted, if not catched, turns into a SIGSTP
 	signal( SIGTTIN, SIG_IGN );
@@ -180,8 +182,8 @@ void Sys_ConsoleInputInit( void ) {
 		Com_Printf( "Started tty console (use +set ttycon 0 to disable)\n" );
 		Field_Clear( &tty_con );
 		tcgetattr( 0, &tty_tc );
-		tty_erase = tty_tc.c_cc[VERASE];
-		tty_eof = tty_tc.c_cc[VEOF];
+		tty_erase = tc.c_cc[VERASE];
+		tty_eof = tc.c_cc[VEOF];
 		tc = tty_tc;
 		/*
 		 ECHO: don't echo input characters
@@ -301,10 +303,7 @@ char *Sys_ConsoleInput( void ) {
 				tty_FlushIn();
 				return NULL;
 			}
-			/* push regular character; id's has no bound check here */
-			if ( tty_con.cursor >= (int)sizeof( tty_con.buffer ) - 1 ) {
-				return NULL;
-			}
+			// push regular character
 			tty_con.buffer[tty_con.cursor] = key;
 			tty_con.cursor++;
 			// print the current line (this is differential)
@@ -465,7 +464,7 @@ void Sys_Init( void ) {
 
 void QDECL Sys_Error( const char *error, ... ) {
 	va_list argptr;
-	char string[4096];
+	char string[1024];
 
 	// change stdin to non blocking
 	// NOTE TTimo not sure how well that goes with tty console mode
@@ -479,7 +478,7 @@ void QDECL Sys_Error( const char *error, ... ) {
 	CL_Shutdown();
 
 	va_start( argptr, error );
-	vsnprintf( string, sizeof( string ), error, argptr );
+	vsprintf( string, error, argptr );
 	va_end( argptr );
 	fprintf( stderr, "Sys_Error: %s\n", string );
 
@@ -516,6 +515,7 @@ void *Sys_LoadDll( const char *name, char *fqpath,
 
 	Com_sprintf( fname, sizeof( fname ), "%s.mp.i386.so", name );
 
+	Sys_Cwd();
 	homepath = Cvar_VariableString( "fs_homepath" );
 	basepath = Cvar_VariableString( "fs_basepath" );
 	gamedir = Cvar_VariableString( "fs_game" );
@@ -680,26 +680,8 @@ SIGNALS
 ========================================================================
 */
 
-static void floating_point_exception_handler( int whatever ) {
-	(void)whatever;
+void floating_point_exception_handler( int whatever ) {
 	signal( SIGFPE, floating_point_exception_handler );
-}
-
-static void Sys_TerminationSignal( int sig ) {
-	static int caught;
-
-	if ( caught++ ) {
-		_exit( 1 );
-	}
-	fprintf( stderr, "Received signal %d, exiting...\n", sig );
-	Sys_Exit( 0 );
-}
-
-static void Sys_InitSignals( void ) {
-	signal( SIGFPE, floating_point_exception_handler );
-	signal( SIGHUP, Sys_TerminationSignal );
-	signal( SIGINT, Sys_TerminationSignal );
-	signal( SIGTERM, Sys_TerminationSignal );
 }
 
 /*
@@ -756,8 +738,6 @@ int main( int argc, char *argv[] ) {
 
 	memset( eventQue, 0, sizeof( eventQue ) );
 	memset( sys_packetReceived, 0, sizeof( sys_packetReceived ) );
-
-	Sys_InitSignals();
 
 	Com_Init( cmdline );
 	NET_Init();

@@ -243,6 +243,7 @@ static void NET_GetLocalAddress( void ) {
 	char hostname[256];
 	struct hostent *hostInfo;
 	char *p;
+	int ip;
 	int n;
 
 	if ( gethostname( hostname, sizeof( hostname ) ) == -1 ) {
@@ -264,16 +265,14 @@ static void NET_GetLocalAddress( void ) {
 		return;
 	}
 
-	/* id's loop skipped localIP[0] (post-increment before the store); fixed */
 	numIP = 0;
-	while ( numIP < MAX_IPS && ( p = hostInfo->h_addr_list[numIP] ) != NULL ) {
+	while ( ( p = hostInfo->h_addr_list[numIP++] ) != NULL && numIP < MAX_IPS ) {
+		ip = ntohl( *(int *)p );
 		localIP[numIP][0] = p[0];
 		localIP[numIP][1] = p[1];
 		localIP[numIP][2] = p[2];
 		localIP[numIP][3] = p[3];
-		Com_Printf( "IP: %i.%i.%i.%i\n", localIP[numIP][0], localIP[numIP][1],
-		            localIP[numIP][2], localIP[numIP][3] );
-		numIP++;
+		Com_Printf( "IP: %i.%i.%i.%i\n", ( ip >> 24 ) & 0xff, ( ip >> 16 ) & 0xff, ( ip >> 8 ) & 0xff, ip & 0xff );
 	}
 }
 
@@ -349,7 +348,7 @@ static void NET_OpenIP( void ) {
 	int i;
 
 	ip = Cvar_Get( "net_ip", "localhost", 0 );
-	port = Cvar_Get( "net_port", va( "%i", PORT_SERVER ), 0 )->integer;
+	port = Cvar_Get( "net_port", va( "%i", PORT_SERVER ), 0 )->value;
 
 	for ( i = 0 ; i < 10 ; i++ ) {
 		ip_socket = NET_IPSocket( ip->string, port + i );
