@@ -19,7 +19,7 @@ void StatMon_Warning( int type, int duration, const char *materialName ) {
 	stats[type].endtime = Sys_Milliseconds() + duration;
 
 	if ( !stats[type].material && cls_rendererStarted ) {
-		stats[type].material = re_RegisterShaderNoMip( materialName, 1 );
+		stats[type].material = (void *)re_RegisterShaderNoMip( materialName, 1 );
 	}
 
 	if ( type >= statCount ) {

@@ -88,9 +88,8 @@ unsigned int            scrVarPub_time;
 
 extern int              scr_loading;
 extern int              scrVarPub_error_index;
-extern int              __rdtsc( void );
 
-#define Scr_ReadTsc()   __rdtsc()
+#define Scr_ReadTsc()   ( (int)__builtin_ia32_rdtsc() )
 
 extern int  Scr_GetAnims( int slot );
 extern VariableUnion AllocVector__FPCf( const float *v );
@@ -1593,9 +1592,10 @@ typedef void (*scrBuiltinMethod_t)( int entnum );
 
 /* ---- VM_Execute's local expansions ---- */
 
+#define VM_FISTP( i, f, bias )  { ( i ) = Q_FISTP( (double)( f ) + ( bias ) ); }
 #define VM_FAST_ROUND( out, value ) \
 	{ float vmF_ = ( value ); double vmBias_ = 9.313225746154785e-10; int vmI_; \
-	  { __asm fld vmF_ __asm fadd vmBias_ __asm fistp vmI_ } \
+	  VM_FISTP( vmI_, vmF_, vmBias_ ) \
 	  ( out ) = vmI_; }
 
 /* VM_ReleaseInParams: the builtin's parameters, through scrVmPub_top */

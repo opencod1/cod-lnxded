@@ -1,6 +1,7 @@
 #include <ctype.h>
 #include <stdlib.h>
 #include "vc7_compat.h"
+#include "q_platform.h"
 #include "crt_cpp_runtime.h"
 
 unsigned short __ImageBase;
@@ -173,7 +174,7 @@ recurse:
 }
 
 int putenv_m( const char *envstring ) {
-	return _putenv( envstring );
+	return _putenv( (char *)envstring );
 }
 
 void *crt_operator_new( unsigned int size ) {

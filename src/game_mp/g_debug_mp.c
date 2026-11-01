@@ -71,18 +71,7 @@ void G_DebugCircleEx( const vec3_t dir, const vec3_t org, float radius, const ve
 		angle = i * 0.39269909f;    // 2*M_PI/16
 		cosOut = &c;
 		sinOut = &s;
-		__asm {
-			push    eax
-			push    ecx
-			fld     angle
-			fsincos
-			mov     ecx, cosOut
-			mov     eax, sinOut
-			fstp    dword ptr [ecx]
-			fstp    dword ptr [eax]
-			pop     ecx
-			pop     eax
-		}
+		Q_FSINCOS( angle, sinOut, cosOut );
 		s *= radius;
 		c *= radius;
 		VectorScale( vUp, s, points[i] );
@@ -119,18 +108,7 @@ void G_DebugArc( const vec3_t org, float radius, float startAngle, float endAngl
 		angle = (float)( ( ( i * step + startAngle ) * (float)M_PI ) * ( 1.0f / 180.0f ) );
 		cosOut = &c;
 		sinOut = &s;
-		__asm {
-			push    eax
-			push    ecx
-			fld     angle
-			fsincos
-			mov     ecx, cosOut
-			mov     eax, sinOut
-			fstp    dword ptr [ecx]
-			fstp    dword ptr [eax]
-			pop     ecx
-			pop     eax
-		}
+		Q_FSINCOS( angle, sinOut, cosOut );
 		points[i][0] = c * radius + org[0];
 		points[i][1] = s * radius + org[1];
 		points[i][2] = org[2];
@@ -153,10 +131,6 @@ int Q_rint( float f ) {
 	double bias = 0.4999999990686774;
 	int i;
 
-	__asm {
-		fld f
-		fadd bias
-		fistp i
-	}
+	i = Q_FISTP( (double)f + bias );
 	return i;
 }

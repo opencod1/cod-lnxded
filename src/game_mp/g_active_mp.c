@@ -973,18 +973,7 @@ qboolean StuckInClient( gentity_t *ent ) {
 			angle = (float)ent->s.number * 0.1f;
 			cosOut = &dir[1];
 			sinOut = &dir[0];
-			__asm {
-				push    eax
-				push    ecx
-				fld     angle
-				fsincos
-				mov     ecx, cosOut
-				mov     eax, sinOut
-				fstp    dword ptr [ecx]
-				fstp    dword ptr [eax]
-				pop     ecx
-				pop     eax
-			}
+			Q_FSINCOS( angle, sinOut, cosOut );
 		}
 		VectorNormalize2D( dir );
 

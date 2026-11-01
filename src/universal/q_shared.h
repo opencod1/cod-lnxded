@@ -9,6 +9,8 @@
 // FCAST / rfloat precision markers
 #include "../qcommon/vc7_compat.h"
 
+#include "../qcommon/q_platform.h"
+
 typedef unsigned char byte;
 
 typedef enum qboolean_e

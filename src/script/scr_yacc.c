@@ -2,7 +2,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <malloc.h>
-#include <io.h>
+#include <unistd.h>
 #include "../qcommon/qcommon.h"
 #include "scr_local.h"
 /* ---- module-owned globals ---- */
@@ -811,7 +811,7 @@ int yylex( void )
 			yyin = (int)stdin;
 		}
 		if ( !yyout ) {
-			yyout = (int)stdout;
+			yyout = stdout;
 		}
 		if ( !yy_current_buffer ) {
 			yy_current_buffer = (int)yy_create_buffer( (FILE *)(unsigned int)yyin, YY_BUF_SIZE );
@@ -1212,7 +1212,7 @@ void yy_init_buffer( YY_BUFFER_STATE b, FILE *file )
 
 	b->yy_input_file = file;
 	b->yy_fill_buffer = 1;
-	b->yy_is_interactive = file ? ( _isatty( (_fileno)( file ) ) > 0 ) : 0;
+	b->yy_is_interactive = file ? ( _isatty( fileno( file ) ) > 0 ) : 0;
 }
 
 void yy_flush_buffer( YY_BUFFER_STATE b )

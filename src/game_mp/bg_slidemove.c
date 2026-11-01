@@ -32,9 +32,7 @@ int Q_ftol( float f ) {
 	double  bias = 9.313225746154785e-10;
 	int     i;
 
-	__asm fld f
-	__asm fadd bias
-	__asm fistp i
+	i = Q_FISTP( (double)f + bias );
 
 	return i;
 }

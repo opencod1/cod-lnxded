@@ -125,7 +125,6 @@ void Com_EndRedirect( void ) {
 }
 
 void Com_PrintMessage( int channel, const char *msg ) {
-	Cod1_HangWatchdogNote( msg );
 
 	if ( rd_buffer ) {
 		if ( channel != 4 ) {
@@ -155,7 +154,7 @@ void Com_PrintMessage( int channel, const char *msg ) {
 			time( &aclock );
 			newtime = localtime( &aclock );
 
-			logfile = FS_FOpenTextFileWrite( "console_mp.log" );
+			logfile = FS_FOpenTextFileWrite( CONSOLE_MP_LOG_NAME );
 			Com_Printf( "logfile opened on %s\n", asctime( newtime ) );
 			if ( com_logfile->integer > 1 ) {
 				FS_ForceFlush( logfile );
@@ -1110,11 +1109,11 @@ void Com_Init( char *commandLine ) {
 
 	Cbuf_AddText( "exec default_mp.cfg\n" );
 	Cbuf_AddText( "exec language.cfg\n" );
-	Cbuf_AddText( "exec config_mp.cfg\n" );
+	Cbuf_AddText( "exec " CONFIG_MP_NAME "\n" );
 	Cbuf_AddText( "exec autoexec_mp.cfg\n" );
 
 	if ( Com_SafeMode() ) {
-		Cbuf_AddText( "exec safemode_mp.cfg\n" );
+		Cbuf_AddText( "exec " SAFEMODE_MP_NAME "\n" );
 	}
 
 	Cbuf_Execute();
@@ -1273,7 +1272,7 @@ void Com_WriteConfiguration( void ) {
 	}
 	cvar_modifiedFlags &= ~CVAR_ARCHIVE;
 
-	Com_WriteConfigToFile( "config_mp.cfg" );
+	Com_WriteConfigToFile( CONFIG_MP_NAME );
 }
 
 void Com_WriteConfig_f( void ) {

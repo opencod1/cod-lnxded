@@ -797,6 +797,27 @@ extern cvar_t *net_lanauthorize;
 extern int net_iProfilingOn;
 void MSG_Init( msg_t *buf, byte *data, int length );
 int MSG_ReadBits( msg_t *msg, int bits );
+#ifdef DEDICATED
+#define CONFIG_MP_NAME      "config_mp_server.cfg"
+#define SAFEMODE_MP_NAME    "safemode_mp_server.cfg"
+#define CONSOLE_MP_LOG_NAME "console_mp_server.log"
+#else
+#define CONFIG_MP_NAME      "config_mp.cfg"
+#define SAFEMODE_MP_NAME    "safemode_mp.cfg"
+#define CONSOLE_MP_LOG_NAME "console_mp.log"
+#endif
+
+void MSG_BeginReading( msg_t *msg );
+void MSG_WriteData( msg_t *msg, int length, const void *data );
+void MSG_WriteShort( msg_t *msg, int c );
+void MSG_WriteLong( msg_t *msg, int c );
+int MSG_ReadShort( msg_t *msg );
+int MSG_ReadLong( msg_t *msg );
+void Hunk_FreeTempMemory( void *buf );
+void Z_FreeInternal( void *block );
+#ifndef GAMEDLL
+void Com_SkipRestOfLine( char **data_p );
+#endif
 
 void Scr_Init( int developer, int developerScript );
 void Scr_Shutdown( void );

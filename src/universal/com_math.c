@@ -631,34 +631,18 @@ __inline float __fsqrt( float number ) {
 }
 
 __inline void SinCos( float radians, float *sinOut, float *cosOut ) {
-	__asm {
-		push    eax
-		push    ecx
-		fld     radians
-		fsincos
-		mov     ecx, cosOut
-		mov     eax, sinOut
-		fstp    dword ptr [ecx]
-		fstp    dword ptr [eax]
-		pop     ecx
-		pop     eax
-	}
+	long double s, c;
+	__asm__( "fsincos" : "=t"( c ), "=u"( s ) : "0"( (long double)radians ) );
+	*sinOut = (float)s;
+	*cosOut = (float)c;
 }
 
 // SinCos with double precision arguments and results
 __inline void SinCos_double( double radians, double *sinOut, double *cosOut ) {
-	__asm {
-		push    eax
-		push    ecx
-		fld     radians
-		fsincos
-		mov     ecx, cosOut
-		mov     eax, sinOut
-		fstp    qword ptr [ecx]
-		fstp    qword ptr [eax]
-		pop     ecx
-		pop     eax
-	}
+	long double s, c;
+	__asm__( "fsincos" : "=t"( c ), "=u"( s ) : "0"( (long double)radians ) );
+	*sinOut = (double)s;
+	*cosOut = (double)c;
 }
 
 int Q_log2( int val ) {

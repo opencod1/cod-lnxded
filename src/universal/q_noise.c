@@ -5,7 +5,7 @@
 #define NOISE_TABLE_SIZE    256
 #define NOISE_SEED          1001
 
-#define NOISE_FLOOR( v, i ) { double bias = 0.4999999990686774; __asm fld v __asm fsub bias __asm fistp i }
+#define NOISE_FLOOR( v, i ) { ( i ) = Q_FISTP( (double)( v ) - 0.4999999990686774 ); }
 
 static float noiseTable[NOISE_TABLE_SIZE];
 static int noisePermute[NOISE_TABLE_SIZE];

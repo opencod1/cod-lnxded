@@ -2443,7 +2443,7 @@ static void Scr_TransferToDeveloperBuffer( void ) {
 
 	tempEnd   = (char *)TempMalloc( 0 );
 	byteCount = (int)( tempEnd - (char *)scrCompileGlob_codeRelocStart );
-	usedBytes = scrCompilePub_developerBufPos - scrCompileGlob_devOpBuffer;
+	usedBytes = scrCompilePub_developerBufPos - (char *)scrCompileGlob_devOpBuffer;
 
 	if ( usedBytes + byteCount > SCR_DEV_OP_BUF_SIZE ) {
 		Com_Error( ERR_DROP,

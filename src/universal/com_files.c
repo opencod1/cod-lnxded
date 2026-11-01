@@ -5,9 +5,8 @@
 #include <stdlib.h>
 #include <stdio.h>
 #include <stdarg.h>
-#include <io.h>
-#include <direct.h>
-#include <windows.h>
+#include <sys/types.h>
+#include <sys/stat.h>
 
 #define BASEGAME            "main"
 #define DEMOGAME            "demomain"
@@ -209,7 +208,7 @@ void FS_ReplaceSeparators( char *path ) {
 
 	for ( s = path ; *s ; s++ ) {
 		if ( *s == '/' || *s == '\\' ) {
-			*s = '\\';
+			*s = PATH_SEP;
 		}
 	}
 }
@@ -254,10 +253,10 @@ qboolean FS_CreatePath( char *OSPath ) {
 	}
 
 	for ( ofs = OSPath + 1 ; *ofs ; ofs++ ) {
-		if ( *ofs == '\\' ) {
+		if ( *ofs == PATH_SEP ) {
 			*ofs = 0;
-			_mkdir( OSPath );
-			*ofs = '\\';
+			mkdir( OSPath, 0777 );
+			*ofs = PATH_SEP;
 		}
 	}
 	return qfalse;
@@ -582,7 +581,6 @@ char *FS_ShiftedStrStr( const char *string, const char *substring, int shift ) {
 }
 
 int FS_FOpenFileRead_Internal( const char *qpath, fileHandle_t *file, qboolean uniqueFILE, int filter_flag ) {
-	extern int com_fullyInitialized;
 	searchpath_t *search;
 	pack_t *pak;
 	fileInPack_t *pakFile;
@@ -823,21 +821,26 @@ int FS_Delete( const char *filename ) {
 
 qboolean FS_MakeReadOnly( const char *filename, qboolean readOnly ) {
 	char osPath[MAX_OSPATH];
-	DWORD attr, newAttr;
+	struct stat st;
+	mode_t attr, newAttr;
 
 	FS_BuildOSPath3( fs_homepath->string, fs_gamedir, filename, osPath, 0 );
-	attr = GetFileAttributesA( osPath );
+	/* POSIX: read-only is the absence of every write bit */
+	if ( stat( osPath, &st ) == -1 ) {
+		return qfalse;
+	}
+	attr = st.st_mode & 07777;
 
 	if ( !readOnly ) {
-		newAttr = attr & ~FILE_ATTRIBUTE_READONLY;
+		newAttr = attr | S_IWUSR;
 	} else {
-		newAttr = attr | FILE_ATTRIBUTE_READONLY;
+		newAttr = attr & ~( S_IWUSR | S_IWGRP | S_IWOTH );
 	}
 
 	if ( newAttr == attr ) {
 		return qfalse;
 	}
-	SetFileAttributesA( osPath, newAttr );
+	chmod( osPath, newAttr );
 	return qtrue;
 }
 
@@ -1846,7 +1849,6 @@ void FS_AddNonPackFileDirectory_Internal( const char *path, const char *gamedir,
 	fs_dirFileList_t *list;
 	fs_dirFile_t     *buf;
 	fs_dirFile_t     *e;
-	MSG               msg;
 
 	sprintf( gamePath, "%s/%s", gamedir, dir );
 	FS_BuildOSPath3( path, gamePath, "", fs_path, 0 );
@@ -1900,13 +1902,6 @@ void FS_AddNonPackFileDirectory_Internal( const char *path, const char *gamedir,
 
 	Sys_FreeFileList( files );
 
-	if ( PeekMessageA( &msg, NULL, WM_POWERBROADCAST, WM_POWERBROADCAST, PM_NOREMOVE ) ) {
-		if ( GetMessageA( &msg, NULL, WM_POWERBROADCAST, WM_POWERBROADCAST ) > 0 ) {
-			TranslateMessage( &msg );
-			DispatchMessageA( &msg );
-		}
-	}
-	SetThreadExecutionState( 2 /* ES_DISPLAY_REQUIRED */ );
 }
 
 void FS_AddNonPackFileDirectory( const char *dir, const char *ext ) {
@@ -2269,7 +2264,7 @@ void FS_Restart( int checksumFeed ) {
 
 	if ( Q_stricmp( fs_gamedirvar->string, lastValidGame ) ) {
 		if ( !Com_SafeMode() ) {
-			Cbuf_AddText( va( "exec %s\n", "config_mp.cfg" ) );
+			Cbuf_AddText( va( "exec %s\n", CONFIG_MP_NAME ) );
 		}
 	}
 
