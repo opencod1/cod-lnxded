@@ -73,7 +73,7 @@ def main():
     sep = "\n\x01\n"
     blob_o, blob_r = sep.join(O), sep.join(R)
     only_o = sorted(s for s in O - R if keep(s) and s not in blob_r)
-    only_r = sorted(s for s in R - O if keep(s) and s not in blob_o)
+    only_r = sorted(s for s in R - O if keep(s) and s not in blob_o and s[1:] not in blob_o)
     total = len([s for s in R if keep(s)])
     common = total - len(only_r)
 

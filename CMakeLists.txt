@@ -73,6 +73,9 @@ endif()
 
 function(lnxded_target_flags tgt)
   target_include_directories(${tgt} PRIVATE ${SRC}/qcommon)
+  # retail's linker kept unreferenced code (e.g. the whole botlib precompiler);
+  # some toolchains (zig) garbage-collect sections by default
+  target_link_options(${tgt} PRIVATE -Wl,--no-gc-sections)
   target_compile_options(${tgt} PRIVATE
     ${LNXDED_COMMON_FLAGS}
     $<$<COMPILE_LANGUAGE:C>:${LNXDED_C_FLAGS}>
@@ -113,6 +116,9 @@ file(GLOB SERVER_SOURCES CONFIGURE_DEPENDS
   ${SRC}/zlib/*.c
   ${SRC}/null/*.c
   ${SRC}/unix/*.c
+  # retail cod_lnxded links botlib's log, memory, libvar, precompiler and script
+  # units (0x08072BF8-0x0807A2B3) although nothing in the server calls them
+  ${SRC}/botlib/*.c
 )
 # retail cod_lnxded has no statmon (com_statmon is only ever Cvar_Set)
 list(FILTER SERVER_SOURCES EXCLUDE REGEX "/qcommon/statmonitor\.c$")
