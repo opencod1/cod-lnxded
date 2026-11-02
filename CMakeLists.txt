@@ -140,6 +140,7 @@ list(APPEND GAME_SOURCES
   ${SRC}/universal/com_math.c
   ${SRC}/universal/q_shared.c
   ${SRC}/universal/q_parse.c
+  ${SRC}/universal/com_math_lnxded.c
   ${SRC}/unix/unix_crt.c
 )
 

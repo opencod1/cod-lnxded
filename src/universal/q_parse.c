@@ -488,6 +488,11 @@ char *Com_ParseOnLine( char **data_p ) {
 COM_MatchToken
 ==================
 */
+#define COM_MatchToken  Com_MatchToken
+#define Parse_1DMatrix  Com_Parse1DMatrix
+#define Parse_2DMatrix  Com_Parse2DMatrix
+#define Parse_3DMatrix  Com_Parse3DMatrix
+
 void COM_MatchToken( char **data_p, const char *match, int warn ) {
 	char    *token;
 

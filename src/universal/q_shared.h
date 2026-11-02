@@ -11,6 +11,13 @@
 
 #include "../qcommon/q_platform.h"
 
+#define RandomInt           Q_rand
+#define RandomFloat         Q_random
+#define CRandomFloat        Q_crandom
+#define Com_SRand           Rand_Init
+#define Com_RandFloatRange  flrand
+#define Com_RandIntRange    irand
+
 typedef unsigned char byte;
 
 typedef enum qboolean_e
