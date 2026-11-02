@@ -9,63 +9,12 @@ typedef struct {
 	int contents;
 } surfaceType_t;
 
-/* rows 0..22 of the infoParm table are the surface types (entry 22 "opaqueglass") */
-#define NUM_SURFACE_TYPES 23
-
-#ifndef DEDICATED
-extern surfaceType_t surfacetype_bark[];
-#else
-#define surfacetype_bark surfaceTypes
-static surfaceType_t surfaceTypes[NUM_SURFACE_TYPES] = {
-	{ "bark",        0, 0x00100000, 0x00 },
-	{ "brick",       0, 0x00200000, 0x00 },
-	{ "carpet",      0, 0x00300000, 0x00 },
-	{ "cloth",       0, 0x00400000, 0x00 },
-	{ "concrete",    0, 0x00500000, 0x00 },
-	{ "dirt",        0, 0x00600000, 0x00 },
-	{ "flesh",       0, 0x00700000, 0x00 },
-	{ "foliage",     1, 0x00800000, 0x02 },
-	{ "glass",       1, 0x00900000, 0x10 },
-	{ "grass",       0, 0x00A00000, 0x00 },
-	{ "gravel",      0, 0x00B00000, 0x00 },
-	{ "ice",         0, 0x00C00000, 0x00 },
-	{ "metal",       0, 0x00D00000, 0x00 },
-	{ "mud",         0, 0x00E00000, 0x00 },
-	{ "paper",       0, 0x00F00000, 0x00 },
-	{ "plaster",     0, 0x01000000, 0x00 },
-	{ "rock",        0, 0x01100000, 0x00 },
-	{ "sand",        0, 0x01200000, 0x00 },
-	{ "snow",        0, 0x01300000, 0x00 },
-	{ "water",       1, 0x01400000, 0x20 },
-	{ "wood",        0, 0x01500000, 0x00 },
-	{ "asphalt",     0, 0x01600000, 0x00 },
-	{ "opaqueglass", 0, 0x00900000, 0x00 },
-};
-#endif
-
-#define NUM_MATCHABLE_SURFACE_TYPES ( NUM_SURFACE_TYPES - 1 )
-
 int Com_SurfaceTypeFromName( const char *name ) {
-	int i;
-
-	if ( !_stricmp( name, "default" ) ) {
-		return 0;
-	}
-
-	for ( i = 0 ; i < (int)NUM_MATCHABLE_SURFACE_TYPES ; i++ ) {
-		if ( !_stricmp( name, surfacetype_bark[i].name ) ) {
-			return ( surfacetype_bark[i].surfaceFlags >> 20 ) & 0x1F;
-		}
-	}
-
 	return -1;
 }
 
 const char *Com_SurfaceTypeToName( int type ) {
-	if ( type <= 0 || type >= (int)NUM_SURFACE_TYPES ) {
-		return "default";
-	}
-	return surfacetype_bark[type - 1].name;
+	return "default";
 }
 
 int Com_AddToString( const char *src, char *msg, int len, int maxlen, int mayAddQuotes ) {
