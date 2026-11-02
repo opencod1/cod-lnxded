@@ -211,7 +211,7 @@ void G_ProcessIPBans( void ) {
 Svcmd_AddIP_f
 =================
 */
-static void Svcmd_AddIP_f( void ) {
+void Svcmd_AddIP_f( void ) {
 	char str[MAX_TOKEN_CHARS];
 
 	if ( trap_Argc() < 2 ) {
@@ -229,7 +229,7 @@ static void Svcmd_AddIP_f( void ) {
 Svcmd_RemoveIP_f
 =================
 */
-static void Svcmd_RemoveIP_f( void ) {
+void Svcmd_RemoveIP_f( void ) {
 	ipFilter_t  f;
 	int         i;
 	char        str[MAX_TOKEN_CHARS];

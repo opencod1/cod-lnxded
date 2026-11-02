@@ -2672,7 +2672,7 @@ Track the ground under a prone body: the pitch it is lying at and the pitch the
 torso should point down.
 ================
 */
-static void PM_UpdatePronePitch( void ) {
+void PM_UpdatePronePitch( void ) {
 	float target;
 	float diff;
 	float step;
@@ -2748,7 +2748,7 @@ PM_UpdatePlayerWalkingFlag
 Holding the aim-down-sight button walks, unless prone or reloading.
 ================
 */
-static void PM_UpdatePlayerWalkingFlag( void ) {
+void PM_UpdatePlayerWalkingFlag( void ) {
 	pm->ps->pm_flags &= ~PMF_WALKING;
 
 	if ( pm->ps->pm_type >= PM_DEAD ) {
@@ -2853,7 +2853,7 @@ static void PM_CheckLadderMove( void ) {
 PM_LadderMove
 ============
 */
-static void PM_LadderMove( void ) {
+void PM_LadderMove( void ) {
 	float wishspeed, scale;
 	vec3_t wishdir, wishvel;
 	vec3_t ladder_right;

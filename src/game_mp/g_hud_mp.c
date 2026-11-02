@@ -167,7 +167,7 @@ static void HudElem_Reset( g_hudelem_t *elem ) {
 HudElem_Alloc
 ==================
 */
-static g_hudelem_t *HudElem_Alloc( int clientNum, int team ) {
+g_hudelem_t *HudElem_Alloc( int clientNum, int team ) {
 	unsigned int i;
 
 	for ( i = 0; i < MAX_HUDELEMS; i++ ) {
@@ -187,7 +187,7 @@ static g_hudelem_t *HudElem_Alloc( int clientNum, int team ) {
 HudElem_Free
 ==================
 */
-static void HudElem_Free( g_hudelem_t *elem ) {
+void HudElem_Free( g_hudelem_t *elem ) {
 	Scr_FreeHudElem( elem );
 	elem->type = HE_TYPE_FREE;
 }

@@ -26,7 +26,7 @@ typedef struct {
 	void ( *spawn )( gentity_t *ent );
 } spawn_t;
 
-static unsigned short G_NewString( const char *string );
+unsigned short G_NewString( const char *string );
 
 // the key / value pair G_ParseEntityField is working on, for GScr_FieldError
 static const char *fieldKey;
@@ -406,7 +406,7 @@ Builds a copy of the string, translating \n to real linefeeds
 so message texts can be multi-line, and returns it as a script string
 =============
 */
-static unsigned short G_NewString( const char *string ) {
+unsigned short G_NewString( const char *string ) {
 	char newb[65536];
 	char *new_p;
 	int i, l;
@@ -819,7 +819,7 @@ void G_SpawnGEntityFromSpawnVars( void ) {
 G_AddSpawnVarToken
 ====================
 */
-static char *G_AddSpawnVarToken( const char *string ) {
+char *G_AddSpawnVarToken( const char *string ) {
 	int l;
 	char *dest;
 

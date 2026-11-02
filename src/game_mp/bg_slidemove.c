@@ -44,7 +44,7 @@ PM_VerifyPronePosition
 Puts a prone player back where he started if he no longer fits
 ==================
 */
-static qboolean PM_VerifyPronePosition( const vec3_t oldOrigin, const vec3_t oldVelocity ) {
+qboolean PM_VerifyPronePosition( const vec3_t oldOrigin, const vec3_t oldVelocity ) {
 	qboolean valid;
 
 	if ( pm->ps->pm_flags & PMF_PRONE ) {
