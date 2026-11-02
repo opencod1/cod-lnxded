@@ -818,7 +818,7 @@ static void Sys_PrintBinVersion( const char *name ) {
 	const char *sep = "==============================================================";
 
 	fprintf( stdout, "\n\n%s\n", sep );
-	fprintf( stdout, "Linux Quake3 Dedicated Server [%s %s]\n", __DATE__, __TIME__ );
+	fprintf( stdout, "Linux Quake3 Dedicated Server [%s %s]\n", "Nov 13 2003", "14:53:52" );
 	fprintf( stdout, " local install: %s\n", name );
 	fprintf( stdout, "%s\n\n", sep );
 }

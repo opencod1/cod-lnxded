@@ -115,7 +115,7 @@ vmCvar_t g_dumpAnims;
 static cvarTable_t gameCvarTable[] = {
 	{ &g_cheats,                 "sv_cheats",                   "",                                 0, 0, qfalse },
 	{ NULL,                      "gamename",                    "main",                             CVAR_SERVERINFO | CVAR_ROM, 0, qfalse },
-	{ NULL,                      "gamedate",                    "Oct  8 2003",                      CVAR_ROM, 0, qfalse },
+	{ NULL,                      "gamedate",                    "Nov 13 2003",                      CVAR_ROM, 0, qfalse },
 	{ NULL,                      "sv_mapname",                  "",                                 CVAR_SERVERINFO | CVAR_ROM, 0, qfalse },
 	{ &g_gametype,               "g_gametype",                  "dm",                               CVAR_SERVERINFO | CVAR_LATCH, 0, qfalse },
 	{ &g_maxclients,             "sv_maxclients",               "20",                               CVAR_ARCHIVE | CVAR_SERVERINFO | CVAR_LATCH, 0, qfalse },
@@ -765,7 +765,7 @@ void G_InitGame( int levelTime, int randomSeed, int restart, int matchState ) {
 
 	G_Printf( "------- Game Initialization -------\n" );
 	G_Printf( "gamename: %s\n", GAMEVERSION );
-	G_Printf( "gamedate: %s\n", "Oct  8 2003" );
+	G_Printf( "gamedate: %s\n", "Nov 13 2003" );
 
 	srand( randomSeed );
 	com_randSeed = trap_Milliseconds();
