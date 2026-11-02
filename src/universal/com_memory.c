@@ -737,16 +737,6 @@ void memset32( unsigned int *dest, unsigned int constant, unsigned int count ) {
 	}
 }
 
-// optimized memory copy routine that handles all alignment
-// cases and block sizes efficiently
-void Com_Memcpy( void* dest, const void* src, size_t count ) {
-	memcpy( dest, src, count );
-}
-
-void Com_Memset( void* dest, int val, size_t count ) {
-	memset( dest, val, count );
-}
-
 int __cdecl Com_Memcmp_m( const void *src0, const void *src1, const unsigned int count ) {
 	unsigned int i;
 

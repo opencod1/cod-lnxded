@@ -23,20 +23,14 @@ signed __int32 sys_timeBaseInit;
 
 int curtime;
 
-/*
-================
-gettimeofday() relative to the first call's second.  The first call returns
-just the sub-second milliseconds, as id's does.
-================
-*/
 int Sys_Milliseconds( void ) {
 	struct timeval tp;
+	struct timezone tzp;
 
-	gettimeofday( &tp, NULL );
+	gettimeofday( &tp, &tzp );
 
 	if ( !sys_timeBase ) {
 		sys_timeBase = tp.tv_sec;
-		sys_timeBaseInit = 1;
 		return tp.tv_usec / 1000;
 	}
 
@@ -45,111 +39,46 @@ int Sys_Milliseconds( void ) {
 	return curtime;
 }
 
+/*
+================
+id's snapvector.nasm: fistp each component with the control word set to
+0x037F (round to nearest, extended precision), then restore it.  lrintf
+rounds the same way under the default control word.
+================
+*/
 void Sys_SnapVector( float *v ) {
 	v[0] = (float)lrintf( v[0] );
 	v[1] = (float)lrintf( v[1] );
 	v[2] = (float)lrintf( v[2] );
 }
 
-/*
-==================
-Sys_Mkdir
-==================
-*/
 void Sys_Mkdir( const char *path ) {
 	mkdir( path, 0777 );
 }
 
-/*
-==================
-Sys_Cwd
-==================
-*/
 char *Sys_Cwd( void ) {
 	static char cwd[MAX_OSPATH];
 
-	if ( !getcwd( cwd, sizeof( cwd ) - 1 ) ) {
-		cwd[0] = 0;
-	}
+	getcwd( cwd, sizeof( cwd ) - 1 );
 	cwd[MAX_OSPATH - 1] = 0;
 
 	return cwd;
 }
 
 /*
-==================
-Sys_DefaultCDPath / Sys_DefaultBasePath / Sys_DefaultHomePath
-==================
-*/
-static char cdPath[MAX_OSPATH];
-static char homePath[MAX_OSPATH];
-
-void Sys_SetDefaultCDPath( const char *path ) {
-	Q_strncpyz( cdPath, path, sizeof( cdPath ) );
-}
-
-char *Sys_DefaultCDPath( void ) {
-	return cdPath;
-}
-
-char *Sys_DefaultBasePath( void ) {
-	return Sys_Cwd();
-}
-
-char *Sys_DefaultInstallPath( void ) {
-	return Sys_Cwd();
-}
-
-char *Sys_DefaultHomePath( void ) {
-	char *p;
-
-	if ( homePath[0] ) {
-		return homePath;
-	}
-
-	if ( ( p = getenv( "HOME" ) ) != NULL ) {
-		Q_strncpyz( homePath, p, sizeof( homePath ) );
-		Q_strcat( homePath, sizeof( homePath ), "/.callofduty" );
-		if ( mkdir( homePath, 0777 ) ) {
-			if ( errno != EEXIST ) {
-				Sys_Error( "Unable to create directory \"%s\", error is %s(%d)\n",
-				           homePath, strerror( errno ), errno );
-			}
-		}
-		return homePath;
-	}
-
-	return "";
-}
-
-char *Sys_GetCurrentUser( void ) {
-	struct passwd *p;
-
-	if ( ( p = getpwuid( getuid() ) ) == NULL ) {
-		return "player";
-	}
-	return p->pw_name;
-}
-
-/*
-==================================================
+==============================================================
 
 DIRECTORY SCANNING
 
-==================================================
+==============================================================
 */
 
 #define MAX_FOUND_FILES 0x1000
 
-static qboolean Sys_SkipDirName( const char *name ) {
-	return !Q_stricmp( name, "." ) || !Q_stricmp( name, ".." ) || !Q_stricmp( name, "CVS" );
-}
-
-static void Sys_ListFilteredFiles( const char *basedir, char *subdirs, char *filter,
-                                   char **list, int *numfiles ) {
+void Sys_ListFilteredFiles( const char *basedir, char *subdirs, char *filter, char **list, int *numfiles ) {
 	char search[MAX_OSPATH], newsubdirs[MAX_OSPATH];
 	char filename[MAX_OSPATH];
-	DIR *fdir;
+	DIR         *fdir;
 	struct dirent *d;
 	struct stat st;
 
@@ -173,8 +102,8 @@ static void Sys_ListFilteredFiles( const char *basedir, char *subdirs, char *fil
 			continue;
 		}
 
-		if ( S_ISDIR( st.st_mode ) ) {
-			if ( !Sys_SkipDirName( d->d_name ) ) {
+		if ( st.st_mode & S_IFDIR ) {
+			if ( Q_stricmp( d->d_name, "." ) && Q_stricmp( d->d_name, ".." ) ) {
 				if ( strlen( subdirs ) ) {
 					Com_sprintf( newsubdirs, sizeof( newsubdirs ), "%s/%s", subdirs, d->d_name );
 				} else {
@@ -190,39 +119,32 @@ static void Sys_ListFilteredFiles( const char *basedir, char *subdirs, char *fil
 		if ( !Com_FilterPath( filter, filename, qfalse ) ) {
 			continue;
 		}
-		list[*numfiles] = CopyStringInternal( filename );
+		list[ *numfiles ] = CopyStringInternal( filename );
 		( *numfiles )++;
 	}
 
 	closedir( fdir );
 }
 
-/*
-==================
-Sys_ListFiles
-
-extension "/" lists directories only; otherwise files whose name ends in
-extension.  wantsubs lists directories instead of files.
-==================
-*/
-char **Sys_ListFiles( const char *directory, const char *extension,
-                      const char *filter, int *numfiles, int wantsubs ) {
+char **Sys_ListFiles( const char *directory, const char *extension, const char *filter, int *numfiles, int wantsubs ) {
 	struct dirent *d;
-	DIR *fdir;
+	DIR     *fdir;
 	qboolean dironly = wantsubs;
 	char search[MAX_OSPATH];
 	int nfiles;
-	char **listCopy;
-	char *list[MAX_FOUND_FILES];
+	char        **listCopy;
+	char        *list[MAX_FOUND_FILES];
 	int i;
 	struct stat st;
+
 	int extLen;
 
 	if ( filter ) {
+
 		nfiles = 0;
 		Sys_ListFilteredFiles( directory, "", (char *)filter, list, &nfiles );
 
-		list[nfiles] = NULL;
+		list[ nfiles ] = 0;
 		*numfiles = nfiles;
 
 		if ( !nfiles ) {
@@ -249,6 +171,7 @@ char **Sys_ListFiles( const char *directory, const char *extension,
 
 	extLen = strlen( extension );
 
+	// search
 	nfiles = 0;
 
 	if ( ( fdir = opendir( directory ) ) == NULL ) {
@@ -261,34 +184,32 @@ char **Sys_ListFiles( const char *directory, const char *extension,
 		if ( stat( search, &st ) == -1 ) {
 			continue;
 		}
-		if ( ( dironly && !S_ISDIR( st.st_mode ) ) ||
-		     ( !dironly && S_ISDIR( st.st_mode ) ) ) {
-			continue;
-		}
-		if ( S_ISDIR( st.st_mode ) && Sys_SkipDirName( d->d_name ) ) {
+		if ( ( dironly && !( st.st_mode & S_IFDIR ) ) ||
+			 ( !dironly && ( st.st_mode & S_IFDIR ) ) ) {
 			continue;
 		}
 
 		if ( *extension ) {
-			int nameLen = strlen( d->d_name );
-
-			if ( nameLen < extLen ||
-			     Q_stricmp( d->d_name + nameLen - extLen, extension ) ) {
-				continue;   // didn't match
+			if ( strlen( d->d_name ) < strlen( extension ) ||
+				 Q_stricmp(
+					 d->d_name + strlen( d->d_name ) - strlen( extension ),
+					 extension ) ) {
+				continue; // didn't match
 			}
 		}
 
-		list[nfiles] = CopyStringInternal( d->d_name );
-		nfiles++;
 		if ( nfiles == MAX_FOUND_FILES - 1 ) {
 			break;
 		}
+		list[ nfiles ] = CopyStringInternal( d->d_name );
+		nfiles++;
 	}
 
-	list[nfiles] = NULL;
+	list[ nfiles ] = 0;
 
 	closedir( fdir );
 
+	// return a copy of the list
 	*numfiles = nfiles;
 
 	if ( !nfiles ) {
@@ -318,28 +239,70 @@ void Sys_FreeFileList( char **list ) {
 	Z_FreeInternal( list );
 }
 
-int Sys_DirectoryHasContents_m( const char *path ) {
-	DIR *fdir;
-	struct dirent *d;
-	struct stat st;
-	char name[MAX_OSPATH];
-	int found = 0;
+static char cdPath[MAX_OSPATH];
+static char installPath[MAX_OSPATH];
+static char homePath[MAX_OSPATH];
 
-	if ( ( fdir = opendir( path ) ) == NULL ) {
-		return 0;
+void Sys_SetDefaultCDPath( const char *path ) {
+	Q_strncpyz( cdPath, path, sizeof( cdPath ) );
+}
+
+char *Sys_DefaultCDPath( void ) {
+	return cdPath;
+}
+
+void Sys_SetDefaultInstallPath( const char *path ) {
+	Q_strncpyz( installPath, path, sizeof( installPath ) );
+}
+
+char *Sys_DefaultInstallPath( void ) {
+	if ( *installPath ) {
+		return installPath;
+	} else {
+		return Sys_Cwd();
+	}
+}
+
+char *Sys_DefaultBasePath( void ) {
+	if ( *installPath ) {
+		return installPath;
+	} else {
+		return Sys_Cwd();
+	}
+}
+
+void Sys_SetDefaultHomePath( const char *path ) {
+	Q_strncpyz( homePath, path, sizeof( homePath ) );
+}
+
+char *Sys_DefaultHomePath( void ) {
+	char *p;
+
+	if ( *homePath ) {
+		return homePath;
 	}
 
-	while ( ( d = readdir( fdir ) ) != NULL ) {
-		Com_sprintf( name, sizeof( name ), "%s/%s", path, d->d_name );
-		if ( stat( name, &st ) == -1 ) {
-			continue;
+	if ( ( p = getenv( "HOME" ) ) != NULL ) {
+		Q_strncpyz( homePath, p, sizeof( homePath ) );
+		Q_strcat( homePath, sizeof( homePath ), "/.callofduty" );
+		if ( mkdir( homePath, 0777 ) ) {
+			if ( errno != EEXIST ) {
+				Sys_Error( "Unable to create directory \"%s\", error is %s(%d)\n", homePath, strerror( errno ), errno );
+			}
 		}
-		if ( !S_ISDIR( st.st_mode ) || !Sys_SkipDirName( d->d_name ) ) {
-			found = 1;
-			break;
-		}
+		return homePath;
 	}
+	return ""; // assume current dir
+}
 
-	closedir( fdir );
-	return found;
+void Sys_ShowConsole( int visLevel, qboolean quitOnClose ) {
+}
+
+char *Sys_GetCurrentUser( void ) {
+	struct passwd *p;
+
+	if ( ( p = getpwuid( getuid() ) ) == NULL ) {
+		return "player";
+	}
+	return p->pw_name;
 }

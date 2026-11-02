@@ -23,58 +23,67 @@ static cvar_t   *noudp;
 netadr_t net_local_adr;
 
 int ip_socket;
+int ipx_socket;     /* never opened */
 
 #define MAX_IPS     16
 static int numIP;
 static byte localIP[MAX_IPS][4];
 
-char *NET_ErrorString( void );
+static void NET_OpenIP( void );
 
 //=============================================================================
 
-static void NetadrToSockadr( const netadr_t *a, struct sockaddr_in *s ) {
+void NetadrToSockadr( netadr_t *a, struct sockaddr_in *s ) {
 	memset( s, 0, sizeof( *s ) );
 
 	if ( a->type == NA_BROADCAST ) {
 		s->sin_family = AF_INET;
+
 		s->sin_port = a->port;
-		s->sin_addr.s_addr = INADDR_BROADCAST;
+		*(int *)&s->sin_addr = -1;
 	} else if ( a->type == NA_IP ) {
 		s->sin_family = AF_INET;
-		memcpy( &s->sin_addr, a->ip, 4 );
+
+		*(int *)&s->sin_addr = *(int *)&a->ip;
 		s->sin_port = a->port;
 	}
 }
 
-static void SockadrToNetadr( const struct sockaddr_in *s, netadr_t *a ) {
-	memcpy( a->ip, &s->sin_addr, 4 );
+void SockadrToNetadr( struct sockaddr_in *s, netadr_t *a ) {
+	*(int *)&a->ip = *(int *)&s->sin_addr;
 	a->port = s->sin_port;
 	a->type = NA_IP;
 }
 
+char *NET_BaseAdrToString( netadr_t a ) {
+	static char s[64];
+
+	Com_sprintf( s, sizeof( s ), "%i.%i.%i.%i", a.ip[0], a.ip[1], a.ip[2], a.ip[3] );
+
+	return s;
+}
+
 /*
 =============
-Sys_StringToSockaddr
-
 idnewt
 192.246.40.70
 =============
 */
 qboolean Sys_StringToSockaddr( const char *s, struct sockaddr *sadr ) {
-	struct sockaddr_in *sin = (struct sockaddr_in *)sadr;
-	struct hostent *h;
+	struct hostent  *h;
 
 	memset( sadr, 0, sizeof( *sadr ) );
-	sin->sin_family = AF_INET;
-	sin->sin_port = 0;
+	( (struct sockaddr_in *)sadr )->sin_family = AF_INET;
+
+	( (struct sockaddr_in *)sadr )->sin_port = 0;
 
 	if ( s[0] >= '0' && s[0] <= '9' ) {
-		sin->sin_addr.s_addr = inet_addr( s );
+		*(int *)&( (struct sockaddr_in *)sadr )->sin_addr = inet_addr( s );
 	} else {
-		if ( ( h = gethostbyname( s ) ) == NULL ) {
+		if ( !( h = gethostbyname( s ) ) ) {
 			return qfalse;
 		}
-		memcpy( &sin->sin_addr, h->h_addr_list[0], 4 );
+		*(int *)&( (struct sockaddr_in *)sadr )->sin_addr = *(int *)h->h_addr_list[0];
 	}
 
 	return qtrue;
@@ -82,11 +91,11 @@ qboolean Sys_StringToSockaddr( const char *s, struct sockaddr *sadr ) {
 
 /*
 =============
-Sys_StringToAdr
-
 localhost
 idnewt
+idnewt:28000
 192.246.40.70
+192.246.40.70:28000
 =============
 */
 qboolean Sys_StringToAdr( const char *s, netadr_t *a ) {
@@ -103,40 +112,58 @@ qboolean Sys_StringToAdr( const char *s, netadr_t *a ) {
 
 //=============================================================================
 
-qboolean Sys_GetPacket( msg_t *net_message, netadr_t *net_from ) {
+/*
+==================
+Polled by Sys_GetEvent (unix_main.c).
+==================
+*/
+qboolean Sys_GetPacket( netadr_t *net_from, msg_t *net_message ) {
 	int ret;
 	struct sockaddr_in from;
 	socklen_t fromlen;
+	int net_socket;
+	int protocol;
+	int err;
 
-	if ( !ip_socket ) {
-		return qfalse;
-	}
-
-	fromlen = sizeof( from );
-	ret = recvfrom( ip_socket, net_message->data, net_message->maxsize, 0,
-	                (struct sockaddr *)&from, &fromlen );
-
-	SockadrToNetadr( &from, net_from );
-	net_message->readcount = 0;
-
-	if ( ret == -1 ) {
-		int err = errno;
-
-		if ( err == EWOULDBLOCK || err == ECONNREFUSED ) {
-			return qfalse;
+	for ( protocol = 0 ; protocol < 2 ; protocol++ ) {
+		if ( protocol == 0 ) {
+			net_socket = ip_socket;
+		} else {
+			net_socket = ipx_socket;
 		}
-		Com_Printf( "NET_GetPacket: %s from %s\n", NET_ErrorString(),
-		            NET_AdrToString( *net_from ) );
-		return qfalse;
+
+		if ( !net_socket ) {
+			continue;
+		}
+
+		fromlen = sizeof( from );
+		ret = recvfrom( net_socket, net_message->data, net_message->maxsize,
+		                0, (struct sockaddr *)&from, &fromlen );
+
+		SockadrToNetadr( &from, net_from );
+		net_message->readcount = 0;
+
+		if ( ret == -1 ) {
+			err = errno;
+
+			if ( err == EWOULDBLOCK || err == ECONNREFUSED ) {
+				continue;
+			}
+			Com_Printf( "NET_GetPacket: %s from %s\n", NET_ErrorString(),
+			            NET_AdrToString( *net_from ) );
+			continue;
+		}
+
+		if ( ret == net_message->maxsize ) {
+			Com_Printf( "Oversize packet from %s\n", NET_AdrToString( *net_from ) );
+			continue;
+		}
+
+		net_message->cursize = ret;
+		return qtrue;
 	}
 
-	if ( ret == net_message->maxsize ) {
-		Com_Printf( "Oversize packet from %s\n", NET_AdrToString( *net_from ) );
-		return qfalse;
-	}
-
-	net_message->cursize = ret;
-	return qtrue;
+	return qfalse;
 }
 
 //=============================================================================
@@ -144,19 +171,28 @@ qboolean Sys_GetPacket( msg_t *net_message, netadr_t *net_from ) {
 void Sys_SendPacket( int length, const void *data, netadr_t to ) {
 	int ret;
 	struct sockaddr_in addr;
+	int net_socket;
 
-	if ( to.type != NA_BROADCAST && to.type != NA_IP ) {
+	if ( to.type == NA_BROADCAST ) {
+		net_socket = ip_socket;
+	} else if ( to.type == NA_IP ) {
+		net_socket = ip_socket;
+	} else if ( to.type == NA_IPX ) {
+		net_socket = ipx_socket;
+	} else if ( to.type == NA_BROADCAST_IPX ) {
+		net_socket = ipx_socket;
+	} else {
 		Com_Error( ERR_FATAL, "NET_SendPacket: bad address type" );
 		return;
 	}
 
-	if ( !ip_socket ) {
+	if ( !net_socket ) {
 		return;
 	}
 
 	NetadrToSockadr( &to, &addr );
 
-	ret = sendto( ip_socket, data, length, 0, (struct sockaddr *)&addr, sizeof( addr ) );
+	ret = sendto( net_socket, data, length, 0, (struct sockaddr *)&addr, sizeof( addr ) );
 	if ( ret == -1 ) {
 		Com_Printf( "NET_SendPacket ERROR: %s to %s\n", NET_ErrorString(),
 		            NET_AdrToString( to ) );
@@ -168,16 +204,16 @@ void Sys_SendPacket( int length, const void *data, netadr_t to ) {
 qboolean Sys_IsLANAddress( netadr_t adr ) {
 	int i;
 
-	if ( adr.type == NA_LOOPBACK || adr.type == NA_BOT ) {
+	if ( adr.type == NA_LOOPBACK ) {
+		return qtrue;
+	}
+
+	if ( adr.type == NA_IPX ) {
 		return qtrue;
 	}
 
 	if ( adr.type != NA_IP ) {
 		return qfalse;
-	}
-
-	if ( adr.ip[0] == 127 && adr.ip[1] == 0 && adr.ip[2] == 0 && adr.ip[3] == 1 ) {
-		return qtrue;
 	}
 
 	// choose which comparison to use based on the class of the address being tested
@@ -221,11 +257,6 @@ qboolean Sys_IsLANAddress( netadr_t adr ) {
 	return qfalse;
 }
 
-/*
-==================
-Sys_ShowIP
-==================
-*/
 void Sys_ShowIP( void ) {
 	int i;
 
@@ -234,19 +265,14 @@ void Sys_ShowIP( void ) {
 	}
 }
 
-/*
-=====================
-NET_GetLocalAddress
-=====================
-*/
-static void NET_GetLocalAddress( void ) {
+void NET_GetLocalAddress( void ) {
 	char hostname[256];
-	struct hostent *hostInfo;
-	char *p;
+	struct hostent      *hostInfo;
+	char                *p;
 	int ip;
 	int n;
 
-	if ( gethostname( hostname, sizeof( hostname ) ) == -1 ) {
+	if ( gethostname( hostname, 256 ) == -1 ) {
 		return;
 	}
 
@@ -268,23 +294,26 @@ static void NET_GetLocalAddress( void ) {
 	numIP = 0;
 	while ( ( p = hostInfo->h_addr_list[numIP++] ) != NULL && numIP < MAX_IPS ) {
 		ip = ntohl( *(int *)p );
-		localIP[numIP][0] = p[0];
-		localIP[numIP][1] = p[1];
-		localIP[numIP][2] = p[2];
-		localIP[numIP][3] = p[3];
+		localIP[ numIP ][0] = p[0];
+		localIP[ numIP ][1] = p[1];
+		localIP[ numIP ][2] = p[2];
+		localIP[ numIP ][3] = p[3];
 		Com_Printf( "IP: %i.%i.%i.%i\n", ( ip >> 24 ) & 0xff, ( ip >> 16 ) & 0xff, ( ip >> 8 ) & 0xff, ip & 0xff );
 	}
 }
 
-/*
-====================
-NET_IPSocket
-====================
-*/
-static int NET_IPSocket( const char *net_interface, int port ) {
+void NET_Init( void ) {
+	noudp = Cvar_Get( "net_noudp", "0", 0 );
+	// open sockets
+	if ( !noudp->value && !ip_socket ) {
+		NET_OpenIP();
+	}
+}
+
+int NET_IPSocket( char *net_interface, int port ) {
 	int newsocket;
 	struct sockaddr_in address;
-	int _true = 1;
+	qboolean _qtrue = qtrue;
 	int i = 1;
 
 	if ( net_interface ) {
@@ -299,20 +328,16 @@ static int NET_IPSocket( const char *net_interface, int port ) {
 	}
 
 	// make it non-blocking
-	if ( ioctl( newsocket, FIONBIO, &_true ) == -1 ) {
+	if ( ioctl( newsocket, FIONBIO, &_qtrue ) == -1 ) {
 		Com_Printf( "ERROR: UDP_OpenSocket: ioctl FIONBIO:%s\n", NET_ErrorString() );
-		close( newsocket );
 		return 0;
 	}
 
 	// make it broadcast capable
 	if ( setsockopt( newsocket, SOL_SOCKET, SO_BROADCAST, (char *)&i, sizeof( i ) ) == -1 ) {
 		Com_Printf( "ERROR: UDP_OpenSocket: setsockopt SO_BROADCAST:%s\n", NET_ErrorString() );
-		close( newsocket );
 		return 0;
 	}
-
-	memset( &address, 0, sizeof( address ) );
 
 	if ( !net_interface || !net_interface[0] || !Q_stricmp( net_interface, "localhost" ) ) {
 		address.sin_addr.s_addr = INADDR_ANY;
@@ -323,12 +348,12 @@ static int NET_IPSocket( const char *net_interface, int port ) {
 	if ( port == PORT_ANY ) {
 		address.sin_port = 0;
 	} else {
-		address.sin_port = htons( (unsigned short)port );
+		address.sin_port = htons( (short)port );
 	}
 
 	address.sin_family = AF_INET;
 
-	if ( bind( newsocket, (struct sockaddr *)&address, sizeof( address ) ) == -1 ) {
+	if ( bind( newsocket, (void *)&address, sizeof( address ) ) == -1 ) {
 		Com_Printf( "ERROR: UDP_OpenSocket: bind: %s\n", NET_ErrorString() );
 		close( newsocket );
 		return 0;
@@ -337,17 +362,13 @@ static int NET_IPSocket( const char *net_interface, int port ) {
 	return newsocket;
 }
 
-/*
-====================
-NET_OpenIP
-====================
-*/
 static void NET_OpenIP( void ) {
 	cvar_t  *ip;
 	int port;
 	int i;
 
 	ip = Cvar_Get( "net_ip", "localhost", 0 );
+
 	port = Cvar_Get( "net_port", va( "%i", PORT_SERVER ), 0 )->value;
 
 	for ( i = 0 ; i < 10 ; i++ ) {
@@ -361,24 +382,6 @@ static void NET_OpenIP( void ) {
 	Com_Error( ERR_FATAL, "Couldn't allocate IP port" );
 }
 
-/*
-====================
-NET_Init
-====================
-*/
-void NET_Init( void ) {
-	noudp = Cvar_Get( "net_noudp", "0", 0 );
-	// open sockets
-	if ( !noudp->integer ) {
-		NET_OpenIP();
-	}
-}
-
-/*
-====================
-NET_Shutdown
-====================
-*/
 void NET_Shutdown( void ) {
 	if ( ip_socket ) {
 		close( ip_socket );
@@ -386,18 +389,16 @@ void NET_Shutdown( void ) {
 	}
 }
 
-/*
-====================
-NET_ErrorString
-====================
-*/
 char *NET_ErrorString( void ) {
-	return strerror( errno );
+	int code;
+
+	code = errno;
+	return strerror( code );
 }
 
 /*
 ====================
-Sleeps msec or until the net socket (or stdin) is ready.
+sleeps msec or until net socket is ready
 ====================
 */
 void NET_Sleep( int msec ) {

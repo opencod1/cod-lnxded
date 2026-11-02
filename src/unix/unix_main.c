@@ -16,6 +16,7 @@
 #include <dlfcn.h>
 #include <termios.h>
 #include <sys/types.h>
+#include <sys/stat.h>
 #include <sys/time.h>
 #include <sys/select.h>
 
@@ -382,35 +383,39 @@ static char exit_cmdline[MAX_CMD] = "";
 
 /*
 ==================
-Sys_DoStartProcess
 actually forks and starts a process
+
+UGLY HACK:
+  Sys_StartProcess works with a command line only
+  if this command line is actually a binary with command line parameters,
+  the only way to do this on unix is to use a system() call
+  but system doesn't replace the current process, which leads to a situation like:
+  wolf.x86--spawned_process.x86
+  in the case of auto-update for instance, this will cause write access denied on wolf.x86:
+  wolf-beta/2002-March/000079.html
+  we hack the implementation here, if there are no space in the command line, assume it's a straight process and use execl
+  otherwise, use system ..
+  The clean solution would be Sys_StartProcess and Sys_StartProcess_Args..
 ==================
 */
-static void Sys_DoStartProcess( char *cmdline ) {
+void Sys_DoStartProcess( char *cmdline ) {
 	switch ( fork() ) {
-	case -1:
+	case - 1:
 		// main thread
 		break;
 	case 0:
 		if ( strchr( cmdline, ' ' ) ) {
 			system( cmdline );
 		} else {
-			execl( cmdline, cmdline, (char *)NULL );
-			printf( "execl failed: %s\n", strerror( errno ) );
+			execl( cmdline, cmdline, NULL );
 		}
 		_exit( 0 );
 		break;
 	}
 }
 
-/*
-==================
-Sys_StartProcess
-if !doexit, start the process asap
-otherwise, push it for execution at exit
-==================
-*/
-void Sys_StartProcess( const char *cmdline, int doexit ) {
+void Sys_StartProcess( char *cmdline, qboolean doexit ) {
+
 	if ( doexit ) {
 		Com_DPrintf( "Sys_StartProcess %s (delaying to final exit)\n", cmdline );
 		Q_strncpyz( exit_cmdline, cmdline, MAX_CMD );
@@ -419,9 +424,90 @@ void Sys_StartProcess( const char *cmdline, int doexit ) {
 	}
 
 	Com_DPrintf( "Sys_StartProcess %s\n", cmdline );
-	Q_strncpyz( exit_cmdline, cmdline, MAX_CMD );
-	Sys_DoStartProcess( exit_cmdline );
-	exit_cmdline[0] = 0;
+	Sys_DoStartProcess( cmdline );
+}
+
+void Sys_OpenURL( const char *url, qboolean doexit ) {
+	char *basepath, *homepath, *pwdpath;
+	char fname[20];
+	char fn[MAX_OSPATH];
+	char cmdline[MAX_CMD];
+
+	Com_Printf( "Sys_OpenURL %s\n", url );
+	// opening an URL on *nix can mean a lot of things ..
+	// just spawn a script instead of deciding for the user :-)
+
+	// do the setup before we fork
+	// search for an openurl.sh script
+	// search procedure taken from Sys_LoadDll
+	Q_strncpyz( fname, "openurl.sh", 20 );
+
+	pwdpath = Sys_Cwd();
+	Com_sprintf( fn, MAX_OSPATH, "%s/%s", pwdpath, fname );
+	if ( access( fn, X_OK ) == -1 ) {
+		Com_DPrintf( "%s not found\n", fn );
+		// try in home path
+		homepath = Cvar_VariableString( "fs_homepath" );
+		Com_sprintf( fn, MAX_OSPATH, "%s/%s", homepath, fname );
+		if ( access( fn, X_OK ) == -1 ) {
+			Com_DPrintf( "%s not found\n", fn );
+			// basepath, last resort
+			basepath = Cvar_VariableString( "fs_basepath" );
+			Com_sprintf( fn, MAX_OSPATH, "%s/%s", basepath, fname );
+			if ( access( fn, X_OK ) == -1 ) {
+				Com_DPrintf( "%s not found\n", fn );
+				Com_Printf( "Can't find script '%s' to open requested URL (use +set developer 1 for more verbosity)\n", fname );
+				// we won't quit
+				return;
+			}
+		}
+	}
+
+	Com_DPrintf( "URL script: %s\n", fn );
+
+	// build the command line
+	Com_sprintf( cmdline, MAX_CMD, "%s '%s' &", fn, url );
+
+	Sys_StartProcess( cmdline, doexit );
+
+}
+
+/*
+==================
+chmod OR on a file
+==================
+*/
+void Sys_Chmod( char *file, int mode ) {
+	struct stat s_buf;
+	int perm;
+	if ( stat( file, &s_buf ) != 0 ) {
+		Com_Printf( "stat('%s')  failed: errno %d\n", file, errno );
+		return;
+	}
+	perm = s_buf.st_mode | mode;
+	if ( chmod( file, perm ) != 0 ) {
+		Com_Printf( "chmod('%s', %d) failed: errno %d\n", file, perm, errno );
+	}
+	Com_DPrintf( "chmod +%d '%s'\n", mode, file );
+}
+
+void Sys_Warn( char *warning, ... ) {
+	va_list argptr;
+	char string[1024];
+
+	va_start( argptr,warning );
+	vsprintf( string,warning,argptr );
+	va_end( argptr );
+
+	if ( ttycon_on ) {
+		tty_Hide();
+	}
+
+	fprintf( stderr, "Warning: %s", string );
+
+	if ( ttycon_on ) {
+		tty_Show();
+	}
 }
 
 /*
@@ -453,13 +539,22 @@ void Sys_Quit( void ) {
 	Sys_Exit( 0 );
 }
 
-static void Sys_In_Restart_f( void ) {
+/*
+=================
+Restart the input subsystem
+=================
+*/
+void Sys_In_Restart_f( void ) {
+	IN_Shutdown();
+	IN_Init();
 }
 
 void Sys_Init( void ) {
 	Cmd_AddCommand( "in_restart", Sys_In_Restart_f );
 	Cvar_Set( "arch", "linux i386" );
 	Cvar_Set( "username", Sys_GetCurrentUser() );
+
+	IN_Init();
 }
 
 void QDECL Sys_Error( const char *error, ... ) {
@@ -559,6 +654,27 @@ void *Sys_LoadDll( const char *name, char *fqpath,
 	return libHandle;
 }
 
+/*
+========================================================================
+
+STREAMED FILES
+
+No streaming thread: reads go straight to the filesystem (id's "#if 1" path).
+
+========================================================================
+*/
+
+void Sys_EndStreamedFile( fileHandle_t f ) {
+}
+
+int Sys_StreamedRead( void *buffer, int size, int count, fileHandle_t f ) {
+	return FS_Read( buffer, size * count, f );
+}
+
+void Sys_StreamSeek( fileHandle_t f, int offset, int origin ) {
+	FS_Seek( f, offset, origin );
+}
+
 void Sys_UnableToLoadDllError_m( void ) {
 	Com_Error( ERR_FATAL, "Unable to load shared library\n" );
 }
@@ -633,6 +749,9 @@ sysEvent_t Sys_GetEvent( void ) {
 		return eventQue[( eventTail - 1 ) & MASK_QUED_EVENTS];
 	}
 
+	// pump the message loop
+	Sys_SendKeyEvents();
+
 	// check for console commands
 	s = Sys_ConsoleInput();
 	if ( s ) {
@@ -645,9 +764,12 @@ sysEvent_t Sys_GetEvent( void ) {
 		Sys_QueEvent( 0, SE_CONSOLE, 0, 0, len, b );
 	}
 
+	// check for other input devices
+	IN_Frame();
+
 	// check for network packets
 	MSG_Init( &netmsg, sys_packetReceived, sizeof( sys_packetReceived ) );
-	if ( Sys_GetPacket( &netmsg, &adr ) ) {
+	if ( Sys_GetPacket( &adr, &netmsg ) ) {
 		netadr_t    *buf;
 		int len;
 
@@ -754,11 +876,6 @@ int main( int argc, char *argv[] ) {
 	return 0;
 }
 
-void Sys_ShowConsole( int level, qboolean quitOnClose ) {
-	(void)level;
-	(void)quitOnClose;
-}
-
 void Sys_DestroyConsole( void ) {
 }
 
@@ -799,5 +916,6 @@ qboolean Sys_ConfigureChecksumChanged( int checksum ) {
 }
 
 void Sys_OutOfMemoryError( void ) {
-	Sys_Error( "Out of memory" );
+	fprintf( stderr, "OUT OF MEMORY! ABORTING!!!\n" );
+	exit( -1 );
 }
