@@ -1076,7 +1076,7 @@ extern unsigned short SL_GetStringOfLen( const char *text, unsigned char user,
 void Com_Init( char *commandLine ) {
 	char    *s;
 
-	Com_Printf( "%s %s build %s %s\n", "COD MP", "1.1", "win-x86", "Oct  8 2003" );
+	Com_Printf( "%s %s build %s %s\n", "COD MP", "1.1", "linux-i386", "Nov 13 2003" );
 
 	if ( setjmp( abortframe ) ) {
 		Com_ErrorCleanup();
@@ -1098,11 +1098,6 @@ void Com_Init( char *commandLine ) {
 	Com_StartupVariable( NULL );
 	Com_StartupVariable( "developer" );
 
-	Cmd_AddCommand( "bind", Key_Bind_f );
-	Cmd_AddCommand( "unbind", Key_Unbind_f );
-	Cmd_AddCommand( "unbindall", Key_UnbindAll_f );
-	Cmd_AddCommand( "bindlist", Key_Bindlist_f );
-
 	FS_InitFilesystem();
 
 	Com_InitJournaling();
@@ -1120,27 +1115,13 @@ void Com_Init( char *commandLine ) {
 
 	com_recommendedSet = Cvar_Get( "com_recommendedSet", "0", CVAR_ARCHIVE );
 	if ( !com_recommendedSet->integer || Com_ConfigureFileChanged() ) {
-		Com_SetRecommended( 0 );
 		Cvar_Set2( "com_recommendedSet", "1", qtrue );
 	}
-	if ( Sys_ShouldReconfigure() ) {
-		Com_SetRecommended( 0 );
-	}
+	Sys_ShouldReconfigure();
 
 	Com_StartupVariable( NULL );
 
-	SEH_UpdateLanguageInfo();
-
-#ifdef DEDICATED
-	com_dedicated = Cvar_Get( "dedicated", "1", CVAR_ROM );
-#else
-	com_dedicated = Cvar_Get( "dedicated", "0", CVAR_LATCH );
-#endif
-	if ( com_dedicated->integer ) {
-		Sys_HideSplashWindow();
-		Sys_ShowConsole( 1, qtrue );
-		Sys_DeleteInstanceMarker();
-	}
+	com_dedicated = Cvar_Get( "dedicated", "2", CVAR_ROM );
 
 	Com_InitHunkMemory();
 
@@ -1150,7 +1131,6 @@ void Com_Init( char *commandLine ) {
 	com_developer = Cvar_Get( "developer", "0", CVAR_TEMP );
 	com_developer_script = Cvar_Get( "developer_script", "0", CVAR_TEMP );
 	com_logfile = Cvar_Get( "logfile", "0", 0 );
-	com_statmon = Cvar_Get( "com_statmon", "0", 0 );
 	com_timescale = Cvar_Get( "timescale", "1", CVAR_CHEAT | CVAR_SYSTEMINFO );
 	com_fixedtime = Cvar_Get( "fixedtime", "0", CVAR_CHEAT );
 	com_viewlog = Cvar_Get( "viewlog", "0", CVAR_CHEAT );
@@ -1178,7 +1158,7 @@ void Com_Init( char *commandLine ) {
 	Cmd_AddCommand( "writeconfig", Com_WriteConfig_f );
 	Cmd_AddCommand( "writedefaults", Com_WriteDefaults_f );
 
-	s = va( "%s %s build %s %s", "COD MP", "1.1", getBuildNumber(), "win-x86" );
+	s = va( "%s %s build %s %s", "COD MP", "1.1", getBuildNumber(), "linux-i386" );
 	com_version = Cvar_Get( "version", s, CVAR_ROM );
 	com_shortversion = Cvar_Get( "shortversion", "1.1", CVAR_ROM | CVAR_SERVERINFO );
 
@@ -1351,11 +1331,6 @@ void Com_Frame( void ) {
 
 	Com_WriteConfiguration();
 
-	if ( com_statmon->integer && fs_loadingMode ) {
-		StatMon_Warning( 1, 3000, "gfx/2d/warning@file.jpg" );
-		fs_loadingMode = 0;
-	}
-
 	if ( com_viewlog->modified ) {
 		if ( !com_dedicated->value ) {
 			Sys_ShowConsole( com_viewlog->integer, qfalse );
@@ -1394,25 +1369,16 @@ void Com_Frame( void ) {
 	SV_Frame( msec );
 
 	if ( com_dedicated->modified ) {
-		int wasDedicated = com_dedicated->integer;
-
 		Cvar_Get( "dedicated", "0", 0 );
 		com_dedicated->modified = qfalse;
-		if ( !com_dedicated->integer ) {
-			if ( !Sys_CheckCrashOrRerun() ) {
-				Com_Printf( "cannot become non-dedicated, since a non-dedicated game is already running\n" );
-				Cvar_Set2( "dedicated", va( "%i", wasDedicated ), qtrue );
-				Cvar_Get( "dedicated", "1", 0 );
-				com_dedicated->modified = qfalse;
-			} else {
-				CL_Init();
-				CL_StartHunkUsers();
-				Sys_ShowConsole( com_viewlog->integer, qfalse );
-			}
-		} else {
+		if ( com_dedicated->integer ) {
 			CL_Shutdown();
 			Sys_ShowConsole( 1, qtrue );
 			Sys_DeleteInstanceMarker();
+		} else {
+			CL_Init();
+			CL_StartHunkUsers();
+			Sys_ShowConsole( com_viewlog->integer, qfalse );
 		}
 	}
 
@@ -1428,16 +1394,8 @@ void Com_Frame( void ) {
 		}
 		CL_Frame( msec );
 
-		if ( com_statmon->integer || com_speeds->integer ) {
-			int last = com_lastStatmonTime;
-
-			com_lastStatmonTime = Sys_Milliseconds();
-			if ( com_statmon->integer && com_lastStatmonTime - last > 33 && last ) {
-				StatMon_Warning( 0, 3000, "gfx/2d/warning@fps.jpg" );
-			}
-			if ( com_speeds->integer ) {
-				timeAfter = com_lastStatmonTime;
-			}
+		if ( com_speeds->integer ) {
+			timeAfter = Sys_Milliseconds();
 		}
 	}
 

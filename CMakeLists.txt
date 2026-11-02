@@ -114,6 +114,8 @@ file(GLOB SERVER_SOURCES CONFIGURE_DEPENDS
   ${SRC}/null/*.c
   ${SRC}/unix/*.c
 )
+# retail cod_lnxded has no statmon (com_statmon is only ever Cvar_Set)
+list(FILTER SERVER_SOURCES EXCLUDE REGEX "/qcommon/statmonitor\.c$")
 lnxded_cpp_as_c("${SERVER_SOURCES}")
 
 add_executable(cod_lnxded ${SERVER_SOURCES})
