@@ -154,9 +154,7 @@ typedef enum clientConnected_e {
 	CON_CONNECTED    = 0x2,
 } clientConnected_t;
 
-typedef struct gentity_s gentity_t;
 typedef struct gclient_s gclient_t;
-typedef struct gitem_s gitem_t;
 typedef struct entityLinkInfo_s entityLinkInfo_t;
 
 struct gentity_s {

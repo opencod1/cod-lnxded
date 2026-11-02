@@ -1,0 +1,307 @@
+"""Build GCC 2.95.2 (C and C++) as a Windows-hosted cross compiler for i686-pc-linux-gnu.
+
+Retail cod_lnxded and game.mp.i386.so were compiled with "GCC: (GNU) 2.95.2 19991024
+(release)". This rebuilds that compiler from the FSF sources so the game can be compiled
+with it on Windows, without make: Python drives zig's clang (32-bit MinGW, x87 FPU, like
+the original i386 Linux host).
+
+Layout (all under toolchain/, which git ignores):
+  dl/      gcc-core-2.95.2.tar.gz, gcc-g++-2.95.2.tar.gz   (ftp.gnu.org/gnu/gcc/gcc-2.95.2/)
+  src/     gcc-2.95.2/                                      (both tarballs extracted)
+  build/   libiberty/, gcc/                                 (configure + objects)
+  gcc295/  bin/i686-pc-linux-gnu-gcc.exe, lib/gcc-lib/i686-pc-linux-gnu/2.95.2/{cpp,cc1,cc1plus}.exe
+
+Usage: python tools/gcc295/build.py [-j N]
+Configure runs under Git Bash's sh the first time (needs bash on PATH).
+"""
+import argparse
+import concurrent.futures as cf
+import os
+import re
+import shutil
+import subprocess
+import sys
+
+REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+TC = os.path.join(REPO, "toolchain")
+SRC = os.path.join(TC, "src", "gcc-2.95.2")
+GSRC = os.path.join(SRC, "gcc")
+BLD = os.path.join(TC, "build")
+LIBIB = os.path.join(BLD, "libiberty")
+GBLD = os.path.join(BLD, "gcc")
+PREFIX = os.path.join(TC, "gcc295").replace("\\", "/")
+TARGET = "i686-pc-linux-gnu"
+VERSION = "2.95.2"
+LIBSUBDIR = "%s/lib/gcc-lib/%s/%s" % (PREFIX, TARGET, VERSION)
+TOOLDIR = "%s/%s" % (PREFIX, TARGET)
+
+
+def zig_exe():
+    import ziglang
+    return os.path.join(os.path.dirname(ziglang.__file__), "zig.exe")
+
+
+ZIG = zig_exe()
+# Keep in sync with toolchain/bin/hostcc (used by configure).
+HOSTCFLAGS = [
+    "-target", "x86-windows-gnu", "-mcpu=pentiumpro", "-fno-sanitize=all", "-std=gnu89",
+    "-fno-strict-aliasing", "-fwrapv", "-fno-delete-null-pointer-checks", "-fcommon",
+    "-Wno-error", "-Wno-implicit-function-declaration", "-Wno-implicit-int",
+    "-Wno-int-conversion", "-Wno-incompatible-pointer-types", "-Wno-return-type", "-w",
+    "-O1", "-g0",
+]
+HOSTCC_SH = """#!/bin/sh
+# Host C compiler for configuring GCC 2.95.2 (written by tools/gcc295/build.py).
+exec "%s" cc %s "$@"
+"""
+
+# GNU as of the period (binutils 2.9.x) has these; configure cannot test for them here.
+GAS_FEATURES = """
+/* tools/gcc295/build.py: features of the original host's GNU as (binutils 2.9.x) */
+#define HAVE_GAS_BALIGN_AND_P2ALIGN 1
+#define HAVE_GAS_MAX_SKIP_P2ALIGN 1
+#define HAVE_GAS_SUBSECTION_ORDERING 1
+#define HAVE_GAS_FILDS_FISTS 1
+"""
+
+JOBS = os.cpu_count() or 4
+
+
+def run(cmd, cwd, stdout=None):
+    r = subprocess.run(cmd, cwd=cwd, stdout=stdout, stderr=subprocess.PIPE, text=True)
+    if r.returncode != 0:
+        sys.stderr.write("FAILED in %s:\n  %s\n%s\n" % (cwd, " ".join(cmd), r.stderr))
+        raise SystemExit(1)
+    return r
+
+
+def newer(target, *deps):
+    if not os.path.exists(target):
+        return True
+    t = os.path.getmtime(target)
+    return any(os.path.getmtime(d) > t for d in deps if os.path.exists(d))
+
+
+def compile_many(jobs, cwd):
+    """jobs: list of (src, obj, extra_flags)."""
+    todo = [j for j in jobs if newer(os.path.join(cwd, j[1]), j[0])]
+    if not todo:
+        return
+    print("  compiling %d files in %s" % (len(todo), os.path.relpath(cwd, TC)))
+
+    def one(j):
+        src, obj, extra = j
+        r = subprocess.run([ZIG, "cc"] + HOSTCFLAGS + extra + ["-c", src, "-o", obj],
+                           cwd=cwd, stderr=subprocess.PIPE, text=True)
+        return j, r
+
+    with cf.ThreadPoolExecutor(JOBS) as ex:
+        for (src, obj, extra), r in ex.map(one, todo):
+            if r.returncode != 0:
+                sys.stderr.write("FAILED: %s\n%s\n" % (src, r.stderr))
+                raise SystemExit(1)
+
+
+def link(out, objs, cwd, libs=()):
+    full = [os.path.join(cwd, o) for o in objs]
+    if newer(os.path.join(cwd, out), *full):
+        run([ZIG, "cc"] + HOSTCFLAGS + ["-o", out] + list(objs) + list(libs), cwd)
+
+
+def configure():
+    os.makedirs(os.path.join(TC, "bin"), exist_ok=True)
+    hostcc = os.path.join(TC, "bin", "hostcc")
+    zig_sh = "/" + ZIG[0].lower() + ZIG[2:].replace("\\", "/")
+    with open(hostcc, "w", newline="\n") as f:
+        f.write(HOSTCC_SH % (zig_sh, " ".join(HOSTCFLAGS[:-2])))
+    sh_hostcc = "/" + hostcc[0].lower() + hostcc[2:].replace("\\", "/")
+    triplets = ["--build=i386-pc-mingw32", "--host=i386-pc-mingw32", "--target=" + TARGET]
+    for name, extra in (("libiberty", []),
+                        ("gcc", ["--prefix=" + PREFIX, "--with-gnu-as", "--with-gnu-ld",
+                                 "--enable-languages=c,c++", "--disable-nls"])):
+        d = os.path.join(BLD, name)
+        if os.path.exists(os.path.join(d, "Makefile")):
+            continue
+        os.makedirs(d, exist_ok=True)
+        print("configuring", name)
+        script = os.path.join(SRC, name, "configure").replace("\\", "/")
+        env = dict(os.environ, CC=sh_hostcc, CFLAGS="-O1 -g0")
+        with open(os.path.join(d, "configure.log"), "w") as log:
+            r = subprocess.run(["bash", script] + triplets + extra, cwd=d, env=env,
+                               stdout=log, stderr=subprocess.STDOUT)
+        if r.returncode:
+            raise SystemExit("configure %s failed, see %s/configure.log" % (name, d))
+
+
+def make_var(makefile, name):
+    text = re.sub(r"\\[ \t]*\r?\n", " ", open(makefile).read())
+    m = re.search(r"^%s[ \t]*=(.*)$" % re.escape(name), text, re.M)
+    return m.group(1).split() if m else []
+
+
+def build_libiberty():
+    objs = make_var(os.path.join(LIBIB, "Makefile"), "REQUIRED_OFILES")
+    objs += make_var(os.path.join(LIBIB, "Makefile"), "LIBOBJS")
+    isrc = os.path.join(SRC, "libiberty")
+    flags = ["-DHAVE_CONFIG_H", "-I.", "-I" + isrc, "-I" + os.path.join(SRC, "include")]
+    compile_many([(os.path.join(isrc, o[:-2] + ".c"), o, flags) for o in objs], LIBIB)
+    lib = os.path.join(LIBIB, "libiberty.a")
+    if newer(lib, *[os.path.join(LIBIB, o) for o in objs]):
+        if os.path.exists(lib):
+            os.remove(lib)
+        run([ZIG, "ar", "rcs", "libiberty.a"] + objs, LIBIB)
+    return lib
+
+
+def gcc_flags(extra=()):
+    return ["-DIN_GCC", "-DCROSS_COMPILE", "-DHAVE_CONFIG_H", "-I.", "-I" + GSRC,
+            "-I" + os.path.join(GSRC, "config"), "-I" + os.path.join(SRC, "include")] + list(extra)
+
+
+def gsrc(o):
+    return os.path.join(GSRC, o[:-2] + ".c")
+
+
+def build_gcc(libiberty):
+    mk = os.path.join(GBLD, "Makefile")
+    os.chdir(GBLD)
+
+    # auto-host.h: the gas features configure could not detect
+    ah = os.path.join(GBLD, "auto-host.h")
+    s = open(ah).read()
+    if "HAVE_GAS_MAX_SKIP_P2ALIGN 1" not in s:
+        open(ah, "a").write(GAS_FEATURES)
+
+    md = os.path.join(GSRC, "config", "i386", "i386.md")
+    libs = ["obstack.o", libiberty]
+    F = gcc_flags()
+
+    # generator support objects + gengenrtl (rtl.h includes genrtl.h)
+    compile_many([(os.path.join(SRC, "libiberty", "obstack.c"), "obstack.o", F),
+                  (gsrc("gengenrtl.o"), "gengenrtl.o", F)], GBLD)
+    link("gengenrtl.exe", ["gengenrtl.o"], GBLD, libs)
+    if newer("genrtl.c", "gengenrtl.exe"):
+        run(["./gengenrtl.exe", "genrtl.h", "genrtl.c"], GBLD)
+
+    compile_many([(gsrc("gencheck.o"), "gencheck.o", F)], GBLD)
+    link("gencheck.exe", ["gencheck.o"], GBLD, libs)
+    if newer("tree-check.h", "gencheck.exe"):
+        with open("tree-check.h", "w") as out:
+            run(["./gencheck.exe"], GBLD, stdout=out)
+
+    host_rtl = ["rtl.o", "bitmap.o", "print-rtl.o"]
+    compile_many([(gsrc(o), o, F) for o in host_rtl + ["rtlanal.o"]], GBLD)
+
+    def gen(name, outfile, extra_objs=()):
+        compile_many([(gsrc(name + ".o"), name + ".o", F)], GBLD)
+        link(name + ".exe", [name + ".o"] + host_rtl + list(extra_objs), GBLD, libs)
+        if newer(outfile, name + ".exe", md):
+            with open(outfile + ".tmp", "w") as out:
+                run(["./%s.exe" % name, md], GBLD, stdout=out)
+            os.replace(outfile + ".tmp", outfile)
+
+    gen("genconfig", "insn-config.h")
+    gen("genflags", "insn-flags.h")
+    gen("gencodes", "insn-codes.h")
+    gen("genattr", "insn-attr.h")
+    gen("genemit", "insn-emit.c")
+    gen("genrecog", "insn-recog.c")
+    gen("genopinit", "insn-opinit.c")
+    gen("genextract", "insn-extract.c")
+    gen("genpeep", "insn-peep.c")
+    gen("genattrtab", "insn-attrtab.c", ["rtlanal.o"])
+    gen("genoutput", "insn-output.c")
+
+    if newer("multilib.h", mk):
+        with open("multilib.h", "w", newline="\n") as out:
+            run(["bash", os.path.join(GSRC, "genmultilib").replace("\\", "/"),
+                 "", "", "", "", ""], GBLD, stdout=out)
+
+    # cc1
+    objs = make_var(mk, "OBJS")
+    objs = [o.replace("$(SCHED_PREFIX)", "").replace("$(out_object_file)", "i386.o")
+            for o in objs if o != "$(EXTRA_OBJS)"]
+    c_objs = ["c-parse.o", "c-lang.o"] + make_var(mk, "C_AND_OBJC_OBJS")
+    special = {
+        "toplev.o": ['-DTARGET_NAME="%s"' % TARGET],
+        "intl.o": ['-DLOCALEDIR="%s/share/locale"' % PREFIX],
+        "prefix.o": ['-DPREFIX="%s"' % PREFIX],
+        "gcc.o": ['-DSTANDARD_STARTFILE_PREFIX="%s/lib/"' % PREFIX,
+                  '-DSTANDARD_EXEC_PREFIX="%s/lib/gcc-lib/"' % PREFIX,
+                  '-DDEFAULT_TARGET_VERSION="%s"' % VERSION,
+                  '-DDEFAULT_TARGET_MACHINE="%s"' % TARGET,
+                  '-DTOOLDIR_BASE_PREFIX="%s/"' % PREFIX],
+    }
+    inc_defs = ['-DGCC_INCLUDE_DIR="%s/include"' % LIBSUBDIR,
+                '-DGPLUSPLUS_INCLUDE_DIR="%s/include/g++-3"' % PREFIX,
+                '-DLOCAL_INCLUDE_DIR="%s/include"' % PREFIX,
+                '-DCROSS_INCLUDE_DIR="%s/sys-include"' % TOOLDIR,
+                '-DTOOL_INCLUDE_DIR="%s/include"' % TOOLDIR]
+    special["cccp.o"] = inc_defs
+
+    def src_of(o):
+        if o.startswith("insn-") or o == "genrtl.o":
+            return os.path.join(GBLD, o[:-2] + ".c")
+        if o == "i386.o":
+            return os.path.join(GSRC, "config", "i386", "i386.c")
+        if o == "splay-tree.o":
+            return os.path.join(SRC, "libiberty", "splay-tree.c")
+        return gsrc(o)
+
+    drv = ["gcc.o", "gccspec.o", "cccp.o", "cexp.o", "mbchar.o", "prefix.o", "intl.o", "version.o"]
+    allo = sorted(set(objs + c_objs + drv))
+    compile_many([(src_of(o), o, gcc_flags(special.get(o, []))) for o in allo], GBLD)
+    link("cc1.exe", objs + c_objs, GBLD, libs)
+    link("cpp.exe", ["cccp.o", "cexp.o", "intl.o", "prefix.o", "version.o", "mbchar.o"], GBLD, libs)
+    link("xgcc.exe", ["gcc.o", "gccspec.o", "intl.o", "prefix.o", "version.o"], GBLD,
+         libs + ["-ladvapi32"])
+
+    # cc1plus
+    cpb = os.path.join(GBLD, "cp")
+    cps = os.path.join(GSRC, "cp")
+    cxx = make_var(os.path.join(cpb, "Makefile"), "CXX_OBJS")
+    cpflags = ["-DIN_GCC", "-DCROSS_COMPILE", "-DHAVE_CONFIG_H", "-I.", "-I..", "-I" + cps,
+               "-I" + GSRC, "-I" + os.path.join(GSRC, "config"), "-I" + os.path.join(SRC, "include")]
+    compile_many([(os.path.join(cps, o[:-2] + ".c"), o, cpflags) for o in cxx + ["g++spec.o"]], cpb)
+    link("cc1plus.exe", [os.path.join(GBLD, o) for o in objs + ["c-common.o", "c-pragma.o"]]
+         + [os.path.join(cpb, o) for o in cxx], GBLD, libs)
+    link("g++.exe", ["gcc.o", os.path.join("cp", "g++spec.o"), "intl.o", "prefix.o", "version.o"],
+         GBLD, libs + ["-ladvapi32"])
+
+
+def install():
+    bindir = os.path.join(PREFIX, "bin")
+    lib = LIBSUBDIR
+    os.makedirs(bindir, exist_ok=True)
+    os.makedirs(os.path.join(lib, "include"), exist_ok=True)
+    for src, dst in (("xgcc.exe", os.path.join(bindir, TARGET + "-gcc.exe")),
+                     ("g++.exe", os.path.join(bindir, TARGET + "-g++.exe")),
+                     ("cpp.exe", os.path.join(lib, "cpp.exe")),
+                     ("cc1.exe", os.path.join(lib, "cc1.exe")),
+                     ("cc1plus.exe", os.path.join(lib, "cc1plus.exe"))):
+        shutil.copy2(os.path.join(GBLD, src), dst)
+    # gcc's own headers (USER_H), as stmp-int-hdrs installs them
+    gi = os.path.join(GSRC, "ginclude")
+    for h in os.listdir(gi):
+        shutil.copy2(os.path.join(gi, h), os.path.join(lib, "include", h))
+    with open(os.path.join(lib, "include", "limits.h"), "wb") as out:  # xlimits.h
+        for h in ("limitx.h", "glimits.h", "limity.h"):
+            out.write(open(os.path.join(GSRC, h), "rb").read())
+    shutil.copy2(os.path.join(GSRC, "gsyslimits.h"), os.path.join(lib, "include", "syslimits.h"))
+    print("installed to", PREFIX)
+
+
+def main():
+    global JOBS
+    ap = argparse.ArgumentParser()
+    ap.add_argument("-j", type=int, default=JOBS)
+    JOBS = ap.parse_args().j
+    if not os.path.isdir(GSRC):
+        raise SystemExit("extract gcc-core-2.95.2 and gcc-g++-2.95.2 into " + os.path.dirname(SRC))
+    configure()
+    build_gcc(build_libiberty())
+    install()
+
+
+if __name__ == "__main__":
+    main()

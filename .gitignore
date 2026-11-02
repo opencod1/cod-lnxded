@@ -3,3 +3,5 @@
 /build-*/
 *.o
 __pycache__/
+# GCC 2.95.2 sources/build/install (tools/gcc295/build.py)
+/toolchain/
