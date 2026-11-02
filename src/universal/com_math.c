@@ -1556,46 +1556,46 @@ Returns 1, 2, or 1 + 2
 ==================
 */
 int BoxOnPlaneSide( const vec3_t emins, const vec3_t emaxs, cplane_t *p ) {
-	// double, to match the unrounded sums of the asm version
-	double dist1, dist2;
+	float dist1, dist2;
 	int sides;
 
-	switch ( p->signbits ) {
+	// general case
+	switch ( p->signbits )
+	{
 	case 0:
-		dist1 = (double)p->normal[0] * emaxs[0] + (double)p->normal[1] * emaxs[1] + (double)p->normal[2] * emaxs[2];
-		dist2 = (double)p->normal[0] * emins[0] + (double)p->normal[1] * emins[1] + (double)p->normal[2] * emins[2];
+		dist1 = p->normal[0] * emaxs[0] + p->normal[1] * emaxs[1] + p->normal[2] * emaxs[2];
+		dist2 = p->normal[0] * emins[0] + p->normal[1] * emins[1] + p->normal[2] * emins[2];
 		break;
 	case 1:
-		dist1 = (double)p->normal[0] * emins[0] + (double)p->normal[1] * emaxs[1] + (double)p->normal[2] * emaxs[2];
-		dist2 = (double)p->normal[0] * emaxs[0] + (double)p->normal[1] * emins[1] + (double)p->normal[2] * emins[2];
+		dist1 = p->normal[0] * emins[0] + p->normal[1] * emaxs[1] + p->normal[2] * emaxs[2];
+		dist2 = p->normal[0] * emaxs[0] + p->normal[1] * emins[1] + p->normal[2] * emins[2];
 		break;
 	case 2:
-		dist1 = (double)p->normal[0] * emaxs[0] + (double)p->normal[1] * emins[1] + (double)p->normal[2] * emaxs[2];
-		dist2 = (double)p->normal[0] * emins[0] + (double)p->normal[1] * emaxs[1] + (double)p->normal[2] * emins[2];
+		dist1 = p->normal[0] * emaxs[0] + p->normal[1] * emins[1] + p->normal[2] * emaxs[2];
+		dist2 = p->normal[0] * emins[0] + p->normal[1] * emaxs[1] + p->normal[2] * emins[2];
 		break;
 	case 3:
-		dist1 = (double)p->normal[0] * emins[0] + (double)p->normal[1] * emins[1] + (double)p->normal[2] * emaxs[2];
-		dist2 = (double)p->normal[0] * emaxs[0] + (double)p->normal[1] * emaxs[1] + (double)p->normal[2] * emins[2];
+		dist1 = p->normal[0] * emins[0] + p->normal[1] * emins[1] + p->normal[2] * emaxs[2];
+		dist2 = p->normal[0] * emaxs[0] + p->normal[1] * emaxs[1] + p->normal[2] * emins[2];
 		break;
 	case 4:
-		dist1 = (double)p->normal[0] * emaxs[0] + (double)p->normal[1] * emaxs[1] + (double)p->normal[2] * emins[2];
-		dist2 = (double)p->normal[0] * emins[0] + (double)p->normal[1] * emins[1] + (double)p->normal[2] * emaxs[2];
+		dist1 = p->normal[0] * emaxs[0] + p->normal[1] * emaxs[1] + p->normal[2] * emins[2];
+		dist2 = p->normal[0] * emins[0] + p->normal[1] * emins[1] + p->normal[2] * emaxs[2];
 		break;
 	case 5:
-		dist1 = (double)p->normal[0] * emins[0] + (double)p->normal[1] * emaxs[1] + (double)p->normal[2] * emins[2];
-		dist2 = (double)p->normal[0] * emaxs[0] + (double)p->normal[1] * emins[1] + (double)p->normal[2] * emaxs[2];
+		dist1 = p->normal[0] * emins[0] + p->normal[1] * emaxs[1] + p->normal[2] * emins[2];
+		dist2 = p->normal[0] * emaxs[0] + p->normal[1] * emins[1] + p->normal[2] * emaxs[2];
 		break;
 	case 6:
-		dist1 = (double)p->normal[0] * emaxs[0] + (double)p->normal[1] * emins[1] + (double)p->normal[2] * emins[2];
-		dist2 = (double)p->normal[0] * emins[0] + (double)p->normal[1] * emaxs[1] + (double)p->normal[2] * emaxs[2];
+		dist1 = p->normal[0] * emaxs[0] + p->normal[1] * emins[1] + p->normal[2] * emins[2];
+		dist2 = p->normal[0] * emins[0] + p->normal[1] * emaxs[1] + p->normal[2] * emaxs[2];
 		break;
 	case 7:
-		dist1 = (double)p->normal[0] * emins[0] + (double)p->normal[1] * emins[1] + (double)p->normal[2] * emins[2];
-		dist2 = (double)p->normal[0] * emaxs[0] + (double)p->normal[1] * emaxs[1] + (double)p->normal[2] * emaxs[2];
+		dist1 = p->normal[0] * emins[0] + p->normal[1] * emins[1] + p->normal[2] * emins[2];
+		dist2 = p->normal[0] * emaxs[0] + p->normal[1] * emaxs[1] + p->normal[2] * emaxs[2];
 		break;
 	default:
-		dist1 = dist2 = 0;
-		Com_Error( ERR_DROP, "\x15" "BoxOnPlaneSide: invalid signbits for plane" );
+		dist1 = dist2 = 0;      // shut up compiler
 		break;
 	}
 
@@ -1603,8 +1603,7 @@ int BoxOnPlaneSide( const vec3_t emins, const vec3_t emaxs, cplane_t *p ) {
 	if ( dist1 >= p->dist ) {
 		sides = 1;
 	}
-	// not >=, so that a NaN sets the bit as in the asm version
-	if ( !( dist2 >= p->dist ) ) {
+	if ( dist2 < p->dist ) {
 		sides |= 2;
 	}
 
