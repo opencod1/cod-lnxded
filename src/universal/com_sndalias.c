@@ -159,85 +159,6 @@ int   Com_LoadSoundAliasFile( const char *sourceName, const char *csvPath,
 void  Com_MakeSoundAliasesPermanent( int count, int source );
 static snd_aliasBuild_t *Com_SortTempSoundAliases_r( snd_aliasBuild_t *head, int *count );
 
-static void Com_LoadedSoundList( int source ) {
-	snd_alias_t *table;
-	int i, j;
-	int total;
-	int size;
-
-	if ( !snd_aliasSetLoaded[source] ) {
-		return;
-	}
-
-	total = 0;
-	table = snd_aliasTable[source];
-
-	for ( i = 0 ; i < snd_aliasTableCount[source] ; i++ ) {
-		if ( table[i].type != SND_TYPE_LOADED ) {
-			continue;
-		}
-		for ( j = 0 ; j < i ; j++ ) {
-			if ( table[j].type == SND_TYPE_LOADED && table[j].file == table[i].file ) {
-				goto nextAlias;
-			}
-		}
-
-		if ( table[i].soundData ) {
-			size = *( (int *) table[i].soundData + 2 ) + 36;
-			total += size;
-			Com_Printf( "%-64s %7.1f KB\n", table[i].file, (rfloat) size / 1024.0f );
-		} else {
-			Com_Printf( "%-64s FAILED TO LOAD\n", table[i].file );
-		}
-nextAlias:
-		;
-	}
-
-	Com_Printf( "\ntotal usage %7.3f MB\n", (rfloat) total / ( 1024.0f * 1024.0f ) );
-}
-
-static void Com_StreamedSoundList( int source ) {
-	snd_alias_t *table;
-	int i, j;
-
-	if ( !snd_aliasSetLoaded[source] ) {
-		return;
-	}
-
-	table = snd_aliasTable[source];
-
-	for ( i = 0 ; i < snd_aliasTableCount[source] ; i++ ) {
-		if ( table[i].type != SND_TYPE_STREAMED ) {
-			continue;
-		}
-		for ( j = 0 ; j < i ; j++ ) {
-			if ( table[j].type == SND_TYPE_STREAMED && table[j].file == table[i].file ) {
-				goto nextAlias;
-			}
-		}
-
-		if ( table[i].streamExists ) {
-			Com_Printf( "%-64s\n", table[i].file );
-		} else {
-			Com_Printf( "%-64s FILE NOT FOUND\n", table[i].file );
-		}
-nextAlias:
-		;
-	}
-}
-
-void Com_SoundList_f( void ) {
-	Com_Printf( "\n________________________________________\ncurrently streamed menu sounds:\n" );
-	Com_StreamedSoundList( SND_LOCALE_MENU );
-	Com_Printf( "\n________________________________________\ncurrently streamed in-game sounds:\n" );
-	Com_StreamedSoundList( SND_LOCALE_INGAME );
-	Com_Printf( "________________________________________\ncurrently loaded menu sounds:\n" );
-	Com_LoadedSoundList( SND_LOCALE_MENU );
-	Com_Printf( "\n________________________________________\ncurrently loaded in-game sounds:\n" );
-	Com_LoadedSoundList( SND_LOCALE_INGAME );
-	Com_Printf( "\n" );
-}
-
 int Com_HashAliasName( const char *name ) {
 	unsigned int hash;
 
@@ -1050,12 +971,6 @@ void Com_LoadSoundAliases( const char *name, int source ) {
 					SND_ALIAS_HASH_SLICE_BYTES );
 	}
 
-	if ( source == SND_LOCALE_INGAME || source == SND_LOCALE_MENU ) {
-		if ( !snd_aliasSetLoaded[SND_LOCALE_INGAME] && !snd_aliasSetLoaded[SND_LOCALE_MENU] ) {
-			Cmd_AddCommand( "snd_list", Com_SoundList_f );
-		}
-	}
-
 	snd_aliasSetLoaded[source] = 1;
 
 #ifndef DEDICATED
@@ -1090,11 +1005,6 @@ void Com_UnloadSoundAliases( int source ) {
 
 	*( snd_aliasSetLoaded + source ) = 0;
 
-	if ( ( source == SND_LOCALE_INGAME || source == SND_LOCALE_MENU )
-		 && !snd_aliasSetLoaded[SND_LOCALE_INGAME]
-		 && !snd_aliasSetLoaded[SND_LOCALE_MENU] ) {
-		Cmd_RemoveCommand( "snd_list" );
-	}
 }
 
 const char *Com_SoundAliasString( const char *name, int source ) {
