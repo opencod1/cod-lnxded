@@ -18,6 +18,44 @@
 #define Com_RandFloatRange  flrand
 #define Com_RandIntRange    irand
 
+#define AngleNormalizePositive_m            AngleNormalize360Accurate
+#define AngleNormalizeSigned_m              AngleNormalize180Accurate
+#define Math_Copy10Floats_m                 Vec10Copy
+#define MatrixMultiply33InPlace_m           MatrixMultiplyEquals
+#define MatrixMultiply34_m                  MatrixMultiply34
+#define MatrixTransformVector43InPlace_m    MatrixTransformVector43Equals
+#define MatrixTransformVector44_m           DObjSkelMatrixTransformVector43
+#define MatrixInverseOrthogonal34           MatrixInverseOrthogonal43
+#define NormalFromPoints_m( p1, up, point, p2 )     GetPerpendicularViewVector( point, p1, p2, up )
+#define NormalizeColorWhite_m               ColorNormalize
+#define PolarToVector_m                     VectorPolar
+#define QuatConjugate                       QuatInverse
+#define QuatDeltaSinSquaredHalfAngle_m( b, a )      QuatRatioEigenTrace( a, b )
+#define QuatFromPitch_m( q, degrees )       PitchToQuaternion( degrees, q )
+#define QuatFromYaw_m( q, degrees )         YawToQuaternion( degrees, q )
+#define QuatFromRoll_m                      RollToQuaternion
+#define QuatSinSquaredHalfAngle_m           QuatEigenTrace
+#define QuatToMatrix                        ConvertQuatToMat
+#define RotatePointAroundPoint_m( point, angles, out, pivot )   VectorRotateAnglesAroundPoint( point, angles, pivot, out )
+#define RotatePointByAngles_m               VectorRotateAngles
+#define RotateVector2D                      VectorAngleMultiply
+#define RoundToPrecision_m                  RoundFloat
+#define SinSquaredDegrees_m                 AngleEigenTrace
+#define Vector3Copy_m                       _Vector53Copy
+#define Vector4Normalize                    VectorNormalize4D
+#define Vector5Add_m                        _Vector5Add
+#define Vector5Scale_m                      _Vector5Scale
+#define VectorRound_m                       VectorSnap
+#define Distance                            VectorDistance
+#define Distance2d                          VectorDistance2D
+#define Distance2dSquared                   VectorDistanceSquared2D
+#define DistanceSquared                     VectorDistanceSquared
+#define vectoanglessigned                   vectosignedangles
+#define Perp2D( out, in )                   CrossProductUp( in, out )
+#define PitchOfVectorAlongYaw               PitchForYawOnNormal
+#define VectorCompare                       VectorCompareEpsilon
+#define Q_isnamechar                        Q_isforfilename
+
 typedef unsigned char byte;
 
 typedef enum qboolean_e

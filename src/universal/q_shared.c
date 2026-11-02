@@ -327,13 +327,6 @@ int Q_isalphanumeric( int c ) {
 	return ( 0 );
 }
 
-int Q_isnamechar( int c ) {
-	if ( ( Q_isalphanumeric( c ) || c == '_' || c == '-' ) && c != ' ' ) {
-		return ( 1 );
-	}
-	return ( 0 );
-}
-
 char* Q_strrchr( const char* string, int c ) {
 	char cc = c;
 	char *s;

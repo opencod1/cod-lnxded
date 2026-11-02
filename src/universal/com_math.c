@@ -117,29 +117,6 @@ float NormalizeColor( const vec3_t in, vec3_t out ) {
 	return max;
 }
 
-float NormalizeColorWhite_m( const vec3_t in, vec3_t out ) {
-	float max, inv;
-
-	max = in[0];
-	if ( in[1] > max ) {
-		max = in[1];
-	}
-	if ( in[2] > max ) {
-		max = in[2];
-	}
-
-	if ( max == 0.0f ) {
-		out[0] = out[1] = out[2] = 1.0f;
-		return 0.0f;
-	}
-
-	inv = 1.0f / max;
-	out[0] = in[0] * inv;
-	out[1] = in[1] * inv;
-	out[2] = in[2] * inv;
-	return max;
-}
-
 #define ANGLE_TO_SHORT      182.04445f
 #define ANGLE_FROM_SHORT    ( 360.0f / 65536.0f )
 
@@ -220,32 +197,6 @@ float AngleNormalize180( float angle ) {
 		a -= 360.0f;
 	}
 	return a;
-}
-
-float AngleNormalizePositive_m( float angle ) {
-	if ( angle < 0.0f ) {
-		do {
-			angle += 360.0f;
-		} while ( angle < 0.0f );
-	} else {
-		while ( angle >= 360.0f ) {
-			angle -= 360.0f;
-		}
-	}
-	return angle;
-}
-
-float AngleNormalizeSigned_m( float angle ) {
-	if ( angle <= -180.0f ) {
-		do {
-			angle += 360.0f;
-		} while ( angle <= -180.0f );
-	} else {
-		while ( angle > 180.0f ) {
-			angle -= 360.0f;
-		}
-	}
-	return angle;
 }
 
 /*
@@ -397,18 +348,6 @@ void SetPlaneSignbits( cplane_t *out ) {
 	out->signbits = bits;
 }
 
-void NormalFromPoints_m( const vec3_t a, vec3_t normal, const vec3_t c, const vec3_t d ) {
-	vec3_t v1, v2;
-
-	VectorSubtract( c, a, v1 );
-	VectorNormalize( v1 );
-	VectorSubtract( c, d, v2 );
-	VectorNormalize( v2 );
-
-	CrossProduct( v1, v2, normal );
-	VectorNormalize( normal );
-}
-
 void ProjectPointOntoLine_m( const vec3_t point, const vec3_t linePoint, vec3_t out, const vec3_t org ) {
 	vec3_t dir, rel;
 	float d;
@@ -469,12 +408,6 @@ void MatrixTransformVector43( const vec3_t in, const float m[], vec3_t out ) {
 }
 #endif
 
-void MatrixTransformVector44_m( const vec3_t in, const float m[16], vec3_t out ) {
-	out[0] = m[8] * in[2] + m[4] * in[1] + m[0] * in[0] + m[12];
-	out[1] = m[1] * in[0] + m[9] * in[2] + m[5] * in[1] + m[13];
-	out[2] = m[2] * in[0] + m[10] * in[2] + m[6] * in[1] + m[14];
-}
-
 #ifndef GAMEDLL
 // exe only
 void MatrixTransformVector43_m(const vec3_t in,const float m[12],vec3_t out) {
@@ -484,133 +417,11 @@ void MatrixTransformVector43_m(const vec3_t in,const float m[12],vec3_t out) {
 }
 #endif
 
-void MatrixTransformVector43InPlace_m( vec3_t v, const float m[12] ) {
-	float x, y;
-
-	x    = v[0] * m[0] + v[1] * m[3] + v[2] * m[6] + m[9];
-	y    = v[0] * m[1] + v[1] * m[4] + v[2] * m[7] + m[10];
-	v[2] = v[0] * m[2] + v[1] * m[5] + v[2] * m[8] + m[11];
-	v[0] = x;
-	v[1] = y;
-}
-
-#ifdef GAMEDLL
-void MatrixInverseOrthogonal34( const float in[12], float out[12] ) {
-#else
-void MatrixInverseOrthogonal34( float out[12], const float in[12] ) {
-#endif
-	vec3_t t;
-
-	MatrixTranspose( in, out );
-	VectorSubtract( vec3_origin, in + 9, t );
-	MatrixTransformVector( t, out, out + 9 );
-}
-
 void QuatMultiply( const float b[4], const float a[4], float out[4] ) {
 	out[0] = a[3] * b[0] + a[1] * b[2] + b[3] * a[0] - a[2] * b[1];
 	out[1] = a[3] * b[1] - a[0] * b[2] + a[2] * b[0] + b[3] * a[1];
 	out[2] = a[0] * b[1] + a[3] * b[2] - a[1] * b[0] + b[3] * a[2];
 	out[3] = a[3] * b[3] - a[0] * b[0] - a[1] * b[1] - a[2] * b[2];
-}
-
-void QuatConjugate( const float in[4], float out[4] ) {
-	out[0] = -in[0];
-	out[1] = -in[1];
-	out[2] = -in[2];
-	out[3] =  in[3];
-}
-
-void QuatFromPitch_m( float q[4], float degrees ) {
-	q[0] = 0;
-	q[2] = 0;
-	SinCos( degrees * ( M_PI / 360.0f ), &q[1], &q[3] );
-}
-
-void QuatFromYaw_m( float q[4], float degrees ) {
-	q[0] = 0;
-	q[1] = 0;
-	SinCos( degrees * ( M_PI / 360.0f ), &q[2], &q[3] );
-}
-
-void QuatFromRoll_m( float degrees, float q[4] ) {
-	q[1] = 0;
-	q[2] = 0;
-	SinCos( degrees * ( M_PI / 360.0f ), &q[0], &q[3] );
-}
-
-float QuatSinSquaredHalfAngle_m( const float q[4] ) {
-	float xx, yy, zz, len2;
-
-	xx = q[0] * q[0];
-	yy = q[1] * q[1];
-	zz = q[2] * q[2];
-	len2 = q[3] * q[3] + zz + yy + xx;
-
-	if ( len2 != 0.0f ) {
-		len2 = 1.0f / len2;
-		xx *= len2;
-		yy *= len2;
-		zz *= len2;
-		return zz + yy + xx;
-	}
-
-	return 0.0f;
-}
-
-float SinSquaredDegrees_m( float degrees ) {
-	double s = sin( degrees * ( M_PI * 2 / 360 ) );
-
-	return (float)( s * s );
-}
-
-float QuatDeltaSinSquaredHalfAngle_m( const float a[4], const float b[4] ) {
-	float conj[4], delta[4];
-
-	QuatConjugate( a, conj );
-	QuatMultiply( b, conj, delta );
-
-	return QuatSinSquaredHalfAngle_m( delta );
-}
-
-void VectorRound_m( vec3_t v ) {
-	v[0] = floor( v[0] + 0.5f );
-	v[1] = floor( v[1] + 0.5f );
-	v[2] = floor( v[2] + 0.5f );
-}
-
-float RoundToPrecision_m( float value, int places ) {
-	double scaled, integral, frac;
-
-	scaled = pow( 10.0, (double)places ) * value;
-	frac = modf( scaled, &integral );
-
-	if ( frac >= 0.5 ) {
-		integral += 1.0;
-	} else if ( frac <= -0.5 ) {
-		integral -= 1.0;
-	}
-
-	return (float)( pow( 0.1, (double)places ) * integral );
-}
-
-void RotateVector2D( vec3_t v, float degrees ) {
-	float angle, s, c, x;
-
-	angle = degrees * ( M_PI * 2 / 360 );
-	SinCos( angle, &s, &c );
-
-	x = c * v[0] - s * v[1];
-	v[1] = s * v[0] + c * v[1];
-	v[0] = x;
-}
-
-void RotatePointAroundPoint_m( const vec3_t point, const vec3_t angles, vec3_t out,
-							   const vec3_t pivot ) {
-	vec3_t rel, res;
-
-	VectorSubtract( point, pivot, rel );
-	RotatePointByAngles_m( rel, angles, res );
-	VectorAdd( res, pivot, out );
 }
 
 /*
@@ -912,65 +723,14 @@ void ByteToDir( int b, vec3_t dir ) {
 	VectorCopy( bytedirs[b], dir );
 }
 
-int VectorCompare( const vec3_t v1, const vec3_t v2 ) {
-	int i;
-
-	for ( i = 0 ; i < 3 ; i++ ) {
-		if ( (float)( v1[i] - v2[i] ) * (float)( v1[i] - v2[i] ) > 0.0000010000001f ) {
-			return 0;
-		}
-	}
-	return 1;
-}
-
 vec_t VectorLength( const vec3_t v ) {
 	return (vec_t)sqrt( v[0] * v[0] + v[1] * v[1] + v[2] * v[2] );
-}
-
-vec_t Distance( const vec3_t p1, const vec3_t p2 ) {
-	vec3_t v;
-
-	VectorSubtract( p2, p1, v );
-
-	return (vec_t)sqrt( v[2] * v[2] + v[1] * v[1] + v[0] * v[0] );
-}
-
-vec_t DistanceSquared( const vec3_t p1, const vec3_t p2 ) {
-	vec3_t v;
-
-	VectorSubtract( p2, p1, v );
-
-	return v[2] * v[2] + v[1] * v[1] + v[0] * v[0];
-}
-
-vec_t Distance2d( const vec3_t p1, const vec3_t p2 ) {
-	float d[2];
-
-	d[0] = p2[0] - p1[0];
-	d[1] = p2[1] - p1[1];
-
-	return (vec_t)sqrt( d[1] * d[1] + d[0] * d[0] );
-}
-
-vec_t Distance2dSquared( const vec3_t p1, const vec3_t p2 ) {
-	float d[2];
-
-	d[0] = p2[0] - p1[0];
-	d[1] = p2[1] - p1[1];
-
-	return d[1] * d[1] + d[0] * d[0];
 }
 
 void CrossProduct( const vec3_t v1, const vec3_t v2, vec3_t cross ) {
 	cross[0] = v1[1] * v2[2] - v1[2] * v2[1];
 	cross[1] = v1[2] * v2[0] - v1[0] * v2[2];
 	cross[2] = v1[0] * v2[1] - v1[1] * v2[0];
-}
-
-void Perp2D( vec3_t out, const vec3_t in ) {
-	out[0] = in[1];
-	out[1] = -in[0];
-	out[2] = 0;
 }
 
 vec_t VectorNormalize( vec3_t v ) {
@@ -999,23 +759,6 @@ vec_t VectorNormalize2D( float *v ) {
 		ilength = 1.0f / length;
 		v[0] *= ilength;
 		v[1] *= ilength;
-	}
-
-	return length;
-}
-
-vec_t Vector4Normalize( vec4_t v ) {
-	float length, ilength;
-
-	length = v[0] * v[0] + v[1] * v[1] + v[2] * v[2] + v[3] * v[3];
-	length = (float)sqrt( length );
-
-	if ( length != 0.0f ) {
-		ilength = 1.0f / length;
-		v[0] *= ilength;
-		v[1] *= ilength;
-		v[2] *= ilength;
-		v[3] *= ilength;
 	}
 
 	return length;
@@ -1072,28 +815,6 @@ vec_t VectorMax( const vec3_t v ) {
 	m = ( v[0] >= v[1] ) ? v[0] : v[1];
 
 	return ( m >= v[2] ) ? m : v[2];
-}
-
-void Vector5Add_m( const float *a, const float *b, float *out ) {
-	out[0] = a[0] + b[0];
-	out[1] = a[1] + b[1];
-	out[2] = a[2] + b[2];
-	out[3] = a[3] + b[3];
-	out[4] = a[4] + b[4];
-}
-
-void Vector5Scale_m( const float *in, float scale, float *out ) {
-	out[0] = in[0] * scale;
-	out[1] = in[1] * scale;
-	out[2] = in[2] * scale;
-	out[3] = in[3] * scale;
-	out[4] = in[4] * scale;
-}
-
-void Vector3Copy_m( const vec3_t in, vec3_t out ) {
-	out[0] = in[0];
-	out[1] = in[1];
-	out[2] = in[2];
 }
 
 void VectorRotate( vec3_t in, vec3_t matrix[3], vec3_t out ) {
@@ -1328,25 +1049,6 @@ void vectoangles( const vec3_t value1, vec3_t angles ) {
 	angles[2] = 0.0f;
 }
 
-void vectoanglessigned( const vec3_t value1, vec3_t angles ) {
-	float forward;
-	float yaw, pitch;
-
-	if ( value1[1] == 0.0f && value1[0] == 0.0f ) {
-		yaw = 0.0f;
-		pitch = ( value1[2] > 0.0f ) ? -90.0f : 90.0f;
-	} else {
-		yaw = (float)( 180.0 * atan2( value1[1], value1[0] ) / (double)(float)M_PI );
-
-		forward = (float)sqrt( value1[0] * value1[0] + value1[1] * value1[1] );
-		pitch = (float)( -180.0 * atan2( value1[2], forward ) / (double)(float)M_PI );
-	}
-
-	angles[0] = pitch;
-	angles[1] = yaw;
-	angles[2] = 0.0f;
-}
-
 void AngleVectors( const vec3_t angles, vec3_t forward, vec3_t right, vec3_t up ) {
 	float angle;
 	float sr, sp, sy, cr, cp, cy;
@@ -1401,93 +1103,6 @@ void MatrixMultiply( float in1[3][3], float in2[3][3], float out[3][3] ) {
 	out[2][0] = in1[2][0] * in2[0][0] + in1[2][2] * in2[2][0] + in1[2][1] * in2[1][0];
 	out[2][1] = in1[2][2] * in2[2][1] + in1[2][1] * in2[1][1] + in1[2][0] * in2[0][1];
 	out[2][2] = in1[2][2] * in2[2][2] + in1[2][1] * in2[1][2] + in1[2][0] * in2[0][2];
-}
-
-// inout = left * inout
-void MatrixMultiply33InPlace_m( const float left[3][3], float inout[3][3] ) {
-	float t[2][3];
-
-	t[0][0] = left[0][0] * inout[0][0] + left[0][1] * inout[1][0] + left[0][2] * inout[2][0];
-	t[0][1] = left[0][0] * inout[0][1] + left[0][1] * inout[1][1] + left[0][2] * inout[2][1];
-	t[0][2] = left[0][0] * inout[0][2] + left[0][1] * inout[1][2] + left[0][2] * inout[2][2];
-	t[1][0] = left[1][0] * inout[0][0] + left[1][1] * inout[1][0] + left[1][2] * inout[2][0];
-	t[1][1] = left[1][0] * inout[0][1] + left[1][1] * inout[1][1] + left[1][2] * inout[2][1];
-	t[1][2] = left[1][0] * inout[0][2] + left[1][1] * inout[1][2] + left[1][2] * inout[2][2];
-	inout[2][0] = left[2][0] * inout[0][0] + left[2][1] * inout[1][0] + left[2][2] * inout[2][0];
-	inout[2][1] = left[2][0] * inout[0][1] + left[2][1] * inout[1][1] + left[2][2] * inout[2][1];
-	inout[2][2] = left[2][0] * inout[0][2] + left[2][1] * inout[1][2] + left[2][2] * inout[2][2];
-
-	inout[0][0] = t[0][0];
-	inout[0][1] = t[0][1];
-	inout[0][2] = t[0][2];
-	inout[1][0] = t[1][0];
-	inout[1][1] = t[1][1];
-	inout[1][2] = t[1][2];
-}
-
-void MatrixMultiply34_m( const float left[3][4], const float right[3][4], float out[3][4] ) {
-	out[0][0] = left[0][0] * right[0][0] + left[0][1] * right[1][0] + left[0][2] * right[2][0];
-	out[0][1] = left[0][0] * right[0][1] + left[0][1] * right[1][1] + left[0][2] * right[2][1];
-	out[0][2] = left[0][0] * right[0][2] + left[0][1] * right[1][2] + left[0][2] * right[2][2];
-	out[0][3] = left[0][0] * right[0][3] + left[0][1] * right[1][3] + left[0][2] * right[2][3] + left[0][3];
-	out[1][0] = left[1][2] * right[2][0] + left[1][1] * right[1][0] + left[1][0] * right[0][0];
-	out[1][1] = left[1][2] * right[2][1] + left[1][1] * right[1][1] + left[1][0] * right[0][1];
-	out[1][2] = left[1][2] * right[2][2] + left[1][1] * right[1][2] + left[1][0] * right[0][2];
-	out[1][3] = left[1][2] * right[2][3] + left[1][1] * right[1][3] + left[1][0] * right[0][3] + left[1][3];
-	out[2][0] = left[2][2] * right[2][0] + left[2][1] * right[1][0] + left[2][0] * right[0][0];
-	out[2][1] = left[2][2] * right[2][1] + left[2][1] * right[1][1] + left[2][0] * right[0][1];
-	out[2][2] = left[2][2] * right[2][2] + left[2][1] * right[1][2] + left[2][0] * right[0][2];
-	out[2][3] = left[2][2] * right[2][3] + left[2][1] * right[1][3] + left[2][0] * right[0][3] + left[2][3];
-}
-
-void QuatToMatrix( float quatAndMatrix[9] ) {
-	float xx, yy, zz, s;
-	float xs, ys;
-	float xy, xz, xw, yz, yw, zw;
-
-	xx = quatAndMatrix[0] * quatAndMatrix[0];
-	yy = quatAndMatrix[1] * quatAndMatrix[1];
-	zz = quatAndMatrix[2] * quatAndMatrix[2];
-	s = quatAndMatrix[3] * quatAndMatrix[3] + zz + yy + xx;
-
-	if ( s != 0.0f ) {
-		s = 2.0f / s;
-
-		xx *= s;
-		yy *= s;
-		zz *= s;
-
-		xs = s * quatAndMatrix[0];
-		xy = xs * quatAndMatrix[1];
-		xz = xs * quatAndMatrix[2];
-		xw = xs * quatAndMatrix[3];
-
-		ys = s * quatAndMatrix[1];
-		yz = ys * quatAndMatrix[2];
-		yw = ys * quatAndMatrix[3];
-
-		zw = quatAndMatrix[3] * quatAndMatrix[2] * s;
-
-		quatAndMatrix[0] = 1.0f - ( zz + yy );
-		quatAndMatrix[1] = zw + xy;
-		quatAndMatrix[2] = xz - yw;
-		quatAndMatrix[3] = xy - zw;
-		quatAndMatrix[4] = 1.0f - ( zz + xx );
-		quatAndMatrix[5] = yz + xw;
-		quatAndMatrix[6] = yw + xz;
-		quatAndMatrix[7] = yz - xw;
-		quatAndMatrix[8] = 1.0f - ( yy + xx );
-	} else {
-		quatAndMatrix[0] = 1.0f;
-		quatAndMatrix[1] = 0.0f;
-		quatAndMatrix[2] = 0.0f;
-		quatAndMatrix[3] = 0.0f;
-		quatAndMatrix[4] = 1.0f;
-		quatAndMatrix[5] = 0.0f;
-		quatAndMatrix[6] = 0.0f;
-		quatAndMatrix[7] = 0.0f;
-		quatAndMatrix[8] = 1.0f;
-	}
 }
 
 float RotationToYaw( const float v[2] ) {
@@ -1610,57 +1225,6 @@ int BoxOnPlaneSide( const vec3_t emins, const vec3_t emaxs, cplane_t *p ) {
 	return sides;
 }
 
-void RotatePointByAngles_m( const vec3_t in, const vec3_t angles, vec3_t out ) {
-	int pair[3][2];
-	vec3_t v, r;
-	double rad, s, c;
-	int i;
-
-	VectorCopy( in, v );
-	VectorCopy( v, r );
-
-	pair[0][0] = 1;
-	pair[0][1] = 2;
-	pair[1][0] = 2;
-	pair[1][1] = 0;
-	pair[2][0] = 0;
-	pair[2][1] = 1;
-
-	for ( i = 0 ; i < 3 ; i++ ) {
-		if ( angles[i] != 0.0f ) {
-			rad = angles[i] * M_PI / 180.0;
-			SinCos_double( rad, &s, &c );
-
-			r[pair[i][0]] = v[pair[i][0]] * c - v[pair[i][1]] * s;
-			r[pair[i][1]] = ( v[pair[i][1]] * c ) + ( v[pair[i][0]] * s );
-		}
-		VectorCopy( r, v );
-	}
-
-	VectorCopy( r, out );
-}
-
-void PolarToVector_m( vec3_t out, float radius, float angle ) {
-	float s1, c1, s2, c2;
-
-	SinCos( angle, &s1, &c1 );
-	SinCos( angle, &s2, &c2 );
-
-	out[0] = c2 * c1 * radius;
-	out[1] = c2 * s1 * radius;
-	out[2] = s2 * radius;
-}
-
-float PitchOfVectorAlongYaw( float yawDegrees, const vec3_t vec ) {
-	vec3_t flatForward, projected;
-
-	YawVectors( yawDegrees, flatForward, NULL );
-
-	ProjectPointOntoVector( projected, flatForward, vec );
-
-	return vectopitch( projected );
-}
-
 //============================================================================
 
 // a second generator with one global seed, separate from RandomInt's; dll only
@@ -1746,13 +1310,6 @@ void NormalToLatLong( const vec3_t normal, byte bytes[2] ) {
 			(double)(float)M_PI * ( 255.0f / 360.0f ) );
 		bytes[0] = latitude;
 		bytes[1] = longitude;
-	}
-}
-
-void Math_Copy10Floats_m( const float in[10], float out[10] ) {
-	int i;
-	for ( i = 0; i < 10; i++ ) {
-		out[i] = in[i];
 	}
 }
 
