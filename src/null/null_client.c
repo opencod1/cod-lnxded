@@ -26,6 +26,8 @@ cvar_t  *fx_enable;
 cvar_t  *fx_freeze;
 
 void CL_Init( void ) {
+	cl_shownet = Cvar_Get( "cl_shownet", "0", CVAR_TEMP );
+	cl_language = Cvar_Get( "cl_language", "0", CVAR_ARCHIVE );
 }
 
 void CL_Shutdown( void ) {

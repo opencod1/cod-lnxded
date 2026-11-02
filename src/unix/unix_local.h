@@ -33,6 +33,9 @@ qboolean Sys_StringToSockaddr( const char *s, struct sockaddr *sadr );
 void NET_Shutdown( void );
 void Sys_ShowIP( void );
 
+/* universal/com_memory.c */
+void Com_ShutdownHunkMemory( void );
+
 /* unix_shared.c */
 void Sys_SetDefaultCDPath( const char *path );
 char *Sys_GetCurrentUser( void );

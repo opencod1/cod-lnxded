@@ -422,10 +422,23 @@ void Hunk_SmallLog( void ) {
 	FS_Write( buf, strlen( buf ), hunk_logfile );
 }
 
+static void *s_hunkAlloc;
+
+void Com_ShutdownHunkMemory( void ) {
+	free( s_hunkAlloc );
+	s_hunkData = NULL;
+	s_hunkAlloc = NULL;
+}
+
 void Com_InitHunkMemory( void ) {
 	cvar_t      *cv;
 	int minMegs;
 	const char  *fmt;
+
+	if ( s_hunkData ) {
+		Com_Printf( "Hunk memory already initialized; not reallocating.\n" );
+		return;
+	}
 
 	if ( FS_LoadStack() ) {
 		Com_Error( ERR_FATAL,
@@ -453,14 +466,10 @@ void Com_InitHunkMemory( void ) {
 	if ( !s_hunkData ) {
 		Sys_OutOfMemoryError();
 	}
+	s_hunkAlloc = s_hunkData;
 	s_hunkData = (void *) ( ( (unsigned int) s_hunkData + 31 ) & 0xFFFFFFE0 );
 
-	CL_ShutdownCGame();
-	CL_ShutdownUI();
-	SV_ShutdownGameProgs();
-	CIN_CloseAllVideos();
-	Hunk_ClearToStart();
-	VM_Clear();
+	Hunk_Clear();
 
 	Cmd_AddCommand( "meminfo", Com_Meminfo_f );
 }
