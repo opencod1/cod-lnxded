@@ -64,13 +64,13 @@ void RotateVector2D( vec3_t v, float degrees );
 float RotationToYaw( const float v[2] );
 void YawToAxis( float yaw, vec3_t axis[3] );
 
-void G_UnusedStub1( void ) {
+static void G_UnusedStub1( void ) {
 }
 
-void G_UnusedStub2( void ) {
+static void G_UnusedStub2( void ) {
 }
 
-float G_UnusedFloatIdentity( float f ) {
+static float G_UnusedFloatIdentity( float f ) {
 	return f;
 }
 
@@ -770,7 +770,7 @@ static qboolean turret_UpdateTargetAngles( gentity_t *ent, const float *targetAn
 	return atRest;
 }
 
-qboolean turret_ReturnToDefaultPos( gentity_t *ent, int useWeaponRates ) {
+static qboolean turret_ReturnToDefaultPos( gentity_t *ent, int useWeaponRates ) {
 	float targetAngles[2];
 
 	if ( useWeaponRates ) {

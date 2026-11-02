@@ -496,7 +496,7 @@ println
 Prints the parameters to the console, followed by a newline.
 =============
 */
-void println( void ) {
+static void println( void ) {
 	if ( g_NoScriptSpam.integer ) {
 		return;
 	}
@@ -762,7 +762,7 @@ print3d( origin, text [, rgb [, alpha [, scale]]] )
 Draws debug text in the world.
 =============
 */
-void GScr_print3d( void ) {
+static void GScr_print3d( void ) {
 	const char  *text;
 	vec3_t origin;
 	vec4_t color;
@@ -806,7 +806,7 @@ line( start, end [, rgb [, alpha [, depthTest]]] )
 Draws a debug line.
 =============
 */
-void GScr_line( void ) {
+static void GScr_line( void ) {
 	vec3_t start;
 	vec3_t end;
 	vec4_t color;
@@ -848,7 +848,7 @@ GScr_Assert
 Compiled out of release builds.
 =============
 */
-void GScr_Assert( void ) {
+static void GScr_Assert( void ) {
 }
 
 /*
@@ -858,7 +858,7 @@ GScr_IsDefined
 Returns true if the parameter is defined.
 =============
 */
-void GScr_IsDefined( void ) {
+static void GScr_IsDefined( void ) {
 	int type;
 
 	type = Scr_GetType( 0 );
@@ -877,7 +877,7 @@ GScr_IsAlive
 Returns true if the parameter is an entity with health above zero.
 =============
 */
-void GScr_IsAlive( void ) {
+static void GScr_IsAlive( void ) {
 	if ( Scr_GetType( 0 ) != VAR_OBJECT ) {
 		Scr_AddInt( 0 );
 		return;
@@ -902,7 +902,7 @@ GScr_GetCvar
 Returns a cvar's value as a string.
 =============
 */
-void GScr_GetCvar( void ) {
+static void GScr_GetCvar( void ) {
 	char value[MAX_STRING_CHARS];
 
 	trap_Cvar_VariableStringBuffer( Scr_GetString( 0 ), value, sizeof( value ) );
@@ -916,7 +916,7 @@ GScr_GetCvarInt
 Returns a cvar's value as an integer.
 =============
 */
-void GScr_GetCvarInt( void ) {
+static void GScr_GetCvarInt( void ) {
 	Scr_AddInt( trap_Cvar_VariableIntegerValue( Scr_GetString( 0 ) ) );
 }
 
@@ -927,7 +927,7 @@ GScr_GetCvarFloat
 Returns a cvar's value as a float.
 =============
 */
-void GScr_GetCvarFloat( void ) {
+static void GScr_GetCvarFloat( void ) {
 	Scr_AddFloat( trap_Cvar_VariableValue( Scr_GetString( 0 ) ) );
 }
 
@@ -939,7 +939,7 @@ Sets a cvar, creating it if needed.  A localized string value is expanded
 first.
 =============
 */
-void GScr_SetCvar( void ) {
+static void GScr_SetCvar( void ) {
 	const char  *name;
 	const char  *value;
 	char message[MAX_STRING_CHARS];
@@ -983,7 +983,7 @@ GScr_GetTime
 Returns level.time in milliseconds.
 =============
 */
-void GScr_GetTime( void ) {
+static void GScr_GetTime( void ) {
 	Scr_AddInt( level.time );
 }
 
@@ -994,7 +994,7 @@ Scr_GetEntByNum
 Returns the entity with the given number, or nothing if that slot is free.
 =============
 */
-void Scr_GetEntByNum( void ) {
+static void Scr_GetEntByNum( void ) {
 	unsigned int entnum;
 	gentity_t   *ent;
 
@@ -1016,7 +1016,7 @@ Scr_GetWeaponModel
 Returns a weapon's world model name.
 =============
 */
-void Scr_GetWeaponModel( void ) {
+static void Scr_GetWeaponModel( void ) {
 	const char  *name;
 	int weapon;
 
@@ -1040,7 +1040,7 @@ Scr_GetWeaponClassname
 Returns a weapon's Radiant classname, checking its alternate modes too.
 =============
 */
-void Scr_GetWeaponClassname( void ) {
+static void Scr_GetWeaponClassname( void ) {
 	const char  *name;
 	int weapon;
 	int i;
@@ -1077,7 +1077,7 @@ GScr_GetAnimLength
 Returns a primitive animation's length in seconds.
 =============
 */
-void GScr_GetAnimLength( void ) {
+static void GScr_GetAnimLength( void ) {
 	scr_anim_t anim;
 
 	anim = Scr_GetAnim( 0, NULL );
@@ -1094,7 +1094,7 @@ GScr_AnimHasNotetrack
 Returns true if the animation has the named notetrack.
 =============
 */
-void GScr_AnimHasNotetrack( void ) {
+static void GScr_AnimHasNotetrack( void ) {
 	scr_anim_t anim;
 	unsigned short notetrack;
 
@@ -1110,7 +1110,7 @@ GScr_GetBrushModelCenter
 Returns the center of an entity's absolute bounds.
 =============
 */
-void GScr_GetBrushModelCenter( void ) {
+static void GScr_GetBrushModelCenter( void ) {
 	gentity_t   *ent;
 	vec3_t center;
 	int classnum;
@@ -1139,7 +1139,7 @@ spawn( classname, origin [, spawnflags] )
 Spawns an entity and returns it.
 =============
 */
-void GScr_Spawn( void ) {
+static void GScr_Spawn( void ) {
 	unsigned short classname;
 	vec3_t origin;
 	int spawnflags;
@@ -1175,7 +1175,7 @@ ScrCmd_attach
 Attaches a model to the entity, optionally at a tag.
 =============
 */
-void ScrCmd_attach( unsigned int entnum ) {
+static void ScrCmd_attach( unsigned int entnum ) {
 	gentity_t   *ent;
 	const char  *modelName;
 	const char  *tagName;
@@ -1206,7 +1206,7 @@ Removes an attached model.  If it is not attached, the current attachments are
 listed before the error.
 =============
 */
-void ScrCmd_detach( unsigned int entnum ) {
+static void ScrCmd_detach( unsigned int entnum ) {
 	gentity_t   *ent;
 	const char  *modelName;
 	const char  *tagName;
@@ -1250,7 +1250,7 @@ ScrCmd_detachAll
 Removes every attached model.
 =============
 */
-void ScrCmd_detachAll( unsigned int entnum ) {
+static void ScrCmd_detachAll( unsigned int entnum ) {
 	G_EntDetachAll( GetEntity( entnum ) );
 }
 
@@ -1261,7 +1261,7 @@ ScrCmd_GetAttachSize
 Returns the number of attached models.
 =============
 */
-void ScrCmd_GetAttachSize( unsigned int entnum ) {
+static void ScrCmd_GetAttachSize( unsigned int entnum ) {
 	gentity_t   *ent;
 	int i;
 
@@ -1283,7 +1283,7 @@ ScrCmd_GetAttachModelName
 Returns the model name of an attachment.
 =============
 */
-void ScrCmd_GetAttachModelName( unsigned int entnum ) {
+static void ScrCmd_GetAttachModelName( unsigned int entnum ) {
 	gentity_t   *ent;
 	unsigned int index;
 
@@ -1304,7 +1304,7 @@ ScrCmd_GetAttachTagName
 Returns the tag name of an attachment.
 =============
 */
-void ScrCmd_GetAttachTagName( unsigned int entnum ) {
+static void ScrCmd_GetAttachTagName( unsigned int entnum ) {
 	gentity_t   *ent;
 	unsigned int index;
 
@@ -1326,7 +1326,7 @@ Links the entity to a parent entity, optionally at a tag with an origin and
 angles offset.
 =============
 */
-void ScrCmd_LinkTo( unsigned int entnum ) {
+static void ScrCmd_LinkTo( unsigned int entnum ) {
 	gentity_t   *ent;
 	gentity_t   *parent;
 	const char  *tagName;
@@ -1401,7 +1401,7 @@ ScrCmd_Unlink
 Breaks the entity's link to its parent.
 =============
 */
-void ScrCmd_Unlink( unsigned int entnum ) {
+static void ScrCmd_Unlink( unsigned int entnum ) {
 	G_EntUnlink( GetEntity( entnum ) );
 }
 
@@ -1412,7 +1412,7 @@ ScrCmd_EnableLinkTo
 Allows linkTo on a general entity that does not support it by default.
 =============
 */
-void ScrCmd_EnableLinkTo( unsigned int entnum ) {
+static void ScrCmd_EnableLinkTo( unsigned int entnum ) {
 	gentity_t   *ent;
 
 	ent = GetEntity( entnum );
@@ -1440,7 +1440,7 @@ ScrCmd_GetOrigin
 Returns the entity's current origin.
 =============
 */
-void ScrCmd_GetOrigin( unsigned int entnum ) {
+static void ScrCmd_GetOrigin( unsigned int entnum ) {
 	gentity_t   *ent;
 	vec3_t origin;
 
@@ -1460,7 +1460,7 @@ ScrCmd_GetEye
 Returns a point 40 units above the entity's origin.
 =============
 */
-void ScrCmd_GetEye( unsigned int entnum ) {
+static void ScrCmd_GetEye( unsigned int entnum ) {
 	gentity_t   *ent;
 	vec3_t eye;
 
@@ -1481,7 +1481,7 @@ Notifies "trigger" and fires the entity's use function as if the given entity
 had activated it.
 =============
 */
-void ScrCmd_UseBy( unsigned int entnum ) {
+static void ScrCmd_UseBy( unsigned int entnum ) {
 	gentity_t   *ent;
 	gentity_t   *other;
 	int classnum;
@@ -1512,7 +1512,7 @@ ScrCmd_IsTouching
 Returns true if the entity's bounds touch the other entity.
 =============
 */
-void ScrCmd_IsTouching( unsigned int entnum ) {
+static void ScrCmd_IsTouching( unsigned int entnum ) {
 	gentity_t   *self;
 	gentity_t   *other;
 	int classnum;
@@ -1591,7 +1591,7 @@ ScrCmd_LockDoor
 Locks a func_door or func_door_rotating.
 =============
 */
-void ScrCmd_LockDoor( unsigned int entnum ) {
+static void ScrCmd_LockDoor( unsigned int entnum ) {
 	gentity_t   *ent;
 
 	ent = GetEntity( entnum );
@@ -1607,7 +1607,7 @@ ScrCmd_UnlockDoor
 Unlocks a func_door or func_door_rotating.
 =============
 */
-void ScrCmd_UnlockDoor( unsigned int entnum ) {
+static void ScrCmd_UnlockDoor( unsigned int entnum ) {
 	gentity_t   *ent;
 
 	ent = GetEntity( entnum );
@@ -1623,7 +1623,7 @@ ScrCmd_IsDoorLocked
 Returns true if the entity is a locked door.
 =============
 */
-void ScrCmd_IsDoorLocked( unsigned int entnum ) {
+static void ScrCmd_IsDoorLocked( unsigned int entnum ) {
 	gentity_t   *ent;
 
 	ent = GetEntity( entnum );
@@ -1642,7 +1642,7 @@ ScrCmd_PlaySound
 Plays a sound alias on the entity for every client.
 =============
 */
-void ScrCmd_PlaySound( unsigned int entnum ) {
+static void ScrCmd_PlaySound( unsigned int entnum ) {
 	gentity_t   *ent;
 	int alias;
 
@@ -1662,7 +1662,7 @@ ScrCmd_PlayLoopSound
 Starts a looping sound alias on the entity.
 =============
 */
-void ScrCmd_PlayLoopSound( unsigned int entnum ) {
+static void ScrCmd_PlayLoopSound( unsigned int entnum ) {
 	gentity_t   *ent;
 
 	ent = GetEntity( entnum );
@@ -1676,7 +1676,7 @@ ScrCmd_StopLoopSound
 Stops the entity's looping sound.
 =============
 */
-void ScrCmd_StopLoopSound( unsigned int entnum ) {
+static void ScrCmd_StopLoopSound( unsigned int entnum ) {
 	GetEntity( entnum )->s.loopSound = 0;
 }
 
@@ -1688,7 +1688,7 @@ Notifies "death" and frees the entity shortly after.  Player entities cannot
 be deleted.
 =============
 */
-void ScrCmd_Delete( unsigned int entnum ) {
+static void ScrCmd_Delete( unsigned int entnum ) {
 	gentity_t   *ent;
 
 	ent = GetEntity( entnum );
@@ -1715,7 +1715,7 @@ ScrCmd_SetModel
 Sets the entity's model; an empty name clears it.
 =============
 */
-void ScrCmd_SetModel( unsigned int entnum ) {
+static void ScrCmd_SetModel( unsigned int entnum ) {
 	gentity_t   *ent;
 	const char  *modelName;
 
@@ -1740,7 +1740,7 @@ Returns a player's health as a fraction of max health, or the raw health of
 any other entity.
 =============
 */
-void ScrCmd_GetNormalHealth( unsigned int entnum ) {
+static void ScrCmd_GetNormalHealth( unsigned int entnum ) {
 	gentity_t   *ent;
 
 	ent = GetEntity( entnum );
@@ -1763,7 +1763,7 @@ ScrCmd_SetNormalHealth
 Sets health as a fraction of max health.
 =============
 */
-void ScrCmd_SetNormalHealth( unsigned int entnum ) {
+static void ScrCmd_SetNormalHealth( unsigned int entnum ) {
 	gentity_t   *ent;
 	rfloat frac;
 	int health;
@@ -1819,7 +1819,7 @@ ScrCmd_SetContents
 Sets the entity's contents and returns the previous value.
 =============
 */
-void ScrCmd_SetContents( unsigned int entnum ) {
+static void ScrCmd_SetContents( unsigned int entnum ) {
 	gentity_t   *ent;
 	int contents;
 
@@ -1926,7 +1926,7 @@ GScr_SetHintString
 Sets the hint string shown for a trigger_use.
 =============
 */
-void GScr_SetHintString( unsigned int entnum ) {
+static void GScr_SetHintString( unsigned int entnum ) {
 	gentity_t   *ent;
 	const char  *hint;
 	char string[MAX_STRING_CHARS];
@@ -1963,7 +1963,7 @@ GScr_GetEntityNumber
 Returns the entity's number.
 =============
 */
-void GScr_GetEntityNumber( unsigned int entnum ) {
+static void GScr_GetEntityNumber( unsigned int entnum ) {
 	Scr_AddInt( GetEntity( entnum )->s.number );
 }
 
@@ -2134,7 +2134,7 @@ Scr_Objective_Add
 objective_add( index, state [, position [, icon]] )
 =============
 */
-void Scr_Objective_Add( void ) {
+static void Scr_Objective_Add( void ) {
 	int paramCount;
 	int index;
 	objective_t *objective;
@@ -2184,7 +2184,7 @@ Scr_Objective_Delete
 objective_delete( index )
 =============
 */
-void Scr_Objective_Delete( void ) {
+static void Scr_Objective_Delete( void ) {
 	int index;
 
 	index = Scr_GetInt( 0 );
@@ -2203,7 +2203,7 @@ Scr_Objective_State
 objective_state( index, state )
 =============
 */
-void Scr_Objective_State( void ) {
+static void Scr_Objective_State( void ) {
 	int index;
 	objective_t *objective;
 	unsigned short stateName;
@@ -2235,7 +2235,7 @@ Scr_Objective_Icon
 objective_icon( index, icon )
 =============
 */
-void Scr_Objective_Icon( void ) {
+static void Scr_Objective_Icon( void ) {
 	int index;
 
 	index = Scr_GetInt( 0 );
@@ -2254,7 +2254,7 @@ Scr_Objective_Position
 objective_position( index, position )
 =============
 */
-void Scr_Objective_Position( void ) {
+static void Scr_Objective_Position( void ) {
 	int index;
 	objective_t *objective;
 
@@ -2282,7 +2282,7 @@ objective_onentity( index, entity )
 The objective follows the entity.
 =============
 */
-void Scr_Objective_OnEntity( void ) {
+static void Scr_Objective_OnEntity( void ) {
 	int index;
 	objective_t *objective;
 	gentity_t   *ent;
@@ -2320,7 +2320,7 @@ The listed objectives become current; any other current objective goes back
 to active.
 =============
 */
-void Scr_Objective_Current( void ) {
+static void Scr_Objective_Current( void ) {
 	int paramCount;
 	int paramIndex;
 	int index;
@@ -2360,7 +2360,7 @@ objective_team( index, team )
 Shows the objective to one team only ("none" for both).
 =============
 */
-void GScr_Objective_Team( void ) {
+static void GScr_Objective_Team( void ) {
 	int index;
 	objective_t *objective;
 	unsigned short teamName;
@@ -2392,7 +2392,7 @@ GScr_LogPrint
 Writes the parameters to the game log.
 =============
 */
-void GScr_LogPrint( void ) {
+static void GScr_LogPrint( void ) {
 	char string[MAX_STRING_CHARS];
 	const char  *token;
 	int i;
@@ -2424,7 +2424,7 @@ GScr_WorldEntNumber
 Returns the world entity number.
 =============
 */
-void GScr_WorldEntNumber( void ) {
+static void GScr_WorldEntNumber( void ) {
 	Scr_AddInt( ENTITYNUM_WORLD );
 }
 
@@ -2437,7 +2437,7 @@ obituary( victim, attacker, weapon, meansOfDeath )
 Sends a kill message to every client.
 =============
 */
-void GScr_Obituary( void ) {
+static void GScr_Obituary( void ) {
 	const char  *weaponName;
 	int weapon;
 	int mod;
@@ -2481,7 +2481,7 @@ void GScr_Obituary( void ) {
 	}
 }
 
-void GScr_positionWouldTelefrag( void ) {
+static void GScr_positionWouldTelefrag( void ) {
 	vec3_t origin;
 	vec3_t mins;
 	vec3_t maxs;
@@ -2519,7 +2519,7 @@ GScr_getStartTime
 Returns level.startTime.
 =============
 */
-void GScr_getStartTime( void ) {
+static void GScr_getStartTime( void ) {
 	Scr_AddInt( level.startTime );
 }
 
@@ -2530,7 +2530,7 @@ GScr_PrecacheMenu
 Adds a menu to the CS_MENUS configstrings.
 =============
 */
-void GScr_PrecacheMenu( void ) {
+static void GScr_PrecacheMenu( void ) {
 	const char  *name;
 	char cs[MAX_STRING_CHARS];
 	int i;
@@ -2588,7 +2588,7 @@ GScr_PrecacheStatusIcon
 Adds a scoreboard status icon to the CS_STATUSICONS configstrings.
 =============
 */
-void GScr_PrecacheStatusIcon( void ) {
+static void GScr_PrecacheStatusIcon( void ) {
 	const char  *name;
 	char cs[MAX_STRING_CHARS];
 	int i;
@@ -2652,7 +2652,7 @@ GScr_PrecacheHeadIcon
 Adds a head icon to the CS_HEADICONS configstrings.
 =============
 */
-void GScr_PrecacheHeadIcon( void ) {
+static void GScr_PrecacheHeadIcon( void ) {
 	const char  *name;
 	char cs[MAX_STRING_CHARS];
 	int i;
@@ -2718,7 +2718,7 @@ Returns an array with the trace's fraction, position, entity, normal and
 surfacetype.
 =============
 */
-void Scr_BulletTrace( void ) {
+static void Scr_BulletTrace( void ) {
 	vec3_t start;
 	vec3_t end;
 	vec3_t dir;
@@ -2784,7 +2784,7 @@ Scr_RandomInt
 Returns a random integer from 0 up to, but not including, range.
 =============
 */
-void Scr_RandomInt( void ) {
+static void Scr_RandomInt( void ) {
 	int range;
 
 	range = Scr_GetInt( 0 );
@@ -2805,7 +2805,7 @@ Scr_RandomFloat
 Returns a random float between 0 and range.
 =============
 */
-void Scr_RandomFloat( void ) {
+static void Scr_RandomFloat( void ) {
 	float range;
 
 	range = Scr_GetFloat( 0 );
@@ -2819,7 +2819,7 @@ Scr_RandomIntRange
 Returns a random integer from min up to, but not including, max.
 =============
 */
-void Scr_RandomIntRange( void ) {
+static void Scr_RandomIntRange( void ) {
 	int min;
 	int max;
 
@@ -2842,7 +2842,7 @@ Scr_RandomFloatRange
 Returns a random float between min and max.
 =============
 */
-void Scr_RandomFloatRange( void ) {
+static void Scr_RandomFloatRange( void ) {
 	float min;
 	float max;
 
@@ -2864,7 +2864,7 @@ GScr_sin
 Returns the sine of an angle in degrees.
 =============
 */
-void GScr_sin( void ) {
+static void GScr_sin( void ) {
 	rfloat angle;
 	float result;
 
@@ -2880,7 +2880,7 @@ GScr_cos
 Returns the cosine of an angle in degrees.
 =============
 */
-void GScr_cos( void ) {
+static void GScr_cos( void ) {
 	rfloat angle;
 	float result;
 
@@ -2896,7 +2896,7 @@ GScr_tan
 Returns the tangent of an angle in degrees.
 =============
 */
-void GScr_tan( void ) {
+static void GScr_tan( void ) {
 	float s;
 	float c;
 
@@ -2916,7 +2916,7 @@ GScr_asin
 Returns the arcsine in degrees.
 =============
 */
-void GScr_asin( void ) {
+static void GScr_asin( void ) {
 	float value;
 	rfloat degrees;
 
@@ -2936,7 +2936,7 @@ GScr_acos
 Returns the arccosine in degrees.
 =============
 */
-void GScr_acos( void ) {
+static void GScr_acos( void ) {
 	float value;
 	rfloat degrees;
 
@@ -2956,7 +2956,7 @@ GScr_atan
 Returns the arctangent in degrees.
 =============
 */
-void GScr_atan( void ) {
+static void GScr_atan( void ) {
 	rfloat degrees;
 	float result;
 
@@ -2972,7 +2972,7 @@ Scr_Distance
 Returns the distance between two points.
 =============
 */
-void Scr_Distance( void ) {
+static void Scr_Distance( void ) {
 	vec3_t a;
 	vec3_t b;
 	float dist;
@@ -2991,7 +2991,7 @@ Scr_DistanceSquared
 Returns the squared distance between two points.
 =============
 */
-void Scr_DistanceSquared( void ) {
+static void Scr_DistanceSquared( void ) {
 	vec3_t a;
 	vec3_t b;
 
@@ -3008,7 +3008,7 @@ Scr_Length
 Returns the length of a vector.
 =============
 */
-void Scr_Length( void ) {
+static void Scr_Length( void ) {
 	vec3_t v;
 
 	Scr_GetVector( 0, v );
@@ -3022,7 +3022,7 @@ Scr_LengthSquared
 Returns the squared length of a vector.
 =============
 */
-void Scr_LengthSquared( void ) {
+static void Scr_LengthSquared( void ) {
 	vec3_t v;
 
 	Scr_GetVector( 0, v );
@@ -3038,7 +3038,7 @@ closer( org, a, b )
 Returns true if a is closer to org than b is.
 =============
 */
-void Scr_Closer( void ) {
+static void Scr_Closer( void ) {
 	vec3_t org;
 	vec3_t a;
 	vec3_t b;
@@ -3061,7 +3061,7 @@ Scr_VectorDot
 Returns the dot product of two vectors.
 =============
 */
-void Scr_VectorDot( void ) {
+static void Scr_VectorDot( void ) {
 	vec3_t a;
 	vec3_t b;
 
@@ -3078,7 +3078,7 @@ Scr_VectorNormalize
 Returns the vector scaled to unit length.
 =============
 */
-void Scr_VectorNormalize( void ) {
+static void Scr_VectorNormalize( void ) {
 	vec3_t v;
 	vec3_t out;
 
@@ -3099,7 +3099,7 @@ Scr_VectorToAngles
 Returns the angles of a direction vector.
 =============
 */
-void Scr_VectorToAngles( void ) {
+static void Scr_VectorToAngles( void ) {
 	vec3_t v;
 	vec3_t angles;
 
@@ -3115,7 +3115,7 @@ Scr_AnglesToUp
 Returns the up vector for a set of angles.
 =============
 */
-void Scr_AnglesToUp( void ) {
+static void Scr_AnglesToUp( void ) {
 	vec3_t angles;
 	vec3_t up;
 
@@ -3131,7 +3131,7 @@ Scr_AnglesToRight
 Returns the right vector for a set of angles.
 =============
 */
-void Scr_AnglesToRight( void ) {
+static void Scr_AnglesToRight( void ) {
 	vec3_t angles;
 	vec3_t right;
 
@@ -3147,7 +3147,7 @@ Scr_AnglesToForward
 Returns the forward vector for a set of angles.
 =============
 */
-void Scr_AnglesToForward( void ) {
+static void Scr_AnglesToForward( void ) {
 	vec3_t angles;
 	vec3_t forward;
 
@@ -3163,7 +3163,7 @@ Scr_MusicPlay
 Starts a music alias on every client.
 =============
 */
-void Scr_MusicPlay( void ) {
+static void Scr_MusicPlay( void ) {
 	trap_SendServerCommand( -1, 1, va( "o %s", Scr_GetString( 0 ) ) );
 }
 
@@ -3175,7 +3175,7 @@ Stops the music on every client, optionally fading it out over the given
 seconds.
 =============
 */
-void Scr_MusicStop( void ) {
+static void Scr_MusicStop( void ) {
 	int fadeTime;
 
 	switch ( Scr_GetNumParam() ) {
@@ -3204,7 +3204,7 @@ Scr_SoundFade
 Fades the sound volume on every client.
 =============
 */
-void Scr_SoundFade( void ) {
+static void Scr_SoundFade( void ) {
 	float volume;
 	int fadeTime;
 
@@ -3225,7 +3225,7 @@ Scr_PrecacheModel
 Registers a model.  Only valid while the level is spawning.
 =============
 */
-void Scr_PrecacheModel( void ) {
+static void Scr_PrecacheModel( void ) {
 	if ( !level.spawning ) {
 		Scr_Error( "precacheModel must be called before any wait statements in the gametype or level script\n" );
 	}
@@ -3239,7 +3239,7 @@ Scr_PrecacheShellShock
 Registers a shellshock.  Only valid while the level is spawning.
 =============
 */
-void Scr_PrecacheShellShock( void ) {
+static void Scr_PrecacheShellShock( void ) {
 	if ( !level.spawning ) {
 		Scr_Error( "precacheShellShock must be called before any wait statements in the gametype or level script\n" );
 	}
@@ -3253,7 +3253,7 @@ Scr_PrecacheItem
 Registers an item.  Only valid while the level is spawning.
 =============
 */
-void Scr_PrecacheItem( void ) {
+static void Scr_PrecacheItem( void ) {
 	const char  *name;
 	gitem_t     *item;
 
@@ -3277,7 +3277,7 @@ Scr_PrecacheShader
 Registers a shader.  Only valid while the level is spawning.
 =============
 */
-void Scr_PrecacheShader( void ) {
+static void Scr_PrecacheShader( void ) {
 	const char  *name;
 
 	if ( !level.spawning ) {
@@ -3299,7 +3299,7 @@ Scr_PrecacheString
 Registers a localized string.  Only valid while the level is spawning.
 =============
 */
-void Scr_PrecacheString( void ) {
+static void Scr_PrecacheString( void ) {
 	const char  *name;
 
 	if ( !level.spawning ) {
@@ -3319,7 +3319,7 @@ Scr_AmbientPlay
 Starts an ambient sound alias, optionally fading it in over the given seconds.
 =============
 */
-void Scr_AmbientPlay( void ) {
+static void Scr_AmbientPlay( void ) {
 	int numParam;
 	int fadeTime;
 	const char  *alias;
@@ -3356,7 +3356,7 @@ Scr_AmbientStop
 Stops the ambient sound, optionally fading it out over the given seconds.
 =============
 */
-void Scr_AmbientStop( void ) {
+static void Scr_AmbientStop( void ) {
 	int fadeTime;
 
 	switch ( Scr_GetNumParam() ) {
@@ -3385,7 +3385,7 @@ Scr_GrenadeExplosionEffect
 Plays a grenade explosion at a point, along with its concussion effect.
 =============
 */
-void Scr_GrenadeExplosionEffect( void ) {
+static void Scr_GrenadeExplosionEffect( void ) {
 	vec3_t origin;
 	vec3_t up;
 	vec3_t start;
@@ -3431,7 +3431,7 @@ radiusdamage( origin, radius, maxDamage, minDamage )
 Explosive damage inflicted by the world.
 =============
 */
-void GScr_RadiusDamage( void ) {
+static void GScr_RadiusDamage( void ) {
 	vec3_t origin;
 	float radius;
 	float damage;
@@ -3454,7 +3454,7 @@ GScr_SetPlayerIgnoreRadiusDamage
 Sets whether radiusdamage() leaves players unharmed.
 =============
 */
-void GScr_SetPlayerIgnoreRadiusDamage( void ) {
+static void GScr_SetPlayerIgnoreRadiusDamage( void ) {
 	level.scriptIgnoreRadiusDamage = Scr_GetBool( 0 );
 }
 
@@ -3468,7 +3468,7 @@ Returns the translation an animation applies between two fractions of its
 length.
 =============
 */
-void GScr_GetMoveDelta( void ) {
+static void GScr_GetMoveDelta( void ) {
 	int numParam;
 	float startTime;
 	float endTime;
@@ -3510,7 +3510,7 @@ GScr_GetAngleDelta
 As getmovedelta, but returns the change in yaw.
 =============
 */
-void GScr_GetAngleDelta( void ) {
+static void GScr_GetAngleDelta( void ) {
 	int numParam;
 	float startTime;
 	float endTime;
@@ -3552,7 +3552,7 @@ Scr_LoadFX
 Registers an effect and returns its id.
 =============
 */
-void Scr_LoadFX( void ) {
+static void Scr_LoadFX( void ) {
 	int index;
 
 	index = G_EffectIndex( Scr_GetString( 0 ) );
@@ -3572,7 +3572,7 @@ playfx( id, origin [, forward] )
 Plays a one-shot effect.
 =============
 */
-void Scr_PlayFX( void ) {
+static void Scr_PlayFX( void ) {
 	int effectId;
 	vec3_t origin;
 	vec3_t forward;
@@ -3614,7 +3614,7 @@ playfxontag( id, entity, tag )
 Plays an effect at a tag on the entity's model.
 =============
 */
-void Scr_PlayFXOnTag( void ) {
+static void Scr_PlayFXOnTag( void ) {
 	int effectId;
 	gentity_t   *ent;
 	const char  *tagName;
@@ -3668,7 +3668,7 @@ playloopedfx( id, repeatDelay, origin [, cullDist [, forward]] )
 Spawns and returns an entity that keeps repeating an effect.
 =============
 */
-void Scr_PlayLoopedFX( void ) {
+static void Scr_PlayLoopedFX( void ) {
 	int effectId;
 	int numParam;
 	int repeatDelay;
@@ -3768,7 +3768,7 @@ Scr_SetLinearFog
 setcullfog( near, far, red, green, blue, transitionTime )
 =============
 */
-void Scr_SetLinearFog( void ) {
+static void Scr_SetLinearFog( void ) {
 	float nearDist;
 	float farDist;
 	float red;
@@ -3797,7 +3797,7 @@ Scr_SetExponentialFog
 setexpfog( density, red, green, blue, transitionTime )
 =============
 */
-void Scr_SetExponentialFog( void ) {
+static void Scr_SetExponentialFog( void ) {
 	float density;
 	float red;
 	float green;
@@ -3829,7 +3829,7 @@ GScr_IsPlayer
 Returns true if the parameter is a player entity.
 =============
 */
-void GScr_IsPlayer( void ) {
+static void GScr_IsPlayer( void ) {
 	if ( Scr_GetType( 0 ) == VAR_OBJECT && Scr_GetPointerType( 0 ) == VAR_ENTITY
 		 && Scr_GetEntity( 0 )->client ) {
 		Scr_AddInt( 1 );
@@ -3845,7 +3845,7 @@ GScr_IsPlayerNumber
 Returns true if the number is a valid client number.
 =============
 */
-void GScr_IsPlayerNumber( void ) {
+static void GScr_IsPlayerNumber( void ) {
 	int num;
 
 	num = Scr_GetInt( 0 );
@@ -3864,7 +3864,7 @@ The winner travels in the CS_SCORES info string; a client number is stored
 one-based so that 0 can mean "nobody".
 =============
 */
-void GScr_SetWinningPlayer( void ) {
+static void GScr_SetWinningPlayer( void ) {
 	gentity_t   *ent;
 	int classnum;
 	unsigned int entnum;
@@ -3901,7 +3901,7 @@ GScr_SetWinningTeam
 team winners apart from the one-based client numbers.
 =============
 */
-void GScr_SetWinningTeam( void ) {
+static void GScr_SetWinningTeam( void ) {
 	unsigned short teamName;
 	int winner;
 	char cs[MAX_STRING_CHARS];
@@ -3939,7 +3939,7 @@ GScr_Announcement
 Prints an announcement on every client.
 =============
 */
-void GScr_Announcement( void ) {
+static void GScr_Announcement( void ) {
 	char string[MAX_STRING_CHARS];
 
 	Scr_ConstructMessageString( 0, MESSAGE_ANNOUNCEMENT, string, sizeof( string ) );
@@ -3953,7 +3953,7 @@ GScr_ClientAnnouncement
 Prints an announcement on one client.
 =============
 */
-void GScr_ClientAnnouncement( void ) {
+static void GScr_ClientAnnouncement( void ) {
 	gentity_t   *ent;
 	int classnum;
 	unsigned int entnum;
@@ -3978,7 +3978,7 @@ GScr_GetTeamScore
 Returns the allies or axis team score.
 =============
 */
-void GScr_GetTeamScore( void ) {
+static void GScr_GetTeamScore( void ) {
 	unsigned short teamName;
 
 	teamName = Scr_GetConstString( 0 );
@@ -3999,7 +3999,7 @@ GScr_SetTeamScore
 Sets the allies or axis team score.
 =============
 */
-void GScr_SetTeamScore( void ) {
+static void GScr_SetTeamScore( void ) {
 	unsigned short teamName;
 	int score;
 
@@ -4030,7 +4030,7 @@ Sets whether name changes take effect at once ("auto_change") or wait for
 updateclientnames ("manual_change").
 =============
 */
-void GScr_SetClientNameMode( void ) {
+static void GScr_SetClientNameMode( void ) {
 	unsigned short mode;
 
 	mode = Scr_GetConstString( 0 );
@@ -4043,7 +4043,7 @@ void GScr_SetClientNameMode( void ) {
 	}
 }
 
-void GScr_UpdateClientNames( void ) {
+static void GScr_UpdateClientNames( void ) {
 	int i;
 	gclient_t   *client;
 	char saved[32];
@@ -4069,7 +4069,7 @@ GScr_GetTeamPlayersAlive
 Returns the number of living players on a team.
 =============
 */
-void GScr_GetTeamPlayersAlive( void ) {
+static void GScr_GetTeamPlayersAlive( void ) {
 	unsigned short teamName;
 	team_t team;
 	int count;
@@ -4150,7 +4150,7 @@ GScr_Earthquake
 earthquake( scale, duration, origin, radius )
 =============
 */
-void GScr_Earthquake( void ) {
+static void GScr_Earthquake( void ) {
 	float scale;
 	int duration;
 	vec3_t origin;
@@ -4175,7 +4175,7 @@ GScr_ShellShock
 Applies a precached shellshock to a player for the given seconds.
 =============
 */
-void GScr_ShellShock( unsigned int entnum ) {
+static void GScr_ShellShock( unsigned int entnum ) {
 	gentity_t   *ent;
 	const char  *name;
 	int index;
@@ -4215,7 +4215,7 @@ GScr_StopShellShock
 Ends a player's shellshock.
 =============
 */
-void GScr_StopShellShock( unsigned int entnum ) {
+static void GScr_StopShellShock( unsigned int entnum ) {
 	gentity_t   *ent;
 
 	ent = GetPlayerEntity( entnum );
@@ -4238,7 +4238,7 @@ viewkick( force, source )
 Kicks a player's view as if hit from source.
 =============
 */
-void GScr_ViewKick( unsigned int entnum ) {
+static void GScr_ViewKick( unsigned int entnum ) {
 	gentity_t   *ent;
 	vec3_t source;
 
@@ -4266,7 +4266,7 @@ GScr_LocalToWorldCoords
 Transforms a point from the entity's local space into world space.
 =============
 */
-void GScr_LocalToWorldCoords( unsigned int entnum ) {
+static void GScr_LocalToWorldCoords( unsigned int entnum ) {
 	gentity_t   *ent;
 	vec3_t local;
 	vec3_t world;
@@ -4297,7 +4297,7 @@ Drops the spawn point onto the floor: up to the ceiling, back down 256k units,
 then a zero-length probe at the resting place to warn about a spawn in solid.
 =============
 */
-void GScr_PlaceSpawnPoint( unsigned int entnum ) {
+static void GScr_PlaceSpawnPoint( unsigned int entnum ) {
 	gentity_t   *ent;
 	trace_t trace;
 	vec3_t start;
@@ -4353,7 +4353,7 @@ GScr_MapRestart
 map_restart( [matchState] )
 =============
 */
-void GScr_MapRestart( void ) {
+static void GScr_MapRestart( void ) {
 	if ( level.exitRequest != EXITREQUEST_NONE ) {
 		Scr_Error( level.exitRequest == EXITREQUEST_MAP_RESTART
 				   ? "map_restart already called" : "exitlevel already called" );
@@ -4377,7 +4377,7 @@ exitlevel( [matchState] )
 Ends the level and moves on to the next map.
 =============
 */
-void GScr_ExitLevel( void ) {
+static void GScr_ExitLevel( void ) {
 	if ( level.exitRequest != EXITREQUEST_NONE ) {
 		Scr_Error( level.exitRequest == EXITREQUEST_MAP_RESTART
 				   ? "map_restart already called" : "exitlevel already called" );
@@ -4399,7 +4399,7 @@ GScr_AddTestClient
 Adds a bot client and returns its entity.
 =============
 */
-void GScr_AddTestClient( void ) {
+static void GScr_AddTestClient( void ) {
 	gentity_t   *ent;
 
 	ent = trap_AddTestClient();
@@ -4415,7 +4415,7 @@ GScr_MakeCvarServerInfo
 Registers a cvar so that it shows in the server info.
 =============
 */
-void GScr_MakeCvarServerInfo( void ) {
+static void GScr_MakeCvarServerInfo( void ) {
 	const char  *name;
 	const char  *value;
 	char message[MAX_STRING_CHARS];
@@ -4458,7 +4458,7 @@ GScr_SetArchive
 Turns the server's snapshot archive (used by the killcam) on or off.
 =============
 */
-void GScr_SetArchive( void ) {
+static void GScr_SetArchive( void ) {
 	trap_SetArchive( Scr_GetBool( 0 ) );
 }
 

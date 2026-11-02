@@ -100,10 +100,10 @@ void trap_SetConfigstring( int num, const char *string );
 void *trap_GetWeaponInfoMemory( int size, int *pPrevOwner );
 
 int BG_IsPlayerWeaponInSlot( const playerState_t *ps, int weapon, qboolean includeAltWeapons );
-void PM_StartWeaponAnim( int anim );
-void PM_ContinueWeaponAnim( int anim );
-void PM_Weapon_PrintWeaponState( void );
-void PM_Weapon_PrintWeaponAnim( void );
+static void PM_StartWeaponAnim( int anim );
+static void PM_ContinueWeaponAnim( int anim );
+static void PM_Weapon_PrintWeaponState( void );
+static void PM_Weapon_PrintWeaponAnim( void );
 
 /*
 =============================================================================
@@ -479,7 +479,7 @@ BG_ParseWeaponInfoSpecificFieldType
 ParseConfigStringToStruct's callback for field types >= 8.
 ==============
 */
-qboolean BG_ParseWeaponInfoSpecificFieldType( void *base, const char *value, int fieldType ) {
+static qboolean BG_ParseWeaponInfoSpecificFieldType( void *base, const char *value, int fieldType ) {
 	weaponInfo_t *weaponInfo;
 	int i;
 
@@ -565,7 +565,7 @@ qboolean BG_ParseWeaponInfoSpecificFieldType( void *base, const char *value, int
 	return qtrue;
 }
 
-char *SetConfigString( char **dest, const char *value ) {
+static char *SetConfigString( char **dest, const char *value ) {
 	char *out;
 
 	if ( !*value ) {
@@ -586,7 +586,7 @@ The same thing as a ParseConfigStringToStruct callback: the destination
 arrives as base + field offset, so it is typed void *.
 ==============
 */
-void SetConfigString2( void *dest, const char *value ) {
+static void SetConfigString2( void *dest, const char *value ) {
 	SetConfigString( (char **)dest, value );
 }
 
@@ -597,7 +597,7 @@ InitWeaponInfo
 Allocate one weaponInfo_t and point every string field at the shared "".
 ==============
 */
-weaponInfo_t *InitWeaponInfo( int weapIndex, const parseField_t *fields, int numFields ) {
+static weaponInfo_t *InitWeaponInfo( int weapIndex, const parseField_t *fields, int numFields ) {
 	weaponInfo_t *weaponInfo;
 	int i;
 
@@ -618,7 +618,7 @@ weaponInfo_t *InitWeaponInfo( int weapIndex, const parseField_t *fields, int num
 BG_ParseWeaponInfoFiles
 ==============
 */
-void BG_ParseWeaponInfoFiles( char **weaponFiles, int numWeaponFiles ) {
+static void BG_ParseWeaponInfoFiles( char **weaponFiles, int numWeaponFiles ) {
 	weaponInfo_t *weaponInfo;
 	char filename[64];
 	char buffer[8192];
@@ -688,7 +688,7 @@ Derive the ADS transition rates so the lerp is a multiply.  The fallbacks
 are 1/300 and 1/500.
 ==============
 */
-void BG_SetupTransitionTimes( void ) {
+static void BG_SetupTransitionTimes( void ) {
 	weaponInfo_t *weaponInfo;
 	int i;
 
@@ -899,7 +899,7 @@ Resolve altWeapon names into indexes and check that the ring each weapon starts
 closes back on itself.
 ==============
 */
-void BG_SetupWeaponAlts( void ) {
+static void BG_SetupWeaponAlts( void ) {
 	weaponInfo_t *weaponInfo;
 	weaponInfo_t *cur;
 	weaponInfo_t *alt;
@@ -947,7 +947,7 @@ void BG_SetupWeaponAlts( void ) {
 	}
 }
 
-void BG_SetupUseHintStrings( void ) {
+static void BG_SetupUseHintStrings( void ) {
 	weaponInfo_t *weaponInfo;
 	int i;
 
@@ -1799,7 +1799,7 @@ PM_Weapon_ReloadClipAmmo
 Moves one reload increment from the reserve into the clip.
 ==============
 */
-void PM_Weapon_ReloadClipAmmo( void ) {
+static void PM_Weapon_ReloadClipAmmo( void ) {
 	const weaponInfo_t *weaponInfo;
 	playerState_t *ps;
 	int ammoIndex, clipIndex;
@@ -1856,7 +1856,7 @@ qboolean PM_WeaponClipEmpty( int weapon ) {
 =============================================================================
 */
 
-void PM_StartWeaponAnim( int anim ) {
+static void PM_StartWeaponAnim( int anim ) {
 	if ( pm->ps->pm_type >= PM_DEAD ) {
 		return;
 	}
@@ -1866,7 +1866,7 @@ void PM_StartWeaponAnim( int anim ) {
 	pm->ps->weapAnim = ( ( ~pm->ps->weapAnim ) & ANIM_TOGGLEBIT ) | anim;
 }
 
-void PM_ContinueWeaponAnim( int anim ) {
+static void PM_ContinueWeaponAnim( int anim ) {
 	if ( !pm->cmd.weapon ) {
 		return;
 	}
@@ -1884,7 +1884,7 @@ void PM_ContinueWeaponAnim( int anim ) {
 =============================================================================
 */
 
-void PM_Weapon_FinishRechamber( void ) {
+static void PM_Weapon_FinishRechamber( void ) {
 	PM_ContinueWeaponAnim( WEAP_IDLE );
 	pm->ps->weaponstate = WEAPON_READY;
 }
@@ -1894,7 +1894,7 @@ void PM_Weapon_FinishRechamber( void ) {
 PM_Weapon_CheckForRechamber
 ==============
 */
-qboolean PM_Weapon_CheckForRechamber( qboolean weaponTimeExpired ) {
+static qboolean PM_Weapon_CheckForRechamber( qboolean weaponTimeExpired ) {
 	playerState_t *ps;
 
 	if ( pml.weaponInfo->boltAction ) {
@@ -1959,7 +1959,7 @@ PM_SetReloadDelay
 Arms the reload delay and returns it.
 ==============
 */
-int PM_SetReloadDelay( void ) {
+static int PM_SetReloadDelay( void ) {
 	playerState_t *ps;
 	int delay;
 
@@ -2009,7 +2009,7 @@ int PM_SetReloadDelay( void ) {
 PM_SetReloadingState
 ==============
 */
-void PM_SetReloadingState( void ) {
+static void PM_SetReloadingState( void ) {
 	playerState_t *ps;
 
 	ps = pm->ps;
@@ -2032,7 +2032,7 @@ void PM_SetReloadingState( void ) {
 PM_BeginWeaponReload
 ==============
 */
-void PM_BeginWeaponReload( void ) {
+static void PM_BeginWeaponReload( void ) {
 	playerState_t *ps;
 
 	ps = pm->ps;
@@ -2073,7 +2073,7 @@ void PM_BeginWeaponReload( void ) {
 PM_BeginWeaponChange
 ==============
 */
-void PM_BeginWeaponChange( int oldWeapon, int newWeapon ) {
+static void PM_BeginWeaponChange( int oldWeapon, int newWeapon ) {
 	const weaponInfo_t *weaponInfo;
 	playerState_t *ps;
 	qboolean isAltSwitch;
@@ -2146,7 +2146,7 @@ void PM_BeginWeaponChange( int oldWeapon, int newWeapon ) {
 PM_Weapon_FinishWeaponChange
 ==============
 */
-qboolean PM_Weapon_FinishWeaponChange( void ) {
+static qboolean PM_Weapon_FinishWeaponChange( void ) {
 	playerState_t *ps;
 	int oldWeapon;
 	int newWeapon;
@@ -2226,7 +2226,7 @@ qboolean PM_Weapon_FinishWeaponChange( void ) {
 PM_Weapon_FinishWeaponRaise
 ==============
 */
-qboolean PM_Weapon_FinishWeaponRaise( void ) {
+static qboolean PM_Weapon_FinishWeaponRaise( void ) {
 	if ( pm->ps->weaponstate == WEAPON_RAISING ) {
 		pm->ps->weaponstate = WEAPON_READY;
 		PM_StartWeaponAnim( WEAP_IDLE );
@@ -2240,7 +2240,7 @@ qboolean PM_Weapon_FinishWeaponRaise( void ) {
 PM_Weapon_AllowReload
 ==============
 */
-qboolean PM_Weapon_AllowReload( void ) {
+static qboolean PM_Weapon_AllowReload( void ) {
 	const weaponInfo_t *weaponInfo;
 	int clipIndex;
 	int inClip;
@@ -2279,7 +2279,7 @@ Move one reload increment out of the reserve and into the clip; boltAction
 weapons eject their case and re-arm the delay first.
 ==============
 */
-void PM_Weapon_ReloadDelayedAction( void ) {
+static void PM_Weapon_ReloadDelayedAction( void ) {
 	playerState_t *ps;
 	int cap;
 	int delay;
@@ -2332,7 +2332,7 @@ void PM_Weapon_ReloadDelayedAction( void ) {
 PM_Weapon_FinishReload
 ==============
 */
-qboolean PM_Weapon_FinishReload( qboolean weaponTimeExpired ) {
+static qboolean PM_Weapon_FinishReload( qboolean weaponTimeExpired ) {
 	playerState_t *ps;
 	int weapon;
 
@@ -2407,7 +2407,7 @@ qboolean PM_Weapon_FinishReload( qboolean weaponTimeExpired ) {
 PM_Weapon_CheckForReload
 ==============
 */
-void PM_Weapon_CheckForReload( void ) {
+static void PM_Weapon_CheckForReload( void ) {
 	const weaponInfo_t *weaponInfo;
 	playerState_t *ps;
 	int requested;
@@ -2467,7 +2467,7 @@ void PM_Weapon_CheckForReload( void ) {
 PM_Weapon_CheckEmptyWeapon
 ==============
 */
-void PM_Weapon_CheckEmptyWeapon( void ) {
+static void PM_Weapon_CheckEmptyWeapon( void ) {
 	const weaponInfo_t *weaponInfo;
 	playerState_t *ps;
 
@@ -2561,7 +2561,7 @@ PM_Weapon_WeaponTimeAdjust
 Returns qtrue on the frame the weapon delay expires.
 ==============
 */
-qboolean PM_Weapon_WeaponTimeAdjust( void ) {
+static qboolean PM_Weapon_WeaponTimeAdjust( void ) {
 	playerState_t *ps;
 
 	ps = pm->ps;
@@ -2604,7 +2604,7 @@ qboolean PM_Weapon_WeaponTimeAdjust( void ) {
 PM_Weapon_CheckForChangeWeapon
 ==============
 */
-void PM_Weapon_CheckForChangeWeapon( void ) {
+static void PM_Weapon_CheckForChangeWeapon( void ) {
 	playerState_t *ps;
 
 	ps = pm->ps;
@@ -2647,7 +2647,7 @@ void PM_Weapon_CheckForChangeWeapon( void ) {
 PM_Weapon_FinishFiring
 ==============
 */
-qboolean PM_Weapon_FinishFiring( qboolean weaponDelayExpired ) {
+static qboolean PM_Weapon_FinishFiring( qboolean weaponDelayExpired ) {
 	if ( ( pm->cmd.buttons & BUTTON_ATTACK ) || weaponDelayExpired ) {
 		return qfalse;
 	}
@@ -2663,7 +2663,7 @@ qboolean PM_Weapon_FinishFiring( qboolean weaponDelayExpired ) {
 PM_Weapon_StartFiring
 ==============
 */
-void PM_Weapon_StartFiring( qboolean weaponDelayExpired ) {
+static void PM_Weapon_StartFiring( qboolean weaponDelayExpired ) {
 	playerState_t *ps;
 	int weapon;
 
@@ -2701,7 +2701,7 @@ void PM_Weapon_StartFiring( qboolean weaponDelayExpired ) {
 	}
 }
 
-int PM_Weapon_GetAmmoRequired( void ) {
+static int PM_Weapon_GetAmmoRequired( void ) {
 	return 1;
 }
 
@@ -2713,7 +2713,7 @@ qfalse means the shot did not happen: either a reload was started or the dry
 click was played.
 ==============
 */
-qboolean PM_Weapon_CheckFiringAmmo( void ) {
+static qboolean PM_Weapon_CheckFiringAmmo( void ) {
 	const weaponInfo_t *weaponInfo;
 	playerState_t *ps;
 	qboolean hasReserve;
@@ -2746,7 +2746,7 @@ qboolean PM_Weapon_CheckFiringAmmo( void ) {
 PM_Weapon_SetFPSFireAnim
 ==============
 */
-int PM_Weapon_SetFPSFireAnim( void ) {
+static int PM_Weapon_SetFPSFireAnim( void ) {
 	playerState_t *ps;
 	int anim;
 
@@ -2765,7 +2765,7 @@ int PM_Weapon_SetFPSFireAnim( void ) {
 PM_Weapon_AddFiringAimSpreadScale
 ==============
 */
-void PM_Weapon_AddFiringAimSpreadScale( void ) {
+static void PM_Weapon_AddFiringAimSpreadScale( void ) {
 	playerState_t *ps;
 
 	ps = pm->ps;
@@ -2784,7 +2784,7 @@ void PM_Weapon_AddFiringAimSpreadScale( void ) {
 PM_Weapon_FireWeapon
 ==============
 */
-void PM_Weapon_FireWeapon( qboolean weaponDelayExpired ) {
+static void PM_Weapon_FireWeapon( qboolean weaponDelayExpired ) {
 	playerState_t *ps;
 	int clipIndex;
 
@@ -2828,7 +2828,7 @@ void PM_Weapon_FireWeapon( qboolean weaponDelayExpired ) {
 =============================================================================
 */
 
-void PM_Weapon_FireMelee( void ) {
+static void PM_Weapon_FireMelee( void ) {
 	playerState_t *ps;
 	int time;
 
@@ -2844,7 +2844,7 @@ void PM_Weapon_FireMelee( void ) {
 	}
 }
 
-qboolean PM_Weapon_FinishMelee( void ) {
+static qboolean PM_Weapon_FinishMelee( void ) {
 	if ( pm->ps->weaponstate == WEAPON_MELEE_INIT ) {
 		PM_Weapon_FireMelee();
 		return qtrue;
@@ -2862,7 +2862,7 @@ qboolean PM_Weapon_FinishMelee( void ) {
 PM_Weapon_CheckForMelee
 ==============
 */
-void PM_Weapon_CheckForMelee( qboolean weaponDelayExpired ) {
+static void PM_Weapon_CheckForMelee( qboolean weaponDelayExpired ) {
 	playerState_t *ps;
 
 	if ( !pml.weaponInfo->meleeDamage ) {
@@ -3015,7 +3015,7 @@ void PM_Weapon( void ) {
 =============================================================================
 */
 
-void PM_Weapon_PrintWeaponState( void ) {
+static void PM_Weapon_PrintWeaponState( void ) {
 	static int lastWeaponState = -1;
 	int weaponState;
 
@@ -3043,7 +3043,7 @@ void PM_Weapon_PrintWeaponState( void ) {
 	}
 }
 
-void PM_Weapon_PrintWeaponAnim( void ) {
+static void PM_Weapon_PrintWeaponAnim( void ) {
 	static int lastWeaponAnim = -1;
 	int weaponAnim;
 
@@ -3091,7 +3091,7 @@ const char *bg_szDebugModuleUnused = "G";
 BG_GetVerticalBobFactor
 ==============
 */
-float BG_GetVerticalBobFactor( const playerState_t *ps, float phase, float amplitude, float maxAmplitude ) {
+static float BG_GetVerticalBobFactor( const playerState_t *ps, float phase, float amplitude, float maxAmplitude ) {
 	float scaled;
 
 	if ( ps->viewHeightTarget == ps->proneViewHeight ) {
@@ -3137,7 +3137,7 @@ then add the hip-fire share of it to the running weapon angles.  Each axis is
 forced to move at least 0.1 * frametime per frame and snaps on overshoot.
 ==============
 */
-void BG_CalculateWeaponPosition_BasePosition_angles( pmWeaponAngleState_t *state, vec3_t angles ) {
+static void BG_CalculateWeaponPosition_BasePosition_angles( pmWeaponAngleState_t *state, vec3_t angles ) {
 	const weaponInfo_t *weaponInfo;
 	const playerState_t *ps;
 	float target[3];
@@ -3242,7 +3242,7 @@ void BG_CalculateWeaponPosition_BasePosition_angles( pmWeaponAngleState_t *state
 BG_CalculateWeaponPosition_BaseAngles
 ==============
 */
-void BG_CalculateWeaponPosition_BaseAngles( pmWeaponAngleState_t *state, vec3_t angles ) {
+static void BG_CalculateWeaponPosition_BaseAngles( pmWeaponAngleState_t *state, vec3_t angles ) {
 	const weaponInfo_t *weaponInfo;
 	const playerState_t *ps;
 
@@ -3262,7 +3262,7 @@ The idle wander; its amount lerps from the hip figure to the ADS figure and is
 scaled again by the stance factor.
 ==============
 */
-void BG_CalculateWeaponPosition_IdleAngles( pmWeaponAngleState_t *state, vec3_t angles ) {
+static void BG_CalculateWeaponPosition_IdleAngles( pmWeaponAngleState_t *state, vec3_t angles ) {
 	const weaponInfo_t *weaponInfo;
 	const playerState_t *ps;
 	float amount;
@@ -3317,7 +3317,7 @@ The roll term is min( horizontal bob, 0 ): only the negative half of the
 cycle rolls the weapon.
 ==============
 */
-void BG_CalculateWeaponPosition_BobOffset( pmWeaponAngleState_t *state, vec3_t angles ) {
+static void BG_CalculateWeaponPosition_BobOffset( pmWeaponAngleState_t *state, vec3_t angles ) {
 	const weaponInfo_t *weaponInfo;
 	const playerState_t *ps;
 	float phase;
@@ -3352,7 +3352,7 @@ void BG_CalculateWeaponPosition_BobOffset( pmWeaponAngleState_t *state, vec3_t a
 	angles[2] = bob[2] + angles[2];
 }
 
-void BG_CalculateWeaponPosition_DamageKick( pmWeaponAngleState_t *state, vec3_t angles ) {
+static void BG_CalculateWeaponPosition_DamageKick( pmWeaponAngleState_t *state, vec3_t angles ) {
 	const playerState_t *ps;
 	float scale;
 	float inTime;
@@ -3400,7 +3400,7 @@ BG_CalculateWeaponPosition_GunRecoil_SingleAngle
 One axis of the gun kick spring.  Returns qtrue once the axis has settled.
 ==============
 */
-qboolean BG_CalculateWeaponPosition_GunRecoil_SingleAngle( float *angle, float *speed, float frametime,
+static qboolean BG_CalculateWeaponPosition_GunRecoil_SingleAngle( float *angle, float *speed, float frametime,
 														   float maxAngle, float accel, float maxSpeed,
 														   float speedDecay, float staticDecay ) {
 	qboolean canStop;
@@ -3459,7 +3459,7 @@ BG_CalculateWeaponPosition_GunRecoil
 Integrated in 5 ms steps.  Weapons without aimDownSight get no gun recoil.
 ==============
 */
-void BG_CalculateWeaponPosition_GunRecoil( pmWeaponAngleState_t *state, vec3_t angles ) {
+static void BG_CalculateWeaponPosition_GunRecoil( pmWeaponAngleState_t *state, vec3_t angles ) {
 	const weaponInfo_t *weaponInfo;
 	float adsFrac;
 	float remaining;
@@ -3631,7 +3631,7 @@ Move current towards target at rate; snap when the remaining distance is under
 a thousandth or the step would overshoot.
 ==============
 */
-float BG_WeaponTrackValue( float target, float current, float rate, int msec ) {
+static float BG_WeaponTrackValue( float target, float current, float rate, int msec ) {
 	float diff;
 	float step;
 

@@ -330,7 +330,7 @@ qsort predicate: lowest score first, so the best-aimed candidate ends up at
 index 0.
 ==============
 */
-int QDECL G_CompareActivateEntScores( const void *a, const void *b ) {
+static int QDECL G_CompareActivateEntScores( const void *a, const void *b ) {
 	return (int)( ( (const activateEnt_t *)a )->score - ( (const activateEnt_t *)b )->score );
 }
 

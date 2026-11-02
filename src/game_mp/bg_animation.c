@@ -495,7 +495,7 @@ BG_LoadAnimForAnimIndex
   Finds the runtime animation list entry that carries this animation index.
 =================
 */
-animScriptAnim_t *BG_LoadAnimForAnimIndex( unsigned int animIndex ) {
+static animScriptAnim_t *BG_LoadAnimForAnimIndex( unsigned int animIndex ) {
 	int i;
 	animScriptAnim_t *anim;
 
@@ -521,7 +521,7 @@ BG_SetupAnimNoteTypes
   animation_t.noteType.
 =================
 */
-void BG_SetupAnimNoteTypes( animScriptData_t *scriptData ) {
+static void BG_SetupAnimNoteTypes( animScriptData_t *scriptData ) {
 	int i, j;
 	animScript_t *script;
 	animScriptItem_t *item;
@@ -640,7 +640,7 @@ BG_ParseConditionBits
   or end of line
 =================
 */
-void BG_ParseConditionBits( char **text_pp, animStringItem_t *stringTable, int condIndex, int result[2] ) {
+static void BG_ParseConditionBits( char **text_pp, animStringItem_t *stringTable, int condIndex, int result[2] ) {
 	qboolean endFlag = qfalse;
 	int indexFound;
 	int tempBits[2];
@@ -752,7 +752,7 @@ BG_ParseConditions
   returns qtrue if everything went ok, error drops otherwise
 =================
 */
-qboolean BG_ParseConditions( char **text_pp, animScriptItem_t *scriptItem ) {
+static qboolean BG_ParseConditions( char **text_pp, animScriptItem_t *scriptItem ) {
 	int conditionIndex, conditionValue[2];
 	char    *token;
 
@@ -1352,7 +1352,7 @@ BG_EvaluateConditions
   returns qfalse if the set of conditions fails, qtrue otherwise
 ===============
 */
-qboolean BG_EvaluateConditions( clientInfo_t *ci, animScriptItem_t *scriptItem ) {
+static qboolean BG_EvaluateConditions( clientInfo_t *ci, animScriptItem_t *scriptItem ) {
 	int i;
 	animScriptCondition_t *cond;
 
@@ -1389,7 +1389,7 @@ BG_FirstValidItem
   returns NULL if no match found
 ===============
 */
-animScriptItem_t *BG_FirstValidItem( int client, animScript_t *script ) {
+static animScriptItem_t *BG_FirstValidItem( int client, animScript_t *script ) {
 	animScriptItem_t **ppScriptItem;
 	int i;
 
@@ -1689,7 +1689,7 @@ void BG_UpdateConditionValue( int client, int condition, int value, qboolean che
 BG_GetConditionValue
 ==============
 */
-int BG_GetConditionValue( clientInfo_t *ci, int condition, qboolean checkConversion ) {
+static int BG_GetConditionValue( clientInfo_t *ci, int condition, qboolean checkConversion ) {
 	int value, i;
 
 	value = ci->conditions[condition][0];
@@ -1840,7 +1840,7 @@ BG_SetNewAnimation
   animation is started.
 ==================
 */
-void BG_SetNewAnimation( clientInfo_t *ci, lerpFrame_t *lf, int newAnimation, qboolean corpse ) {
+static void BG_SetNewAnimation( clientInfo_t *ci, lerpFrame_t *lf, int newAnimation, qboolean corpse ) {
 	int oldAnimation;
 	animation_t *oldAnim;
 	animation_t *anim;
@@ -1987,7 +1987,7 @@ BG_RunLerpFrameRate
   moved since the last frame, so a walk cycle does not slide.
 ==================
 */
-void BG_RunLerpFrameRate( clientInfo_t *ci, lerpFrame_t *lf, entityState_t *es, int newAnimation ) {
+static void BG_RunLerpFrameRate( clientInfo_t *ci, lerpFrame_t *lf, entityState_t *es, int newAnimation ) {
 	qboolean ladder;
 	void *tree;
 	animation_t *animation;
@@ -2082,7 +2082,7 @@ BG_PlayerAnimation_VerifyAnim
   frame that is no longer playing.
 ==================
 */
-void BG_PlayerAnimation_VerifyAnim( lerpFrame_t *lf, void *tree ) {
+static void BG_PlayerAnimation_VerifyAnim( lerpFrame_t *lf, void *tree ) {
 	scr_anim_t sa;
 
 	sa.anims = (unsigned short)Scr_GetAnimsIndex( bgs_animScriptData.animTreeIndex );
@@ -2102,7 +2102,7 @@ void BG_PlayerAnimation_VerifyAnim( lerpFrame_t *lf, void *tree ) {
 BG_SwingAngles
 ==================
 */
-void BG_SwingAngles( float destination, float swingTolerance, float clampTolerance,
+static void BG_SwingAngles( float destination, float swingTolerance, float clampTolerance,
 					 float speed, float *angle, qboolean *swinging ) {
 	float swing;
 	float move;
@@ -2166,7 +2166,7 @@ BG_PlayerAngles
   lean offset, and the swing speed comes from bg_swingSpeed.
 ==================
 */
-void BG_PlayerAngles( clientInfo_t *ci, entityState_t *es ) {
+static void BG_PlayerAngles( clientInfo_t *ci, entityState_t *es ) {
 	vec3_t torsoAngles;
 	vec3_t headAngles;
 	float lean;
@@ -2279,7 +2279,7 @@ BG_AnimPlayerConditions
   snapshotted, plus the two the animation itself carries.
 =================
 */
-void BG_AnimPlayerConditions( entityState_t *es, clientInfo_t *ci ) {
+static void BG_AnimPlayerConditions( entityState_t *es, clientInfo_t *ci ) {
 	int legsAnim;
 
 	BG_UpdateConditionValue( es->clientNum, ANIM_COND_WEAPONS, es->weapon, qtrue );
@@ -2338,7 +2338,7 @@ BG_GetSurfIndex
   Surfaces are a client-side concept; the game module has none.
 ==================
 */
-short BG_GetSurfIndex( const char *name ) {
+static short BG_GetSurfIndex( const char *name ) {
 	return 0;
 }
 
@@ -2347,7 +2347,7 @@ short BG_GetSurfIndex( const char *name ) {
 BG_GetXModel
 ==================
 */
-void *BG_GetXModel( const char *name ) {
+static void *BG_GetXModel( const char *name ) {
 	return trap_XModelGet( name );
 }
 
@@ -2356,7 +2356,7 @@ void *BG_GetXModel( const char *name ) {
 BG_DObjCreate
 ==================
 */
-void BG_DObjCreate( DObjModel *models, unsigned short numModels, void *tree, int handle ) {
+static void BG_DObjCreate( DObjModel *models, unsigned short numModels, void *tree, int handle ) {
 	trap_DObjCreate( models, numModels, tree, handle, 0 );
 }
 
@@ -2610,7 +2610,7 @@ void BG_FindAnims( void ) {
 BG_FindAnimTree
 ==================
 */
-void *BG_FindAnimTree( const char *treeName, qboolean errorIfMissing ) {
+static void *BG_FindAnimTree( const char *treeName, qboolean errorIfMissing ) {
 	void *tree;
 
 	tree = Scr_FindAnimTree( treeName );
