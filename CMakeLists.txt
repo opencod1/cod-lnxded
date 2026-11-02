@@ -87,10 +87,6 @@ endfunction()
 set(LNXDED_REAL_CXX
   universal/memorytree.cpp
   script/scr_vm.cpp
-  stringed/stringed_hooks.cpp
-  stringed/stringed_ingame.cpp
-  stringed/stringed_interface.cpp
-  stringed/stringed_unassigned.cpp
 )
 
 function(lnxded_cpp_as_c files)
@@ -112,7 +108,6 @@ file(GLOB SERVER_SOURCES CONFIGURE_DEPENDS
   ${SRC}/universal/*.c   ${SRC}/universal/*.cpp
   ${SRC}/script/*.c      ${SRC}/script/*.cpp
   ${SRC}/xanim/*.cpp
-  ${SRC}/stringed/*.c    ${SRC}/stringed/*.cpp
   ${SRC}/zlib/*.c
   ${SRC}/null/*.c
   ${SRC}/unix/*.c

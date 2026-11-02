@@ -262,6 +262,10 @@ void Com_SetErrorMessage( const char *errorMessage ) {
 
 	Cvar_Get( "com_errorMessage", "", CVAR_ROM );
 
+	(void)localized;
+	Cvar_Set2( "com_errorMessage", errorMessage, qtrue );
+	return;
+
 	if ( !errorMessage || !errorMessage[0] ) {
 		Cvar_Set2( "com_errorMessage", "", qtrue );
 		return;
@@ -297,18 +301,7 @@ void QDECL Com_Error( int code, const char *fmt, ... ) {
 	}
 	com_errorEntered = qtrue;
 
-	if ( code == ERR_DISCONNECT || code == ERR_NEED_CD || code == ERR_AUTOUPDATE ) {
-		char *localized;
-		if ( com_errorMessage[0] ) {
-			localized = SEH_LocalizeTextMessage( com_errorMessage, "error message", 1 );
-			if ( localized ) {
-				Q_strncpyz( com_errorMessage, localized, sizeof( com_errorMessage ) );
-			}
-		}
-	} else {
-		if ( uivm ) {
-			VM_Call( uivm, UI_SET_ACTIVE_MENU, 0 );
-		}
+	if ( code != ERR_DISCONNECT && code != ERR_NEED_CD && code != ERR_AUTOUPDATE ) {
 		Com_SetErrorMessage( com_errorMessage );
 	}
 

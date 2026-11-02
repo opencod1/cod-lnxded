@@ -1553,7 +1553,6 @@ void FS_DisplayPath( qboolean showAll ) {
 	searchpath_t *s;
 	int i;
 
-	Com_Printf( "Current language: %s\n", SEH_GetLanguageName( SEH_GetCurrentLanguage() ) );
 	if ( fs_ignoreLocalized->integer ) {
 		Com_Printf( "    localized assets are being ignored\n" );
 	}
@@ -1566,9 +1565,6 @@ void FS_DisplayPath( qboolean showAll ) {
 
 		if ( s->pack ) {
 			Com_Printf( "%s (%i files)\n", s->pack->pakFilename, s->pack->numfiles );
-			if ( s->localized ) {
-				Com_Printf( "    localized assets pak file for %s\n", SEH_GetLanguageName( s->language ) );
-			}
 			if ( fs_numServerPaks ) {
 				if ( !FS_PakIsPure( s->pack ) ) {
 					Com_Printf( "    not on the pure list\n" );
@@ -1578,9 +1574,6 @@ void FS_DisplayPath( qboolean showAll ) {
 			}
 		} else {
 			Com_Printf( "%s/%s\n", s->dir->path, s->dir->gamedir );
-			if ( s->localized ) {
-				Com_Printf( "    localized assets game folder for %s\n", SEH_GetLanguageName( s->language ) );
-			}
 		}
 	}
 
@@ -1735,6 +1728,7 @@ void FS_AddPakFilesForGameDirectory( const char *path, const char *dir ) {
 				continue;
 			}
 			if ( !SEH_GetLanguageIndexForName( lang, &language ) ) {
+				continue;
 				/* unknown language: the pak is not loaded; the first time,
 				 * the supported names are listed too */
 				Com_Printf( "WARNING: Localized assets pak file %s/%s/%s has invalid name "
@@ -2077,7 +2071,6 @@ void FS_Shutdown( qboolean closemfp ) {
 #ifndef DEDICATED
 	MSS_StopSounds( 8 );
 #endif
-	SE_ShutDown__Fv();
 
 	for ( i = 1 ; i < MAX_FILE_HANDLES ; i++ ) {
 		if ( fsh[i].fileSize ) {
@@ -2218,12 +2211,8 @@ void FS_InitFilesystem( void ) {
 	Com_StartupVariable( "fs_usewolf" );
 	Com_StartupVariable( "cl_language" );
 
-	SEH_InitLanguage();
-
 	FS_Startup( BASEGAME );
 
-	SE_Init__Fv();
-	SEH_UpdateLanguageInfo();
 	FS_SetRestrictions();
 
 	if ( FS_ReadFile( "default_mp.cfg", NULL ) <= 0 ) {
@@ -2243,8 +2232,6 @@ void FS_Restart( int checksumFeed ) {
 
 	FS_Startup( BASEGAME );
 
-	SE_Init__Fv();
-	SEH_UpdateLanguageInfo();
 	FS_SetRestrictions();
 
 	if ( FS_ReadFile( "default_mp.cfg", NULL ) <= 0 ) {

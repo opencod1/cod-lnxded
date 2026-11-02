@@ -37,6 +37,14 @@ TOOLCHAIN = re.compile("|".join([
     r"getEncodedP", r"getTableEntrySize", r"evaluateExpression", r"search table",
     r"binary search", r"x86 float", r"_GLOBAL__N", r"anonymous namespace", r"block-literal",
     r"enable_if", r"^yptnk$", r"^%LaL$", r"^MbP\?",
+    # libc++abi demangler / runtime vocabulary
+    r"^ (complex|const|imaginary|noexcept|requires |volatile)$", r"^ at offset $",
+    r"decltype", r"operator", r"lambda", r"friend ", r"typename ", r"virtual function",
+    r"^PKD[a-z]$", r"\[abi:", r"_BitInt", r"_Float", r"__uuidof", r"construction vtable",
+    r"^(enum|false|true|half|throw ?|typeid |uncaught|unsigned |template<)$",
+    r"pixel vector", r"invocation function", r"pointer encoding", r"DWARF", r"LEB128",
+    r"bad_array_new_length",
+    r"^ !\"#\$%&", r"^0123456789ABCDEF$",
 ]))
 
 
