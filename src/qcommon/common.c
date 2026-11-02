@@ -367,18 +367,11 @@ void QDECL Com_Error( int code, const char *fmt, ... ) {
 extern void Sys_Quit( void );
 
 void Com_Quit_f( void ) {
-#ifdef DEDICATED
-	Com_Printf( "----- Com_Quit_f (%s) -----\n",
-				com_quitReason ? com_quitReason : "quit command" );
-	com_quitReason = NULL;
-#endif
 
 	if ( !com_errorEntered ) {
 		Hunk_ClearTempMemory();
 		Hunk_ClearTempMemoryHigh();
 		Com_CleanupSkeletons();
-		Sys_DestroySplashWindow();
-		CL_Shutdown();
 		SV_Shutdown( "EXE_SERVERQUIT" );
 		Hunk_ClearToStart();
 		Com_Close();
