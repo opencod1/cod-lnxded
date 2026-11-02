@@ -473,7 +473,7 @@ Parameter 1 is the total time, 2 the accel time and 3 the decel time; the
 last two are optional and default to zero.
 ================
 */
-static void ScriptEntCmdGetCommandTimes( float *totalTime, float *accelTime, float *decelTime ) {
+void ScriptEntCmdGetCommandTimes( float *totalTime, float *accelTime, float *decelTime ) {
 	int numParam;
 
 	*totalTime = Scr_GetFloat( 1 );
@@ -561,7 +561,7 @@ ScriptEnt_MoveAxis
 Shared by movex / movey / movez: move dist units along one world axis.
 ================
 */
-static void ScriptEnt_MoveAxis( int entnum, int axis ) {
+void ScriptEnt_MoveAxis( int entnum, int axis ) {
 	gentity_t   *ent;
 	vec3_t point;
 	float dist;
@@ -657,7 +657,7 @@ ScriptEnt_RotateAxis
 Shared by rotatepitch / rotateyaw / rotateroll: rotate by degrees about one axis.
 ================
 */
-static void ScriptEnt_RotateAxis( int entnum, int axis ) {
+void ScriptEnt_RotateAxis( int entnum, int axis ) {
 	gentity_t   *ent;
 	vec3_t angles;
 	float degrees;

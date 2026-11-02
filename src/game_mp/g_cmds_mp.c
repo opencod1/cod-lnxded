@@ -1006,7 +1006,7 @@ static const char *gc_orders[] = {
 	"GAME_GC_REPORT"
 };
 
-static void Cmd_GameCommand_f( gentity_t *ent ) {
+void Cmd_GameCommand_f( gentity_t *ent ) {
 	int player;
 	int order;
 	char str[MAX_STRING_CHARS];

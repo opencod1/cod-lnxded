@@ -35,7 +35,8 @@ def func_symbols(path):
         st, ss = by[tab], by[strtab]
         for i in range(0, st[5], 16):
             name, val, size, info, other, shndx = struct.unpack_from("<IIIBBH", d, st[4] + i)
-            if (info & 15) == 2 and shndx and size:
+            # functions with global or weak binding: what a .so exports
+            if (info & 15) == 2 and (info >> 4) in (1, 2) and shndx and size:
                 out.setdefault(nm(ss[4], name), size)
     return out
 
