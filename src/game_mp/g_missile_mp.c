@@ -106,7 +106,6 @@ angles have already been fixed in place.
 */
 qboolean G_BounceMissile( gentity_t *ent, trace_t *trace ) {
 	vec3_t velocity;
-	vec3_t delta;
 	vec3_t nudge;
 	vec3_t angles;
 	float dot;
@@ -135,7 +134,7 @@ qboolean G_BounceMissile( gentity_t *ent, trace_t *trace ) {
 			// undo the reflection, damp, then put a third of it back
 			VectorMA( ent->s.pos.trDelta, dot, trace->normal, ent->s.pos.trDelta );
 			VectorScale( ent->s.pos.trDelta, 0.75f, ent->s.pos.trDelta );
-			VectorMA( ent->s.pos.trDelta, -0.3f * dot, trace->normal, ent->s.pos.trDelta );
+			VectorMA( ent->s.pos.trDelta, -( dot * 0.3f ), trace->normal, ent->s.pos.trDelta );
 		} else {
 			VectorScale( ent->s.pos.trDelta, 0.5f, ent->s.pos.trDelta );
 		}
@@ -169,8 +168,11 @@ qboolean G_BounceMissile( gentity_t *ent, trace_t *trace ) {
 		return qfalse;
 	}
 
-	VectorSubtract( ent->s.pos.trDelta, velocity, delta );
-	return FCAST( sqrt( delta[0] * delta[0] + delta[1] * delta[1] + delta[2] * delta[2] ) ) > 100;
+	VectorSubtract( ent->s.pos.trDelta, velocity, velocity );
+	if ( FCAST( sqrt( velocity[0] * velocity[0] + velocity[1] * velocity[1] + velocity[2] * velocity[2] ) ) > 100 ) {
+		return qtrue;
+	}
+	return qfalse;
 }
 
 /*
