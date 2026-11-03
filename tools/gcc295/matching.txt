@@ -292,6 +292,7 @@ G_RunItem
 G_RunMover
 G_RunThink
 G_SafeDObjFree
+G_Say
 G_SayTo
 G_SetAngle
 G_SetClientContents

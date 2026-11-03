@@ -726,17 +726,18 @@ void G_Say( gentity_t *ent, gentity_t *target, int mode, const char *chatText ) 
 	gentity_t   *other;
 	int color;
 	char name[64];
-	char prefix[64];
-	char location[64];
 	char text2[128];
+	char prefix[64];
 	// don't let text be too long for malicious reasons
 	char text[MAX_SAY_TEXT];
+	char location[64];
 	const char  *teamName;
 
 	if ( mode == SAY_TEAM ) {
-		if ( ent->client->sess.sessionTeam != TEAM_AXIS
-			 && ent->client->sess.sessionTeam != TEAM_ALLIES ) {
-			mode = SAY_ALL;
+		if ( ent->client->sess.sessionTeam != TEAM_AXIS ) {
+			if ( ent->client->sess.sessionTeam != TEAM_ALLIES ) {
+				mode = SAY_ALL;
+			}
 		}
 	}
 
