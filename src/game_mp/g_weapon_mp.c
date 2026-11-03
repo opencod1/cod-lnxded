@@ -33,7 +33,7 @@ void            G_CheckHitTriggerDamage( gentity_t *ent, const vec3_t start, con
 Weapon_Melee
 ======================
 */
-void Weapon_Melee( weaponFireInfo_t *fireInfo, gentity_t *self ) {
+void Weapon_Melee( gentity_t *self, weaponFireInfo_t *fireInfo ) {
 	vec3_t end;
 	trace_t tr;
 	gentity_t   *tent;
@@ -131,8 +131,8 @@ void Bullet_Endpos( float spread, vec3_t end, const weaponFireInfo_t *fireInfo )
 Bullet_Fire
 ==============
 */
-void Bullet_Fire( weaponFireInfo_t *fireInfo, gentity_t *self, gentity_t *attacker,
-				  float spread, int damage ) {
+void Bullet_Fire( gentity_t *attacker, float spread, int damage, weaponFireInfo_t *fireInfo,
+				  gentity_t *self ) {
 	vec3_t end;
 
 	Bullet_Endpos( spread, end, fireInfo );
@@ -299,7 +299,7 @@ ROCKET
 Weapon_RocketLauncher_Fire
 ======================
 */
-void Weapon_RocketLauncher_Fire( gentity_t *ent, const weaponFireInfo_t *fireInfo, float spread ) {
+void Weapon_RocketLauncher_Fire( gentity_t *ent, float spread, const weaponFireInfo_t *fireInfo ) {
 	vec3_t dir;
 	vec3_t start;
 	float r, u;
@@ -390,7 +390,7 @@ void CalcMuzzlePoint( gentity_t *ent, vec3_t muzzlePoint ) {
 CalcMuzzlePoints
 ===============
 */
-void CalcMuzzlePoints( weaponFireInfo_t *fireInfo, gentity_t *ent ) {
+void CalcMuzzlePoints( gentity_t *ent, weaponFireInfo_t *fireInfo ) {
 	vec3_t angles;
 
 	angles[2] = ent->client->ps.viewangles[ROLL];
@@ -418,7 +418,7 @@ void FireWeapon( gentity_t *ent ) {
 
 	fireInfo.weapInfo = BG_GetInfoForWeapon( ent->s.weapon );
 
-	CalcMuzzlePoints( &fireInfo, ent );
+	CalcMuzzlePoints( ent, &fireInfo );
 
 	spreadFrac = ent->client->currentAimSpreadScale;
 	if ( ent->client->ps.fWeaponPosFrac == 1.0f ) {
@@ -430,11 +430,11 @@ void FireWeapon( gentity_t *ent ) {
 	}
 
 	if ( fireInfo.weapInfo->weaponType == WEAPTYPE_BULLET ) {
-		Bullet_Fire( &fireInfo, ent, ent, spread, fireInfo.weapInfo->damage );
+		Bullet_Fire( ent, spread, fireInfo.weapInfo->damage, &fireInfo, ent );
 	} else if ( fireInfo.weapInfo->weaponType == WEAPTYPE_GRENADE ) {
 		weapon_grenadelauncher_fire( ent, ent->s.weapon, &fireInfo );
 	} else if ( fireInfo.weapInfo->weaponType == WEAPTYPE_PROJECTILE ) {
-		Weapon_RocketLauncher_Fire( ent, &fireInfo, spread );
+		Weapon_RocketLauncher_Fire( ent, spread, &fireInfo );
 	} else {
 		G_Error( "Unknown weapon type %i for %s\n", fireInfo.weapInfo->weaponType,
 				 fireInfo.weapInfo->szInternalName );
@@ -458,5 +458,5 @@ void FireWeaponMelee( gentity_t *ent ) {
 	AngleVectors( ent->client->ps.viewangles, fireInfo.forward, fireInfo.right, fireInfo.up );
 	CalcMuzzlePoint( ent, fireInfo.start );
 
-	Weapon_Melee( &fireInfo, ent );
+	Weapon_Melee( ent, &fireInfo );
 }

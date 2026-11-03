@@ -526,10 +526,10 @@ gentity_t *fire_grenade( gentity_t *self, const vec3_t start, const vec3_t dir, 
 		self->client->ps.grenadeTimeLeft = 0;       // reset the grenade timer
 	}
 
-	grenade->s.weapon = weapon;
 	grenade->think = G_ExplodeMissile;
 	grenade->s.eType = ET_MISSILE;
 	grenade->r.svFlags = SVF_MISSILE;
+	grenade->s.weapon = weapon;
 	grenade->r.ownerNum = self->s.number;
 	grenade->parent = self;
 
@@ -585,8 +585,8 @@ gentity_t *fire_rocket( gentity_t *self, const vec3_t start, vec3_t dir ) {
 	bolt->nextthink = level.time + 30000;
 	bolt->think = G_ExplodeMissile;
 	bolt->s.eType = ET_MISSILE;
-	bolt->r.svFlags = SVF_MISSILE;
 	bolt->s.eFlags |= EF_ROCKET;
+	bolt->r.svFlags = SVF_MISSILE;
 	bolt->s.weapon = self->s.weapon;
 	bolt->r.ownerNum = self->s.number;
 	bolt->parent = self;

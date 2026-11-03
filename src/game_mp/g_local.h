@@ -1249,21 +1249,21 @@ typedef struct weaponFireInfo_s {
 extern byte bulletPriorityMap[HITLOC_NUM];
 extern byte riflePriorityMap[HITLOC_NUM];
 
-void        Weapon_Melee( weaponFireInfo_t *fireInfo, gentity_t *self );
+void        Weapon_Melee( gentity_t *self, weaponFireInfo_t *fireInfo );
 void        SnapVectorTowards( vec3_t v, const vec3_t to );
 void        Bullet_Endpos( float spread, vec3_t end, const weaponFireInfo_t *fireInfo );
-void        Bullet_Fire( weaponFireInfo_t *fireInfo, gentity_t *self, gentity_t *attacker,
-						 float spread, int damage );
+void        Bullet_Fire( gentity_t *attacker, float spread, int damage, weaponFireInfo_t *fireInfo,
+						 gentity_t *self );
 void        Bullet_Fire_Extended( gentity_t *passEnt, gentity_t *attacker, vec3_t start,
 								  vec3_t end, int damage, int depth,
 								  const weaponFireInfo_t *fireInfo, gentity_t *owner );
 gentity_t   *weapon_grenadelauncher_fire( gentity_t *self, int weapon,
 										  const weaponFireInfo_t *fireInfo );
-void        Weapon_RocketLauncher_Fire( gentity_t *ent, const weaponFireInfo_t *fireInfo,
-										float spread );
+void        Weapon_RocketLauncher_Fire( gentity_t *ent, float spread,
+										const weaponFireInfo_t *fireInfo );
 qboolean    LogAccuracyHit( gentity_t *target, gentity_t *attacker );
 void        CalcMuzzlePoint( gentity_t *ent, vec3_t muzzlePoint );
-void        CalcMuzzlePoints( weaponFireInfo_t *fireInfo, gentity_t *ent );
+void        CalcMuzzlePoints( gentity_t *ent, weaponFireInfo_t *fireInfo );
 void        FireWeapon( gentity_t *ent );
 void        FireWeaponMelee( gentity_t *ent );
 

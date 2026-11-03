@@ -279,7 +279,7 @@ static void Fire_Lead( gentity_t *self, gentity_t *attacker, int damage, int unu
 		Bullet_Endpos( 0, end, &fireInfo );
 		Bullet_Fire_Extended( self, attacker, fireInfo.start, end, damage, 0, &fireInfo, self );
 	} else {
-		Weapon_RocketLauncher_Fire( self, &fireInfo, 0 );
+		Weapon_RocketLauncher_Fire( self, 0, &fireInfo );
 	}
 
 	G_AddEvent( self, EV_FIRE_WEAPON_MG42, 0 );

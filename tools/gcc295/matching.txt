@@ -147,6 +147,7 @@ Door_reverse_sounds
 DroppedItemClearOwner
 DynaSink
 ExitLevel
+FireWeaponMelee
 FloatNoSwap
 FloatSwap
 GScr_AddEntity
@@ -177,6 +178,7 @@ G_AddPredictableEvent
 G_AddSpawnVarToken
 G_CallSpawn
 G_CallSpawnEntity
+G_CheckForPreventFriendlyFire
 G_CreateRotationMatrix
 G_DObjCalcBone
 G_DObjCalcPose
@@ -564,6 +566,8 @@ compare_weaponfile_names
 dllEntry
 explosive_indicator_think
 finishSpawningKeyedMover
+fire_grenade
+fire_rocket
 flrand
 hurt_think
 hurt_use

@@ -163,7 +163,7 @@ void TeamplayInfoMessage( gentity_t *ent ) {
 			return;
 		}
 
-		CalcMuzzlePoints( &fireInfo, ent );
+	CalcMuzzlePoints( ent, &fireInfo );
 
 		VectorCopy( fireInfo.start, start );
 		VectorMA( fireInfo.start, 8192, fireInfo.forward, end );

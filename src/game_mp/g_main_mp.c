@@ -579,7 +579,7 @@ void G_CheckForPreventFriendlyFire( gentity_t *ent ) {
 		return;
 	}
 
-	CalcMuzzlePoints( &fireInfo, ent );
+	CalcMuzzlePoints( ent, &fireInfo );
 
 	if ( ent->client->ps.weapon && BG_GetInfoForWeapon( ent->client->ps.weapon )->rifleBullet ) {
 		partState = riflePriorityMap;

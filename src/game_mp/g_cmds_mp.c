@@ -1449,9 +1449,9 @@ Pass a menu response on to the player's script as a "menuresponse" notify
 =================
 */
 void Cmd_MenuResponse_f( gentity_t *ent ) {
+	char arg[MAX_STRING_CHARS];
 	char menu[MAX_STRING_CHARS];
 	char response[MAX_STRING_CHARS];
-	char arg[MAX_STRING_CHARS];
 	int menuIndex;
 
 	if ( trap_Argc() != 4 ) {
