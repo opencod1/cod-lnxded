@@ -207,6 +207,7 @@ G_CalcTagParentRelAxis
 G_CallSpawn
 G_CallSpawnEntity
 G_CheckForPreventFriendlyFire
+G_CheckHitTriggerDamage
 G_ClientStopUsingTurret
 G_CreateRotationMatrix
 G_DObjCalcBone
@@ -251,6 +252,7 @@ G_GetGameId
 G_GetHintStringIndex
 G_GetHitLocationIndexFromString
 G_GetHitLocationString
+G_GrenadeTouchTriggerDamage
 G_IndexForMeansOfDeath
 G_InitGame
 G_InitGentity
@@ -442,6 +444,7 @@ Rand_Init
 Reached_ScriptMover
 RegisterItem
 RespawnItem
+Respond_trigger_damage
 ReturnToPos1
 ReturnToPos1Rotate
 ReturnToPos2

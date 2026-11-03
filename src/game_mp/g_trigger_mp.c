@@ -303,8 +303,14 @@ qboolean Respond_trigger_damage( gentity_t *ent, int mod ) {
 	if ( ( ent->spawnflags & 2 ) && mod == MOD_RIFLE_BULLET ) {
 		return qfalse;
 	}
-	if ( ( ent->spawnflags & 4 ) && mod <= MOD_PROJECTILE_SPLASH && mod >= MOD_GRENADE ) {
-		return qfalse;
+	if ( ent->spawnflags & 4 ) {
+		switch ( mod ) {
+		case MOD_GRENADE:
+		case MOD_GRENADE_SPLASH:
+		case MOD_PROJECTILE:
+		case MOD_PROJECTILE_SPLASH:
+			return qfalse;
+		}
 	}
 	if ( ent->spawnflags & 8 ) {
 		switch ( mod ) {
@@ -464,8 +470,9 @@ trigger behind a wall does not answer.
 */
 void G_CheckHitTriggerDamage( gentity_t *attacker, const vec3_t start, const vec3_t end,
 							  int damage, int mod ) {
-	vec3_t mins, maxs;
 	int entityList[MAX_GENTITIES];
+	vec3_t mins, maxs;
+	vec3_t absmin, absmax;
 	int numListedEntities;
 	gentity_t *ent;
 	int i;
@@ -483,6 +490,8 @@ void G_CheckHitTriggerDamage( gentity_t *attacker, const vec3_t start, const vec
 		if ( ent->classname != scr_const.trigger_damage ) {
 			continue;
 		}
+		VectorAdd( ent->r.currentOrigin, ent->r.mins, absmin );
+		VectorAdd( ent->r.currentOrigin, ent->r.maxs, absmax );
 		if ( !trap_SightTraceToEntity( start, vec3_origin, vec3_origin, end, ent->s.number, -1 ) ) {
 			continue;
 		}
@@ -509,8 +518,8 @@ carry FL_GRENADE_TOUCH_DAMAGE answer to one.
 */
 void G_GrenadeTouchTriggerDamage( gentity_t *attacker, const vec3_t start, const vec3_t end,
 								  int damage, int mod ) {
-	vec3_t mins, maxs;
 	int entityList[MAX_GENTITIES];
+	vec3_t mins, maxs;
 	int numListedEntities;
 	gentity_t *ent;
 	int i;
