@@ -185,7 +185,7 @@ typedef struct entityShared_t {
 // the surface type is a five-bit field at bit 20 of the surface flags
 #define SURF_TYPE_SHIFT         20
 #define SURF_TYPE_MASK          0x1F
-#define SURF_TYPE( flags )      ( ( ( flags ) & ( SURF_TYPE_MASK << SURF_TYPE_SHIFT ) ) >> SURF_TYPE_SHIFT )
+#define SURF_TYPE( flags )      ( ( ( flags ) & ( (unsigned int)SURF_TYPE_MASK << SURF_TYPE_SHIFT ) ) >> SURF_TYPE_SHIFT )
 
 typedef enum surfaceType_e {
 	SURF_TYPE_DEFAULT       = 0,

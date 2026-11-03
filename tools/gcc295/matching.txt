@@ -266,6 +266,7 @@ G_KillBox
 G_LocalizedStringIndex
 G_LogPrintf
 G_MissileDie
+G_MissileImpact
 G_ModelIndex
 G_ModelName
 G_NewString

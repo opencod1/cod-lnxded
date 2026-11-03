@@ -183,9 +183,10 @@ void G_MissileImpact( gentity_t *ent, trace_t *trace, vec3_t dir ) {
 	gentity_t   *attacker;
 	vec3_t velocity;
 	qboolean hitClient;
+	qboolean noMarks;
 
-	other = &g_entities[trace->entityNum];
 	hitClient = qfalse;
+	other = &g_entities[trace->entityNum];
 
 	// bouncing missiles that hit something they cannot hurt just bounce
 	if ( !other->takedamage && ( ent->s.eFlags & ( EF_BOUNCE | EF_BOUNCE_HALF ) ) ) {
@@ -219,14 +220,9 @@ void G_MissileImpact( gentity_t *ent, trace_t *trace, vec3_t dir ) {
 				velocity[2] = 1;        // stepped on a grenade
 			}
 
-			if ( ent->r.ownerNum != ENTITYNUM_NONE ) {
-				attacker = &g_entities[ent->r.ownerNum];
-			} else {
-				attacker = NULL;
-			}
-
-			G_Damage( other, ent, attacker, velocity, ent->r.currentOrigin, ent->damage,
-					  0, ent->methodOfDeath, HITLOC_NONE );
+			G_Damage( other, ent,
+					  ent->r.ownerNum != ENTITYNUM_NONE ? &g_entities[ent->r.ownerNum] : NULL,
+					  velocity, ent->r.currentOrigin, ent->damage, 0, ent->methodOfDeath, HITLOC_NONE );
 		} else {
 			G_BounceMissile( ent, trace );
 			return;
@@ -234,19 +230,15 @@ void G_MissileImpact( gentity_t *ent, trace_t *trace, vec3_t dir ) {
 	}
 
 	if ( ent->damage ) {
-		if ( ent->r.ownerNum != ENTITYNUM_NONE ) {
-			attacker = &g_entities[ent->r.ownerNum];
-		} else {
-			attacker = &g_entities[ENTITYNUM_WORLD];
-		}
-		G_CheckHitTriggerDamage( attacker, ent->r.currentOrigin, trace->endpos,
-								 ent->damage, ent->methodOfDeath );
+		G_CheckHitTriggerDamage( ent->r.ownerNum != ENTITYNUM_NONE ? &g_entities[ent->r.ownerNum]
+																	: &g_entities[ENTITYNUM_WORLD],
+								 ent->r.currentOrigin, trace->endpos, ent->damage, ent->methodOfDeath );
 	}
 
 	// a hit on flesh or on a tagged part leaves no impact mark
-	hitClient = ( hitClient || trace->partName );
+	noMarks = ( hitClient || trace->partName );
 
-	G_AddEvent( ent, hitClient ? EV_ROCKET_EXPLODE_NOMARKS : EV_ROCKET_EXPLODE, DirToByte( trace->normal ) );
+	G_AddEvent( ent, noMarks ? EV_ROCKET_EXPLODE_NOMARKS : EV_ROCKET_EXPLODE, DirToByte( trace->normal ) );
 
 	ent->s.surfType = SURF_TYPE( trace->surfaceFlags );
 	ent->freeAfterEvent = qtrue;
