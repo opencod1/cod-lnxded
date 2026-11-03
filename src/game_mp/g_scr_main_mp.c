@@ -286,7 +286,10 @@ Runs the level script's main().
 */
 void Scr_LoadLevel( void ) {
 	if ( g_scr_data.levelScriptMain ) {
-		Scr_FreeThread( Scr_ExecThread( g_scr_data.levelScriptMain, 0 ) );
+		unsigned short threadId;
+
+		threadId = Scr_ExecThread( g_scr_data.levelScriptMain, 0 );
+		Scr_FreeThread( threadId );
 	}
 }
 
@@ -4809,7 +4812,7 @@ Pushes an entity, or undefined for NULL.
 */
 void GScr_AddEntity( gentity_t *ent ) {
 	if ( ent ) {
-		Scr_AddEntityNum( ent->s.number, SCR_CLASS_ENTITY );
+		Scr_AddEntity( ent );
 	} else {
 		Scr_AddUndefined();
 	}
@@ -4943,7 +4946,10 @@ Runs the game type script's main().
 =============
 */
 void Scr_LoadGameType( void ) {
-	Scr_FreeThread( Scr_ExecThread( g_scr_data.gameTypeMain, 0 ) );
+	unsigned short threadId;
+
+	threadId = Scr_ExecThread( g_scr_data.gameTypeMain, 0 );
+	Scr_FreeThread( threadId );
 }
 
 /*
@@ -4954,7 +4960,10 @@ Calls CodeCallback_StartGameType.
 =============
 */
 void Scr_StartupGameType( void ) {
-	Scr_FreeThread( Scr_ExecThread( g_scr_data.gameTypeStartup, 0 ) );
+	unsigned short threadId;
+
+	threadId = Scr_ExecThread( g_scr_data.gameTypeStartup, 0 );
+	Scr_FreeThread( threadId );
 }
 
 /*
@@ -4965,10 +4974,10 @@ Calls CodeCallback_PlayerConnect on the player.
 =============
 */
 void Scr_PlayerConnect( gentity_t *ent ) {
-	int entnum;
+	unsigned short threadId;
 
-	entnum = ent->s.number;
-	Scr_FreeThread( Scr_ExecEntThreadNum( entnum, SCR_CLASS_ENTITY, g_scr_data.playerConnect, 0 ) );
+	threadId = Scr_ExecEntThread( ent, g_scr_data.playerConnect, 0 );
+	Scr_FreeThread( threadId );
 }
 
 /*
@@ -4979,10 +4988,10 @@ Calls CodeCallback_PlayerDisconnect on the player.
 =============
 */
 void Scr_PlayerDisconnect( gentity_t *ent ) {
-	int entnum;
+	unsigned short threadId;
 
-	entnum = ent->s.number;
-	Scr_FreeThread( Scr_ExecEntThreadNum( entnum, SCR_CLASS_ENTITY, g_scr_data.playerDisconnect, 0 ) );
+	threadId = Scr_ExecEntThread( ent, g_scr_data.playerDisconnect, 0 );
+	Scr_FreeThread( threadId );
 }
 
 /*
@@ -4996,19 +5005,19 @@ CodeCallback_PlayerDamage( eInflictor, eAttacker, iDamage, iDFlags,
 void Scr_PlayerDamage( gentity_t *self, gentity_t *inflictor, gentity_t *attacker,
 					   int damage, int dflags, int mod, int weapon, const vec3_t point,
 					   const vec3_t dir, int hitLoc ) {
-	int entnum;
+	unsigned short threadId;
 
-	Scr_AddConstString( hitLocationConstStrings[hitLoc] );
+	Scr_AddConstString( G_GetHitLocationString( hitLoc ) );
 
 	GScr_AddVector( dir );
 	GScr_AddVector( point );
 
-	Scr_AddString( bg_weaponInfo[weapon]->szInternalName );
+	Scr_AddString( BG_GetInfoForWeapon( weapon )->szInternalName );
 
-	if ( mod >= 0 && mod < sizeof( modNames ) / sizeof( modNames[0] ) ) {
-		Scr_AddString( modNames[mod] );
-	} else {
+	if ( mod < 0 || mod >= sizeof( modNames ) / sizeof( modNames[0] ) ) {
 		Scr_AddString( "badMOD" );
+	} else {
+		Scr_AddString( modNames[mod] );
 	}
 
 	Scr_AddInt( dflags );
@@ -5017,8 +5026,8 @@ void Scr_PlayerDamage( gentity_t *self, gentity_t *inflictor, gentity_t *attacke
 	GScr_AddEntity( attacker );
 	GScr_AddEntity( inflictor );
 
-	entnum = self->s.number;
-	Scr_FreeThread( Scr_ExecEntThreadNum( entnum, SCR_CLASS_ENTITY, g_scr_data.playerDamage, 9 ) );
+	threadId = Scr_ExecEntThread( self, g_scr_data.playerDamage, 9 );
+	Scr_FreeThread( threadId );
 }
 
 /*
@@ -5031,18 +5040,18 @@ CodeCallback_PlayerKilled( eInflictor, eAttacker, iDamage, sMeansOfDeath,
 */
 void Scr_PlayerKilled( gentity_t *self, gentity_t *inflictor, gentity_t *attacker,
 					   int damage, int mod, int weapon, const float *dir, int hitLoc ) {
-	int entnum;
+	unsigned short threadId;
 
-	Scr_AddConstString( hitLocationConstStrings[hitLoc] );
+	Scr_AddConstString( G_GetHitLocationString( hitLoc ) );
 
 	GScr_AddVector( dir );
 
-	Scr_AddString( bg_weaponInfo[weapon]->szInternalName );
+	Scr_AddString( BG_GetInfoForWeapon( weapon )->szInternalName );
 
-	if ( mod >= 0 && mod < sizeof( modNames ) / sizeof( modNames[0] ) ) {
-		Scr_AddString( modNames[mod] );
-	} else {
+	if ( mod < 0 || mod >= sizeof( modNames ) / sizeof( modNames[0] ) ) {
 		Scr_AddString( "badMOD" );
+	} else {
+		Scr_AddString( modNames[mod] );
 	}
 
 	Scr_AddInt( damage );
@@ -5050,8 +5059,8 @@ void Scr_PlayerKilled( gentity_t *self, gentity_t *inflictor, gentity_t *attacke
 	GScr_AddEntity( attacker );
 	GScr_AddEntity( inflictor );
 
-	entnum = self->s.number;
-	Scr_FreeThread( Scr_ExecEntThreadNum( entnum, SCR_CLASS_ENTITY, g_scr_data.playerKilled, 7 ) );
+	threadId = Scr_ExecEntThread( self, g_scr_data.playerKilled, 7 );
+	Scr_FreeThread( threadId );
 }
 
 /*

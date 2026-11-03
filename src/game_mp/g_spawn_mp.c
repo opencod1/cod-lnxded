@@ -677,10 +677,7 @@ g_hudelem_t *Scr_GetHudElem( unsigned int num ) {
 }
 
 unsigned short Scr_ExecEntThread( gentity_t *ent, int handle, unsigned int paramcount ) {
-	int entnum;
-
-	entnum = ent->s.number;
-	return Scr_ExecEntThreadNum( entnum, SCR_CLASS_ENTITY, handle, paramcount );
+	return Scr_ExecEntThreadNum( ent->s.number, SCR_CLASS_ENTITY, handle, paramcount );
 }
 
 void Scr_AddExecEntThread( gentity_t *ent, int handle, unsigned int paramcount ) {

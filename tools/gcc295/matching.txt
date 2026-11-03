@@ -138,6 +138,7 @@ DynaSink
 ExitLevel
 FloatNoSwap
 FloatSwap
+GScr_AddEntity
 GScr_AddFieldsForClient
 GScr_AddFieldsForEntity
 GScr_AddFieldsForHudElems
@@ -388,6 +389,7 @@ Scr_EndLoadAnimTrees
 Scr_EndLoadScripts
 Scr_Error
 Scr_ErrorWithDialogMessage
+Scr_ExecEntThread
 Scr_ExecEntThreadNum
 Scr_ExecThread
 Scr_FarHook
@@ -431,6 +433,8 @@ Scr_GetType
 Scr_GetVector
 Scr_HasSourceFiles
 Scr_Init
+Scr_LoadGameType
+Scr_LoadLevel
 Scr_LoadPre
 Scr_LoadRead
 Scr_LoadScript
@@ -442,6 +446,10 @@ Scr_Notify
 Scr_NotifyNum
 Scr_ObjectError
 Scr_ParamError
+Scr_PlayerConnect
+Scr_PlayerDamage
+Scr_PlayerDisconnect
+Scr_PlayerKilled
 Scr_PrecacheAnimTrees
 Scr_RemoveClassMap
 Scr_ResetTimeout
@@ -462,6 +470,7 @@ Scr_SetString
 Scr_SetTime
 Scr_Shutdown
 Scr_SkipSource
+Scr_StartupGameType
 ScriptEntCmdGetCommandTimes
 ScriptEntCmd_MoveX
 ScriptEntCmd_MoveY
