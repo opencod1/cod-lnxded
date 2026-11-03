@@ -55,7 +55,7 @@ void AnglesToAxis( const vec3_t angles, vec3_t axis[3] );
 void vectoangles( const vec3_t value1, vec3_t angles );
 void AxisToAngles( vec3_t axis[3], vec3_t angles );
 void MatrixTransformVector43( const vec3_t in, const matrix43_t *mat, vec3_t out );
-float *MatrixTransformVector( const vec3_t in, float m[9], vec3_t out );
+void MatrixTransformVector( const vec3_t in, float m[9], vec3_t out );
 void MatrixMultiply43( const void *in0, const void *in1, void *out );
 float vectosignedyaw( const vec3_t vec );
 void YawVectors( float yaw, vec3_t forward, vec3_t right );

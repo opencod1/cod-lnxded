@@ -143,6 +143,8 @@ Concussive_think
 ConsoleCommand
 CrossProduct
 CrossProductUp
+DObjSkel2MatrixMultiply43
+DObjSkelMatrixMultiply43
 DObjSkelMatrixTransformVector43
 DeathmatchScoreboardMessage
 DebugDumpAnims
@@ -306,9 +308,11 @@ MatchTeamReverseAngleOnSlaves
 MatrixMultiply
 MatrixMultiply43
 MatrixMultiplyEquals
+MatrixTransformVector
 MatrixTransformVector43
 MatrixTransformVector43Equals
 MatrixTranspose
+MatrixTransposeTransformVector
 MatrixTransposeTransformVector43
 NormalToLatLong
 NormalizeColor

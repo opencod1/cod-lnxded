@@ -54,7 +54,7 @@ void MatrixMultiply( float in1[3][3], float in2[3][3], float out[3][3] );
 void MatrixMultiply33InPlace_m( const float left[3][3], float inout[3][3] );
 void MatrixMultiply34_m( const float left[3][4], const float right[3][4], float out[3][4] );
 void MatrixTranspose( const float in[9], float out[9] );
-float *MatrixTransformVector( const vec3_t in, float m[9], vec3_t out );
+void MatrixTransformVector( const vec3_t in, float m[9], vec3_t out );
 void QuatToMatrix( float quatAndMatrix[9] );
 float RotationToYaw( const float v[2] );
 
@@ -1322,40 +1322,40 @@ void MatrixMultiply43( const float in1[4][3], const float in2[4][3], float out[4
 	out[3][2] = in1[3][0] * in2[0][2] + in1[3][1] * in2[1][2] + in1[3][2] * in2[2][2] + in2[3][2];
 }
 
-float *DObjSkelMatrixMultiply43( const float in2[16], float in1[12], float out[12] ) {
-	out[0]  = in1[0] * in2[0]  + in1[3] * in2[1]  + in2[2] * in1[6];
-	out[3]  = in1[3] * in2[5]  + in1[0] * in2[4]  + in1[6] * in2[6];
-	out[6]  = in1[3] * in2[9]  + in1[0] * in2[8]  + in1[6] * in2[10];
-	out[1]  = in1[4] * in2[1]  + in2[2] * in1[7]  + in2[0] * in1[1];
-	out[4]  = in1[7] * in2[6]  + in1[4] * in2[5]  + in1[1] * in2[4];
-	out[7]  = in1[7] * in2[10] + in1[4] * in2[9]  + in1[1] * in2[8];
-	out[2]  = in1[2] * in2[0]  + in1[5] * in2[1]  + in2[2] * in1[8];
-	out[5]  = in1[8] * in2[6]  + in1[5] * in2[5]  + in1[2] * in2[4];
-	out[8]  = in1[8] * in2[10] + in1[5] * in2[9]  + in1[2] * in2[8];
-	out[9]  = in1[3] * in2[13] + in1[0] * in2[12] + in1[6] * in2[14] + in1[9];
-	out[10] = in1[7] * in2[14] + in1[4] * in2[13] + in1[1] * in2[12] + in1[10];
-	out[11] = in1[8] * in2[14] + in1[5] * in2[13] + in1[2] * in2[12] + in1[11];
-	return in1;
+void DObjSkelMatrixMultiply43( const float in2[16], float in1[12], float out[12] ) {
+	// concatenates in1 (compact 3x4) with in2 (padded 4x4) into the compact 3x4 out
+	out[0] = in2[0] * in1[0] + in2[1] * in1[3] + in2[2] * in1[6];
+	out[3] = in2[4] * in1[0] + in2[5] * in1[3] + in2[6] * in1[6];
+	out[6] = in2[8] * in1[0] + in2[9] * in1[3] + in2[10] * in1[6];
+	out[1] = in2[0] * in1[1] + in2[1] * in1[4] + in2[2] * in1[7];
+	out[4] = in2[4] * in1[1] + in2[5] * in1[4] + in2[6] * in1[7];
+	out[7] = in2[8] * in1[1] + in2[9] * in1[4] + in2[10] * in1[7];
+	out[2] = in2[0] * in1[2] + in2[1] * in1[5] + in2[2] * in1[8];
+	out[5] = in2[4] * in1[2] + in2[5] * in1[5] + in2[6] * in1[8];
+	out[8] = in2[8] * in1[2] + in2[9] * in1[5] + in2[10] * in1[8];
+	out[9] = in2[12] * in1[0] + in2[13] * in1[3] + in2[14] * in1[6] + in1[9];
+	out[10] = in2[12] * in1[1] + in2[13] * in1[4] + in2[14] * in1[7] + in1[10];
+	out[11] = in2[12] * in1[2] + in2[13] * in1[5] + in2[14] * in1[8] + in1[11];
 }
 
-float *DObjSkel2MatrixMultiply43( const float in2[16], float in1[12], float out[16] ) {
-	out[0]  = in1[0] * in2[0]  + in1[3] * in2[1]  + in2[2] * in1[6];
-	out[4]  = in1[3] * in2[5]  + in1[0] * in2[4]  + in1[6] * in2[6];
-	out[8]  = in1[3] * in2[9]  + in1[0] * in2[8]  + in1[6] * in2[10];
-	out[1]  = in1[4] * in2[1]  + in2[2] * in1[7]  + in2[0] * in1[1];
-	out[5]  = in1[7] * in2[6]  + in1[4] * in2[5]  + in1[1] * in2[4];
-	out[9]  = in1[7] * in2[10] + in1[4] * in2[9]  + in1[1] * in2[8];
-	out[2]  = in1[2] * in2[0]  + in1[5] * in2[1]  + in2[2] * in1[8];
-	out[6]  = in1[8] * in2[6]  + in1[5] * in2[5]  + in1[2] * in2[4];
-	out[10] = in1[8] * in2[10] + in1[5] * in2[9]  + in1[2] * in2[8];
-	out[3]  = 0.0f;
-	out[7]  = 0.0f;
+void DObjSkel2MatrixMultiply43( const float in2[16], float in1[12], float out[16] ) {
+	// same as DObjSkelMatrixMultiply43, but out is a padded 4x4
+	out[0] = in2[0] * in1[0] + in2[1] * in1[3] + in2[2] * in1[6];
+	out[4] = in2[4] * in1[0] + in2[5] * in1[3] + in2[6] * in1[6];
+	out[8] = in2[8] * in1[0] + in2[9] * in1[3] + in2[10] * in1[6];
+	out[1] = in2[0] * in1[1] + in2[1] * in1[4] + in2[2] * in1[7];
+	out[5] = in2[4] * in1[1] + in2[5] * in1[4] + in2[6] * in1[7];
+	out[9] = in2[8] * in1[1] + in2[9] * in1[4] + in2[10] * in1[7];
+	out[2] = in2[0] * in1[2] + in2[1] * in1[5] + in2[2] * in1[8];
+	out[6] = in2[4] * in1[2] + in2[5] * in1[5] + in2[6] * in1[8];
+	out[10] = in2[8] * in1[2] + in2[9] * in1[5] + in2[10] * in1[8];
+	out[3] = 0.0f;
+	out[7] = 0.0f;
 	out[11] = 0.0f;
-	out[12] = in1[0] * in2[12] + in2[14] * in1[6] + in1[3] * in2[13] + in1[9];
-	out[13] = in2[14] * in1[7] + in2[13] * in1[4] + in2[12] * in1[1] + in1[10];
-	out[14] = in1[2] * in2[12] + in1[8] * in2[14] + in1[5] * in2[13] + in1[11];
+	out[12] = in2[12] * in1[0] + in2[13] * in1[3] + in2[14] * in1[6] + in1[9];
+	out[13] = in2[12] * in1[1] + in2[13] * in1[4] + in2[14] * in1[7] + in1[10];
+	out[14] = in2[12] * in1[2] + in2[13] * in1[5] + in2[14] * in1[8] + in1[11];
 	out[15] = 1.0f;
-	return in1;
 }
 
 // Intel's "Inverse of 4x4 Matrix" cofactor expansion (AP-928)
@@ -1441,13 +1441,20 @@ inverseReciprocal:
 	return out;
 }
 
-float *MatrixTransformVector( const vec3_t in, float m[9], vec3_t out ) {
-	out[0] = in[1] * m[3] + in[2] * m[6] + m[0] * in[0];
+void MatrixTransformVector( const vec3_t in, float m[9], vec3_t out ) {
+	// out = m^T . in, no translation
+	out[0] = in[0] * m[0] + in[1] * m[3] + in[2] * m[6];
 	out[1] = in[0] * m[1] + in[1] * m[4] + in[2] * m[7];
 	out[2] = in[0] * m[2] + in[1] * m[5] + in[2] * m[8];
-	return m;
 }
 
+#ifdef GAMEDLL
+void MatrixTransposeTransformVector( const vec3_t in, const float m[9], vec3_t out ) {
+	out[0] = in[0] * m[0] + in[1] * m[1] + in[2] * m[2];
+	out[1] = in[0] * m[3] + in[1] * m[4] + in[2] * m[5];
+	out[2] = in[0] * m[6] + in[1] * m[7] + in[2] * m[8];
+}
+#else
 #ifndef GAMEDLL
 float *MatrixTransposeTransformVector( const vec3_t in, float m[12], vec3_t out ) {
 #else
@@ -1465,6 +1472,7 @@ float *MatrixTransposeTransformVector( float m[12], const vec3_t in, vec3_t out 
 	out[2] = d[2] * m[8] + d[1] * m[7] + d[0] * m[6];
 	return m;
 }
+#endif
 
 /*
 =================
