@@ -977,56 +977,61 @@ Fills in a structure from the keys of an info string, one field table
 entry per key.  Types 8 and up go to the custom handler.
 ==================
 */
-qboolean ParseConfigStringToStruct( const csField_t *fields, void *structBase, int numFields,
+qboolean ParseConfigStringToStruct( void *structBase, const csField_t *fields, int numFields,
 									const char *s, int numCustomTypes,
 									qboolean ( *customHandler )( void *base, const char *value, int type ),
 									void ( *vectorHandler )( void *dest, const char *value ) ) {
 	int i;
 	char *value;
 
-	for ( i = 0; i < numFields; i++ ) {
-		value = Info_ValueForKey( s, fields[i].name );
+	for ( i = 0; i < numFields; i++, fields++ ) {
+		value = Info_ValueForKey( s, fields->name );
 		if ( !*value ) {
 			continue;
 		}
 
-		if ( fields[i].type < 8 ) {
-			switch ( fields[i].type ) {
+		if ( fields->type < 8 ) {
+			switch ( fields->type ) {
 			case CS_FIELD_CUSTOM:
-				vectorHandler( (byte *)structBase + fields[i].offset, value );
+				vectorHandler( (byte *)structBase + fields->offset, value );
 				break;
 			case CS_FIELD_STRING1024:
-				Q_strncpyz( (char *)( (byte *)structBase + fields[i].offset ), value, 1024 );
+				Q_strncpyz( (char *)( (byte *)structBase + fields->offset ), value, 1024 );
 				break;
 			case CS_FIELD_STRING64:
-				Q_strncpyz( (char *)( (byte *)structBase + fields[i].offset ), value, 64 );
+				Q_strncpyz( (char *)( (byte *)structBase + fields->offset ), value, 64 );
 				break;
 			case CS_FIELD_STRING256:
-				Q_strncpyz( (char *)( (byte *)structBase + fields[i].offset ), value, 256 );
+				Q_strncpyz( (char *)( (byte *)structBase + fields->offset ), value, 256 );
 				break;
 			case CS_FIELD_INT:
-				*(int *)( (byte *)structBase + fields[i].offset ) = atoi( value );
+				*(int *)( (byte *)structBase + fields->offset ) = atoi( value );
 				break;
 			case CS_FIELD_QBOOLEAN:
-				*(int *)( (byte *)structBase + fields[i].offset ) = ( atoi( value ) != 0 );
+				*(int *)( (byte *)structBase + fields->offset ) = ( atoi( value ) != 0 );
 				break;
 			case CS_FIELD_FLOAT:
-				*(float *)( (byte *)structBase + fields[i].offset ) = (float)atof( value );
+				*(float *)( (byte *)structBase + fields->offset ) = (float)atof( value );
 				break;
 			case CS_FIELD_MILLISECONDS:
-				*(int *)( (byte *)structBase + fields[i].offset ) = (int)( FCAST( atof( value ) ) * 1000.0f );
+				*(int *)( (byte *)structBase + fields->offset ) = (int)( FCAST( atof( value ) ) * 1000.0f );
 				break;
 			default:
 				break;
 			}
-		} else if ( numCustomTypes <= 0 || fields[i].type >= numCustomTypes ) {
-			Com_Error( ERR_DROP, "\x15" "Bad field type %i\n", fields[i].type );
-		} else if ( !customHandler( structBase, value, fields[i].type ) ) {
-			return qfalse;
+		} else if ( numCustomTypes > 0 && fields->type < numCustomTypes ) {
+			if ( !customHandler( structBase, value, fields->type ) ) {
+				return qfalse;
+			}
+		} else {
+			Com_Error( ERR_DROP, "\x15" "Bad field type %i\n", fields->type );
 		}
 	}
 
-	return i == numFields;
+	if ( i != numFields ) {
+		return qfalse;
+	}
+	return qtrue;
 }
 
 #ifdef GAMEDLL

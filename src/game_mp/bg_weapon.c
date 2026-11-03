@@ -83,7 +83,7 @@ int Q_stricmpn( const char *s1, const char *s2, int n );
 void Com_BitSet( int array[], int bitNum );
 void Com_BitClear( int array[], int bitNum );
 char *Q_strlwr( char *s1 );
-qboolean ParseConfigStringToStruct( const parseField_t *fields, void *base, int numFields,
+qboolean ParseConfigStringToStruct( void *base, const parseField_t *fields, int numFields,
 									const char *info, int numGenericTypes,
 									qboolean ( *parseSpecific )( void *base, const char *value, int fieldType ),
 									void ( *setString )( void *dest, const char *value ) );
@@ -673,7 +673,7 @@ static void BG_ParseWeaponInfoFiles( char **weaponFiles, int numWeaponFiles ) {
 
 		SetConfigString( (char **)&weaponInfo->szInternalName, weaponFiles[i] );
 
-		if ( !ParseConfigStringToStruct( bg_weaponInfoFields, weaponInfo, WEAPONINFO_NUM_FIELDS, buffer,
+		if ( !ParseConfigStringToStruct( weaponInfo, bg_weaponInfoFields, WEAPONINFO_NUM_FIELDS, buffer,
 										 WFT_NUM, BG_ParseWeaponInfoSpecificFieldType, SetConfigString2 ) ) {
 			bg_weaponInfo[bg_numWeapons] = NULL;
 			bg_numWeapons--;

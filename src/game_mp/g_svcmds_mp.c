@@ -72,7 +72,7 @@ static qboolean StringToFilter( char *s, ipFilter_t *f ) {
 		while ( *s >= '0' && *s <= '9' ) {
 			num[j++] = *s++;
 		}
-		*( num + j ) = 0;
+		num[j] = 0;
 		b[i] = atoi( num );
 		if ( b[i] != 0 ) {
 			m[i] = 255;

@@ -379,6 +379,7 @@ PM_WeaponAmmoAvailable
 PM_WeaponClipEmpty
 PM_WeaponUseAmmo
 Pain_trigger_damage
+ParseConfigStringToStruct
 PerpendicularVector
 PitchForYawOnNormal
 PitchToQuaternion
@@ -628,9 +629,11 @@ SpectatorThink
 StopFollowing
 Svcmd_AddIP_f
 Svcmd_EntityList_f
+Svcmd_RemoveIP_f
 Swap_Init
 Team_GetLocation
 Team_GetLocationMsg
+TeamplayInfoMessage
 TeleportPlayer
 Think_GeneralLink
 Think_MatchTeam

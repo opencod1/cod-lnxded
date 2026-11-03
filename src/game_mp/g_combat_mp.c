@@ -30,7 +30,7 @@ qboolean        Info_Validate( const char *s );
 float           vectoyaw( const vec3_t vec );
 void            AddLeanToPosition( vec3_t pos, float yaw, float leanFrac,
 								   float rightScale, float upScale );
-int             ParseConfigStringToStruct( const parseField_t *fields, void *base, int numFields,
+int             ParseConfigStringToStruct( void *base, const parseField_t *fields, int numFields,
 										   const char *buffer, int numGenericTypes, void *parseSpecific,
 										   void ( *copyString )( char *dest, const char *src ) );
 
@@ -99,8 +99,8 @@ G_ParseHitLocDmgTable
 ==================
 */
 void G_ParseHitLocDmgTable( void ) {
-	parseField_t fields[HITLOC_NUM];
 	char buffer[8192];
+	parseField_t fields[HITLOC_NUM];
 	const char  *path = "info/mp_lochit_dmgtable";
 	const char  *magic = "LOCDMGTABLE";
 	fileHandle_t f;
@@ -141,7 +141,7 @@ void G_ParseHitLocDmgTable( void ) {
 	}
 
 	trap_FS_Read( buffer, len, f );
-	*( buffer + len ) = 0;
+	buffer[len] = 0;
 	trap_FS_FCloseFile( f );
 
 	if ( !Info_Validate( buffer ) ) {
@@ -149,7 +149,7 @@ void G_ParseHitLocDmgTable( void ) {
 		return;
 	}
 
-	if ( !ParseConfigStringToStruct( fields, g_fHitLocDamageMult, HITLOC_NUM, buffer,
+	if ( !ParseConfigStringToStruct( g_fHitLocDamageMult, fields, HITLOC_NUM, buffer,
 									 0, NULL, G_HitLocStrcpy ) ) {
 		G_Error( "Error parsing hitloc damage table %s\n", path );
 	}

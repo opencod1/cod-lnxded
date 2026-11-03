@@ -149,10 +149,10 @@ player's own playerState_t.
 ==================
 */
 void TeamplayInfoMessage( gentity_t *ent ) {
-	weaponFireInfo_t fireInfo;
 	vec3_t forward;
 	vec3_t start, end;
 	trace_t trace;
+	weaponFireInfo_t fireInfo;
 	int entityNum;
 	int health;
 
@@ -163,10 +163,10 @@ void TeamplayInfoMessage( gentity_t *ent ) {
 			return;
 		}
 
-	CalcMuzzlePoints( ent, &fireInfo );
+		CalcMuzzlePoints( ent, &fireInfo );
 
-		VectorCopy( fireInfo.start, start );
 		VectorMA( fireInfo.start, 8192, fireInfo.forward, end );
+		VectorCopy( fireInfo.start, start );
 	} else {
 		// not playing: aim straight out of the view, not out of the weapon
 		AngleVectors( ent->client->ps.viewangles, forward, NULL, NULL );
