@@ -148,6 +148,7 @@ DeathmatchScoreboardMessage
 DebugDumpAnims
 DebugLine
 Die_trigger_damage
+DirToByte
 DoorSetSounds
 Door_reverse_sounds
 DroppedItemClearOwner
@@ -302,6 +303,7 @@ MT_Free
 MakeNormalVectors
 MatchTeam
 MatchTeamReverseAngleOnSlaves
+MatrixMultiply
 MatrixMultiply43
 MatrixMultiplyEquals
 MatrixTransformVector43
@@ -312,6 +314,10 @@ NormalToLatLong
 NormalizeColor
 ObjectiveStateIndexFromString
 OnSameTeam
+OrientationDirFromWorldDir
+OrientationDirToWorldDir
+OrientationPosFromWorldPos
+OrientationPosToWorldPos
 PASSFLOAT
 PM_AddEvent
 PM_AddTouchEnt

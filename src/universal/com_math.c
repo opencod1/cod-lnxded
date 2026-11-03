@@ -704,7 +704,7 @@ byte DirToByte( vec3_t dir ) {
 	bestd = 0;
 	best = 0;
 	for ( i = 0 ; i < NUMVERTEXNORMALS ; i++ ) {
-		d = bytedirs[i][2] * dir[2] + bytedirs[i][0] * dir[0] + bytedirs[i][1] * dir[1];
+		d = DotProduct( dir, bytedirs[i] );
 		if ( d > bestd ) {
 			bestd = d;
 			best = i;
@@ -1095,14 +1095,14 @@ MatrixMultiply
 */
 void MatrixMultiply( float in1[3][3], float in2[3][3], float out[3][3] ) {
 	out[0][0] = in1[0][0] * in2[0][0] + in1[0][1] * in2[1][0] + in1[0][2] * in2[2][0];
-	out[0][1] = in1[0][1] * in2[1][1] + in1[0][2] * in2[2][1] + in1[0][0] * in2[0][1];
-	out[0][2] = in1[0][1] * in2[1][2] + in1[0][2] * in2[2][2] + in1[0][0] * in2[0][2];
+	out[0][1] = in1[0][0] * in2[0][1] + in1[0][1] * in2[1][1] + in1[0][2] * in2[2][1];
+	out[0][2] = in1[0][0] * in2[0][2] + in1[0][1] * in2[1][2] + in1[0][2] * in2[2][2];
 	out[1][0] = in1[1][0] * in2[0][0] + in1[1][1] * in2[1][0] + in1[1][2] * in2[2][0];
-	out[1][1] = in1[1][2] * in2[2][1] + in1[1][1] * in2[1][1] + in1[1][0] * in2[0][1];
-	out[1][2] = in1[1][2] * in2[2][2] + in1[1][1] * in2[1][2] + in1[1][0] * in2[0][2];
-	out[2][0] = in1[2][0] * in2[0][0] + in1[2][2] * in2[2][0] + in1[2][1] * in2[1][0];
-	out[2][1] = in1[2][2] * in2[2][1] + in1[2][1] * in2[1][1] + in1[2][0] * in2[0][1];
-	out[2][2] = in1[2][2] * in2[2][2] + in1[2][1] * in2[1][2] + in1[2][0] * in2[0][2];
+	out[1][1] = in1[1][0] * in2[0][1] + in1[1][1] * in2[1][1] + in1[1][2] * in2[2][1];
+	out[1][2] = in1[1][0] * in2[0][2] + in1[1][1] * in2[1][2] + in1[1][2] * in2[2][2];
+	out[2][0] = in1[2][0] * in2[0][0] + in1[2][1] * in2[1][0] + in1[2][2] * in2[2][0];
+	out[2][1] = in1[2][0] * in2[0][1] + in1[2][1] * in2[1][1] + in1[2][2] * in2[2][1];
+	out[2][2] = in1[2][0] * in2[0][2] + in1[2][1] * in2[1][2] + in1[2][2] * in2[2][2];
 }
 
 float RotationToYaw( const float v[2] ) {

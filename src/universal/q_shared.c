@@ -1062,31 +1062,28 @@ void AddLeanToPosition( float *pos, float yaw, float leanFrac, float leanDist, f
 }
 
 void OrientationPosToWorldPos( const float *orient, const float *pos, float *out ) {
-	out[0] = (float)( (rfloat)orient[9] * pos[2] + (rfloat)orient[3] * pos[0] + (rfloat)orient[6] * pos[1] + orient[0] );
-	out[1] = (float)( (rfloat)orient[10] * pos[2] + (rfloat)orient[4] * pos[0] + (rfloat)orient[7] * pos[1] + orient[1] );
-	out[2] = (float)( (rfloat)orient[11] * pos[2] + (rfloat)orient[5] * pos[0] + (rfloat)orient[8] * pos[1] + orient[2] );
+	out[0] = orient[0] + pos[0] * orient[3] + pos[1] * orient[6] + pos[2] * orient[9];
+	out[1] = orient[1] + pos[0] * orient[4] + pos[1] * orient[7] + pos[2] * orient[10];
+	out[2] = orient[2] + pos[0] * orient[5] + pos[1] * orient[8] + pos[2] * orient[11];
 }
 
 void OrientationDirToWorldDir( const float *orient, const float *dir, float *out ) {
-	out[0] = (float)( (rfloat)orient[9] * dir[2] + (rfloat)orient[3] * dir[0] + (rfloat)orient[6] * dir[1] );
-	out[1] = (float)( (rfloat)orient[10] * dir[2] + (rfloat)orient[4] * dir[0] + (rfloat)orient[7] * dir[1] );
-	out[2] = (float)( (rfloat)orient[11] * dir[2] + (rfloat)orient[5] * dir[0] + (rfloat)orient[8] * dir[1] );
+	out[0] = dir[0] * orient[3] + dir[1] * orient[6] + dir[2] * orient[9];
+	out[1] = dir[0] * orient[4] + dir[1] * orient[7] + dir[2] * orient[10];
+	out[2] = dir[0] * orient[5] + dir[1] * orient[8] + dir[2] * orient[11];
 }
 
 void OrientationPosFromWorldPos( const float *orient, const float *worldPos, float *out ) {
-	rfloat d0, d1, d2;
+	vec3_t delta;
 
-	d0 = (rfloat)worldPos[0] - orient[0];
-	d1 = (rfloat)worldPos[1] - orient[1];
-	d2 = (rfloat)worldPos[2] - orient[2];
-
-	out[0] = (float)( d2 * orient[5] + d1 * orient[4] + d0 * orient[3] );
-	out[1] = (float)( d2 * orient[8] + d1 * orient[7] + d0 * orient[6] );
-	out[2] = (float)( d2 * orient[11] + d1 * orient[10] + d0 * orient[9] );
+	VectorSubtract( worldPos, orient, delta );
+	out[0] = DotProduct( delta, orient + 3 );
+	out[1] = DotProduct( delta, orient + 6 );
+	out[2] = DotProduct( delta, orient + 9 );
 }
 
 void OrientationDirFromWorldDir( const float *orient, const float *worldDir, float *out ) {
-	out[0] = (float)( (rfloat)orient[5] * worldDir[2] + (rfloat)orient[3] * worldDir[0] + (rfloat)orient[4] * worldDir[1] );
-	out[1] = (float)( (rfloat)orient[8] * worldDir[2] + (rfloat)orient[6] * worldDir[0] + (rfloat)orient[7] * worldDir[1] );
-	out[2] = (float)( (rfloat)orient[11] * worldDir[2] + (rfloat)orient[9] * worldDir[0] + (rfloat)orient[10] * worldDir[1] );
+	out[0] = worldDir[0] * orient[3] + worldDir[1] * orient[4] + worldDir[2] * orient[5];
+	out[1] = worldDir[0] * orient[6] + worldDir[1] * orient[7] + worldDir[2] * orient[8];
+	out[2] = worldDir[0] * orient[9] + worldDir[1] * orient[10] + worldDir[2] * orient[11];
 }
