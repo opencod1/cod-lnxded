@@ -5,6 +5,7 @@ AngleDelta
 AngleEigenTrace
 AngleMod
 AngleNormalize180
+AngleNormalize180Accurate
 AngleNormalize360
 AngleNormalize360Accurate
 AngleSubtract
@@ -285,6 +286,7 @@ G_XAnimUpdateEnt
 G_setfog
 GetFollowPlayerState
 GetFreeCueSpot
+GetPerpendicularViewVector
 GotoPos3
 HudElem_Alloc
 HudElem_ClientDisconnect
@@ -313,7 +315,9 @@ MT_Free
 MakeNormalVectors
 MatchTeam
 MatchTeamReverseAngleOnSlaves
+MatrixInverseOrthogonal43
 MatrixMultiply
+MatrixMultiply34
 MatrixMultiply43
 MatrixMultiplyEquals
 MatrixTransformVector
@@ -345,6 +349,7 @@ PM_VerifyPronePosition
 PM_WeaponUseAmmo
 Pain_trigger_damage
 PerpendicularVector
+PitchToQuaternion
 PlaneFromPoints
 PlayerCmd_attackButtonPressed
 PlayerCmd_getCurrentWeapon
@@ -367,6 +372,7 @@ Q_acos
 Q_crandom
 Q_isalpha
 Q_isalphanumeric
+Q_isforfilename
 Q_islower
 Q_isnumeric
 Q_isprint
@@ -394,8 +400,10 @@ RespawnItem
 ReturnToPos1
 ReturnToPos1Rotate
 ReturnToPos2
+RollToQuaternion
 RotateAroundDirection
 RotatePointAroundVector
+RoundFloat
 SL_ConvertToString
 SL_FindLowercaseString
 SL_GetLowercaseString
@@ -497,6 +505,7 @@ Scr_GetFunc
 Scr_GetFunction
 Scr_GetFunctionHandle
 Scr_GetGameTypeNameForScript
+Scr_GetGenericField
 Scr_GetHudElem
 Scr_GetHudElemField
 Scr_GetIString
@@ -599,8 +608,13 @@ Use_Item
 Use_Multi
 Use_Static
 Use_trigger_damage
+Vec10Copy
 Vector4Scale
+VectorAngleMultiply
 VectorCompareEpsilon
+VectorDistance
+VectorDistance2D
+VectorDistanceSquared
 VectorInverse
 VectorMax
 VectorNormalize
@@ -608,10 +622,12 @@ VectorNormalize2
 VectorNormalize2D
 VectorNormalize4D
 VectorNormalizeFast
+VectorPolar
 VectorRotate
 VectorRotateAnglesAroundPoint
 VectorSnap
 Weapon_Melee
+YawToQuaternion
 _DotProduct
 _Vector53Copy
 _Vector5Add

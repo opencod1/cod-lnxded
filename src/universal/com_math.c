@@ -1441,13 +1441,6 @@ inverseReciprocal:
 	return out;
 }
 
-void MatrixTransformVector( const vec3_t in, float m[9], vec3_t out ) {
-	// out = m^T . in, no translation
-	out[0] = in[0] * m[0] + in[1] * m[3] + in[2] * m[6];
-	out[1] = in[0] * m[1] + in[1] * m[4] + in[2] * m[7];
-	out[2] = in[0] * m[2] + in[1] * m[5] + in[2] * m[8];
-}
-
 #ifdef GAMEDLL
 void MatrixTransposeTransformVector( const vec3_t in, const float m[9], vec3_t out ) {
 	out[0] = in[0] * m[0] + in[1] * m[1] + in[2] * m[2];
@@ -1562,3 +1555,5 @@ void AxisToSignedAngles( const vec3_t axis[3], vec3_t angles ) {
 		angles[2] = -roll;
 	}
 }
+
+#include "com_math_lnxded.c"

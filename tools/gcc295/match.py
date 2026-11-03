@@ -186,7 +186,7 @@ def game_sources():
     import glob
     srcs = sorted(glob.glob(os.path.join(REPO, "src", "game_mp", "*.c")))
     srcs += [os.path.join(REPO, "src", "universal", f) for f in
-             ("com_math.c", "q_shared.c", "q_parse.c", "com_math_lnxded.c")]
+             ("com_math.c", "q_shared.c", "q_parse.c")]
     return srcs
 
 

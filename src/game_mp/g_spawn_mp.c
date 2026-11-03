@@ -558,6 +558,7 @@ void Scr_GetGenericField( void *base, int type, int ofs ) {
 	unsigned short id;
 	float f;
 	vec3_t value;
+	const char *s;
 
 	switch ( type ) {
 	case F_STRING:
@@ -567,7 +568,8 @@ void Scr_GetGenericField( void *base, int type, int ofs ) {
 		}
 		break;
 	case F_CSTRING:
-		Scr_AddString( (const char *)( (byte *)base + ofs ) );
+		s = (const char *)( (byte *)base + ofs );
+		Scr_AddString( s );
 		break;
 	case F_VECTOR:
 		Scr_AddVector( (const float *)( (byte *)base + ofs ) );

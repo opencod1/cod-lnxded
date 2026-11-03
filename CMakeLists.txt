@@ -117,6 +117,8 @@ file(GLOB SERVER_SOURCES CONFIGURE_DEPENDS
 )
 # retail cod_lnxded has no statmon (com_statmon is only ever Cvar_Set)
 list(FILTER SERVER_SOURCES EXCLUDE REGEX "/qcommon/statmonitor\.c$")
+# com_math.c includes it (retail's q_math.c held both)
+list(FILTER SERVER_SOURCES EXCLUDE REGEX "/universal/com_math_lnxded\.c$")
 lnxded_cpp_as_c("${SERVER_SOURCES}")
 
 add_executable(cod_lnxded ${SERVER_SOURCES})
@@ -140,7 +142,6 @@ list(APPEND GAME_SOURCES
   ${SRC}/universal/com_math.c
   ${SRC}/universal/q_shared.c
   ${SRC}/universal/q_parse.c
-  ${SRC}/universal/com_math_lnxded.c
   ${SRC}/unix/unix_crt.c
 )
 
