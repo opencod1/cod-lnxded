@@ -184,6 +184,7 @@ DroppedItemClearOwner
 DynaSink
 ExitLevel
 ExpandBounds
+Fill_Clip
 FinishSpawningItem
 FireWeapon
 FireWeaponMelee
@@ -418,6 +419,7 @@ P_DamageFeedback
 Pain_trigger_damage
 ParseConfigStringToStruct
 PerpendicularVector
+Pickup_Health
 PitchForYawOnNormal
 PitchToQuaternion
 PlaneFromPoints

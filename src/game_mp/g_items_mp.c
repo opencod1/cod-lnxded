@@ -52,6 +52,7 @@ void Fill_Clip( playerState_t *ps, int weapon ) {
 	int ammoIndex;
 	int clipIndex;
 	int ammomove;
+	int inclip;
 
 	ammoIndex = BG_AmmoForWeapon( weapon );
 	clipIndex = BG_ClipForWeapon( weapon );
@@ -60,7 +61,8 @@ void Fill_Clip( playerState_t *ps, int weapon ) {
 		return;
 	}
 
-	ammomove = BG_GetAmmoClipSize( clipIndex ) - ps->ammoclip[clipIndex];
+	inclip = ps->ammoclip[clipIndex];
+	ammomove = BG_GetAmmoClipSize( clipIndex ) - inclip;
 
 	if ( ammomove > ps->ammo[ammoIndex] ) {
 		ammomove = ps->ammo[ammoIndex];
@@ -84,19 +86,20 @@ Add_Ammo
 int Add_Ammo( gentity_t *ent, int weapon, int count, qboolean fillClip ) {
 	int ammoIndex;
 	int clipIndex;
+	qboolean clipOnly;
 	int oldAmmo;
 	int oldClip;
 	int overflow;
-	qboolean clipOnly;
 
 	ammoIndex = BG_AmmoForWeapon( weapon );
 	clipIndex = BG_ClipForWeapon( weapon );
+
+	clipOnly = qfalse;
 
 	oldAmmo = ent->client->ps.ammo[ammoIndex];
 	oldClip = ent->client->ps.ammoclip[clipIndex];
 	ent->client->ps.ammo[ammoIndex] = oldAmmo + count;
 
-	clipOnly = qfalse;
 	if ( BG_WeaponIsClipOnly( weapon ) ) {
 		BG_GivePlayerWeapon( &ent->client->ps, weapon );
 		clipOnly = qtrue;
@@ -137,8 +140,8 @@ int Add_Ammo( gentity_t *ent, int weapon, int count, qboolean fillClip ) {
 		}
 	}
 
-	return ( ent->client->ps.ammoclip[clipIndex] - oldClip )
-		 + ( ent->client->ps.ammo[ammoIndex] - oldAmmo );
+	return ( ent->client->ps.ammo[ammoIndex] - oldAmmo )
+		 + ( ent->client->ps.ammoclip[clipIndex] - oldClip );
 }
 
 /*
@@ -389,43 +392,37 @@ Pickup_Health
 */
 int Pickup_Health( gentity_t *ent, gentity_t *other ) {
 	int max;
-	int maxHealth;
-	int quantity = 0;
+	int quantity;
 	int oldHealth;
-	int health;
-	int oldPercent = 0;
 	int newPercent;
+	int oldPercent;
 
-	if ( ent->item->quantity == 5 || ent->item->quantity == 100 ) {
-		maxHealth = other->client->ps.stats[STAT_MAX_HEALTH];
-		max = 2 * maxHealth;
+	if ( ent->item->quantity != 5 && ent->item->quantity != 100 ) {
+		max = other->client->ps.stats[STAT_MAX_HEALTH];
 	} else {
-		maxHealth = other->client->ps.stats[STAT_MAX_HEALTH];
-		max = maxHealth;
+		max = 2 * other->client->ps.stats[STAT_MAX_HEALTH];
 	}
 
-	quantity = ent->count;
-	if ( !quantity ) {
+	if ( ent->count ) {
+		quantity = ent->count;
+	} else {
 		quantity = ent->item->quantity;
 	}
 
 	oldHealth = other->health;
-	health = oldHealth - (int)( (float)maxHealth * quantity * -0.01f );
-	other->health = health;
+	other->health += (int)( (float)quantity * other->client->ps.stats[STAT_MAX_HEALTH] * 0.01f );
 
-	if ( health > max ) {
+	if ( other->health > max ) {
 		other->health = max;
 	} else {
-		maxHealth = other->client->ps.stats[STAT_MAX_HEALTH];
-
-		newPercent = (int)( 100 * health / (float)maxHealth );
+		newPercent = (int)( 100 * other->health / (float)other->client->ps.stats[STAT_MAX_HEALTH] );
 		if ( newPercent < 1 ) {
 			newPercent = 1;
 		} else if ( newPercent > 100 ) {
 			newPercent = 100;
 		}
 
-		oldPercent = (int)( 100 * oldHealth / (float)maxHealth );
+		oldPercent = (int)( 100 * oldHealth / (float)other->client->ps.stats[STAT_MAX_HEALTH] );
 		if ( oldPercent < 1 ) {
 			oldPercent = 1;
 		}
@@ -435,7 +432,7 @@ int Pickup_Health( gentity_t *ent, gentity_t *other ) {
 		}
 
 		if ( newPercent != oldPercent ) {
-			other->health = oldPercent * maxHealth / 100;
+			other->health = other->client->ps.stats[STAT_MAX_HEALTH] * oldPercent / 100;
 		}
 	}
 
