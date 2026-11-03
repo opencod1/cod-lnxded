@@ -114,7 +114,17 @@ def patch_nops(path):
     open(path, "wb").write(bytes(d))
 
 
+GAS = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))),
+                   "toolchain", "gcc295", "lib", "gcc-lib", "i686-pc-linux-gnu", "2.95.2", "as.exe")
+
+
 def assemble(src, obj):
+    """GNU as 2.9.1 (built by build.py) when present, else clang with the fix-ups above."""
+    if os.path.exists(GAS) and os.environ.get("GCC295_AS") != "clang":
+        r = subprocess.run([GAS, "-o", obj, src], stderr=subprocess.PIPE, text=True)
+        if r.returncode:
+            sys.stderr.write(r.stderr)
+        return r.returncode
     import ziglang
     zig = os.path.join(os.path.dirname(ziglang.__file__), "zig.exe")
     tmp = obj + ".gas.s"

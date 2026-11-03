@@ -57,11 +57,11 @@ exec "%s" cc %s "$@"
 
 # GNU as of the period (binutils 2.9.x) has these; configure cannot test for them here.
 GAS_FEATURES = """
-/* tools/gcc295/build.py: features of the original host's GNU as (binutils 2.9.x) */
+/* tools/gcc295/build.py: features of the original host's GNU as (binutils 2.9.1); it has
+   no filds/fists mnemonics */
 #define HAVE_GAS_BALIGN_AND_P2ALIGN 1
 #define HAVE_GAS_MAX_SKIP_P2ALIGN 1
 #define HAVE_GAS_SUBSECTION_ORDERING 1
-#define HAVE_GAS_FILDS_FISTS 1
 """
 
 JOBS = os.cpu_count() or 4
@@ -169,8 +169,10 @@ def build_gcc(libiberty):
     # auto-host.h: the gas features configure could not detect
     ah = os.path.join(GBLD, "auto-host.h")
     s = open(ah).read()
-    if "HAVE_GAS_MAX_SKIP_P2ALIGN 1" not in s:
-        open(ah, "a").write(GAS_FEATURES)
+    if "tools/gcc295/build.py" in s:
+        s = s[:s.index("\n/* tools/gcc295/build.py")]
+    if GAS_FEATURES not in s:
+        open(ah, "w").write(s + GAS_FEATURES)
 
     md = os.path.join(GSRC, "config", "i386", "i386.md")
     libs = ["obstack.o", libiberty]
@@ -269,6 +271,103 @@ def build_gcc(libiberty):
          GBLD, libs + ["-ladvapi32"])
 
 
+BINSRC = os.path.join(TC, "src", "binutils-2.9.1")
+BINBLD = os.path.join(BLD, "binutils")
+
+
+def configure_binutils():
+    """bfd and gas from binutils-2.9.1 (Red Hat 6.0 shipped 2.9.1.0.23). libiberty is GCC's."""
+    hostcc = "/" + os.path.join(TC, "bin", "hostcc")[0].lower() + os.path.join(TC, "bin", "hostcc")[2:].replace("\\", "/")
+    hostld = os.path.join(TC, "bin", "hostld")
+    zig_sh = "/" + ZIG[0].lower() + ZIG[2:].replace("\\", "/")
+    with open(hostld, "w", newline="\n") as f:
+        f.write('#!/bin/sh\nexec "%s" ld.lld "$@"\n' % zig_sh)  # configure only checks it exists
+    sh_hostld = hostcc[:-len("hostcc")] + "hostld"
+    for name in ("bfd", "gas"):
+        d = os.path.join(BINBLD, name)
+        if os.path.exists(os.path.join(d, "Makefile")):
+            continue
+        os.makedirs(d, exist_ok=True)
+        print("configuring binutils", name)
+        script = os.path.join(BINSRC, name, "configure").replace("\\", "/")
+        # gas's configure insists on lex, which i386 gas doesn't use
+        env = dict(os.environ, CC=hostcc, LD=sh_hostld, CFLAGS="-O1 -g0", LEX="true",
+                   ac_cv_prog_lex_root="lex.yy", ac_cv_prog_lex_yytext_pointer="no")
+        with open(os.path.join(d, "configure.log"), "w") as log:
+            r = subprocess.run(["bash", script, "--build=i386-pc-mingw32", "--host=i386-pc-mingw32",
+                                "--target=" + TARGET, "--disable-nls", "--disable-shared"],
+                               cwd=d, env=env, stdout=log, stderr=subprocess.STDOUT)
+        if r.returncode:
+            raise SystemExit("configure binutils/%s failed, see %s/configure.log" % (name, d))
+
+
+def build_gas(libiberty):
+    bsrc, bbld = os.path.join(BINSRC, "bfd"), os.path.join(BINBLD, "bfd")
+    gsrc_, gbld = os.path.join(BINSRC, "gas"), os.path.join(BINBLD, "gas")
+    inc = os.path.join(BINSRC, "include")
+    mk = os.path.join(bbld, "Makefile")
+    # generated headers: bfd.h (configure's bfd-in3.h), targmatch.h, elf32-target.h
+    shutil.copyfile(os.path.join(bbld, "bfd-in3.h"), os.path.join(bbld, "bfd.h"))
+    if newer(os.path.join(bbld, "targmatch.h"), os.path.join(bsrc, "config.bfd")):
+        with open(os.path.join(bbld, "targmatch.h"), "w", newline="\n") as out:
+            run(["sed", "-f", os.path.join(bsrc, "targmatch.sed").replace("\\", "/"),
+                 os.path.join(bsrc, "config.bfd").replace("\\", "/")], bbld, stdout=out)
+    t = open(os.path.join(bsrc, "elfxx-target.h"), encoding="latin1").read()
+    open(os.path.join(bbld, "elf32-target.h"), "w", encoding="latin1", newline="\n").write(t.replace("NN", "32"))
+
+    tdefaults = make_var(mk, "TDEFAULTS")
+    tdefaults = [d.replace("'", "") for d in " ".join(tdefaults).replace("' -D", "'\0-D").split("\0")]
+    tdefaults = " ".join(tdefaults).split()
+    # binary-mode fopen on a Windows host (bfd's fopen-bin.h)
+    bflags = ["-DHAVE_CONFIG_H", "-DUSE_BINARY_FOPEN", "-D_GNU_SOURCE", "-I.", "-I" + bsrc, "-I" + inc]
+    objs = [o.replace(".lo", ".o") for o in make_var(mk, "BFD_LIBS") + make_var(mk, "BFD_BACKENDS")
+            + make_var(mk, "BFD_MACHINES")]
+    compile_many([(os.path.join(bsrc, o[:-2] + ".c"), o,
+                   bflags + (tdefaults if o in ("targets.o", "archures.o") else [])) for o in objs], bbld)
+    lib = os.path.join(bbld, "libbfd.a")
+    if newer(lib, *[os.path.join(bbld, o) for o in objs]):
+        if os.path.exists(lib):
+            os.remove(lib)
+        run([ZIG, "ar", "rcs", "libbfd.a"] + objs, bbld)
+
+    # tc-i386.h declares an array of struct relax_type before as.h defines the struct; old
+    # GCC accepted that, clang doesn't. targ-cpu.h includes "tc-i386.h", which is looked up
+    # beside it first, so a patched copy in the build directory takes over: it declares the
+    # table where write.c uses it, after the struct is complete.
+    t = open(os.path.join(gsrc_, "config", "tc-i386.h"), encoding="latin1").read()
+    old = "extern const struct relax_type md_relax_table[];\n#define TC_GENERIC_RELAX_TABLE md_relax_table\n"
+    assert old in t
+    t = t.replace(old, "#define TC_GENERIC_RELAX_TABLE \\\n"
+                       "  ({ extern const struct relax_type md_relax_table[]; md_relax_table; })\n")
+    # tc-i386.c defines it static; nothing else uses it
+    t = t.replace("extern int flag_16bit_code;\n", "")
+    open(os.path.join(gbld, "tc-i386.h"), "w", encoding="latin1", newline="\n").write(t)
+
+    # FSF gas 2.9.1 puts a 0x66 prefix on fnstsw/fstsw %ax (the %ax operand makes it invent
+    # a 'w' suffix). Retail has none: Red Hat's binutils 2.9.1.0.x fixed it. Compile a copy
+    # of tc-i386.c that doesn't invent the suffix for that opcode.
+    t = open(os.path.join(gsrc_, "config", "tc-i386.c"), encoding="latin1").read()
+    old = "    if (!i.suffix && i.reg_operands)\n"
+    assert t.count(old) == 1
+    t = t.replace(old, "    if (!i.suffix && i.reg_operands && i.tm.base_opcode != 0xdfe0)\n")
+    open(os.path.join(gbld, "tc-i386.c"), "w", encoding="latin1", newline="\n").write(t)
+
+    gmk = os.path.join(gbld, "Makefile")
+    gobjs = make_var(gmk, "GENERIC_OBJS") + ["tc-i386.o", "obj-elf.o", "atof-ieee.o"]
+    gflags = ["-DHAVE_CONFIG_H", "-DUSE_BINARY_FOPEN", "-D_GNU_SOURCE", "-I.", "-I" + gsrc_, "-I" + bbld,
+              "-I" + os.path.join(gsrc_, "config"), "-I" + inc, "-I" + BINSRC, "-I" + bsrc]
+
+    def gas_src(o):
+        if o == "tc-i386.o":
+            return os.path.join(gbld, "tc-i386.c")
+        if o in ("obj-elf.o", "atof-ieee.o"):
+            return os.path.join(gsrc_, "config", o[:-2] + ".c")
+        return os.path.join(gsrc_, o[:-2] + ".c")
+
+    compile_many([(gas_src(o), o, gflags) for o in gobjs], gbld)
+    link("as.exe", gobjs, gbld, [lib, libiberty])
+
+
 def install():
     bindir = os.path.join(PREFIX, "bin")
     lib = LIBSUBDIR
@@ -280,6 +379,10 @@ def install():
                      ("cc1.exe", os.path.join(lib, "cc1.exe")),
                      ("cc1plus.exe", os.path.join(lib, "cc1plus.exe"))):
         shutil.copy2(os.path.join(GBLD, src), dst)
+    gas = os.path.join(BINBLD, "gas", "as.exe")
+    if os.path.exists(gas):  # the driver looks for "as" in the gcc-lib dir
+        shutil.copy2(gas, os.path.join(lib, "as.exe"))
+        shutil.copy2(gas, os.path.join(bindir, TARGET + "-as.exe"))
     # gcc's own headers (USER_H), as stmp-int-hdrs installs them
     gi = os.path.join(GSRC, "ginclude")
     for h in os.listdir(gi):
@@ -301,7 +404,11 @@ def main():
     if not os.path.isdir(GSRC):
         raise SystemExit("extract gcc-core-2.95.2 and gcc-g++-2.95.2 into " + os.path.dirname(SRC))
     configure()
-    build_gcc(build_libiberty())
+    libiberty = build_libiberty()
+    build_gcc(libiberty)
+    if os.path.isdir(BINSRC):
+        configure_binutils()
+        build_gas(libiberty)
     install()
 
 
