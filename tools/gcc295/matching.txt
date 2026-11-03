@@ -577,6 +577,7 @@ Scr_Init
 Scr_InitSystem
 Scr_IsSystemActive
 Scr_IsThreadAlive
+Scr_IsValidGameType
 Scr_LoadGameType
 Scr_LoadLevel
 Scr_LoadPre

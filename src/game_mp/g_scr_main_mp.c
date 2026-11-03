@@ -367,8 +367,11 @@ Registers the script object classes and their fields.
 =============
 */
 void GScr_PostLoadScripts( void ) {
-	g_scr_data.classMap[SCR_CLASS_ENTITY].name = scr_classnames[SCR_CLASS_ENTITY];
-	g_scr_data.classMap[SCR_CLASS_HUDELEM].name = scr_classnames[SCR_CLASS_HUDELEM];
+	unsigned int i;
+
+	for ( i = 0; i < SCR_CLASS_NUM; i++ ) {
+		g_scr_data.classMap[i].name = scr_classnames[i];
+	}
 	Scr_SetClassMap( g_scr_data.classMap, SCR_CLASS_NUM );
 
 	GScr_AddFieldsForEntity();
@@ -4918,7 +4921,10 @@ Scr_IsValidGameType
 =============
 */
 qboolean Scr_IsValidGameType( const char *gameType ) {
-	return Scr_GetGameTypeNameForScript( gameType ) != NULL;
+	if ( Scr_GetGameTypeNameForScript( gameType ) ) {
+		return qtrue;
+	}
+	return qfalse;
 }
 
 /*
