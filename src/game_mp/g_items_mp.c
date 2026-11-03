@@ -823,8 +823,6 @@ dropAmmoMin/dropAmmoMax; otherwise the player's own pools are emptied into it.
 ================
 */
 gentity_t *Drop_Weapon( gentity_t *ent, int weapon, const char *tagName ) {
-	gclient_t *client;
-	weaponInfo_t *weapInfo;
 	gitem_t *item;
 	gentity_t *dropped;
 	int ammoIndex;
@@ -834,22 +832,19 @@ gentity_t *Drop_Weapon( gentity_t *ent, int weapon, const char *tagName ) {
 	int clipSize;
 	int min;
 	int max;
-	vec3_t spin;
 
 	item = &bg_itemlist[weapon];
-	client = ent->client;
 
-	if ( client && !Com_BitCheck( (const int *)client->ps.weapons, weapon ) ) {
-		BG_TakePlayerWeapon( &client->ps, weapon );
+	if ( ent->client && !Com_BitCheck( (const int *)ent->client->ps.weapons, weapon ) ) {
+		BG_TakePlayerWeapon( &ent->client->ps, weapon );
 		return NULL;
 	}
 
-	weapInfo = BG_GetInfoForWeapon( weapon );
-	ammoIndex = weapInfo->ammoIndex;
-	clipIndex = weapInfo->clipIndex;
+	ammoIndex = BG_AmmoForWeapon( weapon );
+	clipIndex = BG_ClipForWeapon( weapon );
 
-	if ( weapInfo->clipOnly && !client->ps.ammoclip[clipIndex] ) {
-		BG_TakePlayerWeapon( &client->ps, weapon );
+	if ( BG_GetInfoForWeapon( weapon )->clipOnly && !ent->client->ps.ammoclip[clipIndex] ) {
+		BG_TakePlayerWeapon( &ent->client->ps, weapon );
 		return NULL;
 	}
 
@@ -865,20 +860,19 @@ gentity_t *Drop_Weapon( gentity_t *ent, int weapon, const char *tagName ) {
 		max = BG_GetInfoForWeapon( weapon )->dropAmmoMax;
 		min = BG_GetInfoForWeapon( weapon )->dropAmmoMin;
 		if ( max < min ) {
-			max = BG_GetInfoForWeapon( weapon )->dropAmmoMin;
+			max = min;
 			min = BG_GetInfoForWeapon( weapon )->dropAmmoMax;
 		}
 		if ( !max && !min ) {
-			clipSize = BG_GetAmmoClipSize( clipIndex );
-			ammoCount = Q_ftol( ( random() + 1.0f ) * ( clipSize - 1 ) * 0.5f ) + 1;
-			clipCount = Q_ftol( ( random() * 0.5f + 0.25f ) * ammoCount );
+			ammoCount = (int)( ( random() + 1.0f ) * 0.5f * ( BG_GetAmmoClipSize( clipIndex ) - 1 ) + 0.5f ) + 1;
+			clipCount = (int)( ( random() * 0.5f + 0.25f ) * ammoCount + 0.5f );
 			ammoCount -= clipCount;
 		} else if ( max < 0 ) {
 			ammoCount = 0;
 			clipCount = 0;
 		} else {
 			if ( max != min ) {
-				ammoCount = min + rand() % ( max - min );
+				ammoCount = rand() % ( max - min ) + min;
 			} else {
 				ammoCount = min;
 			}
@@ -907,16 +901,17 @@ gentity_t *Drop_Weapon( gentity_t *ent, int weapon, const char *tagName ) {
 	if ( !ammoCount ) {
 		dropped->count = -1;
 	}
-	if ( !clipCount ) {
+	if ( !dropped->clipCount ) {
 		dropped->clipCount = -1;
 	}
 
 	if ( tagName ) {
 		float tagMatrix[16];
+		vec3_t spin;
+		vec3_t angles;
 
 		if ( G_DObjGetWorldTagMatrix( ent, tagName, tagMatrix ) ) {
 			vec3_t start;
-			vec3_t angles;
 			trace_t tr;
 
 			VectorAdd( ent->r.mins, ent->r.maxs, start );
@@ -928,12 +923,14 @@ gentity_t *Drop_Weapon( gentity_t *ent, int weapon, const char *tagName ) {
 							   &tagMatrix[12], ent->s.number, MASK_ITEM );
 
 			VectorCopy( tr.endpos, dropped->s.pos.trBase );
-			VectorCopy( dropped->s.pos.trBase, dropped->r.currentOrigin );
+			VectorCopy( tr.endpos, dropped->r.currentOrigin );
 			dropped->s.pos.trTime = level.time;
 
-			// the tag's own orientation is computed and then thrown away
 			Axis4ToAngles( tagMatrix, angles );
+		} else {
+			VectorCopy( ent->r.currentAngles, angles );
 		}
+		angles[ROLL] += 90;
 
 		G_SetAngle( dropped, ent->r.currentAngles );
 
