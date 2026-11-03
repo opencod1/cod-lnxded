@@ -545,7 +545,7 @@ prefixing each run with the marker that says whether the client should look it
 up in the localization table or print it verbatim.
 =============
 */
-void Scr_ConstructMessageString( int firstParam, int msgType, char *string, int maxLen ) {
+void Scr_ConstructMessageString( int firstParam, char *string, int maxLen, int msgType ) {
 	const char  *typeName;
 	const char  *token;
 	gentity_t   *ent;
@@ -730,7 +730,7 @@ everyone) as the given server command.
 void Scr_MakeGameMessage( int clientNum, const char *command ) {
 	char string[MAX_STRING_CHARS];
 
-	Scr_ConstructMessageString( 0, MESSAGE_GAME, string, sizeof( string ) );
+	Scr_ConstructMessageString( 0, string, sizeof( string ), MESSAGE_GAME );
 	trap_SendServerCommand( clientNum, 0, va( "%s \"%s\"", command, string ) );
 }
 
@@ -953,7 +953,7 @@ static void GScr_SetCvar( void ) {
 	name = Scr_GetString( 0 );
 
 	if ( Scr_GetType( 1 ) == VAR_LOCALIZED_STRING ) {
-		Scr_ConstructMessageString( 1, MESSAGE_CVAR_VALUE, message, sizeof( message ) );
+		Scr_ConstructMessageString( 1, message, sizeof( message ), MESSAGE_CVAR_VALUE );
 		value = message;
 	} else {
 		value = Scr_GetString( 1 );
@@ -1949,7 +1949,7 @@ static void GScr_SetHintString( unsigned int entnum ) {
 		}
 	}
 
-	Scr_ConstructMessageString( 0, MESSAGE_HINT_STRING, string, sizeof( string ) );
+	Scr_ConstructMessageString( 0, string, sizeof( string ), MESSAGE_HINT_STRING );
 
 	if ( !G_GetHintStringIndex( &index, string ) ) {
 		Scr_Error( va( "Too many different hintstring values. Max allowed is %i different strings",
@@ -3945,7 +3945,7 @@ Prints an announcement on every client.
 static void GScr_Announcement( void ) {
 	char string[MAX_STRING_CHARS];
 
-	Scr_ConstructMessageString( 0, MESSAGE_ANNOUNCEMENT, string, sizeof( string ) );
+	Scr_ConstructMessageString( 0, string, sizeof( string ), MESSAGE_ANNOUNCEMENT );
 	trap_SendServerCommand( -1, 0, va( "c \"%s\" 2", string ) );
 }
 
@@ -3970,7 +3970,7 @@ static void GScr_ClientAnnouncement( void ) {
 		ent = &g_entities[entnum];
 	}
 
-	Scr_ConstructMessageString( 1, MESSAGE_ANNOUNCEMENT, string, sizeof( string ) );
+	Scr_ConstructMessageString( 1, string, sizeof( string ), MESSAGE_ANNOUNCEMENT );
 	trap_SendServerCommand( ent->s.number, 0, va( "c \"%s\" 2", string ) );
 }
 
@@ -4429,7 +4429,7 @@ static void GScr_MakeCvarServerInfo( void ) {
 	name = Scr_GetString( 0 );
 
 	if ( Scr_GetType( 1 ) == VAR_LOCALIZED_STRING ) {
-		Scr_ConstructMessageString( 1, MESSAGE_CVAR_VALUE, message, sizeof( message ) );
+		Scr_ConstructMessageString( 1, message, sizeof( message ), MESSAGE_CVAR_VALUE );
 		value = message;
 	} else {
 		value = Scr_GetString( 1 );

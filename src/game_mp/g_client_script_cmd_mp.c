@@ -1290,7 +1290,7 @@ void PlayerCmd_SetClientCvar( unsigned int entnum ) {
 	cvarName = Scr_GetString( 0 );
 
 	if ( Scr_GetType( 1 ) == VAR_LOCALIZED_STRING ) {
-		Scr_ConstructMessageString( 1, MSGTYPE_CLIENT_CVAR_VALUE, message, sizeof( message ) );
+		Scr_ConstructMessageString( 1, message, sizeof( message ), MSGTYPE_CLIENT_CVAR_VALUE );
 		string = message;
 	} else {
 		string = Scr_GetString( 1 );
@@ -1413,7 +1413,7 @@ void PlayerCmd_SayAll( unsigned int entnum ) {
 
 	GET_PLAYER_ENTITY( ent, entnum );
 
-	Scr_ConstructMessageString( 0, MSGTYPE_CLIENT_CHAT, &text[1], sizeof( text ) - 1 );
+	Scr_ConstructMessageString( 0, &text[1], sizeof( text ) - 1, MSGTYPE_CLIENT_CHAT );
 	text[0] = MSGCHAR_LOCALIZED;
 
 	G_Say( ent, NULL, SAY_ALL, text );
@@ -1432,7 +1432,7 @@ void PlayerCmd_SayTeam( unsigned int entnum ) {
 
 	GET_PLAYER_ENTITY( ent, entnum );
 
-	Scr_ConstructMessageString( 0, MSGTYPE_CLIENT_CHAT, &text[1], sizeof( text ) - 1 );
+	Scr_ConstructMessageString( 0, &text[1], sizeof( text ) - 1, MSGTYPE_CLIENT_CHAT );
 	text[0] = MSGCHAR_LOCALIZED;
 
 	G_Say( ent, NULL, SAY_TEAM, text );

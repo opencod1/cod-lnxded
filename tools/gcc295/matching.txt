@@ -511,6 +511,7 @@ Scr_LoadShutdown
 Scr_LoadSource
 Scr_LocalizationError
 Scr_MakeArray
+Scr_MakeGameMessage
 Scr_Notify
 Scr_NotifyId
 Scr_NotifyNum

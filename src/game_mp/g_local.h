@@ -1647,8 +1647,7 @@ gentity_t   *GetEntity( unsigned int entnum );
 gentity_t   *GetPlayerEntity( unsigned int entnum );
 unsigned short GScr_AllocString( const char *string );
 void        Scr_LocalizationError( int iParm, const char *error );
-void        Scr_ConstructMessageString( int firstParam, int msgType, char *string,
-                                        int maxLen );
+void        Scr_ConstructMessageString( int firstParam, char *string, int maxLen, int msgType );
 void        Scr_MakeGameMessage( int clientNum, const char *command );
 qboolean    G_GetHintStringIndex( int *index, const char *string );
 void        G_InitObjectives( void );
