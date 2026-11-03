@@ -34,8 +34,8 @@ Weapon_Melee
 ======================
 */
 void Weapon_Melee( gentity_t *self, weaponFireInfo_t *fireInfo ) {
-	vec3_t end;
 	trace_t tr;
+	vec3_t end;
 	gentity_t   *tent;
 	gentity_t   *traceEnt;
 	int damage;

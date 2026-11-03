@@ -558,6 +558,7 @@ SetPlaneSignbits
 ShortNoSwap
 ShortSwap
 SnapVectorTowards
+StopFollowing
 Svcmd_AddIP_f
 Svcmd_EntityList_f
 Swap_Init
@@ -590,6 +591,7 @@ VectorNormalizeFast
 VectorRotate
 VectorRotateAnglesAroundPoint
 VectorSnap
+Weapon_Melee
 _DotProduct
 _Vector53Copy
 _Vector5Add

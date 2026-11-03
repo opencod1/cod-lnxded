@@ -575,10 +575,10 @@ the player that was being followed.
 */
 void StopFollowing( gentity_t *ent ) {
 	gclient_t *client;
-	vec3_t origin;
 	vec3_t angles;
-	vec3_t end;
+	vec3_t origin;
 	vec3_t forward, up;
+	vec3_t end;
 	vec3_t mins, maxs;
 	trace_t trace;
 
@@ -598,27 +598,21 @@ void StopFollowing( gentity_t *ent ) {
 	origin[2] = origin[2] + client->ps.viewHeightCurrent;
 	G_AddLean( ent, origin );
 
-	end[0] = origin[0] - forward[0] * 40.0f;
-	end[1] = origin[1] - forward[1] * 40.0f;
-	end[2] = origin[2] - forward[2] * 40.0f;
-
-	mins[0] = -8.0;  mins[1] = -8.0;  mins[2] = -8.0;
-	maxs[0] = 8.0;   maxs[1] = 8.0;   maxs[2] = 8.0;
-
-	end[0] = end[0] + up[0] * 10.0f;
-	end[1] = end[1] + up[1] * 10.0f;
-	end[2] = end[2] + up[2] * 10.0f;
+	VectorMA( origin, -40, forward, end );
+	VectorMA( end, 10, up, end );
+	VectorSet( mins, -8, -8, -8 );
+	VectorSet( maxs, 8, 8, 8 );
 
 	trap_TraceCapsule( &trace, origin, mins, maxs, end, ENTITYNUM_NONE,
 					   MASK_SPECTATOR_CAMERA );
 	VectorCopy( trace.endpos, origin );
 
+	client->ps.clientNum = ent - g_entities;
+	client->ps.fWeaponPosFrac = 0;
+	client->ps.eFlags &= ~EF_TURRET_ACTIVE;
 	client->ps.viewlocked = 0;
 	client->ps.viewlocked_entNum = ENTITYNUM_NONE;
 	client->ps.gunfx = 0;
-	client->ps.fWeaponPosFrac = 0;
-	client->ps.clientNum = ent - g_entities;
-	client->ps.eFlags &= ~EF_TURRET_ACTIVE;
 	client->ps.pm_flags &= ~( PMF_FOLLOW | PMF_ADS );
 
 	G_SetOrigin( ent, origin );
