@@ -452,7 +452,7 @@ char *Q_CleanStr( char *string ) {
 	s = string;
 	d = string;
 	while ( ( c = *s ) != 0 ) {
-		if ( s[0] == '^' && s[1] && s[1] != '^' && s[1] >= '0' && s[1] <= '7' ) {
+		if ( s && s[0] == '^' && s[1] && s[1] != '^' && s[1] >= '0' && s[1] <= '7' ) {
 			s++;
 		} else if ( c >= 0x20 && c <= 0x7E )   {
 			*d++ = c;

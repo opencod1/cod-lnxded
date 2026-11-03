@@ -56,12 +56,14 @@ Give the player a weapon along with its starting ammo
 void PlayerCmd_giveWeapon( unsigned int entnum ) {
 	gentity_t   *ent;
 	int weapon;
+	const char *weaponName;
 	qboolean hadWeapon;
 	int count;
 
 	GET_PLAYER_ENTITY( ent, entnum );
 
-	weapon = (byte)BG_GetWeaponIndexForName( Scr_GetString( 0 ) );
+	weaponName = Scr_GetString( 0 );
+	weapon = (byte)BG_GetWeaponIndexForName( weaponName );
 
 	hadWeapon = Com_BitCheck( (const int *)ent->client->ps.weapons, weapon ) != 0;
 
@@ -88,10 +90,12 @@ Take a weapon and its ammo away from the player
 void PlayerCmd_takeWeapon( unsigned int entnum ) {
 	gentity_t   *ent;
 	int weapon;
+	const char *weaponName;
 
 	GET_PLAYER_ENTITY( ent, entnum );
 
-	weapon = (byte)BG_GetWeaponIndexForName( Scr_GetString( 0 ) );
+	weaponName = Scr_GetString( 0 );
+	weapon = (byte)BG_GetWeaponIndexForName( weaponName );
 
 	ent->client->ps.ammo[BG_AmmoForWeapon( weapon )] = 0;
 	ent->client->ps.ammoclip[BG_ClipForWeapon( weapon )] = 0;
@@ -130,11 +134,13 @@ Returns the name of the weapon in hand, or "none"
 */
 void PlayerCmd_getCurrentWeapon( unsigned int entnum ) {
 	gentity_t   *ent;
+	weaponInfo_t *weaponInfo;
 
 	GET_PLAYER_ENTITY( ent, entnum );
 
 	if ( (int)ent->client->ps.weapon > 0 ) {
-		Scr_AddString( BG_GetInfoForWeapon( ent->client->ps.weapon )->szInternalName );
+		weaponInfo = BG_GetInfoForWeapon( ent->client->ps.weapon );
+		Scr_AddString( weaponInfo->szInternalName );
 	} else {
 		Scr_AddString( "none" );
 	}
@@ -150,10 +156,12 @@ Returns true if the player has the named weapon
 void PlayerCmd_hasWeapon( unsigned int entnum ) {
 	gentity_t   *ent;
 	int weapon;
+	const char *weaponName;
 
 	GET_PLAYER_ENTITY( ent, entnum );
 
-	weapon = (byte)BG_GetWeaponIndexForName( Scr_GetString( 0 ) );
+	weaponName = Scr_GetString( 0 );
+	weapon = (byte)BG_GetWeaponIndexForName( weaponName );
 
 	if ( Com_BitCheck( (const int *)ent->client->ps.weapons, weapon ) ) {
 		Scr_AddBool( qtrue );
@@ -172,10 +180,12 @@ Switch to the named weapon if the player has it, returns true if so
 void PlayerCmd_switchToWeapon( unsigned int entnum ) {
 	gentity_t   *ent;
 	int weapon;
+	const char *weaponName;
 
 	GET_PLAYER_ENTITY( ent, entnum );
 
-	weapon = (byte)BG_GetWeaponIndexForName( Scr_GetString( 0 ) );
+	weaponName = Scr_GetString( 0 );
+	weapon = (byte)BG_GetWeaponIndexForName( weaponName );
 
 	if ( Com_BitCheck( (const int *)ent->client->ps.weapons, weapon ) ) {
 		trap_SendServerCommand( ent - g_entities, 1, va( "a %i", weapon ) );
@@ -195,11 +205,13 @@ Top up the named weapon's ammo to its starting amount
 void PlayerCmd_giveStartAmmo( unsigned int entnum ) {
 	gentity_t   *ent;
 	int weapon;
+	const char *weaponName;
 	int count;
 
 	GET_PLAYER_ENTITY( ent, entnum );
 
-	weapon = (byte)BG_GetWeaponIndexForName( Scr_GetString( 0 ) );
+	weaponName = Scr_GetString( 0 );
+	weapon = (byte)BG_GetWeaponIndexForName( weaponName );
 
 	if ( Com_BitCheck( (const int *)ent->client->ps.weapons, weapon ) ) {
 		count = BG_GetInfoForWeapon( weapon )->startAmmo
@@ -220,12 +232,14 @@ Top up the named weapon's ammo to the maximum for its ammo type
 void PlayerCmd_giveMaxAmmo( unsigned int entnum ) {
 	gentity_t   *ent;
 	int weapon;
+	const char *weaponName;
 	const weaponInfo_t  *weapInfo;
 	int count;
 
 	GET_PLAYER_ENTITY( ent, entnum );
 
-	weapon = (byte)BG_GetWeaponIndexForName( Scr_GetString( 0 ) );
+	weaponName = Scr_GetString( 0 );
+	weapon = (byte)BG_GetWeaponIndexForName( weaponName );
 
 	if ( Com_BitCheck( (const int *)ent->client->ps.weapons, weapon ) ) {
 		weapInfo = BG_GetInfoForWeapon( weapon );
@@ -247,11 +261,13 @@ Returns the named weapon's ammo as a fraction of its starting amount
 void PlayerCmd_getFractionStartAmmo( unsigned int entnum ) {
 	gentity_t   *ent;
 	int weapon;
+	const char *weaponName;
 	int ammo;
 
 	GET_PLAYER_ENTITY( ent, entnum );
 
-	weapon = (byte)BG_GetWeaponIndexForName( Scr_GetString( 0 ) );
+	weaponName = Scr_GetString( 0 );
+	weapon = (byte)BG_GetWeaponIndexForName( weaponName );
 
 	if ( Com_BitCheck( (const int *)ent->client->ps.weapons, weapon ) ) {
 		if ( BG_GetInfoForWeapon( weapon )->startAmmo < 1 ) {
@@ -281,12 +297,14 @@ Returns the named weapon's ammo as a fraction of the maximum
 void PlayerCmd_getFractionMaxAmmo( unsigned int entnum ) {
 	gentity_t   *ent;
 	int weapon;
+	const char *weaponName;
 	int ammoIndex;
 	int ammo;
 
 	GET_PLAYER_ENTITY( ent, entnum );
 
-	weapon = (byte)BG_GetWeaponIndexForName( Scr_GetString( 0 ) );
+	weaponName = Scr_GetString( 0 );
+	weapon = (byte)BG_GetWeaponIndexForName( weaponName );
 
 	if ( Com_BitCheck( (const int *)ent->client->ps.weapons, weapon ) ) {
 		ammoIndex = BG_GetInfoForWeapon( weapon )->ammoIndex;
@@ -522,10 +540,12 @@ Make the named weapon the one in hand, ready to fire
 void PlayerCmd_setSpawnWeapon( unsigned int entnum ) {
 	gentity_t   *ent;
 	int weapon;
+	const char *weaponName;
 
 	GET_PLAYER_ENTITY( ent, entnum );
 
-	weapon = (byte)BG_GetWeaponIndexForName( Scr_GetString( 0 ) );
+	weaponName = Scr_GetString( 0 );
+	weapon = (byte)BG_GetWeaponIndexForName( weaponName );
 
 	if ( ent->client->ps.weapons[weapon >> 5] & ( 1 << ( weapon & 31 ) ) ) {
 		ent->client->ps.weapon = weapon;
