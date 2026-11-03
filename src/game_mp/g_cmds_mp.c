@@ -335,9 +335,7 @@ void Cmd_Give_f( gentity_t *ent ) {
 
 	it_ent = G_Spawn();
 	VectorCopy( ent->r.currentOrigin, it_ent->r.currentOrigin );
-	classname = it->classname;
-	Scr_SetString( &it_ent->classname, 0 );
-	it_ent->classname = SL_GetString( classname, 0 );
+	G_SetConstString( &it_ent->classname, it->classname );
 	G_SpawnItem( it_ent, it );
 
 	it_ent->active = qtrue;

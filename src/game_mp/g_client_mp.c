@@ -215,7 +215,7 @@ void ClientUserinfoChanged( int clientNum ) {
 	trap_GetUserinfo( clientNum, userinfo, sizeof( userinfo ) );
 
 	// check for malformed or illegal info strings
-	if ( strchr( userinfo, '"' ) || strchr( userinfo, ';' ) ) {
+	if ( !Info_Validate( userinfo ) ) {
 		strcpy( userinfo, "\\name\\badinfo" );
 	}
 

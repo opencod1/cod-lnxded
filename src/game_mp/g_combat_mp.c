@@ -308,7 +308,7 @@ void player_die( gentity_t *self, gentity_t *inflictor, gentity_t *attacker, int
 		if ( level.clients[i].spectatorClient != self->s.number ) {
 			continue;
 		}
-		DeathmatchScoreboardMessage( &g_entities[i] );
+		Cmd_Score_f( g_entities + i );
 	}
 
 	self->takedamage = qtrue;               // can still be gibbed
