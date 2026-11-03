@@ -2544,11 +2544,11 @@ BG_UpdatePlayerDObj
 */
 void BG_UpdatePlayerDObj( BG_DOBJ_PARM, entityState_t *es, clientInfo_t *ci ) {
 	DObjModel models[MAX_ATTACHED_MODELS + 2];  // body, attachments, the client's weapon
+	int weapon;
+	int i;
 	void *tree;
 	qboolean dobjExists;
-	int weapon;
 	int modelCount;
-	int i;
 
 	dobjExists = trap_DObjExists( BG_DOBJ );
 
