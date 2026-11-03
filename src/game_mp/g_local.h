@@ -1394,7 +1394,7 @@ void        turret_controller( gentity_t *self, unsigned int *partBits );
 void        G_FreeTurret( gentity_t *self );
 qboolean    G_IsTurretUsable( gentity_t *turret, gentity_t *player );
 void        turret_use( gentity_t *self, gentity_t *other, gentity_t *activator );
-void        G_SpawnTurret( const char *weaponName, gentity_t *ent );
+void        G_SpawnTurret( gentity_t *ent, const char *weaponName );
 void        SP_turret( gentity_t *ent );
 void        misc_spawner_think( gentity_t *ent );
 void        misc_spawner_use( gentity_t *self, gentity_t *other, gentity_t *activator );
@@ -1644,7 +1644,7 @@ void        GScr_FreeScripts( void );
 gentity_t   *GetEntity( unsigned int entnum );
 gentity_t   *GetPlayerEntity( unsigned int entnum );
 unsigned short GScr_AllocString( const char *string );
-void        Scr_LocalizationError( const char *error );
+void        Scr_LocalizationError( int iParm, const char *error );
 void        Scr_ConstructMessageString( int firstParam, int msgType, char *string,
                                         int maxLen );
 void        Scr_MakeGameMessage( int clientNum, const char *command );

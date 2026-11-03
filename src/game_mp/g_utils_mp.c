@@ -203,10 +203,7 @@ byte G_SoundAliasIndex( const char *name ) {
 }
 
 unsigned short G_GetGameId( gentity_t *ent ) {
-	int entnum;
-
-	entnum = ent->s.number;
-	return Scr_GetEntityId( entnum, SCR_CLASS_ENTITY );
+	return Scr_GetEntityId( ent->s.number, SCR_CLASS_ENTITY );
 }
 
 /*

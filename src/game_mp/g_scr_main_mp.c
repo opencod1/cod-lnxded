@@ -512,7 +512,7 @@ Scr_LocalizationError
 Raises a localization error.
 =============
 */
-void Scr_LocalizationError( const char *error ) {
+void Scr_LocalizationError( int iParm, const char *error ) {
 	Com_Error( ERR_LOCALIZATION, error );
 }
 

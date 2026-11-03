@@ -114,6 +114,7 @@ Com_UngetToken
 Com_sprintf
 Concussive_fx
 Concussive_think
+ConsoleCommand
 CrossProduct
 CrossProductUp
 DObjSkelMatrixTransformVector43
@@ -147,6 +148,7 @@ G_AddEvent
 G_AddLean
 G_AddPredictableEvent
 G_AddSpawnVarToken
+G_CallSpawn
 G_CallSpawnEntity
 G_CreateRotationMatrix
 G_DObjCalcBone
@@ -163,6 +165,8 @@ G_EffectIndex
 G_EntAttach
 G_EntDetachAll
 G_EntIsLinkedTo
+G_EntLinkTo
+G_EntLinkToWithOffset
 G_Error
 G_Error_Localized
 G_FilterPacket
@@ -170,6 +174,7 @@ G_FindConfigstringIndex
 G_FindTeams
 G_FreeEntityRefs
 G_GeneralLink
+G_GetGameId
 G_GetHintStringIndex
 G_GetHitLocationIndexFromString
 G_GetHitLocationString
@@ -187,6 +192,7 @@ G_ParseSpawnVars
 G_PlaySoundAlias
 G_PlaySoundAliasAtPoint
 G_Printf
+G_ProcessIPBans
 G_RegisterCvars
 G_RotatePoint
 G_RunItem
@@ -255,6 +261,7 @@ PM_ClearAimDownSightFlag
 PM_ClipVelocity
 PM_GetEffectiveStance
 PM_GetViewHeightLerpTime
+PM_InteruptWeaponWithProneMove
 PM_SetProneMovementOverride
 PM_SlideMove
 PM_UpdatePlayerWalkingFlag
@@ -319,6 +326,7 @@ SP_trigger_hurt
 SP_trigger_lookat
 SP_trigger_multiple
 SP_trigger_once
+SP_turret
 SP_worldspawn
 SanitizeString
 Scr_Abort
@@ -397,6 +405,7 @@ Scr_LoadRead
 Scr_LoadScript
 Scr_LoadShutdown
 Scr_LoadSource
+Scr_LocalizationError
 Scr_MakeArray
 Scr_Notify
 Scr_NotifyNum
@@ -429,11 +438,14 @@ ScriptEntCmd_MoveZ
 ScriptEntCmd_RotatePitch
 ScriptEntCmd_RotateRoll
 ScriptEntCmd_RotateYaw
+ScriptEnt_MoveAxis
+ScriptEnt_RotateAxis
 SetMoverState
 SetPlaneSignbits
 ShortNoSwap
 ShortSwap
 SnapVectorTowards
+Svcmd_AddIP_f
 Svcmd_EntityList_f
 Swap_Init
 TeleportPlayer
@@ -618,6 +630,7 @@ trap_XModelGetBoneNames
 trap_XModelNumBones
 trap_Z_FreeInternal
 trap_Z_MallocInternal
+turret_think
 tv
 use_corona
 use_trigger_use

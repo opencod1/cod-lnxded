@@ -77,6 +77,20 @@ def retail_funcs():
     return out
 
 
+def local_call_fields(code):
+    """Offsets of rel32 fields in calls that leave the function without a relocation:
+    calls to static functions in the same file, whose distance depends on layout."""
+    import capstone
+    md = capstone.Cs(capstone.CS_ARCH_X86, capstone.CS_MODE_32)
+    out = set()
+    for i in md.disasm(code, 0):
+        if i.bytes[0] == 0xE8 and i.size == 5:
+            target = (i.address + 5 + int.from_bytes(i.bytes[1:5], "little", signed=True)) & 0xFFFFFFFF
+            if not 0 <= target < len(code):
+                out.update(range(i.address + 1, i.address + 5))
+    return out
+
+
 def object_funcs(path):
     """{name: (bytes, set of masked offsets)} for global functions in a relocatable ELF."""
     e = Elf(path)
@@ -93,6 +107,7 @@ def object_funcs(path):
             s = e.secs[shndx]
             b = e.d[s[4] + val:s[4] + val + size]
             mask = {o - val for o in relocs.get(shndx, ()) if val <= o < val + size}
+            mask |= local_call_fields(b)
             out[name] = (b, mask)
     return out
 
@@ -150,13 +165,21 @@ def show_diff(name, ours, theirs):
     import capstone
     md = capstone.Cs(capstone.CS_ARCH_X86, capstone.CS_MODE_32)
     md.syntax = capstone.CS_OPT_SYNTAX_ATT
-    a = ["%-22s %s %s" % (i.bytes.hex(), i.mnemonic, i.op_str) for i in md.disasm(ours[0], 0)]
-    b = ["%-22s %s %s" % (i.bytes.hex(), i.mnemonic, i.op_str) for i in md.disasm(theirs[1], 0)]
+    mask = ours[1]
+    ia, ib = list(md.disasm(ours[0], 0)), list(md.disasm(theirs[1], 0))
+    fmt = lambda i: "%-22s %s %s" % (i.bytes.hex(), i.mnemonic, i.op_str)
+
+    def same(x, y):
+        # equal bytes, ignoring our relocated fields (retail holds link-time values there)
+        return (x.address == y.address and x.size == y.size and
+                all(x.bytes[k] == y.bytes[k] or x.address + k in mask for k in range(x.size)))
+
     print("== %s: ours %d bytes, retail %d bytes" % (name, len(ours[0]), len(theirs[1])))
-    for k in range(max(len(a), len(b))):
-        x = a[k] if k < len(a) else ""
-        y = b[k] if k < len(b) else ""
-        print("%s %-50s | %s" % (" " if x.split(" ")[1:] == y.split(" ")[1:] else "*", x[:50], y[:50]))
+    for k in range(max(len(ia), len(ib))):
+        x = ia[k] if k < len(ia) else None
+        y = ib[k] if k < len(ib) else None
+        mark = " " if x and y and same(x, y) else "*"
+        print("%s %4x %-50s | %s" % (mark, (x or y).address, fmt(x)[:50] if x else "", fmt(y)[:50] if y else ""))
 
 
 def game_sources():

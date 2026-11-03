@@ -1023,7 +1023,7 @@ void turret_use( gentity_t *self, gentity_t *other, gentity_t *activator ) {
 	SetClientViewAngle( other, angles );
 }
 
-void G_SpawnTurret( const char *weaponName, gentity_t *ent ) {
+void G_SpawnTurret( gentity_t *ent, const char *weaponName ) {
 	turret_t *turret;
 	const weaponInfo_t *weapon;
 	char *arc, *damage;
@@ -1176,7 +1176,7 @@ void SP_turret( gentity_t *ent ) {
 		Com_Error( ERR_DROP, "\x15" "no weaponinfo specified for turret" );
 	}
 
-	G_SpawnTurret( weaponName, ent );
+	G_SpawnTurret( ent, weaponName );
 }
 
 /*
