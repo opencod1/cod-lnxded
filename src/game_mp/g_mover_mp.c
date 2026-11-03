@@ -2095,7 +2095,10 @@ void G_Activate( gentity_t *ent, gentity_t *activator ) {
 			return;
 		}
 
-		if ( ent->teammaster && ent->team && ent != ent->teammaster ) {
+		if ( !ent->teammaster ) {
+			ent->active = qtrue;
+			Use_BinaryMover( ent, activator, activator );
+		} else if ( ent->team && ent != ent->teammaster ) {
 			ent->teammaster->active = qtrue;
 			Use_BinaryMover( ent->teammaster, activator, activator );
 		} else {

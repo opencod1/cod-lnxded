@@ -4761,12 +4761,13 @@ void Scr_SetHealth( gentity_t *ent, int fieldnum ) {
 	int health;
 
 	health = Scr_GetInt( 0 );
-	ent->health = health;
 
 	if ( ent->client ) {
+		ent->health = health;
 		ent->client->ps.stats[STAT_HEALTH] = health;
 	} else {
 		ent->maxHealth = health;
+		ent->health = health;
 	}
 }
 

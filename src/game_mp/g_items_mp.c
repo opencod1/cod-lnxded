@@ -1078,7 +1078,7 @@ void SaveRegisteredItems( void ) {
 	n = 0;
 	nibble = 0;
 	bit = 0;
-	for ( i = 0 ; i < BG_NUM_ITEMS ; i++ ) {
+	for ( i = 0 ; i < bg_numItems ; i++ ) {
 		if ( itemRegistered[i] ) {
 			nibble += 1 << bit;
 		}
@@ -1091,7 +1091,7 @@ void SaveRegisteredItems( void ) {
 	if ( bit ) {
 		string[n++] = nibble + ( nibble < 10 ? '0' : 'a' - 10 );
 	}
-	*( string + n ) = 0;
+	string[n] = 0;
 
 	trap_SetConfigstring( CS_ITEMS, string );
 }

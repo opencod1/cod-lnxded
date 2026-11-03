@@ -741,7 +741,7 @@ void BG_FillInWeaponItems( void ) {
 		item->giClipIndex = weaponInfo->clipIndex;
 	}
 
-	for ( ; i < BG_NUM_ITEMS; i++, item++ ) {
+	for ( ; i < bg_numItems; i++, item++ ) {
 		if ( item->giType != IT_AMMO ) {
 			continue;
 		}

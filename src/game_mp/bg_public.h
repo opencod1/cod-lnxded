@@ -735,6 +735,7 @@ typedef struct gitem_s
 extern gitem_t bg_itemlist[];
 
 #define BG_NUM_ITEMS            70      // not counting the terminator
+extern const int bg_numItems;
 
 gitem_t *BG_FindItem( const char *pickupName );
 gitem_t *BG_FindItemForWeapon( int weaponIndex );

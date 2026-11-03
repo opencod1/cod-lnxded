@@ -283,20 +283,16 @@ gitem_t *BG_FindItem( const char *pickupName ) {
 	int i;
 	gitem_t *it;
 
-	for ( i = 1; i < BG_NUM_ITEMS; i++ ) {
-		it = &bg_itemlist[i];
+	for ( i = 1; i < bg_numItems; i++ ) {
 		if ( i <= BG_GetNumWeapons() ) {
 			if ( !Q_stricmp( pickupName, BG_GetInfoForWeapon( i )->szInternalName ) ) {
 				return &bg_itemlist[i];
 			}
-			continue;
-		}
-
-		if ( it->pickup_name && !Q_stricmp( it->pickup_name, pickupName ) ) {
-			return it;
-		}
-		if ( it->classname && !Q_stricmp( it->classname, pickupName ) ) {
-			return it;
+		} else {
+			it = &bg_itemlist[i];
+			if ( !Q_stricmp( it->pickup_name, pickupName ) || !Q_stricmp( it->classname, pickupName ) ) {
+				return it;
+			}
 		}
 	}
 
@@ -341,7 +337,7 @@ qboolean BG_CanItemBeGrabbed( const entityState_t *ent, const playerState_t *ps,
 	gitem_t *item;
 	int weaponIndex;
 
-	if ( ent->index < 1 || ent->index >= BG_NUM_ITEMS ) {
+	if ( ent->index < 1 || ent->index >= bg_numItems ) {
 		Com_Error( ERR_DROP, "\x15" "BG_CanItemBeGrabbed: index out of range" );
 	}
 

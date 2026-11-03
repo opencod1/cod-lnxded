@@ -25,8 +25,10 @@ BG_CalculateViewAngles
 BG_ClipForWeapon
 BG_CopyStringIntoBuffer
 BG_ExecuteCommand
+BG_FillInWeaponItems
 BG_FindAnimTrees
 BG_FindAnims
+BG_FindItem
 BG_FindItemForWeapon
 BG_GetAmmoClipForName
 BG_GetAmmoClipName
@@ -189,6 +191,7 @@ GScr_NewClientHudElem
 GScr_NewHudElem
 GScr_NewTeamHudElem
 GScr_SetDynamicEntityField
+G_Activate
 G_AddEvent
 G_AddLean
 G_AddPredictableEvent
@@ -452,6 +455,7 @@ SP_trigger_once
 SP_turret
 SP_worldspawn
 SanitizeString
+SaveRegisteredItems
 ScrCmd_Hide
 ScrCmd_Show
 Scr_Abort
@@ -575,6 +579,7 @@ Scr_SetClientField
 Scr_SetDynamicEntityField
 Scr_SetEntityField
 Scr_SetGenericField
+Scr_SetHealth
 Scr_SetHudElemField
 Scr_SetLoading
 Scr_SetObjectField
