@@ -561,8 +561,8 @@ angle off it, so a decal is never laid down edge on.
 ================
 */
 void BG_GetMarkDir( const vec3_t dir, const vec3_t normal, vec3_t out ) {
-	vec3_t ndir;
 	vec3_t dirNorm;
+	vec3_t ndir;
 	float minDot;
 	rfloat length;
 

@@ -38,6 +38,7 @@ BG_GetAnimationForIndex
 BG_GetEmptySlotForWeapon
 BG_GetHorizontalBobFactor
 BG_GetInfoForWeapon
+BG_GetMarkDir
 BG_GetNumAmmoClips
 BG_GetNumAmmoTypes
 BG_GetNumWeapons

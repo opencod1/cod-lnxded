@@ -1231,7 +1231,6 @@ G_BounceItem
 ================
 */
 void G_BounceItem( gentity_t *ent, trace_t *trace ) {
-	vec3_t axis[3];
 	float dot;
 	int hitTime;
 
@@ -1252,9 +1251,9 @@ void G_BounceItem( gentity_t *ent, trace_t *trace ) {
 		vec3_t end;
 
 		// squeezed into something: drop it straight out instead
+		VectorClear( ent->s.pos.trDelta );
 		VectorCopy( ent->r.currentOrigin, end );
 		end[2] -= 128;
-		VectorClear( ent->s.pos.trDelta );
 		if ( ent->s.eFlags & EF_CAPSULE ) {
 			trap_TraceCapsule( trace, ent->r.currentOrigin, ent->r.mins, ent->r.maxs, end,
 							   ent->s.number, MASK_ITEM );
@@ -1267,6 +1266,7 @@ void G_BounceItem( gentity_t *ent, trace_t *trace ) {
 	// check for stop
 	if ( trace->normal[2] > 0 && ent->s.pos.trDelta[2] < 40 ) {
 		vec3_t angles;
+		vec3_t axis[3];
 		float lift;
 
 		lift = ( (float)rand() / 32768.0f + 1.0f ) * 0.5f;
