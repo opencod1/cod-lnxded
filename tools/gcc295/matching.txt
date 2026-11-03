@@ -397,8 +397,11 @@ PitchToQuaternion
 PlaneFromPoints
 PlayerCmd_attackButtonPressed
 PlayerCmd_getCurrentWeapon
+PlayerCmd_getFractionMaxAmmo
+PlayerCmd_getFractionStartAmmo
 PlayerCmd_giveMaxAmmo
 PlayerCmd_giveStartAmmo
+PlayerCmd_giveWeapon
 PlayerCmd_hasWeapon
 PlayerCmd_isOnGround
 PlayerCmd_meleeButtonPressed

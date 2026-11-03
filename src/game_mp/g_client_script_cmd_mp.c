@@ -60,6 +60,7 @@ void PlayerCmd_giveWeapon( unsigned int entnum ) {
 	gentity_t   *ent;
 	int weapon;
 	const char *weaponName;
+	const weaponInfo_t *weaponInfo;
 	qboolean hadWeapon;
 	int count;
 
@@ -68,7 +69,7 @@ void PlayerCmd_giveWeapon( unsigned int entnum ) {
 	weaponName = Scr_GetString( 0 );
 	weapon = (byte)BG_GetWeaponIndexForName( weaponName );
 
-	hadWeapon = Com_BitCheck( (const int *)ent->client->ps.weapons, weapon ) != 0;
+	hadWeapon = Com_BitCheck( (const int *)ent->client->ps.weapons, weapon );
 
 	if ( !BG_GetEmptySlotForWeapon( &ent->client->ps, weapon ) ) {
 		Scr_ParamError( 0, "Can not give player weapon without having an empty weapon slot\n" );
@@ -76,8 +77,8 @@ void PlayerCmd_giveWeapon( unsigned int entnum ) {
 
 	BG_GivePlayerWeapon( &ent->client->ps, weapon );
 
-	count = BG_GetInfoForWeapon( weapon )->startAmmo
-			- ent->client->ps.ammo[BG_GetInfoForWeapon( weapon )->ammoIndex];
+	weaponInfo = BG_GetInfoForWeapon( weapon );
+	count = weaponInfo->startAmmo - ent->client->ps.ammo[weaponInfo->ammoIndex];
 	if ( count > 0 ) {
 		Add_Ammo( ent, weapon, count, !hadWeapon );
 	}
@@ -266,6 +267,7 @@ void PlayerCmd_getFractionStartAmmo( unsigned int entnum ) {
 	gentity_t   *ent;
 	int weapon;
 	const char *weaponName;
+	const weaponInfo_t *weaponInfo;
 	int ammo;
 
 	GET_PLAYER_ENTITY( ent, entnum );
@@ -274,18 +276,19 @@ void PlayerCmd_getFractionStartAmmo( unsigned int entnum ) {
 	weapon = (byte)BG_GetWeaponIndexForName( weaponName );
 
 	if ( Com_BitCheck( (const int *)ent->client->ps.weapons, weapon ) ) {
-		if ( BG_GetInfoForWeapon( weapon )->startAmmo < 1 ) {
+		weaponInfo = BG_GetInfoForWeapon( weapon );
+		if ( weaponInfo->startAmmo < 1 ) {
 			Scr_AddFloat( 1.0 );
 			return;
 		}
 
-		ammo = ent->client->ps.ammo[BG_GetInfoForWeapon( weapon )->ammoIndex];
+		ammo = ent->client->ps.ammo[weaponInfo->ammoIndex];
 		if ( ammo < 1 ) {
 			Scr_AddFloat( 0 );
 			return;
 		}
 
-		Scr_AddFloat( (float)ammo / (float)BG_GetInfoForWeapon( weapon )->startAmmo );
+		Scr_AddFloat( (float)ammo / (float)weaponInfo->startAmmo );
 	} else {
 		Scr_AddFloat( 1.0 );
 	}
@@ -302,8 +305,8 @@ void PlayerCmd_getFractionMaxAmmo( unsigned int entnum ) {
 	gentity_t   *ent;
 	int weapon;
 	const char *weaponName;
-	int ammoIndex;
-	int ammo;
+	const weaponInfo_t *weaponInfo;
+	int ammoMax;
 
 	GET_PLAYER_ENTITY( ent, entnum );
 
@@ -311,19 +314,19 @@ void PlayerCmd_getFractionMaxAmmo( unsigned int entnum ) {
 	weapon = (byte)BG_GetWeaponIndexForName( weaponName );
 
 	if ( Com_BitCheck( (const int *)ent->client->ps.weapons, weapon ) ) {
-		ammoIndex = BG_GetInfoForWeapon( weapon )->ammoIndex;
-		if ( BG_GetAmmoTypeMax( ammoIndex ) < 1 ) {
+		weaponInfo = BG_GetInfoForWeapon( weapon );
+		if ( BG_GetAmmoTypeMax( weaponInfo->ammoIndex ) < 1 ) {
 			Scr_AddFloat( 1.0 );
 			return;
 		}
 
-		ammo = ent->client->ps.ammo[ammoIndex];
-		if ( ammo < 1 ) {
+		if ( ent->client->ps.ammo[weaponInfo->ammoIndex] < 1 ) {
 			Scr_AddFloat( 0 );
 			return;
 		}
 
-		Scr_AddFloat( (float)ammo / (float)BG_GetAmmoTypeMax( ammoIndex ) );
+		ammoMax = BG_GetAmmoTypeMax( weaponInfo->ammoIndex );
+		Scr_AddFloat( (float)ent->client->ps.ammo[weaponInfo->ammoIndex] / (float)ammoMax );
 	} else {
 		Scr_AddFloat( 1.0 );
 	}
