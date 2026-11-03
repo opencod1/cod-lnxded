@@ -221,7 +221,9 @@ G_DPrintf
 G_Damage
 G_DamageClient
 G_DebugArc
+G_DebugBox
 G_DebugCircle
+G_DebugCircleEx
 G_DebugLine
 G_DuplicateEntityFields
 G_DuplicateScriptFields

@@ -26,7 +26,7 @@ void G_DebugBox( const vec3_t mins, const vec3_t maxs, const vec3_t color, int d
 	}
 
 	for ( i = 0 ; i < sizeof( boxEdges ) / sizeof( boxEdges[0] ) ; i++ ) {
-		trap_AddDebugLine( corners[boxEdges[i][0]], corners[boxEdges[i][1]], color, depthTest, duration );
+		G_DebugLine( corners[boxEdges[i][0]], corners[boxEdges[i][1]], color, depthTest, duration );
 	}
 }
 
@@ -75,7 +75,7 @@ void G_DebugCircleEx( const vec3_t org, float radius, const vec3_t dir, const ve
 	}
 
 	for ( i = 0 ; i < sizeof( points ) / sizeof( points[0] ) ; i++ ) {
-		trap_AddDebugLine( points[i], points[( i + 1 ) & 15], color, depthTest, duration );
+		G_DebugLine( points[i], points[( i + 1 ) & 15], color, depthTest, duration );
 	}
 }
 
