@@ -742,8 +742,8 @@ gentity_t *LaunchItem( gitem_t *item, const vec3_t origin, const vec3_t velocity
 	gentity_t   *dropped;
 	int itemIndex;
 
+	RegisterItem( item - bg_itemlist, qtrue );
 	itemIndex = item - bg_itemlist;
-	RegisterItem( itemIndex, qtrue );
 
 	dropped = G_Spawn();
 

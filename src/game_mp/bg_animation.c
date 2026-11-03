@@ -1988,7 +1988,7 @@ BG_RunLerpFrameRate
   moved since the last frame, so a walk cycle does not slide.
 ==================
 */
-static void BG_RunLerpFrameRate( clientInfo_t *ci, lerpFrame_t *lf, entityState_t *es, int newAnimation ) {
+static void BG_RunLerpFrameRate( clientInfo_t *ci, lerpFrame_t *lf, int newAnimation, entityState_t *es ) {
 	qboolean ladder;
 	void *tree;
 	animation_t *animation;
@@ -2167,7 +2167,7 @@ BG_PlayerAngles
   lean offset, and the swing speed comes from bg_swingSpeed.
 ==================
 */
-static void BG_PlayerAngles( clientInfo_t *ci, entityState_t *es ) {
+static void BG_PlayerAngles( entityState_t *es, clientInfo_t *ci ) {
 	vec3_t torsoAngles;
 	vec3_t headAngles;
 	float lean;
@@ -2518,15 +2518,15 @@ void BG_Player_DoControllers( BG_DOBJ_PARM, clientInfo_t *ci, entityState_t *es,
 void BG_PlayerAnimation( BG_DOBJ_PARM, entityState_t *es, clientInfo_t *ci ) {
 	void *tree;
 
-	BG_PlayerAngles( ci, es );
+	BG_PlayerAngles( es, ci );
 	BG_AnimPlayerConditions( es, ci );
 
 	tree = ci->animTree;
 	BG_PlayerAnimation_VerifyAnim( &ci->legs, tree );
 	BG_PlayerAnimation_VerifyAnim( &ci->torso, tree );
 
-	BG_RunLerpFrameRate( ci, &ci->legs, es, es->legsAnim );
-	BG_RunLerpFrameRate( ci, &ci->torso, es, es->torsoAnim );
+	BG_RunLerpFrameRate( ci, &ci->legs, es->legsAnim, es );
+	BG_RunLerpFrameRate( ci, &ci->torso, es->torsoAnim, es );
 }
 
 /*

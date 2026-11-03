@@ -60,6 +60,7 @@ BG_LoadAnimTreeInstances
 BG_ParseCommands
 BG_PlayAnim
 BG_PlayAnimName
+BG_PlayerAnimation
 BG_PlayerTouchesItem
 BG_SetPlayerWeaponForSlot
 BG_SetupAmmoIndexes
@@ -218,6 +219,7 @@ G_FindStr
 G_FindTeams
 G_FreeEntities
 G_FreeEntityRefs
+G_FreeTurret
 G_GeneralLink
 G_GetGameId
 G_GetHintStringIndex
@@ -296,6 +298,7 @@ InitScriptMover
 InitSentientTrigger
 InitTrigger
 IsItemRegistered
+LaunchItem
 LittleLong64
 LogAccuracyHit
 Long64NoSwap

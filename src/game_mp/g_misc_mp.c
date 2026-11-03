@@ -950,7 +950,10 @@ static qboolean turret_behind( gentity_t *player, gentity_t *turret ) {
 }
 
 void G_FreeTurret( gentity_t *self ) {
-	if ( g_entities[self->r.ownerNum].client ) {
+	gentity_t *owner;
+
+	owner = &g_entities[self->r.ownerNum];
+	if ( owner->client ) {
 		G_ClientStopUsingTurret( self );
 	}
 
