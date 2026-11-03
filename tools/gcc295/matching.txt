@@ -18,6 +18,7 @@ BG_AddPredictableEventToPlayerstate
 BG_AmmoForWeapon
 BG_AnimParseAnimScript
 BG_AnimParseError
+BG_AnimScriptAnimation
 BG_AnimScriptEvent
 BG_AnimScriptStateChange
 BG_AnimUpdatePlayerStateConditions

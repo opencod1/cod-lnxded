@@ -1088,7 +1088,7 @@ void        BG_PlayerAnimation( struct gentity_s *ent, struct entityState_s *es,
 
 // anims is the caller's animation list (NULL when re-parsing)
 void        BG_AnimParseAnimScript( animScriptData_t *scriptData, void *anims, int *numAnims );
-int         BG_AnimScriptAnimation( playerState_t *ps, aistateEnum_t state,
+int         BG_AnimScriptAnimation( playerState_t *ps, int state,
                                     scriptAnimMoveTypes_t movetype, qboolean isContinue );
 int         BG_AnimScriptEvent( playerState_t *ps, scriptAnimEventTypes_t event,
                                 qboolean isContinue, qboolean force );

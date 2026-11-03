@@ -560,9 +560,9 @@ void BG_FinalizePlayerAnims( void ) {
 	animScriptData_t *scriptData;
 	animScriptAnim_t *listAnim;
 	animation_t *anim;
-	scr_anim_t treeAnim;
-	int tree;
 	int numAnims;
+	int tree;
+	scr_anim_t treeAnim;
 	int i;
 	int len;
 	float deltaRot[2];
@@ -579,7 +579,8 @@ void BG_FinalizePlayerAnims( void ) {
 	Q_strncpyz( scriptData->animations[0].name, "root", sizeof( scriptData->animations[0].name ) );
 	scriptData->animations[0].hash = 0;
 
-	for ( i = 1, anim = &scriptData->animations[1]; i < numAnims; i++, anim++ ) {
+	for ( anim = &scriptData->animations[1], i = 1; i < numAnims; anim++, i++ ) {
+		treeAnim.index = (unsigned short)i;
 		listAnim = BG_LoadAnimForAnimIndex( i );
 		if ( !listAnim ) {
 			anim->flags |= 0x100;
@@ -587,8 +588,6 @@ void BG_FinalizePlayerAnims( void ) {
 			anim->hash = 0;
 			continue;
 		}
-
-		treeAnim.index = (unsigned short)i;
 
 		if ( !trap_XAnimIsPrimitive( treeAnim ) ) {
 			anim->flags |= 0x001;
@@ -611,7 +610,7 @@ void BG_FinalizePlayerAnims( void ) {
 		anim->duration = trap_XAnimGetLength( (void *)tree, (unsigned short)i );
 		if ( anim->duration ) {
 			trap_XAnimGetRelDelta( treeAnim, deltaRot, deltaPos, 0.0f, 1.0f );
-			len = (int)sqrt( deltaPos[0] * deltaPos[0] + deltaPos[1] * deltaPos[1] + deltaPos[2] * deltaPos[2] );
+			len = (int)(float)sqrt( deltaPos[0] * deltaPos[0] + deltaPos[1] * deltaPos[1] + deltaPos[2] * deltaPos[2] );
 			if ( len ) {
 				anim->moveSpeed = 1000 * len / anim->duration;
 			} else {
@@ -1530,7 +1529,7 @@ BG_AnimScriptAnimation
   returns 1 if an animation was set, -1 if no animation was found, 0 otherwise
 ================
 */
-int BG_AnimScriptAnimation( playerState_t *ps, aistateEnum_t state, scriptAnimMoveTypes_t movetype,
+int BG_AnimScriptAnimation( playerState_t *ps, int state, scriptAnimMoveTypes_t movetype,
 							qboolean isContinue ) {
 	animScript_t        *script = NULL;
 	animScriptItem_t    *scriptItem = NULL;
