@@ -1190,6 +1190,7 @@ BG_GivePlayerWeapon
 qboolean BG_GivePlayerWeapon( playerState_t *ps, int weapon ) {
 	const weaponInfo_t *weaponInfo;
 	int alt;
+	weapSlot_t slot;
 
 	if ( Com_BitCheck( (const int *)ps->weapons, weapon ) ) {
 		return qfalse;
@@ -1207,7 +1208,8 @@ qboolean BG_GivePlayerWeapon( playerState_t *ps, int weapon ) {
 	Com_BitSet( (int *)ps->weapons, weapon );
 	Com_BitClear( (int *)ps->weaponrechamber, weapon );
 
-	switch ( weaponInfo->weaponSlot ) {
+	slot = weaponInfo->weaponSlot;
+	switch ( slot ) {
 	case WEAPSLOT_PRIMARY:
 	case WEAPSLOT_PRIMARYB:
 		if ( !ps->weaponslots[WEAPSLOT_PRIMARY] ) {
@@ -1219,8 +1221,8 @@ qboolean BG_GivePlayerWeapon( playerState_t *ps, int weapon ) {
 	case WEAPSLOT_PISTOL:
 	case WEAPSLOT_GRENADE:
 	case WEAPSLOT_SMOKEGRENADE:
-		if ( !ps->weaponslots[weaponInfo->weaponSlot] ) {
-			ps->weaponslots[weaponInfo->weaponSlot] = (byte)weapon;
+		if ( !ps->weaponslots[slot] ) {
+			ps->weaponslots[slot] = (byte)weapon;
 		}
 		break;
 	default:
@@ -3540,6 +3542,20 @@ void BG_CalculateWeaponAngles( pmWeaponAngleState_t *state, vec3_t angles ) {
 	angles[1] = AngleSubtract( angles[1], state->baseAngles[1] );
 }
 
+static void BG_CalculateView_DamageKick( bgViewAngleState_t *state, vec3_t angles );
+static void BG_CalculateView_Velocity( bgViewAngleState_t *state, vec3_t angles );
+
+/*
+==============
+BG_CalculateViewAngles
+==============
+*/
+void BG_CalculateViewAngles( bgViewAngleState_t *state, vec3_t angles ) {
+	VectorClear( angles );
+	BG_CalculateView_DamageKick( state, angles );
+	BG_CalculateView_Velocity( state, angles );
+}
+
 /*
 ==============
 BG_CalculateView_DamageKick
@@ -3547,7 +3563,7 @@ BG_CalculateView_DamageKick
 Same shape as BG_CalculateWeaponPosition_DamageKick.
 ==============
 */
-void BG_CalculateView_DamageKick( bgViewAngleState_t *state, vec3_t angles ) {
+static void BG_CalculateView_DamageKick( bgViewAngleState_t *state, vec3_t angles ) {
 	const playerState_t *ps;
 	float scale;
 	float half;
@@ -3591,7 +3607,7 @@ BG_CalculateView_Velocity
 The ADS view bob; nothing happens at the hip or on a mounted weapon.
 ==============
 */
-void BG_CalculateView_Velocity( bgViewAngleState_t *state, vec3_t angles ) {
+static void BG_CalculateView_Velocity( bgViewAngleState_t *state, vec3_t angles ) {
 	const weaponInfo_t *weaponInfo;
 	const playerState_t *ps;
 	float phase;
@@ -3607,17 +3623,6 @@ void BG_CalculateView_Velocity( bgViewAngleState_t *state, vec3_t angles ) {
 				* weaponInfo->adsViewBobMult * ps->fWeaponPosFrac;
 	angles[1] = angles[1] - BG_GetHorizontalBobFactor( ps, phase, state->speed, 45.0f )
 				* weaponInfo->adsViewBobMult * ps->fWeaponPosFrac;
-}
-
-/*
-==============
-BG_CalculateViewAngles
-==============
-*/
-void BG_CalculateViewAngles( bgViewAngleState_t *state, vec3_t angles ) {
-	VectorClear( angles );
-	BG_CalculateView_DamageKick( state, angles );
-	BG_CalculateView_Velocity( state, angles );
 }
 
 /*

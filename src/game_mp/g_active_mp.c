@@ -31,8 +31,7 @@ float       VectorNormalize2D( vec3_t v );
 
 qboolean    BG_PlayerTouchesItem( playerState_t *ps, entityState_t *item, int atTime );
 float       BG_GetSpeed( const playerState_t *ps, int time );
-void        BG_CalculateView_DamageKick( bgViewAngleState_t *state, vec3_t angles );
-void        BG_CalculateView_Velocity( bgViewAngleState_t *state, vec3_t angles );
+void        BG_CalculateViewAngles( bgViewAngleState_t *state, vec3_t angles );
 void        BG_CalculateWeaponAngles( pmWeaponAngleState_t *state, vec3_t angles );
 #if defined(GAMEDLL)
 void        BG_CalculateWeaponPosition_Sway( const playerState_t *ps, vec3_t previousViewAngles,
@@ -569,10 +568,7 @@ void ClientThink_real( gentity_t *ent, usercmd_t *ucmd ) {
 	viewState.viewKickRoll = client->viewKickYaw;
 	viewState.speed = BG_GetSpeed( &client->ps, level.time );
 
-	// same as BG_CalculateViewAngles
-	VectorClear( angles );
-	BG_CalculateView_DamageKick( &viewState, angles );
-	BG_CalculateView_Velocity( &viewState, angles );
+	BG_CalculateViewAngles( &viewState, angles );
 
 	aimAngles[PITCH] = angles[PITCH] + client->ps.viewangles[PITCH];
 	aimAngles[YAW] = angles[YAW] + client->ps.viewangles[YAW];

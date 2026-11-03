@@ -21,6 +21,7 @@ BG_AnimScriptEvent
 BG_AnimScriptStateChange
 BG_AnimUpdatePlayerStateConditions
 BG_AnimationForString
+BG_CalculateViewAngles
 BG_ClipForWeapon
 BG_CopyStringIntoBuffer
 BG_ExecuteCommand
@@ -51,6 +52,7 @@ BG_GetWeaponIndexForName
 BG_GetWeaponSlotForName
 BG_GetWeaponSlotNameForIndex
 BG_GetWeaponTypeName
+BG_GivePlayerWeapon
 BG_IndexForString
 BG_InitWeaponStrings
 BG_IsAimDownSightWeapon
