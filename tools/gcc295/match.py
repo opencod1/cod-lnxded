@@ -29,16 +29,12 @@ OUT = os.path.join(REPO, "build-gcc295")
 DEFAULT_FLAGS = "-O3 -ffast-math -DNDEBUG -DGAMEDLL"
 
 
-def zig():
-    import ziglang
-    return os.path.join(os.path.dirname(ziglang.__file__), "zig.exe")
-
-
-def glibc_includes():
-    import ziglang
-    inc = os.path.join(os.path.dirname(ziglang.__file__), "lib", "libc", "include")
-    return ["-I" + os.path.join(inc, d) for d in
-            ("x86-linux-gnu", "generic-glibc", "x86-linux-any", "any-linux-any")]
+def system_includes():
+    """glibc 2.1.3 headers are in the compiler's default path (tools/gcc295/glibc_headers.py)."""
+    inc = os.path.join(REPO, "toolchain", "gcc295", "i686-pc-linux-gnu", "include", "features.h")
+    if not os.path.isfile(inc):
+        raise SystemExit("run tools/gcc295/glibc_headers.py first")
+    return []
 
 
 class Elf:
@@ -101,7 +97,7 @@ def compile_one(src, flags, verbose):
     os.makedirs(OUT, exist_ok=True)
     asm = os.path.join(OUT, base + ".s")
     obj = os.path.join(OUT, base + ".o")
-    cmd = [GCC] + flags.split() + glibc_includes() + ["-S", src, "-o", asm]
+    cmd = [GCC] + flags.split() + system_includes() + ["-S", src, "-o", asm]
     r = subprocess.run(cmd, stderr=subprocess.PIPE, text=True)
     errs = [l for l in r.stderr.splitlines() if "warning:" not in l and "In file included" not in l
             and not l.strip().startswith("from ")]

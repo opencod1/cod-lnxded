@@ -284,6 +284,8 @@ def install():
     gi = os.path.join(GSRC, "ginclude")
     for h in os.listdir(gi):
         shutil.copy2(os.path.join(gi, h), os.path.join(lib, "include", h))
+    # float.h: a cross build installs config/$(FLOAT_H) (float_format=i386)
+    shutil.copy2(os.path.join(GSRC, "config", "float-i386.h"), os.path.join(lib, "include", "float.h"))
     with open(os.path.join(lib, "include", "limits.h"), "wb") as out:  # xlimits.h
         for h in ("limitx.h", "glimits.h", "limity.h"):
             out.write(open(os.path.join(GSRC, h), "rb").read())
