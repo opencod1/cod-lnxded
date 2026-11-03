@@ -1247,45 +1247,47 @@ void G_BounceItem( gentity_t *ent, trace_t *trace ) {
 	// cut the velocity to keep from bouncing forever
 	VectorScale( ent->s.pos.trDelta, ent->physicsBounce, ent->s.pos.trDelta );
 
-	if ( trace->startsolid ) {
+	{
 		vec3_t end;
 
-		// squeezed into something: drop it straight out instead
-		VectorClear( ent->s.pos.trDelta );
-		VectorCopy( ent->r.currentOrigin, end );
-		end[2] -= 128;
-		if ( ent->s.eFlags & EF_CAPSULE ) {
-			trap_TraceCapsule( trace, ent->r.currentOrigin, ent->r.mins, ent->r.maxs, end,
-							   ent->s.number, MASK_ITEM );
-		} else {
-			trap_Trace( trace, ent->r.currentOrigin, ent->r.mins, ent->r.maxs, end,
-						ent->s.number, MASK_ITEM );
+		if ( trace->startsolid ) {
+			// squeezed into something: drop it straight out instead
+			VectorClear( ent->s.pos.trDelta );
+			VectorCopy( ent->r.currentOrigin, end );
+			end[2] -= 128;
+			if ( ent->s.eFlags & EF_CAPSULE ) {
+				trap_TraceCapsule( trace, ent->r.currentOrigin, ent->r.mins, ent->r.maxs, end,
+								   ent->s.number, MASK_ITEM );
+			} else {
+				trap_Trace( trace, ent->r.currentOrigin, ent->r.mins, ent->r.maxs, end,
+							ent->s.number, MASK_ITEM );
+			}
 		}
-	}
 
-	// check for stop
-	if ( trace->normal[2] > 0 && ent->s.pos.trDelta[2] < 40 ) {
-		vec3_t angles;
-		vec3_t axis[3];
-		float lift;
+		// check for stop
+		if ( trace->normal[2] > 0 && ent->s.pos.trDelta[2] < 40 ) {
+			vec3_t axis[3];
+			vec3_t angles;
+			float lift;
 
-		lift = ( (float)rand() / 32768.0f + 1.0f ) * 0.5f;
-		trace->endpos[2] += lift;     // make sure it is off ground
-		G_SetOrigin( ent, trace->endpos );
-		ent->s.groundEntityNum = trace->entityNum;
+			lift = ( (float)rand() / 32768.0f + 1.0f ) * 0.5f;
+			trace->endpos[2] += lift;     // make sure it is off ground
+			G_SetOrigin( ent, trace->endpos );
+			ent->s.groundEntityNum = trace->entityNum;
 
-		// lay it flat on the surface it settled against
-		VectorCopy( trace->normal, axis[2] );
-		AngleVectors( ent->r.currentAngles, axis[0], NULL, NULL );
-		CrossProduct( axis[2], axis[0], axis[1] );
-		CrossProduct( axis[1], axis[2], axis[0] );
-		AxisToAngles( axis, angles );
-		if ( bg_itemlist[ ent->s.index ].giType == IT_WEAPON ) {
-			angles[ROLL] += 90;
+			// lay it flat on the surface it settled against
+			VectorCopy( trace->normal, axis[2] );
+			AngleVectors( ent->r.currentAngles, axis[0], NULL, NULL );
+			CrossProduct( axis[2], axis[0], axis[1] );
+			CrossProduct( axis[1], axis[2], axis[0] );
+			AxisToAngles( axis, angles );
+			if ( bg_itemlist[ ent->s.index ].giType == IT_WEAPON ) {
+				angles[ROLL] += 90;
+			}
+			G_SetAngle( ent, angles );
+			trap_LinkEntity( ent );
+			return;
 		}
-		G_SetAngle( ent, angles );
-		trap_LinkEntity( ent );
-		return;
 	}
 
 	VectorAdd( ent->r.currentOrigin, trace->normal, ent->r.currentOrigin );

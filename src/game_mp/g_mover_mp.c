@@ -402,39 +402,36 @@ void G_MoverTeam( gentity_t *ent ) {
 		VectorSubtract( angles, part->r.currentAngles, amove );
 
 		if ( !G_MoverPush( part, move, amove, &obstacle ) ) {
-			break;  // move was blocked
-		}
-	}
-
-	if ( part ) {
-		// move back any entities we already moved
-		// go backwards, so if the same entity was pushed
-		// twice, it goes back to the original position
-		for ( p = pushed_p - 1 ; p >= pushed ; p-- ) {
-			check = p->ent;
-			VectorCopy( p->origin, check->r.currentOrigin );
-			VectorCopy( p->origin, check->s.pos.trBase );
-			if ( check->client ) {
-				check->client->ps.delta_angles[YAW] -= ANGLE2SHORT( p->deltayaw );
-				VectorCopy( p->origin, check->client->ps.origin );
+			// move was blocked
+			// move back any entities we already moved
+			// go backwards, so if the same entity was pushed
+			// twice, it goes back to the original position
+			for ( p = pushed_p - 1 ; p >= pushed ; p-- ) {
+				check = p->ent;
+				VectorCopy( p->origin, check->r.currentOrigin );
+				VectorCopy( p->origin, check->s.pos.trBase );
+				if ( check->client ) {
+					check->client->ps.delta_angles[YAW] -= ANGLE2SHORT( p->deltayaw );
+					VectorCopy( p->origin, check->client->ps.origin );
+				}
+				trap_LinkEntity( check );
 			}
-			trap_LinkEntity( check );
-		}
 
-		// go back to the previous position
-		for ( part = ent ; part ; part = part->teamchain ) {
-			part->s.pos.trTime += level.time - level.previousTime;
-			part->s.apos.trTime += level.time - level.previousTime;
-			BG_EvaluateTrajectory( &part->s.pos, level.time, part->r.currentOrigin );
-			BG_EvaluateTrajectory( &part->s.apos, level.time, part->r.currentAngles );
-			trap_LinkEntity( part );
-		}
+			// go back to the previous position
+			for ( part = ent ; part ; part = part->teamchain ) {
+				part->s.pos.trTime += level.time - level.previousTime;
+				part->s.apos.trTime += level.time - level.previousTime;
+				BG_EvaluateTrajectory( &part->s.pos, level.time, part->r.currentOrigin );
+				BG_EvaluateTrajectory( &part->s.apos, level.time, part->r.currentAngles );
+				trap_LinkEntity( part );
+			}
 
-		// if the pusher has a "blocked" function, call it
-		if ( ent->blocked ) {
-			ent->blocked( ent, obstacle );
+			// if the pusher has a "blocked" function, call it
+			if ( ent->blocked ) {
+				ent->blocked( ent, obstacle );
+			}
+			return;
 		}
-		return;
 	}
 
 	// the move succeeded
@@ -806,8 +803,8 @@ void Reached_BinaryMover( gentity_t *ent ) {
 
 		if ( ent->flags & FL_TOGGLE ) {
 			ent->active = qfalse;
-			ent->nextthink = 0;
 			ent->think = ReturnToPos1Rotate;
+			ent->nextthink = 0;
 			return;
 		}
 
@@ -1155,7 +1152,7 @@ void InitMover( gentity_t *ent ) {
 
 	// calculate time to reach second position from speed
 	VectorSubtract( ent->pos2, ent->pos1, move );
-	distance = sqrt( move[2] * move[2] + move[1] * move[1] + move[0] * move[0] );
+	distance = sqrt( move[0] * move[0] + move[1] * move[1] + move[2] * move[2] );
 	if ( !ent->speed ) {
 		ent->speed = 100;
 	}
@@ -1612,7 +1609,11 @@ void SP_func_door( gentity_t *ent ) {
 	ent->wait *= 1000;
 
 	// door keys.  only the presence of a key is kept, not its number
-	ent->key = G_SpawnInt( "key", "", &key ) != 0;
+	if ( G_SpawnInt( "key", "", &key ) ) {
+		ent->key = 1;
+	} else {
+		ent->key = 0;
+	}
 
 	// default lip of 8 units
 	G_SpawnFloat( "lip", "8", &lip );
@@ -1958,7 +1959,11 @@ void SP_func_door_rotating( gentity_t *ent ) {
 	}
 
 	// door keys.  as in SP_func_door, only the presence of the key is kept
-	ent->key = G_SpawnInt( "key", "", &key ) != 0;
+	if ( G_SpawnInt( "key", "", &key ) ) {
+		ent->key = 1;
+	} else {
+		ent->key = 0;
+	}
 
 	// set the rotation axis
 	VectorClear( ent->rotate );
@@ -2034,10 +2039,10 @@ void trigger_use( gentity_t *ent ) {
 	trap_SetBrushModel( ent );
 	trap_LinkEntity( ent );
 
-	ent->delay *= 1000;
-
 	ent->s.pos.trType = TR_STATIONARY;
 	VectorCopy( ent->r.currentOrigin, ent->s.pos.trBase );
+
+	ent->delay *= 1000;
 
 	ent->r.contents = 0x00200000;       /* trigger_use's own content bit */
 	ent->r.svFlags = SVF_NOCLIENT;
