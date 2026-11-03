@@ -220,6 +220,7 @@ G_GetHintStringIndex
 G_GetHitLocationIndexFromString
 G_GetHitLocationString
 G_IndexForMeansOfDeath
+G_InitGame
 G_InitGentity
 G_InitObjectives
 G_InitTurrets

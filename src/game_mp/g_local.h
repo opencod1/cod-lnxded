@@ -947,6 +947,7 @@ void        ClientBegin( int clientNum );
 void        ClientSpawn( gentity_t *ent, const vec3_t origin, const vec3_t angles );
 void        ClientDisconnect( int clientNum );
 void        G_SetPlayerSize( void );
+void        Rand_Init( int seed );	// com_math.c's Com_SRand (q_shared.h)
 void        G_AddLean( gentity_t *ent, vec3_t pos );
 int         G_GetNonPVSFriendlyInfo( gentity_t *ent, const vec3_t origin, int lastEntNum );
 

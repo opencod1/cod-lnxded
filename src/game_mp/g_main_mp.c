@@ -759,8 +759,8 @@ G_InitGame
 void G_InitGame( int levelTime, int randomSeed, int restart, int matchState ) {
 	int i;
 	objective_t *obj;
-	char serverinfo[MAX_STRING_CHARS];
 	char css[MAX_STRING_CHARS];
+	char serverinfo[MAX_STRING_CHARS];
 
 	Swap_Init();
 
@@ -769,7 +769,7 @@ void G_InitGame( int levelTime, int randomSeed, int restart, int matchState ) {
 	G_Printf( "gamedate: %s\n", "Nov 13 2003" );
 
 	srand( randomSeed );
-	com_randSeed = trap_Milliseconds();
+	Rand_Init( trap_Milliseconds() );
 
 	Scr_ParseGameTypeList();
 
@@ -779,11 +779,7 @@ void G_InitGame( int levelTime, int randomSeed, int restart, int matchState ) {
 
 	G_ProcessIPBans();
 
-	playerMins[1] = g_bounds_width.value * -0.5f;
-	((unsigned int *)playerMins)[0] = ((unsigned int *)playerMins)[1];
-	playerMaxs[1] = g_bounds_width.value * 0.5f;
-	((unsigned int *)playerMaxs)[0] = ((unsigned int *)playerMaxs)[1];
-	playerMaxs[2] = g_bounds_height_standing.value;
+	G_SetPlayerSize();
 
 	// set some level globals
 	memset( &level, 0, sizeof( level ) );
@@ -853,7 +849,7 @@ void G_InitGame( int levelTime, int randomSeed, int restart, int matchState ) {
 	level.freeListTail = NULL;
 
 	// let the server system know where the entites are
-	trap_LocateGameData( g_entities, level.num_entities, sizeof( gentity_t ),
+	trap_LocateGameData( level.gentities, level.num_entities, sizeof( gentity_t ),
 						 &level.clients[0].ps, sizeof( gclient_t ) );
 
 	G_ParseHitLocDmgTable();
@@ -874,14 +870,7 @@ void G_InitGame( int levelTime, int randomSeed, int restart, int matchState ) {
 
 	G_setfog( "0" );
 
-	for ( i = 0 ; i < MAX_OBJECTIVES ; i++ ) {
-		obj = &level.objectives[i];
-		obj->state = OBJST_EMPTY;
-		VectorClear( obj->origin );
-		obj->entNum = ENTITYNUM_NONE;
-		obj->teamNum = TEAM_FREE;
-		obj->icon = 0;
-	}
+	G_InitObjectives();
 
 	G_Printf( "-----------------------------------\n" );
 
@@ -890,13 +879,9 @@ void G_InitGame( int levelTime, int randomSeed, int restart, int matchState ) {
 	Scr_SetLoading( qtrue );
 	Scr_AllocGameVariable();
 
-	Scr_FreeThread( Scr_ExecThread( g_scr_data.gameTypeMain, 0 ) );
-
-	if ( g_scr_data.levelScriptMain ) {
-		Scr_FreeThread( Scr_ExecThread( g_scr_data.levelScriptMain, 0 ) );
-	}
-
-	Scr_FreeThread( Scr_ExecThread( g_scr_data.gameTypeStartup, 0 ) );
+	Scr_LoadGameType();
+	Scr_LoadLevel();
+	Scr_StartupGameType();
 
 	level.spawning = qfalse;            // any future calls to G_Spawn*() will be errors
 }
