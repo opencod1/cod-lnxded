@@ -63,6 +63,7 @@ BG_IsAimDownSightWeapon
 BG_IsCrouchingAnim
 BG_IsPlayerWeaponAnAlt
 BG_IsPlayerWeaponInSlot
+BG_IsProneAnim
 BG_LoadAnimTreeInstances
 BG_ParseCommands
 BG_PlayAnim
@@ -109,6 +110,7 @@ ClientIntermissionThink
 ClientNumberFromString
 ClientSpawn
 ClientThink
+ClientUserinfoChanged
 Cmd_EntityCount_f
 Cmd_Fogswitch_f
 Cmd_FollowCycle_f
@@ -684,6 +686,7 @@ Think_MatchTeam
 Think_SpawnNewAutoDoorTrigger
 Think_SpawnNewDoorTrigger
 Touch_DoorTrigger
+Touch_Item
 Touch_Item_Auto
 Touch_Multi
 UnGetLeanFraction

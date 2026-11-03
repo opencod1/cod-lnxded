@@ -1825,8 +1825,10 @@ qboolean BG_IsProneAnim( clientInfo_t *ci, int anim ) {
 
 	animation = BG_GetAnimationForIndex( 0, anim & ~ANIM_TOGGLEBIT );
 
-	return ( animation->movetype
-			 & ( ( 1 << ANIM_MT_IDLEPRONE ) | ( 1 << ANIM_MT_WALKPRONE ) | ( 1 << ANIM_MT_WALKPRONEBK ) ) ) != 0;
+	if ( ( animation->movetype & ( ( 1 << ANIM_MT_IDLEPRONE ) | ( 1 << ANIM_MT_WALKPRONE ) | ( 1 << ANIM_MT_WALKPRONEBK ) ) ) ) {
+		return qtrue;
+	}
+	return qfalse;
 }
 
 /*

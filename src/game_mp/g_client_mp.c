@@ -227,7 +227,11 @@ void ClientUserinfoChanged( int clientNum ) {
 
 	// check the item prediction
 	s = Info_ValueForKey( userinfo, "cg_predictItems" );
-	client->sess.predictItemPickup = atoi( s ) != 0;
+	if ( !atoi( s ) ) {
+		client->sess.predictItemPickup = qfalse;
+	} else {
+		client->sess.predictItemPickup = qtrue;
+	}
 
 	// set name
 	if ( client->sess.connected == CON_CONNECTED && level.clientNameMode ) {

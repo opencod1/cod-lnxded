@@ -149,10 +149,10 @@ Pickup_Ammo
 int Pickup_Ammo( gentity_t *ent, gentity_t *other, int touchMode ) {
 	int quantity;
 	int added;
-	weaponInfo_t *weapInfo;
 
-	quantity = ent->count;
-	if ( !quantity ) {
+	if ( ent->count ) {
+		quantity = ent->count;
+	} else {
 		quantity = ent->item->quantity;
 	}
 
@@ -161,13 +161,14 @@ int Pickup_Ammo( gentity_t *ent, gentity_t *other, int touchMode ) {
 		return 0;
 	}
 
-	weapInfo = bg_weaponInfo[ ent->item->giTag ];
-	if ( weapInfo->clipOnly ) {
+	if ( BG_WeaponIsClipOnly( ent->item->giTag ) ) {
 		trap_SendServerCommand( other - g_entities, 0,
-								va( "f \"GAME_PICKUP_CLIPONLY_AMMO\x14%s\"", weapInfo->displayName ) );
+								va( "f \"GAME_PICKUP_CLIPONLY_AMMO%s\"",
+									BG_GetInfoForWeapon( ent->item->giTag )->displayName ) );
 	} else {
 		trap_SendServerCommand( other - g_entities, 0,
-								va( "f \"GAME_PICKUP_AMMO\x14%s\"", weapInfo->displayName ) );
+								va( "f \"GAME_PICKUP_AMMO%s\"",
+									BG_GetInfoForWeapon( ent->item->giTag )->displayName ) );
 	}
 
 	Scr_AddEntity( other );
@@ -507,8 +508,6 @@ Touch_Item
 void Touch_Item( gentity_t *ent, gentity_t *other, int touchMode ) {
 	int respawn;
 	int makenoise = EV_ITEM_PICKUP;
-	int weapon;
-	weaponInfo_t *weapInfo;
 
 	// only activated items can be picked up
 	if ( !ent->active ) {
@@ -534,17 +533,14 @@ void Touch_Item( gentity_t *ent, gentity_t *other, int touchMode ) {
 		}
 		switch ( ent->item->giType ) {
 		case IT_WEAPON:
-			weapon = ent->item->giTag;
-			if ( Com_BitCheck( (const int *)other->client->ps.weapons, weapon ) ) {
-				weapInfo = BG_GetInfoForWeapon( weapon );
+			if ( Com_BitCheck( (const int *)other->client->ps.weapons, ent->item->giTag ) ) {
 				trap_SendServerCommand( other - g_entities, 0,
 										va( "f \"GAME_PICKUP_CANTCARRYMOREAMMO\x14%s\"",
-											weapInfo->displayName ) );
+											BG_GetInfoForWeapon( ent->item->giTag )->displayName ) );
 				return;
 			}
 
-			weapInfo = BG_GetInfoForWeapon( weapon );
-			switch ( weapInfo->weaponSlot ) {
+			switch ( BG_GetInfoForWeapon( ent->item->giTag )->weaponSlot ) {
 			case WEAPSLOT_PRIMARY:
 			case WEAPSLOT_PRIMARYB:
 				trap_SendServerCommand( other - g_entities, 0,
