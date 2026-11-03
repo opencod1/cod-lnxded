@@ -406,19 +406,19 @@ void ClientSpawn( gentity_t *ent, const vec3_t origin, const vec3_t angles ) {
 
 	// clear everything but the persistant data (and the vote / teleport bits)
 	eFlags = client->ps.eFlags & ( EF_VOTED | EF_TELEPORT_BIT );
-	savedSpawnCount = client->ps.stats[STAT_SPAWN_COUNT];
 	saved = client->sess;
+	savedSpawnCount = client->ps.stats[STAT_SPAWN_COUNT];
 
 	memset( client, 0, sizeof( gclient_t ) );
 
 	client->sess = saved;
+	client->spectatorClient = -1;
+	// increment the spawncount so the client will detect the respawn
 	client->ps.stats[STAT_SPAWN_COUNT] = savedSpawnCount + 1;
 	client->ps.stats[STAT_MAX_HEALTH] = client->sess.maxHealth;
+	client->ps.eFlags = eFlags | EF_CAPSULE;
 	client->sess.clientNum = index;
 	client->ps.clientNum = index;
-
-	client->ps.eFlags = eFlags | EF_CAPSULE;
-	client->spectatorClient = -1;
 
 	trap_GetUsercmd( client - level.clients, &client->sess.cmd );
 
@@ -582,9 +582,15 @@ int G_GetNonPVSFriendlyInfo( gentity_t *ent, const vec3_t origin, int lastEntNum
 	int team;
 	int i, start;
 	gentity_t   *other;
-	int entNum;
-	rfloat yaw;
-	int packed;
+	union {
+		int i;
+		struct {
+			unsigned int entNum : 6;
+			unsigned int x : 9;
+			unsigned int y : 9;
+			unsigned int yaw : 8;
+		} f;
+	} info;
 	int ofs[2];
 	rfloat delta[2];
 	rfloat scale[2];
@@ -619,7 +625,7 @@ int G_GetNonPVSFriendlyInfo( gentity_t *ent, const vec3_t origin, int lastEntNum
 			continue;
 		}
 
-		entNum = other->s.number;
+		info.i = other->s.number;
 
 		delta[0] = (rfloat)other->r.currentOrigin[0] - origin[0];
 		delta[1] = other->r.currentOrigin[1] - origin[1];
@@ -660,11 +666,10 @@ int G_GetNonPVSFriendlyInfo( gentity_t *ent, const vec3_t origin, int lastEntNum
 			ofs[1] = -1022;
 		}
 
-		yaw = other->r.currentAngles[YAW];
-		packed = ( ( ( ( ofs[1] + 2 ) / 4 + 255 ) << 15 ) & 0xFF8000 ) | ( ( ( ( ofs[0] + 2 ) / 4 + 255 ) << 6 ) & 0x7FC0 );
-		goto compassYaw;
-	compassYaw:
-		return packed | ((int)(yaw * (256.0f / 360.0f)) << 24) | (entNum & 0x3F);
+		info.f.x = ( ofs[0] + 2 ) / 4 + 255;
+		info.f.y = ( ofs[1] + 2 ) / 4 + 255;
+		info.f.yaw = (int)( other->r.currentAngles[YAW] * ( 256.0f / 360.0f ) );
+		return info.i;
 	}
 
 	return 0;

@@ -99,6 +99,7 @@ ClientImpacts
 ClientInactivityTimer
 ClientIntermissionThink
 ClientNumberFromString
+ClientSpawn
 ClientThink
 Cmd_EntityCount_f
 Cmd_Fogswitch_f
