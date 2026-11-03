@@ -425,13 +425,13 @@ void BG_EvaluateTrajectory( const trajectory_t *tr, int atTime, vec3_t result ) 
 		seconds = (rfloat)( atTime - tr->trTime ) * 0.001f;    // milliseconds to seconds
 		result[0] = tr->trBase[0] + tr->trDelta[0] * seconds;
 		result[1] = tr->trBase[1] + tr->trDelta[1] * seconds;
-		result[2] = tr->trBase[2] + tr->trDelta[2] * seconds - seconds * seconds * ( 0.5f * DEFAULT_GRAVITY );
+		result[2] = tr->trBase[2] + tr->trDelta[2] * seconds - 0.5f * DEFAULT_GRAVITY * seconds * seconds;
 		break;
 	case TR_GRAVITY_LOW:
 		seconds = (rfloat)( atTime - tr->trTime ) * 0.001f;    // milliseconds to seconds
 		result[0] = tr->trBase[0] + tr->trDelta[0] * seconds;
 		result[1] = tr->trBase[1] + tr->trDelta[1] * seconds;
-		result[2] = tr->trBase[2] + tr->trDelta[2] * seconds - seconds * seconds * 120.00001f;   // 0.5 * ( DEFAULT_GRAVITY * 0.3 ) as a float
+		result[2] = tr->trBase[2] + tr->trDelta[2] * seconds - 120.00001f * seconds * seconds;   // 0.5 * ( DEFAULT_GRAVITY * 0.3 ) as a float
 		break;
 	case TR_GRAVITY_FLOAT:
 		seconds = (rfloat)( atTime - tr->trTime ) * 0.001f;    // milliseconds to seconds
@@ -451,7 +451,7 @@ void BG_EvaluateTrajectory( const trajectory_t *tr, int atTime, vec3_t result ) 
 		// trDelta at least gives us the acceleration direction
 		VectorNormalize2( tr->trDelta, result );
 		// get distance travelled at current time
-		seconds = (rfloat)phase * deltaTime * deltaTime * 0.5f;
+		seconds = (rfloat)phase * 0.5f * deltaTime * deltaTime;
 		VectorMA( tr->trBase, seconds, result, result );
 		break;
 	case TR_DECCELERATE:    // trDelta is the starting speed
@@ -617,7 +617,11 @@ void BG_PlayerStateToEntityState( playerState_t *ps, entityState_t *s, qboolean 
 	byte event;
 	float frac;
 
-	s->eType = ( ps->pm_flags & ( PMF_FOLLOW | PMF_INWORLD ) ) ? ET_PLAYER : ET_INVISIBLE;
+	if ( ps->pm_flags & ( PMF_FOLLOW | PMF_INWORLD ) ) {
+		s->eType = ET_PLAYER;
+	} else {
+		s->eType = ET_INVISIBLE;
+	}
 
 	s->pos.trType = TR_INTERPOLATE;
 	VectorCopy( ps->origin, s->pos.trBase );
@@ -636,7 +640,11 @@ void BG_PlayerStateToEntityState( playerState_t *ps, entityState_t *s, qboolean 
 		s->apos.trBase[2] = (float)(int)s->apos.trBase[2];
 	}
 
-	s->angles2[YAW] = ( ps->movementDir > 128 ) ? ps->movementDir - 256.0f : ps->movementDir;
+	if ( ps->movementDir > 128 ) {
+		s->angles2[YAW] = ps->movementDir - 256.0f;
+	} else {
+		s->angles2[YAW] = ps->movementDir;
+	}
 
 	s->legsAnim = ps->legsAnim;
 	s->torsoAnim = ps->torsoAnim;
@@ -674,9 +682,9 @@ void BG_PlayerStateToEntityState( playerState_t *ps, entityState_t *s, qboolean 
 		} else {
 			frac = 1;
 		}
-		s->fTorsoHeight = frac * ps->fTorsoHeight;
-		s->fTorsoPitch = frac * AngleNormalize180( ps->fTorsoPitch );
-		s->fWaistPitch = frac * AngleNormalize180( ps->fWaistPitch );
+		s->fTorsoHeight = ps->fTorsoHeight * frac;
+		s->fTorsoPitch = AngleNormalize180( ps->fTorsoPitch ) * frac;
+		s->fWaistPitch = AngleNormalize180( ps->fWaistPitch ) * frac;
 	} else {
 		s->fTorsoHeight = 0;
 		s->fTorsoPitch = 0;
@@ -766,7 +774,11 @@ void BG_PlayerStateToEntityStateExtrapolate( playerState_t *ps, entityState_t *s
 	s->weapon = (byte)ps->weapon;
 	s->groundEntityNum = (unsigned short)ps->groundEntityNum;
 
-	s->eType = ( ps->pm_flags & ( PMF_FOLLOW | PMF_INWORLD ) ) ? ET_PLAYER : ET_INVISIBLE;
+	if ( ps->pm_flags & ( PMF_FOLLOW | PMF_INWORLD ) ) {
+		s->eType = ET_PLAYER;
+	} else {
+		s->eType = ET_INVISIBLE;
+	}
 
 	if ( snap ) {
 		s->pos.trBase[0] = (float)(int)s->pos.trBase[0];
@@ -810,9 +822,9 @@ void BG_PlayerStateToEntityStateExtrapolate( playerState_t *ps, entityState_t *s
 			frac = 1 - frac;
 		}
 
-		s->fTorsoHeight = frac * ps->fTorsoHeight;
-		s->fTorsoPitch = frac * AngleNormalize180( ps->fTorsoPitch );
-		s->fWaistPitch = frac * AngleNormalize180( ps->fWaistPitch );
+		s->fTorsoHeight = ps->fTorsoHeight * frac;
+		s->fTorsoPitch = AngleNormalize180( ps->fTorsoPitch ) * frac;
+		s->fWaistPitch = AngleNormalize180( ps->fWaistPitch ) * frac;
 	} else {
 		s->fTorsoHeight = 0;
 		s->fTorsoPitch = 0;

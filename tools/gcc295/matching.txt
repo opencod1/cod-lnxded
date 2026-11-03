@@ -68,6 +68,8 @@ BG_ParseCommands
 BG_PlayAnim
 BG_PlayAnimName
 BG_PlayerAnimation
+BG_PlayerStateToEntityState
+BG_PlayerStateToEntityStateExtrapolate
 BG_PlayerTouchesItem
 BG_SetPlayerWeaponForSlot
 BG_SetupAmmoIndexes
