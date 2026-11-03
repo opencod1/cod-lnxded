@@ -442,27 +442,17 @@ with.
 */
 #define GET_SCRIPT_MOVER( ent, entnum ) \
 	do { \
-		gentity_t   *moverEnt; \
 		if ( (unsigned int)( entnum ) < MAX_GENTITIES ) { \
-			moverEnt = &g_entities[( entnum )]; \
-			if ( moverEnt->classname == scr_const.script_brushmodel ) { \
-				( ent ) = moverEnt; \
-				break; \
+			( ent ) = &g_entities[( entnum )]; \
+			if ( ( ent )->classname != scr_const.script_brushmodel \
+				 && ( ent )->classname != scr_const.script_model \
+				 && ( ent )->classname != scr_const.script_origin ) { \
+				Scr_Error( va( "entity %i is not a script_brushmodel, script_model, or script_origin", ( entnum ) ) ); \
 			} \
-			if ( moverEnt->classname == scr_const.script_model ) { \
-				( ent ) = moverEnt; \
-				break; \
-			} \
-			if ( moverEnt->classname == scr_const.script_origin ) { \
-				( ent ) = moverEnt; \
-				break; \
-			} \
-			Scr_Error( va( "entity %i is not a script_brushmodel, script_model, or script_origin", ( entnum ) ) ); \
-			( ent ) = moverEnt; \
-			break; \
+		} else { \
+			Scr_Error( va( "%i is not a valid entity number", ( entnum ) ) ); \
+			( ent ) = NULL; \
 		} \
-		Scr_Error( va( "%i is not a valid entity number", ( entnum ) ) ); \
-		( ent ) = NULL; \
 	} while ( 0 )
 
 /*

@@ -556,12 +556,17 @@ Scr_ShutdownSystem
 Scr_SkipSource
 Scr_StartupGameType
 ScriptEntCmdGetCommandTimes
+ScriptEntCmd_GravityMove
+ScriptEntCmd_MoveTo
 ScriptEntCmd_MoveX
 ScriptEntCmd_MoveY
 ScriptEntCmd_MoveZ
+ScriptEntCmd_NotSolid
 ScriptEntCmd_RotatePitch
 ScriptEntCmd_RotateRoll
+ScriptEntCmd_RotateVelocity
 ScriptEntCmd_RotateYaw
+ScriptEntCmd_Solid
 ScriptEnt_GetMethod
 ScriptEnt_MoveAxis
 ScriptEnt_RotateAxis
