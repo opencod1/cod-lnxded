@@ -181,6 +181,7 @@ DroppedItemClearOwner
 DynaSink
 ExitLevel
 ExpandBounds
+FinishSpawningItem
 FireWeapon
 FireWeaponMelee
 FloatNoSwap
@@ -289,6 +290,7 @@ G_PlaySoundAlias
 G_PlaySoundAliasAtPoint
 G_Printf
 G_ProcessIPBans
+G_RadiusDamage
 G_RegisterCvars
 G_RotatePoint
 G_RunClient

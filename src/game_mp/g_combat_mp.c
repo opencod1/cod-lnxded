@@ -581,9 +581,9 @@ qboolean G_RadiusDamage( const vec3_t origin, gentity_t *inflictor, gentity_t *a
 	vec3_t mins, maxs;
 	vec3_t v;
 	vec3_t dir;
-	vec3_t midpoint;
 	vec3_t dest;
 	trace_t tr;
+	vec3_t midpoint;
 	qboolean hitClient;
 	float visible;
 	rfloat boxRadius;
@@ -634,7 +634,7 @@ qboolean G_RadiusDamage( const vec3_t origin, gentity_t *inflictor, gentity_t *a
 			}
 		}
 
-		dist = sqrt( v[2] * v[2] + v[1] * v[1] + v[0] * v[0] );
+		dist = sqrt( v[0] * v[0] + v[1] * v[1] + v[2] * v[2] );
 		if ( dist >= radius ) {
 			continue;
 		}
@@ -642,7 +642,7 @@ qboolean G_RadiusDamage( const vec3_t origin, gentity_t *inflictor, gentity_t *a
 			continue;
 		}
 
-		points = minDamage + ( 1.0f - dist / radius ) * ( damage - minDamage );
+		points = minDamage + ( damage - minDamage ) * ( 1.0f - dist / radius );
 
 		visible = CanDamage( ent, origin );
 		if ( visible > 0 ) {
@@ -669,7 +669,8 @@ qboolean G_RadiusDamage( const vec3_t origin, gentity_t *inflictor, gentity_t *a
 			}
 
 			VectorSubtract( dest, origin, dest );
-			if ( !( sqrt( dest[2] * dest[2] + dest[1] * dest[1] + dest[0] * dest[0] ) < radius * 0.2f ) ) {
+			dist = sqrt( dest[0] * dest[0] + dest[1] * dest[1] + dest[2] * dest[2] );
+			if ( !( dist < radius * 0.2f ) ) {
 				continue;
 			}
 

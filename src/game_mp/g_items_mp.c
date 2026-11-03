@@ -1012,11 +1012,8 @@ void FinishSpawningItem( gentity_t *ent ) {
 		}
 
 		if ( tr.startsolid ) {
-			const char *classname;
-
-			classname = SL_ConvertToString( ent->classname );
 			G_Printf( "FinishSpawningItem: %s startsolid at %s\n",
-					  classname, vtos( ent->r.currentOrigin ) );
+					  SL_ConvertToString( ent->classname ), vtos( ent->r.currentOrigin ) );
 			G_FreeEntity( ent );
 			return;
 		}
@@ -1026,8 +1023,8 @@ void FinishSpawningItem( gentity_t *ent ) {
 		G_SetOrigin( ent, tr.endpos );
 
 		if ( tr.fraction < 1.0f ) {
-			vec3_t axis[3];
 			vec3_t angles;
+			vec3_t axis[3];
 
 			VectorCopy( tr.normal, axis[2] );
 			// axis[0] is the forward vector; up would be parallel to the
