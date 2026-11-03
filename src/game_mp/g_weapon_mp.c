@@ -292,24 +292,15 @@ void Weapon_RocketLauncher_Fire( gentity_t *ent, float spread, const weaponFireI
 	vec3_t start;
 	float r, u;
 	float spreadDist;
-	rfloat rs, us;
 
-	spreadDist = FCAST( tan( ( spread * M_PI ) * ( 1.0f / 180.0f ) ) ) * 16.0f;
+	spreadDist = FCAST( tan( spread * M_PI / 180 ) ) * 16.0f;
 	gunrandom( &r, &u );
-	rs = (double)r * spreadDist;
-	us = (double)u * spreadDist;
+	r *= spreadDist;
+	u *= spreadDist;
 
-	dir[0] = fireInfo->forward[0] * 16.0f;
-	dir[1] = fireInfo->forward[1] * 16.0f;
-	dir[2] = fireInfo->forward[2] * 16.0f;
-
-	dir[0] = rs * fireInfo->right[0] + dir[0];
-	dir[1] = rs * fireInfo->right[1] + dir[1];
-	dir[2] = rs * fireInfo->right[2] + dir[2];
-
-	dir[0] = us * fireInfo->up[0] + dir[0];
-	dir[1] = us * fireInfo->up[1] + dir[1];
-	dir[2] = us * fireInfo->up[2] + dir[2];
+	VectorScale( fireInfo->forward, 16.0f, dir );
+	VectorMA( dir, r, fireInfo->right, dir );
+	VectorMA( dir, u, fireInfo->up, dir );
 
 	VectorNormalize( dir );
 
@@ -317,9 +308,7 @@ void Weapon_RocketLauncher_Fire( gentity_t *ent, float spread, const weaponFireI
 	fire_rocket( ent, start, dir );
 
 	if ( ent->client ) {
-		ent->client->ps.velocity[0] -= fireInfo->forward[0] * 64.0f;
-		ent->client->ps.velocity[1] -= fireInfo->forward[1] * 64.0f;
-		ent->client->ps.velocity[2] -= fireInfo->forward[2] * 64.0f;
+		VectorMA( ent->client->ps.velocity, -64.0f, fireInfo->forward, ent->client->ps.velocity );
 	}
 }
 

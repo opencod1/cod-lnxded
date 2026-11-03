@@ -697,6 +697,7 @@ VectorRotate
 VectorRotateAnglesAroundPoint
 VectorSnap
 Weapon_Melee
+Weapon_RocketLauncher_Fire
 YawToAxis
 YawToQuaternion
 YawVectors
