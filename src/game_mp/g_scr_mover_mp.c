@@ -803,9 +803,11 @@ before entering the chain, so this lookup receives only the method name.
 */
 xmethod_t ScriptEnt_GetMethod( const char **pName ) {
 	unsigned int i;
+	const char *name;
 
+	name = *pName;
 	for ( i = 0; i < sizeof( scriptEntMethods ) / sizeof( scriptEntMethods[0] ); i++ ) {
-		if ( !strcmp( *pName, scriptEntMethods[i].name ) ) {
+		if ( !strcmp( name, scriptEntMethods[i].name ) ) {
 			*pName = scriptEntMethods[i].name;
 			return scriptEntMethods[i].func;
 		}

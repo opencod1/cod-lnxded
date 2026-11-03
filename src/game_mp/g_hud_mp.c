@@ -914,9 +914,11 @@ lookup receives only the method name.
 */
 void ( *HudElem_GetMethod( const char **pName ) )( int elemnum ) {
 	int i;
+	const char *name;
 
+	name = *pName;
 	for ( i = 0; i < sizeof( hudelemMethods ) / sizeof( hudelemMethods[0] ); i++ ) {
-		if ( !strcmp( *pName, hudelemMethods[i].name ) ) {
+		if ( !strcmp( name, hudelemMethods[i].name ) ) {
 			*pName = hudelemMethods[i].name;
 			return hudelemMethods[i].call;
 		}

@@ -4651,9 +4651,11 @@ Looks up a builtin function by name.
 */
 xfunction_t Scr_GetFunction( const char **pName, int *pDeveloper ) {
 	int i;
+	const char *name;
 
+	name = *pName;
 	for ( i = 0; i < sizeof( functions ) / sizeof( functions[0] ); i++ ) {
-		if ( !strcmp( *pName, functions[i].name ) ) {
+		if ( !strcmp( name, functions[i].name ) ) {
 			*pName = functions[i].name;
 			*pDeveloper = functions[i].developer;
 			return functions[i].call;

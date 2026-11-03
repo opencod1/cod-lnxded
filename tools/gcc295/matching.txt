@@ -249,6 +249,7 @@ G_RunItem
 G_RunMover
 G_RunThink
 G_SafeDObjFree
+G_SayTo
 G_SetAngle
 G_SetClientContents
 G_SetClientSound
@@ -289,6 +290,7 @@ HudElem_Alloc
 HudElem_ClientDisconnect
 HudElem_DestroyAll
 HudElem_Free
+HudElem_GetMethod
 Info_NextPair
 Info_RemoveKey
 Info_RemoveKey_Big
@@ -353,6 +355,7 @@ PlayerCmd_pingPlayer
 PlayerCmd_switchToWeapon
 PlayerCmd_takeWeapon
 PlayerCmd_useButtonPressed
+Player_GetMethod
 Pmove
 ProjectPointOnPlane
 ProjectPointOntoVector
@@ -489,6 +492,7 @@ Scr_GetEntityId
 Scr_GetEntityNum
 Scr_GetFloat
 Scr_GetFunc
+Scr_GetFunction
 Scr_GetFunctionHandle
 Scr_GetGameTypeNameForScript
 Scr_GetHudElem
@@ -558,6 +562,7 @@ ScriptEntCmd_MoveZ
 ScriptEntCmd_RotatePitch
 ScriptEntCmd_RotateRoll
 ScriptEntCmd_RotateYaw
+ScriptEnt_GetMethod
 ScriptEnt_MoveAxis
 ScriptEnt_RotateAxis
 SendScoreboardMessageToAllIntermissionClients

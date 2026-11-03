@@ -1502,9 +1502,11 @@ table's own copy of the string
 */
 PlayerCmd_t Player_GetMethod( const char **pName ) {
 	unsigned int i;
+	const char *name;
 
+	name = *pName;
 	for ( i = 0; i < sizeof( player_methods ) / sizeof( player_methods[0] ); i++ ) {
-		if ( !strcmp( *pName, player_methods[i].name ) ) {
+		if ( !strcmp( name, player_methods[i].name ) ) {
 			*pName = player_methods[i].name;
 			return player_methods[i].call;
 		}

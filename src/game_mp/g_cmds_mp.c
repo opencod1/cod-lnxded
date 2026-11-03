@@ -710,14 +710,8 @@ void G_SayTo( gentity_t *ent, gentity_t *other, int mode, int color,
 		return;
 	}
 
-	if ( mode == SAY_TEAM ) {
-		cmd = "i";
-	} else {
-		cmd = "h";
-	}
-
 	trap_SendServerCommand( other - g_entities, 0,
-							va( "%s \"\x15%s%c%c%s\"", cmd, name,
+							va( "%s \"\x15%s%c%c%s\"", mode == SAY_TEAM ? "i" : "h", name,
 								Q_COLOR_ESCAPE, color, message ) );
 }
 
