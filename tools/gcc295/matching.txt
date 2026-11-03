@@ -1,3 +1,4 @@
+Activate_trigger_damage
 AddPointToBounds
 AddScore
 AngleDelta
@@ -259,6 +260,7 @@ G_TempEntity
 G_TestEntityPosition
 G_TouchTriggers
 G_TransposeMatrix
+G_Trigger
 G_TryPushingEntity
 G_UpdateCvars
 G_UpdateHudElemsToClients
@@ -543,6 +545,7 @@ Think_SpawnNewAutoDoorTrigger
 Think_SpawnNewDoorTrigger
 Touch_DoorTrigger
 Touch_Item_Auto
+Touch_Multi
 UnGetLeanFraction
 Use_BinaryMover
 Use_Func_Rotate
@@ -580,6 +583,7 @@ fire_grenade
 fire_rocket
 flrand
 hurt_think
+hurt_touch
 hurt_use
 infront
 irand

@@ -47,7 +47,8 @@ void G_Trigger( gentity_t *self, gentity_t *other ) {
 		return;
 	}
 
-	watch = &level.notifyWatch[level.numNotifyWatches++];
+	watch = &level.notifyWatch[level.numNotifyWatches];
+	level.numNotifyWatches++;
 	watch->entNum = (unsigned short)self->s.number;
 	watch->otherEntNum = (unsigned short)other->s.number;
 	watch->spawnCount = self->spawnCount;
