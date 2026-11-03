@@ -296,10 +296,10 @@ Explode a missile without an impact
 ================
 */
 void G_ExplodeMissile( gentity_t *ent ) {
+	vec3_t dir;
 	vec3_t origin;
 	vec3_t end;
 	trace_t tr;
-	int dirByte;
 
 	BG_EvaluateTrajectory( &ent->s.pos, level.time, origin );
 	origin[0] = (int)origin[0];
@@ -307,6 +307,10 @@ void G_ExplodeMissile( gentity_t *ent ) {
 	origin[2] = (int)origin[2];
 
 	G_SetOrigin( ent, origin );
+
+	dir[0] = dir[1] = 0;
+	dir[2] = 1;
+
 	ent->s.eType = ET_GENERAL;
 	ent->s.eFlags |= EF_NODRAW;
 	ent->flags |= FL_NODRAW;
@@ -319,12 +323,11 @@ void G_ExplodeMissile( gentity_t *ent ) {
 	}
 
 	// find the surface underneath so the explosion mark picks the right decal
-	VectorCopy( origin, end );
+	VectorCopy( ent->r.currentOrigin, end );
 	end[2] -= 16;
 	trap_Trace( &tr, ent->r.currentOrigin, vec3_origin, vec3_origin, end, ent->s.number, MASK_SOLID );
 
-	dirByte = DirToByte( tr.normal );
-	G_AddEvent( ent, EV_GRENADE_EXPLODE, dirByte );
+	G_AddEvent( ent, EV_GRENADE_EXPLODE, DirToByte( tr.normal ) );
 
 	if ( trap_PointContents( ent->r.currentOrigin, -1, CONTENTS_WATER ) ) {
 		ent->s.surfType = SURF_TYPE_WATER;

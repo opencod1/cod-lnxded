@@ -240,6 +240,7 @@ G_EntLinkToWithOffset
 G_EntUnlink
 G_Error
 G_Error_Localized
+G_ExplodeMissile
 G_FilterPacket
 G_Find
 G_FindConfigstringIndex
