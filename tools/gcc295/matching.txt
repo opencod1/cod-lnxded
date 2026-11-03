@@ -202,6 +202,8 @@ G_DObjUpdateServerTime
 G_DPrintf
 G_Damage
 G_DamageClient
+G_DebugArc
+G_DebugCircle
 G_DebugLine
 G_DuplicateEntityFields
 G_DuplicateScriptFields
@@ -350,6 +352,7 @@ PM_VerifyPronePosition
 PM_WeaponUseAmmo
 Pain_trigger_damage
 PerpendicularVector
+PitchForYawOnNormal
 PitchToQuaternion
 PlaneFromPoints
 PlayerCmd_attackButtonPressed
@@ -381,6 +384,7 @@ Q_isupper
 Q_log2
 Q_rand
 Q_random
+Q_rint
 Q_strcasecmp
 Q_strcat
 Q_stricmp
@@ -631,7 +635,9 @@ VectorRotate
 VectorRotateAnglesAroundPoint
 VectorSnap
 Weapon_Melee
+YawToAxis
 YawToQuaternion
+YawVectors
 _DotProduct
 _Vector53Copy
 _Vector5Add

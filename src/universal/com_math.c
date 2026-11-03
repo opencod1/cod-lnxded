@@ -442,11 +442,6 @@ __inline float __fsqrt( float number ) {
 	return y;
 }
 
-__inline void SinCos( float radians, float *sinOut, float *cosOut ) {
-	__asm__ __volatile__( "flds (%%esi)\n\tfsincos\n\tfstps (%%ecx)\n\tfstps (%%eax)"
-		: : "S"( &radians ), "c"( cosOut ), "a"( sinOut ) : "memory" );
-}
-
 // SinCos with double precision arguments and results
 __inline void SinCos_double( double radians, double *sinOut, double *cosOut ) {
 	long double s, c;

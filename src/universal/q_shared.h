@@ -109,7 +109,10 @@ void CrossProduct( const vec3_t v1, const vec3_t v2, vec3_t cross );
 vec_t VectorLength( const vec3_t v );
 vec_t VectorNormalize( vec3_t v );
 void AngleVectors( const vec3_t angles, vec3_t forward, vec3_t right, vec3_t up );
-void SinCos( float radians, float *sinOut, float *cosOut );
+static __inline__ void SinCos( float radians, float *sinOut, float *cosOut ) {
+	__asm__ __volatile__( "flds (%%esi)\n\tfsincos\n\tfstps (%%ecx)\n\tfstps (%%eax)"
+		: : "S"( &radians ), "c"( cosOut ), "a"( sinOut ) : "memory" );
+}
 
 qboolean Com_BitCheck( const int array[], int bitNum );
 float GetLeanFraction( float f );

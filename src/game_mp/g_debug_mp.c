@@ -38,7 +38,7 @@ flat draws the circle on the ground; otherwise it is turned to face client 0's
 eye, which is all a listen server ever needs.
 ==================
 */
-void G_DebugCircle( const vec3_t org, qboolean flat, float radius, const vec3_t color, int depthTest, int duration ) {
+void G_DebugCircle( const vec3_t org, float radius, const vec3_t color, int depthTest, qboolean flat, int duration ) {
 	vec3_t dir;
 	vec3_t viewOrigin;
 
@@ -52,31 +52,26 @@ void G_DebugCircle( const vec3_t org, qboolean flat, float radius, const vec3_t 
 		VectorSubtract( org, viewOrigin, dir );
 	}
 
-	G_DebugCircleEx( dir, org, radius, color, depthTest, duration );
+	G_DebugCircleEx( org, radius, dir, color, depthTest, duration );
 }
 
-void G_DebugCircleEx( const vec3_t dir, const vec3_t org, float radius, const vec3_t color, int depthTest, int duration ) {
-	vec3_t axis, vRight, vUp;
+void G_DebugCircleEx( const vec3_t org, float radius, const vec3_t dir, const vec3_t color, int depthTest, int duration ) {
 	vec3_t points[16];
+	vec3_t axis, vRight, vUp;
 	float angle, s, c;
-	float *sinOut, *cosOut;
 	int i;
 
-	sinOut = &s;
 	VectorNormalize2( dir, axis );
 	PerpendicularVector( vRight, axis );
 	CrossProduct( axis, vRight, vUp );
 
 	for ( i = 0 ; i < sizeof( points ) / sizeof( points[0] ) ; i++ ) {
-		angle = i * 0.39269909f;    // 2*M_PI/16
-		cosOut = &c;
-		sinOut = &s;
-		Q_FSINCOS( angle, sinOut, cosOut );
+		angle = i * ( M_PI * 2 / 16 );
+		SinCos( angle, &s, &c );
 		s *= radius;
 		c *= radius;
-		VectorScale( vUp, s, points[i] );
+		VectorMA( org, s, vUp, points[i] );
 		VectorMA( points[i], c, vRight, points[i] );
-		VectorAdd( points[i], org, points[i] );
 	}
 
 	for ( i = 0 ; i < sizeof( points ) / sizeof( points[0] ) ; i++ ) {
@@ -95,26 +90,23 @@ segments -- unlike G_DebugCircleEx the ring is not closed.
 void G_DebugArc( const vec3_t org, float radius, float startAngle, float endAngle, const vec3_t color, int depthTest, int duration ) {
 	vec3_t points[16];
 	float step, angle, s, c;
-	float *sinOut, *cosOut;
 	int i;
 
-	step = ( endAngle - startAngle ) * ( 1.0f / 15 );
+	step = ( endAngle - startAngle ) / 15;
 	if ( step < 0 ) {
 		startAngle -= 360.0f;
-		step = ( endAngle - startAngle ) * ( 1.0f / 15 );
+		step = ( endAngle - startAngle ) / 15;
 	}
 
 	for ( i = 0 ; i < sizeof( points ) / sizeof( points[0] ) ; i++ ) {
-		angle = (float)( ( ( i * step + startAngle ) * (float)M_PI ) * ( 1.0f / 180.0f ) );
-		cosOut = &c;
-		sinOut = &s;
-		Q_FSINCOS( angle, sinOut, cosOut );
+		angle = ( startAngle + i * step ) * M_PI / 180;
+		SinCos( angle, &s, &c );
 		points[i][0] = c * radius + org[0];
 		points[i][1] = s * radius + org[1];
 		points[i][2] = org[2];
 	}
 
-	for ( i = 0 ; i < 15 ; i++ ) {
+	for ( i = 0 ; i < sizeof( points ) / sizeof( points[0] ) - 1 ; i++ ) {
 		G_DebugLine( points[i], points[i + 1], color, depthTest, duration );
 	}
 }
@@ -127,10 +119,6 @@ Round to the nearest integer.  The bias is 0.5 - 2^-30, so x.0 stays x
 and x.5 rounds up.
 ==================
 */
-int Q_rint( float f ) {
-	double bias = 0.4999999990686774;
-	int i;
-
-	i = Q_FISTP( (double)f + bias );
-	return i;
+float Q_rint( float in ) {
+	return floor( in + 0.5f );
 }

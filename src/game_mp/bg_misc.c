@@ -27,7 +27,7 @@ void trap_AddDebugLine( const vec3_t start, const vec3_t end, const vec3_t color
 void G_DebugLine( const vec3_t start, const vec3_t end, const vec3_t color, int depthTest, int duration );
 void G_DebugBox( const vec3_t mins, const vec3_t maxs, const vec3_t color,
 				 int depthTest, int duration );
-void G_DebugCircleEx( const vec3_t dir, const vec3_t org, float radius, const vec3_t color,
+void G_DebugCircleEx( const vec3_t org, float radius, const vec3_t dir, const vec3_t color,
 					  int depthTest, int duration );
 
 extern vmCvar_t g_debugProneCheck;
@@ -918,10 +918,10 @@ int BG_CheckProneValid( int clientNum, const vec3_t origin, float radius, float 
 	traceFunc( &trace, start, mins, maxs, end, clientNum, contentMask );
 
 	if ( g_debugProneCheck.integer ) {
-		G_DebugCircleEx( right, start, 6, colorMdCyan, g_debugProneCheckDepthCheck.integer, 1 );
+		G_DebugCircleEx( start, 6, right, colorMdCyan, g_debugProneCheckDepthCheck.integer, 1 );
 	}
 	if ( g_debugProneCheck.integer ) {
-		G_DebugCircleEx( up, start, 6, colorMdCyan, g_debugProneCheckDepthCheck.integer, 1 );
+		G_DebugCircleEx( start, 6, up, colorMdCyan, g_debugProneCheckDepthCheck.integer, 1 );
 	}
 
 	if ( trace.fraction < 1.0f ) {
@@ -1152,22 +1152,22 @@ int BG_CheckProneValid( int clientNum, const vec3_t origin, float radius, float 
 	}
 
 	if ( g_debugProneCheck.integer ) {
-		G_DebugCircleEx( right, rearHit, 6, colorMdCyan, g_debugProneCheckDepthCheck.integer, 1 );
+		G_DebugCircleEx( rearHit, 6, right, colorMdCyan, g_debugProneCheckDepthCheck.integer, 1 );
 	}
 	if ( g_debugProneCheck.integer ) {
-		G_DebugCircleEx( up, rearHit, 6, colorMdCyan, g_debugProneCheckDepthCheck.integer, 1 );
+		G_DebugCircleEx( rearHit, 6, up, colorMdCyan, g_debugProneCheckDepthCheck.integer, 1 );
 	}
 	if ( g_debugProneCheck.integer ) {
-		G_DebugCircleEx( right, middleHit, 6, colorMdCyan, g_debugProneCheckDepthCheck.integer, 1 );
+		G_DebugCircleEx( middleHit, 6, right, colorMdCyan, g_debugProneCheckDepthCheck.integer, 1 );
 	}
 	if ( g_debugProneCheck.integer ) {
-		G_DebugCircleEx( up, middleHit, 6, colorMdCyan, g_debugProneCheckDepthCheck.integer, 1 );
+		G_DebugCircleEx( middleHit, 6, up, colorMdCyan, g_debugProneCheckDepthCheck.integer, 1 );
 	}
 	if ( g_debugProneCheck.integer ) {
-		G_DebugCircleEx( right, frontHit, 6, colorMdCyan, g_debugProneCheckDepthCheck.integer, 1 );
+		G_DebugCircleEx( frontHit, 6, right, colorMdCyan, g_debugProneCheckDepthCheck.integer, 1 );
 	}
 	if ( g_debugProneCheck.integer ) {
-		G_DebugCircleEx( up, frontHit, 6, colorMdCyan, g_debugProneCheckDepthCheck.integer, 1 );
+		G_DebugCircleEx( frontHit, 6, up, colorMdCyan, g_debugProneCheckDepthCheck.integer, 1 );
 	}
 	if ( g_debugProneCheck.integer ) {
 		G_DebugLine( rearHit, middleHit, colorCyan, g_debugProneCheckDepthCheck.integer, 1 );

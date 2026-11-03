@@ -1685,13 +1685,13 @@ void        G_DebugLine( const vec3_t start, const vec3_t end, const vec3_t colo
 						 int depthTest, int duration );
 void        G_DebugBox( const vec3_t mins, const vec3_t maxs, const vec3_t color,
 						int depthTest, int duration );
-void        G_DebugCircle( const vec3_t org, qboolean flat, float radius, const vec3_t color,
-						   int depthTest, int duration );
-void        G_DebugCircleEx( const vec3_t dir, const vec3_t org, float radius, const vec3_t color,
+void        G_DebugCircle( const vec3_t org, float radius, const vec3_t color, int depthTest,
+						   qboolean flat, int duration );
+void        G_DebugCircleEx( const vec3_t org, float radius, const vec3_t dir, const vec3_t color,
 							 int depthTest, int duration );
 void        G_DebugArc( const vec3_t org, float radius, float startAngle, float endAngle,
 						const vec3_t color, int depthTest, int duration );
-int         Q_rint( float in );
+float       Q_rint( float in );
 
 // q_math.c
 vec_t       VectorNormalize2( const vec3_t v, vec3_t out );
