@@ -1437,8 +1437,8 @@ void G_RunFrame( int levelTime ) {
 						continue;
 					}
 					notified[nw->entNum] = pass;
-					Scr_AddEntityNum( other->s.number, 0 );
-					Scr_NotifyNum( trigger->s.number, 0, scr_const.trigger, 1 );
+					Scr_AddEntity( other );
+					Scr_Notify( trigger, scr_const.trigger, 1 );
 				}
 			}
 

@@ -170,8 +170,8 @@ int Pickup_Ammo( gentity_t *ent, gentity_t *other, int touchMode ) {
 								va( "f \"GAME_PICKUP_AMMO\x14%s\"", weapInfo->displayName ) );
 	}
 
-	Scr_AddEntityNum( other->s.number, 0 );
-	Scr_NotifyNum( ent->s.number, 0, scr_const.trigger, 1 );
+	Scr_AddEntity( other );
+	Scr_Notify( ent, scr_const.trigger, 1 );
 
 	return RESPAWN_AMMO;
 }
@@ -443,8 +443,8 @@ int Pickup_Health( gentity_t *ent, gentity_t *other ) {
 	trap_SendServerCommand( other - g_entities, 0,
 							va( "f \"GAME_PICKUP_HEALTH\x15%i\"", quantity ) );
 
-	Scr_AddEntityNum( other->s.number, 0 );
-	Scr_NotifyNum( ent->s.number, 0, scr_const.trigger, 1 );
+	Scr_AddEntity( other );
+	Scr_Notify( ent, scr_const.trigger, 1 );
 
 	return -1;
 }
