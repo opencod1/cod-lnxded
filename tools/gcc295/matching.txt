@@ -276,6 +276,7 @@ G_TryPushingEntity
 G_UpdateCvars
 G_UpdateHudElemsToClients
 G_Voice
+G_XAnimUpdate
 G_XAnimUpdateEnt
 G_setfog
 GetFollowPlayerState

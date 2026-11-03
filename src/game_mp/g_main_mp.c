@@ -1300,13 +1300,15 @@ void G_XAnimUpdate( void ) {
 	int i;
 	gentity_t   *ent;
 
-	for ( i = 0, ent = g_entities ; i < level.num_entities ; i++, ent++ ) {
+	ent = g_entities;
+	for ( i = 0 ; i < level.num_entities ; i++, ent++ ) {
 		if ( ent->inuse ) {
 			trap_DObjInitServerTime( ent, level.frameTime * 0.001f );
 		}
 	}
 
-	for ( i = 0, ent = g_entities ; i < level.num_entities ; i++, ent++ ) {
+	ent = g_entities;
+	for ( i = 0 ; i < level.num_entities ; i++, ent++ ) {
 		G_XAnimUpdateEnt( ent );
 	}
 }
