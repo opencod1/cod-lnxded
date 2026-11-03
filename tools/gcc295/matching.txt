@@ -323,6 +323,7 @@ PlayerCmd_pingPlayer
 PlayerCmd_useButtonPressed
 Pmove
 ProjectPointOnPlane
+ProjectPointOntoVector
 Q_CleanCharacter
 Q_acos
 Q_crandom
@@ -355,6 +356,8 @@ RespawnItem
 ReturnToPos1
 ReturnToPos1Rotate
 ReturnToPos2
+RotateAroundDirection
+RotatePointAroundVector
 SL_ConvertToString
 SL_FindLowercaseString
 SL_GetLowercaseString

@@ -59,7 +59,8 @@ void QuatToMatrix( float quatAndMatrix[9] );
 float RotationToYaw( const float v[2] );
 
 qboolean PlaneFromPoints( vec4_t plane, const vec3_t a, const vec3_t b, const vec3_t c );
-void ProjectPointOntoVector( vec3_t dst, const vec3_t p, const vec3_t normal );
+void ProjectPointOntoVector( vec3_t point, vec3_t vStart, vec3_t vEnd, vec3_t vProj );
+void ProjectPointOnPlane( vec3_t dst, const vec3_t p, const vec3_t normal );
 int BoxOnPlaneSide( const vec3_t emins, const vec3_t emaxs, cplane_t *p );
 
 void RotatePointByAngles_m( const vec3_t in, const vec3_t angles, vec3_t out );
@@ -442,10 +443,8 @@ __inline float __fsqrt( float number ) {
 }
 
 __inline void SinCos( float radians, float *sinOut, float *cosOut ) {
-	long double s, c;
-	__asm__( "fsincos" : "=t"( c ), "=u"( s ) : "0"( (long double)radians ) );
-	*sinOut = (float)s;
-	*cosOut = (float)c;
+	__asm__ __volatile__( "flds (%%esi)\n\tfsincos\n\tfstps (%%ecx)\n\tfstps (%%eax)"
+		: : "S"( &radians ), "c"( cosOut ), "a"( sinOut ) : "memory" );
 }
 
 // SinCos with double precision arguments and results
@@ -826,37 +825,6 @@ void VectorRotate( vec3_t in, vec3_t matrix[3], vec3_t out ) {
 /*
 ** assumes "src" is normalized
 */
-void PerpendicularVector( vec3_t dst, const vec3_t src ) {
-	int pos;
-	int i;
-	float minelem;
-	vec3_t tempvec;
-
-	/*
-	** find the smallest magnitude axially aligned vector
-	*/
-	minelem = 1.0f;
-	pos = 0;
-	for ( i = 0 ; i < 3 ; i++ ) {
-		if ( fabs( src[i] ) < minelem ) {
-			pos = i;
-			minelem = fabs( src[i] );
-		}
-	}
-
-	tempvec[0] = tempvec[1] = tempvec[2] = 0.0f;
-	tempvec[pos] = 1.0f;
-
-	/*
-	** project the point onto the plane defined by src
-	*/
-	ProjectPointOntoVector( dst, tempvec, src );
-
-	/*
-	** normalize the result
-	*/
-	VectorNormalize( dst );
-}
 
 /*
 ===============
@@ -939,6 +907,38 @@ void RotateAroundDirection( vec3_t axis[3], float yaw ) {
 
 	// cross to get axis[2]
 	CrossProduct( axis[0], axis[1], axis[2] );
+}
+
+void PerpendicularVector( vec3_t dst, const vec3_t src ) {
+	int pos;
+	int i;
+	float minelem;
+	vec3_t tempvec;
+
+	/*
+	** find the smallest magnitude axially aligned vector
+	*/
+	minelem = 1.0f;
+	pos = 0;
+	for ( i = 0 ; i < 3 ; i++ ) {
+		if ( fabs( src[i] ) < minelem ) {
+			pos = i;
+			minelem = fabs( src[i] );
+		}
+	}
+
+	tempvec[0] = tempvec[1] = tempvec[2] = 0.0f;
+	tempvec[pos] = 1.0f;
+
+	/*
+	** project the point onto the plane defined by src
+	*/
+	ProjectPointOnPlane( dst, tempvec, src );
+
+	/*
+	** normalize the result
+	*/
+	VectorNormalize( dst );
 }
 
 /*
@@ -1143,24 +1143,14 @@ qboolean PlaneFromPoints( vec4_t plane, const vec3_t a, const vec3_t b, const ve
 ProjectPointOntoVector
 ================
 */
-void ProjectPointOntoVector( vec3_t dst, const vec3_t p, const vec3_t normal ) {
-	float d;
-	vec3_t n;
-	float inv_denom;
-	float lenSq;
+void ProjectPointOntoVector( vec3_t point, vec3_t vStart, vec3_t vEnd, vec3_t vProj ) {
+	vec3_t pVec, vec;
 
-	lenSq = DotProduct( normal, normal );
-	inv_denom = 1.0f / lenSq;
-
-	d = ( p[2] * normal[2] + p[1] * normal[1] + p[0] * normal[0] ) * inv_denom;
-
-	n[0] = normal[0] * inv_denom;
-	n[1] = normal[1] * inv_denom;
-	n[2] = normal[2] * inv_denom;
-
-	dst[0] = p[0] - d * n[0];
-	dst[1] = p[1] - d * n[1];
-	dst[2] = p[2] - d * n[2];
+	VectorSubtract( point, vStart, pVec );
+	VectorSubtract( vEnd, vStart, vec );
+	VectorNormalize( vec );
+	// project onto the directional vector for this segment
+	VectorMA( vStart, DotProduct( pVec, vec ), vec, vProj );
 }
 
 /*

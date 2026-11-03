@@ -31,7 +31,7 @@ float AngleNormalize180( float angle );
 float AngleDelta( float angle1, float angle2 );
 vec_t Distance( const vec3_t p1, const vec3_t p2 );
 float PitchOfVectorAlongYaw( float yaw, const vec3_t normal );
-void ProjectPointOntoVector( const vec3_t vDir, vec3_t vProj, const vec3_t point );
+void ProjectPointOnPlane( vec3_t dst, const vec3_t p, const vec3_t normal );
 void Com_Printf( const char *fmt, ... );
 void trap_SnapVector( float *v );
 extern const vec4_t colorWhite;
@@ -2883,7 +2883,7 @@ void PM_LadderMove( void ) {
 	VectorNormalize2( pml.right, ladder_right );
 
 	// the strafe axis is the part of right that lies in the ladder plane
-	ProjectPointOntoVector( pml.right, ladder_right, pm->ps->vLadderVec );
+	ProjectPointOnPlane( pml.right, ladder_right, pm->ps->vLadderVec );
 
 	scale = PM_CmdScale( &pm->cmd );
 

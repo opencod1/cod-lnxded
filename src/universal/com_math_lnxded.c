@@ -5,7 +5,7 @@
 void MatrixTransformVector( const vec3_t in, const float m[9], vec3_t out );
 void MatrixTranspose( const float in[9], float out[9] );
 void YawVectors( float yaw, vec3_t forward, vec3_t right );
-void ProjectPointOntoVector( vec3_t dst, const vec3_t p, const vec3_t normal );
+void ProjectPointOnPlane( vec3_t dst, const vec3_t p, const vec3_t normal );
 float vectopitch( const vec3_t vec );
 void SinCos_double( double radians, double *sinOut, double *cosOut );
 void QuatMultiply( const float in1[4], const float in2[4], float out[4] );
@@ -199,7 +199,7 @@ float PitchForYawOnNormal( float yawDegrees, const vec3_t vec ) {
 
 	YawVectors( yawDegrees, flatForward, NULL );
 
-	ProjectPointOntoVector( projected, flatForward, vec );
+	ProjectPointOnPlane( projected, flatForward, vec );
 
 	return vectopitch( projected );
 }
