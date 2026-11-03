@@ -602,6 +602,7 @@ hurt_touch
 hurt_use
 infront
 irand
+miscGunnerEnemyScan
 misc_spawner_think
 misc_spawner_use
 multi_trigger

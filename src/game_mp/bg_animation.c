@@ -42,6 +42,7 @@ void Q_strncpyz( char *dest, const char *src, int destsize );
 float AngleMod( float a );
 float AngleNormalize360( float angle );
 float AngleSubtract( float a1, float a2 );
+void AnglesSubtract( vec3_t v1, vec3_t v2, vec3_t v3 );
 float AngleNormalize180( float angle );
 vec_t Distance( const vec3_t p1, const vec3_t p2 );
 
@@ -2404,10 +2405,8 @@ void BG_Player_DoControllers( BG_DOBJ_PARM, clientInfo_t *ci, entityState_t *es,
 		}
 	}
 
-	headAngles[0] = AngleSubtract( headAngles[0], torsoAngles[0] );
-	headAngles[1] = AngleSubtract( headAngles[1], torsoAngles[1] );
-	torsoAngles[0] = AngleSubtract( torsoAngles[0], angles[0] );
-	torsoAngles[1] = AngleSubtract( torsoAngles[1], angles[1] );
+	AnglesSubtract( headAngles, torsoAngles, headAngles );
+	AnglesSubtract( torsoAngles, angles, torsoAngles );
 
 	VectorSet( origin, 0, 0, es->fTorsoHeight );
 

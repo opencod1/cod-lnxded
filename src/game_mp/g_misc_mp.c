@@ -52,6 +52,7 @@ void G_DObjSetLocalTagInternal( gentity_t *ent, const vec3_t origin, const vec3_
 float AngleSubtract( float a1, float a2 );
 float AngleNormalize180( float angle );
 void AnglesToAxis( const vec3_t angles, vec3_t axis[3] );
+void vectoangles( const vec3_t value1, vec3_t angles );
 void AxisToAngles( vec3_t axis[3], vec3_t angles );
 void MatrixTransformVector43( const vec3_t in, const matrix43_t *mat, vec3_t out );
 float *MatrixTransformVector( const vec3_t in, float m[9], vec3_t out );
@@ -1218,6 +1219,8 @@ Take the first live client inside the gunner's radius as its enemy.
 */
 void miscGunnerEnemyScan( gentity_t *self ) {
 	gentity_t *ent;
+	vec3_t dir;
+	vec3_t angles;
 
 	for ( ent = g_entities; ent < &g_entities[level.maxclients]; ent++ ) {
 		if ( !ent->inuse ) {
@@ -1231,6 +1234,8 @@ void miscGunnerEnemyScan( gentity_t *self ) {
 			continue;
 		}
 
+		VectorSubtract( ent->r.currentOrigin, self->r.currentOrigin, dir );
+		vectoangles( dir, angles );
 		self->enemy = ent;
 		return;
 	}
