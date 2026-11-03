@@ -46,6 +46,7 @@ BG_GetWeaponSlotForName
 BG_GetWeaponSlotNameForIndex
 BG_GetWeaponTypeName
 BG_IndexForString
+BG_InitWeaponStrings
 BG_IsAimDownSightWeapon
 BG_IsCrouchingAnim
 BG_IsPlayerWeaponAnAlt
@@ -67,6 +68,7 @@ BigShort
 Blocked_Door
 Blocked_DoorRotate
 ByteToDir
+CalcMuzzlePoint
 CalculateRanks
 CheatsOk
 CheckTeamStatus
@@ -74,7 +76,9 @@ CheckVote
 ClampChar
 ClampShort
 ClearBounds
+ClearRegisteredItems
 ClientBegin
+ClientDisconnect
 ClientForString
 ClientImpacts
 ClientInactivityTimer
@@ -175,6 +179,7 @@ G_CallSpawn
 G_CallSpawnEntity
 G_CreateRotationMatrix
 G_DObjCalcBone
+G_DObjCalcPose
 G_DObjGetLocalTagMatrix
 G_DObjGetWorldTagMatrix
 G_DObjUpdateServerTime
@@ -255,10 +260,12 @@ G_UpdateHudElemsToClients
 G_Voice
 G_XAnimUpdateEnt
 G_setfog
+GetFollowPlayerState
 GetFreeCueSpot
 GotoPos3
 HudElem_Alloc
 HudElem_ClientDisconnect
+HudElem_DestroyAll
 HudElem_Free
 Info_NextPair
 Info_RemoveKey
@@ -303,6 +310,7 @@ PM_SetProneMovementOverride
 PM_SlideMove
 PM_UpdatePlayerWalkingFlag
 PM_VerifyPronePosition
+PM_WeaponUseAmmo
 Pain_trigger_damage
 PerpendicularVector
 PlaneFromPoints
@@ -337,6 +345,7 @@ Q_strrchr
 Q_strupr
 QuatInverse
 QuatMultiply
+RadiusFromBounds
 Rand_Init
 Reached_ScriptMover
 RegisterItem

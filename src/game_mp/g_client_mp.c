@@ -90,7 +90,7 @@ void SetClientViewAngle( gentity_t *ent, const vec3_t angle ) {
 			}
 			ent->client->ps.delta_angles[PITCH] += ANGLE2SHORT( diff );
 			if ( diff > 0.0f ) {
-				newAngle[PITCH] = AngleNormalize180( ent->client->ps.proneTorsoPitch - 45.0f );
+				newAngle[PITCH] = AngleDelta( ent->client->ps.proneTorsoPitch, 45.0f );
 			} else {
 				newAngle[PITCH] = AngleNormalize180( ent->client->ps.proneTorsoPitch + 15.0f );
 			}

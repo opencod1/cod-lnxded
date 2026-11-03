@@ -226,7 +226,7 @@ float RadiusFromBounds( const vec3_t mins, const vec3_t maxs ) {
 		corner[i] = a > b ? a : b;
 	}
 
-	return (float)sqrt( corner[0] * corner[0] + ( corner[1] * corner[1] + corner[2] * corner[2] ) );
+	return (float)sqrt( corner[0] * corner[0] + corner[1] * corner[1] + corner[2] * corner[2] );
 }
 
 void ClearBounds( vec3_t mins, vec3_t maxs ) {

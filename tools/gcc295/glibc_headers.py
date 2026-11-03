@@ -31,9 +31,16 @@ def exists(rel):
     return os.path.isdir(os.path.join(SRC, rel))
 
 
+# Red Hat 6.x built glibc for i386, so /usr/include came from the i386 sysdeps: its generic
+# <bits/string.h> turns memset( p, 0, n ) into a __bzero call, as retail's code shows, where
+# the i486 one (which an i686 build would install) expands string functions inline.
+MACHINE = os.environ.get("GLIBC_MACHINE", "i386")
+
+
 def sysdirs():
-    """configure.in's sysnames for host i686-pc-linux-gnu (no add-ons, with_fp=yes, elf)."""
-    mach = ["/i386/i686/fpu", "/i386/i686", "/i386/fpu", "/i386"]
+    """configure.in's sysnames for host MACHINE-pc-linux-gnu (no add-ons, with_fp=yes, elf)."""
+    m = {"i386": [], "i486": ["/i386/i486"], "i586": ["/i386/i586"], "i686": ["/i386/i686"]}[MACHINE]
+    mach = [x for d in m for x in (d + "/fpu", d)] + ["/i386/fpu", "/i386"]
     base = ["/unix/sysv", "/unix"]
     vendor = ["/pc", ""]
     ostry = ["/linux-gnu", "/linux", ""]
@@ -86,6 +93,7 @@ def make_lists(path, var):
 
 def main():
     dirs = sysdirs()
+    print("machine:", MACHINE)
     print("sysdeps:", " ".join(d[len("sysdeps/"):] for d in dirs))
 
     # subdirectory headers; Linux builds libio, not stdio
@@ -119,6 +127,26 @@ def main():
         dst = os.path.join(OUT, h)
         os.makedirs(os.path.dirname(dst), exist_ok=True)
         shutil.copyfile(src, dst)
+
+    # Retail calls __bzero for memset( p, 0, n ) (game.mp.i386.so imports it): its headers
+    # predate glibc's 1999-04-30 change that maps __bzero to __builtin_memset for GCC 2.9x
+    # (Red Hat 6.0 shipped a glibc 2.1.1 snapshot from about then). Drop that mapping.
+    s2 = os.path.join(OUT, "bits", "string2.h")
+    t = open(s2, encoding="latin1").read()
+    old = """# if defined __GNUC__ \\
+     && (__GNUC__ > 2 || (__GNUC__ == 2 && __GNUC_MINOR__ > 90))
+#  define __bzero(s, n) __builtin_memset (s, '\\0', n)
+# endif
+"""
+    assert old in t, "string2.h: __bzero mapping not found"
+    t = t.replace(old, "")
+    # The 1999-04-29 change before it added inline stores for small constant sizes; the
+    # older headers have only the plain memset -> __bzero macro.
+    a = t.index("#ifndef _HAVE_STRING_ARCH_memset\n# if _STRING_ARCH_unaligned")
+    b = t.index("# else\n#  define memset(s, c, n)", a)
+    c = t.index("# endif\n", b)
+    t = t[:a] + "#ifndef _HAVE_STRING_ARCH_memset\n" + t[b + len("# else\n"):c] + t[c + len("# endif\n"):]
+    open(s2, "w", encoding="latin1", newline="\n").write(t)
 
     # generated headers
     lim = open(os.path.join(SRC, "stdio-common", "stdio_lim.h.in")).read()

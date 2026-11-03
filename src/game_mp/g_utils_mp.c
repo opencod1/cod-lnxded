@@ -1063,8 +1063,7 @@ void G_FreeEntity( gentity_t *ent ) {
 		G_FreeTurret( ent );
 	}
 
-	Scr_FreeEntityConstStrings( ent );
-	Scr_FreeEntityNum( ent->s.number, SCR_CLASS_ENTITY );
+	Scr_FreeEntity( ent );
 
 	spawnCount = ent->spawnCount;
 

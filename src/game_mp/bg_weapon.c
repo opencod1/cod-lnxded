@@ -1837,7 +1837,7 @@ static void PM_Weapon_ReloadClipAmmo( void ) {
 }
 
 void PM_WeaponUseAmmo( int weapon, int amount ) {
-	pm->ps->ammoclip[bg_weaponInfo[weapon]->clipIndex] -= amount;
+	pm->ps->ammoclip[BG_ClipForWeapon( weapon )] -= amount;
 }
 
 int PM_WeaponAmmoAvailable( int weapon ) {

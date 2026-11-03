@@ -2550,7 +2550,7 @@ void PM_UpdateViewAngles( playerState_t *ps, const usercmd_t *cmd,
 	if ( ( ps->pm_flags & PMF_LADDER ) && ps->groundEntityNum == ENTITYNUM_NONE ) {
 		if ( bg_ladder_yawcap.integer ) {
 			ladderYaw = vectoyaw( ps->vLadderVec ) + 180.0f;
-			diff = AngleNormalize180( ladderYaw - ps->viewangles[YAW] );
+			diff = AngleDelta( ladderYaw, ps->viewangles[YAW] );
 			if ( diff > bg_ladder_yawcap.integer || diff < -bg_ladder_yawcap.integer ) {
 				if ( diff > bg_ladder_yawcap.integer ) {
 					diff = diff - bg_ladder_yawcap.integer;
@@ -2599,7 +2599,7 @@ void PM_UpdateViewAngles( playerState_t *ps, const usercmd_t *cmd,
 						colorWhite, 1, 1 );
 		}
 
-		diff = AngleNormalize180( ps->proneDirection - ps->viewangles[YAW] );
+		diff = AngleDelta( ps->proneDirection, ps->viewangles[YAW] );
 		diff = AngleNormalize180( diff );
 
 		if ( ( bg_prone_softyawedge.integer
@@ -2643,7 +2643,7 @@ void PM_UpdateViewAngles( playerState_t *ps, const usercmd_t *cmd,
 			}
 		}
 
-		diff = AngleNormalize180( ps->proneTorsoPitch - ps->viewangles[PITCH] );
+		diff = AngleDelta( ps->proneTorsoPitch, ps->viewangles[PITCH] );
 		diff = AngleNormalize180( diff );
 		if ( diff > 45.0f || diff < -45.0f ) {
 			if ( diff > 45.0f ) {
@@ -2653,7 +2653,7 @@ void PM_UpdateViewAngles( playerState_t *ps, const usercmd_t *cmd,
 			}
 			ps->delta_angles[PITCH] += ANGLE2SHORT( diff );
 			if ( diff > 0 ) {
-				ps->viewangles[PITCH] = AngleNormalize180( ps->proneTorsoPitch - 45.0f );
+				ps->viewangles[PITCH] = AngleDelta( ps->proneTorsoPitch, 45.0f );
 			} else {
 				ps->viewangles[PITCH] = AngleNormalize180( ps->proneTorsoPitch + 45.0f );
 			}
@@ -2702,7 +2702,7 @@ void PM_UpdatePronePitch( void ) {
 		target = 0;
 	}
 
-	diff = AngleNormalize180( target - pm->ps->proneDirectionPitch );
+	diff = AngleDelta( target, pm->ps->proneDirectionPitch );
 	if ( diff != 0 ) {
 		step = pml.frametime * 70.0f;
 		if ( PM_FloatAbs( diff ) > step ) {
@@ -2719,7 +2719,7 @@ void PM_UpdatePronePitch( void ) {
 		target = 0;
 	}
 
-	diff = AngleNormalize180( target - pm->ps->proneTorsoPitch );
+	diff = AngleDelta( target, pm->ps->proneTorsoPitch );
 	if ( diff != 0 ) {
 		step = pml.frametime * 70.0f;
 		if ( PM_FloatAbs( diff ) > step ) {
@@ -2953,7 +2953,7 @@ void PM_LadderMove( void ) {
 	PM_StepSlideMove( qfalse );     // no gravity while going up ladder
 
 	scale = vectoyaw( pm->ps->vLadderVec ) + 180.0f;
-	movementDir = (int)AngleNormalize180( scale - pm->ps->viewangles[YAW] );
+	movementDir = (int)AngleDelta( scale, pm->ps->viewangles[YAW] );
 	if ( abs( movementDir ) > 75 ) {
 		movementDir = movementDir > 0 ? 75 : -75;
 	}

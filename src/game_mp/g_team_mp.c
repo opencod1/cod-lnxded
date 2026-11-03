@@ -184,7 +184,7 @@ void TeamplayInfoMessage( gentity_t *ent ) {
 	entityNum = trace.entityNum;
 
 	if ( entityNum < MAX_CLIENTS && g_entities[entityNum].client
-		 && ( ent->client->sess.sessionState != STATE_PLAYING || g_entities[entityNum].team == ent->team ) ) {
+		 && ( !G_IsPlaying( ent ) || g_entities[entityNum].team == ent->team ) ) {
 		health = g_entities[entityNum].health;
 	} else {
 		entityNum = -1;

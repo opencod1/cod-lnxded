@@ -598,8 +598,7 @@ void StopFollowing( gentity_t *ent ) {
 
 	VectorCopy( client->ps.origin, origin );
 	origin[2] = origin[2] + client->ps.viewHeightCurrent;
-	AddLeanToPosition( origin, ent->client->ps.viewangles[YAW],
-					   ent->client->ps.leanf, 16.0, 20.0 );
+	G_AddLean( ent, origin );
 
 	end[0] = origin[0] - forward[0] * 40.0f;
 	end[1] = origin[1] - forward[1] * 40.0f;

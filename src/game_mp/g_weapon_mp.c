@@ -377,8 +377,7 @@ set muzzle location relative to pivoting eye
 void CalcMuzzlePoint( gentity_t *ent, vec3_t muzzlePoint ) {
 	VectorCopy( ent->r.currentOrigin, muzzlePoint );
 	muzzlePoint[2] += ent->client->ps.viewHeightCurrent;
-	AddLeanToPosition( muzzlePoint, ent->client->ps.viewangles[YAW], ent->client->ps.leanf,
-					   16.0, 20.0 );
+	G_AddLean( ent, muzzlePoint );
 
 	// snap to integer coordinates for more efficient network bandwidth usage
 	muzzlePoint[0] = (int)muzzlePoint[0];
