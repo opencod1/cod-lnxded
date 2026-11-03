@@ -831,22 +831,12 @@ void turret_think_init( gentity_t *self ) {
 	self->think = turret_think;
 	self->nextthink = level.time + TURRET_FRAMETIME;
 
-	aimBone = trap_DObjGetBoneIndex( self, "tag_aim" );
-	if ( aimBone < 0 ) {
-		return;
-	}
-	G_DObjCalcBone( self, aimBone );
-	aimMat = trap_DObjGetMatrixArray( self ) + 16 * aimBone;
+	aimMat = G_DObjGetLocalTagMatrix( self, "tag_aim" );
 	if ( !aimMat ) {
 		return;
 	}
 
-	buttBone = trap_DObjGetBoneIndex( self, "tag_butt" );
-	if ( buttBone < 0 ) {
-		return;
-	}
-	G_DObjCalcBone( self, buttBone );
-	buttMat = trap_DObjGetMatrixArray( self ) + 16 * buttBone;
+	buttMat = G_DObjGetLocalTagMatrix( self, "tag_butt" );
 	if ( !buttMat ) {
 		return;
 	}
@@ -890,38 +880,24 @@ turret_UpdateTargetAngles has not applied yet.
 */
 void turret_controller( gentity_t *self, unsigned int *partBits ) {
 	vec3_t angles;
-	int boneIndex;
 
 	angles[1] = self->s.angles2[1];
 	angles[0] = self->s.angles2[0];
 	angles[2] = 0;
 
-	boneIndex = trap_DObjGetBoneIndex( self, "tag_aim" );
-	if ( boneIndex >= 0 && trap_DObjSetControlRotTransIndex( self, (const int *)partBits,
-															 boneIndex ) ) {
-		G_DObjSetLocalTagInternal( self, vec3_origin, angles, boneIndex );
-	}
-
-	boneIndex = trap_DObjGetBoneIndex( self, "tag_aim_animated" );
-	if ( boneIndex >= 0 && trap_DObjSetControlRotTransIndex( self, (const int *)partBits,
-															 boneIndex ) ) {
-		G_DObjSetLocalTagInternal( self, vec3_origin, angles, boneIndex );
-	}
+	G_DObjSetControlTagAngles( self, (int *)partBits, "tag_aim", angles );
+	G_DObjSetControlTagAngles( self, (int *)partBits, "tag_aim_animated", angles );
 
 	angles[0] = self->s.angles2[2];
 	angles[1] = 0;
 
-	boneIndex = trap_DObjGetBoneIndex( self, "tag_flash" );
-	if ( boneIndex >= 0 && trap_DObjSetControlRotTransIndex( self, (const int *)partBits,
-															 boneIndex ) ) {
-		G_DObjSetLocalTagInternal( self, vec3_origin, angles, boneIndex );
-	}
+	G_DObjSetControlTagAngles( self, (int *)partBits, "tag_flash", angles );
 }
 
 /* forward: bg_pmove.c */
 float PM_FloatAbs( float value );
 
-static qboolean turret_behind( gentity_t *player, gentity_t *turret ) {
+static qboolean turret_behind( gentity_t *turret, gentity_t *player ) {
 	turret_t *t;
 	float yaw;
 	float halfArc;
@@ -932,7 +908,7 @@ static qboolean turret_behind( gentity_t *player, gentity_t *turret ) {
 	t = turret->turret;
 
 	yaw = turret->r.currentAngles[1] + t->minArc[1];
-	halfArc = ( PM_FloatAbs( t->minArc[1] ) + PM_FloatAbs( t->maxArc[1] ) ) * 0.5f;
+	halfArc = ( fabs( t->minArc[1] ) + fabs( t->maxArc[1] ) ) * 0.5f;
 	YawVectors( AngleNormalize180( yaw + halfArc ), dir, NULL );
 	VectorNormalize( dir );
 
@@ -963,12 +939,13 @@ void G_FreeTurret( gentity_t *self ) {
 }
 
 qboolean G_IsTurretUsable( gentity_t *turret, gentity_t *player ) {
-	if ( turret->active || !turret->turret || !turret->takedamage
-		 || !turret_behind( player, turret ) || player->client->ps.grenadeTimeLeft ) {
-		return qfalse;
+	if ( !turret->active && turret->turret && turret->takedamage
+		 && turret_behind( turret, player ) && !player->client->ps.grenadeTimeLeft
+		 && player->client->ps.groundEntityNum != ENTITYNUM_NONE ) {
+		return qtrue;
 	}
 
-	return player->client->ps.groundEntityNum != ENTITYNUM_NONE;
+	return qfalse;
 }
 
 void turret_use( gentity_t *self, gentity_t *other, gentity_t *activator ) {

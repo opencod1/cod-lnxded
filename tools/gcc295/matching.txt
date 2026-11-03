@@ -259,6 +259,7 @@ G_InitGentity
 G_InitObjectives
 G_InitTurrets
 G_IsPlaying
+G_IsTurretUsable
 G_KillBox
 G_LocalizedStringIndex
 G_LogPrintf
@@ -852,6 +853,7 @@ trap_XModelGetBoneNames
 trap_XModelNumBones
 trap_Z_FreeInternal
 trap_Z_MallocInternal
+turret_controller
 turret_think
 turret_use
 tv
