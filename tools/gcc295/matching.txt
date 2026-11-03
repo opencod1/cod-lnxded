@@ -92,6 +92,7 @@ ClampShort
 ClearBounds
 ClearRegisteredItems
 ClientBegin
+ClientConnect
 ClientDisconnect
 ClientForString
 ClientImpacts
@@ -867,6 +868,7 @@ vectosignedangles
 vectosignedpitch
 vectosignedyaw
 vectoyaw
+vmMain
 vtos
 vtosf
 weapon_grenadelauncher_fire

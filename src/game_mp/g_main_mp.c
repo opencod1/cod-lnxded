@@ -244,7 +244,11 @@ int vmMain( int command, int arg0, int arg1, int arg2, int arg3 ) {
 		G_DObjCalcPose( &level.gentities[arg0] );
 		break;
 	case 14:
-		result = arg0 >= 0 && arg0 <= BG_GetNumWeapons();
+		if ( arg0 < 0 || arg0 > BG_GetNumWeapons() ) {
+			result = 0;
+		} else {
+			result = 1;
+		}
 		break;
 	case 15:
 		level.matchState = arg0;

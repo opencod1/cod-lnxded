@@ -943,7 +943,7 @@ extern vmCvar_t g_motd;
 //
 void        SetClientViewAngle( gentity_t *ent, const vec3_t angle );
 void        ClientUserinfoChanged( int clientNum );
-const char  *ClientConnect( int clientNum, unsigned int scriptId );
+const char  *ClientConnect( int clientNum, unsigned short scriptId );
 void        ClientBegin( int clientNum );
 void        ClientSpawn( gentity_t *ent, const vec3_t origin, const vec3_t angles );
 void        ClientDisconnect( int clientNum );

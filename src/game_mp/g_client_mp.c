@@ -266,7 +266,7 @@ Return NULL if the client should be allowed, otherwise return
 a string with the reason for denial.
 ============
 */
-const char *ClientConnect( int clientNum, unsigned int scriptId ) {
+const char *ClientConnect( int clientNum, unsigned short scriptId ) {
 	gentity_t   *ent;
 	gclient_t   *client;
 	clientInfo_t *ci;
@@ -298,9 +298,9 @@ const char *ClientConnect( int clientNum, unsigned int scriptId ) {
 	client->sess.forceSpectatorClient = -1;
 
 	G_InitGentity( ent );
-	ent->client = client;
 	ent->touch = NULL;
 	ent->pain = NULL;
+	ent->client = client;
 
 	client->sess.clientNum = clientNum;
 	client->ps.clientNum = clientNum;
