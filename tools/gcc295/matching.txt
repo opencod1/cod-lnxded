@@ -352,6 +352,7 @@ Long64NoSwap
 Long64Swap
 LongNoSwap
 LongSwap
+LookAtKiller
 MT_Alloc
 MT_Free
 MakeNormalVectors

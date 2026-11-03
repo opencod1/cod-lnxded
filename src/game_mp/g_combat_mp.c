@@ -214,7 +214,7 @@ LookAtKiller
 ==================
 */
 void LookAtKiller( gentity_t *self, gentity_t *inflictor, gentity_t *attacker ) {
-	vec3_t dir;
+	vec3_t dir, angles;
 
 	if ( attacker && attacker != self ) {
 		VectorSubtract( attacker->r.currentOrigin, self->r.currentOrigin, dir );
@@ -226,6 +226,9 @@ void LookAtKiller( gentity_t *self, gentity_t *inflictor, gentity_t *attacker ) 
 	}
 
 	self->client->ps.stats[STAT_DEAD_YAW] = vectoyaw( dir );
+	angles[YAW] = vectoyaw( dir );
+	angles[PITCH] = 0;
+	angles[ROLL] = 0;
 }
 
 /*
