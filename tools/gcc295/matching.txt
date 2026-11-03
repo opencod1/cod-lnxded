@@ -63,6 +63,7 @@ ByteToDir
 CalculateRanks
 CheatsOk
 CheckTeamStatus
+CheckVote
 ClampChar
 ClampShort
 ClearBounds
@@ -73,9 +74,15 @@ ClientNumberFromString
 ClientThink
 Cmd_EntityCount_f
 Cmd_Fogswitch_f
+Cmd_GameCommand_f
+Cmd_God_f
 Cmd_Kill_f
+Cmd_Noclip_f
+Cmd_Notarget_f
 Cmd_Score_f
 Cmd_SetViewpos_f
+Cmd_UFO_f
+Cmd_Vote_f
 Cmd_Where_f
 ColorNormalize
 Com_BeginParseSession
@@ -118,6 +125,7 @@ ConsoleCommand
 CrossProduct
 CrossProductUp
 DObjSkelMatrixTransformVector43
+DeathmatchScoreboardMessage
 DebugDumpAnims
 DebugLine
 Die_trigger_damage
@@ -128,10 +136,15 @@ DynaSink
 ExitLevel
 FloatNoSwap
 FloatSwap
+GScr_AddFieldsForClient
+GScr_AddFieldsForEntity
+GScr_AddFieldsForHudElems
 GScr_AddFieldsForRadiant
 GScr_AddVector
 GScr_AllocString
+GScr_DisableGrenadeBounce
 GScr_DisableGrenadeTouchDamage
+GScr_EnableGrenadeBounce
 GScr_EnableGrenadeTouchDamage
 GScr_FreeScripts
 GScr_GetHeadIconIndex
@@ -170,7 +183,9 @@ G_EntLinkToWithOffset
 G_Error
 G_Error_Localized
 G_FilterPacket
+G_Find
 G_FindConfigstringIndex
+G_FindStr
 G_FindTeams
 G_FreeEntityRefs
 G_GeneralLink
@@ -179,6 +194,7 @@ G_GetHintStringIndex
 G_GetHitLocationIndexFromString
 G_GetHitLocationString
 G_IndexForMeansOfDeath
+G_InitGentity
 G_InitObjectives
 G_InitTurrets
 G_IsPlaying
@@ -189,6 +205,7 @@ G_ModelIndex
 G_ModelName
 G_NewString
 G_ParseSpawnVars
+G_PickTarget
 G_PlaySoundAlias
 G_PlaySoundAliasAtPoint
 G_Printf
@@ -217,9 +234,12 @@ G_SpawnString
 G_SpawnVector
 G_TagIndex
 G_TempEntity
+G_TestEntityPosition
 G_TransposeMatrix
+G_TryPushingEntity
 G_UpdateCvars
 G_UpdateHudElemsToClients
+G_Voice
 G_setfog
 GotoPos3
 HudElem_Alloc
@@ -229,6 +249,7 @@ Info_NextPair
 Info_RemoveKey
 Info_RemoveKey_Big
 Info_Validate
+Info_ValueForKey
 InitMoverRotate
 InitScriptMover
 InitSentientTrigger
@@ -285,6 +306,7 @@ Q_islower
 Q_isnumeric
 Q_isprint
 Q_isupper
+Q_log2
 Q_rand
 Q_random
 Q_strcasecmp
@@ -329,6 +351,8 @@ SP_trigger_once
 SP_turret
 SP_worldspawn
 SanitizeString
+ScrCmd_Hide
+ScrCmd_Show
 Scr_Abort
 Scr_AddAnim
 Scr_AddArray
@@ -343,6 +367,7 @@ Scr_AddExecEntThreadNum
 Scr_AddExecThread
 Scr_AddFields
 Scr_AddFloat
+Scr_AddHudElem
 Scr_AddIString
 Scr_AddInt
 Scr_AddObject
@@ -380,6 +405,7 @@ Scr_GetConstString
 Scr_GetDebugString
 Scr_GetEnt
 Scr_GetEntArray
+Scr_GetEntity
 Scr_GetEntityField
 Scr_GetEntityId
 Scr_GetEntityNum
@@ -469,6 +495,7 @@ VectorNormalize
 VectorNormalize2
 VectorNormalize2D
 VectorNormalize4D
+VectorNormalizeFast
 VectorRotate
 VectorRotateAnglesAroundPoint
 VectorSnap

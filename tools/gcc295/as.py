@@ -39,6 +39,33 @@ GAS_NOPS = {
 _ALIGN = re.compile(r"^(\s*\.(?:p2align|balign|align)\s+)(\d+)(?:\s*,\s*([^,\s]*))?(?:\s*,\s*(\d+))?\s*$")
 
 
+# gas uses the one-byte-shorter %eax form (opcode + imm32) for an ALU op with a symbolic
+# immediate; clang uses the generic 81 /r form.
+_EAX_OPS = {"add": 0x05, "or": 0x0D, "adc": 0x15, "sbb": 0x1D, "and": 0x25, "sub": 0x2D,
+            "xor": 0x35, "cmp": 0x3D, "test": 0xA9}
+_EAX_IMM = re.compile(r"^(\s+)(add|or|adc|sbb|and|sub|xor|cmp|test)l \$([^,]+),%eax\s*$")
+
+
+# gas 2.9 encodes a shift by an explicit $1 as C1 /n ib; clang shortens it to D1 /n.
+_SHIFT_EXT = {"rol": 0, "ror": 1, "rcl": 2, "rcr": 3, "shl": 4, "sal": 4, "shr": 5, "sar": 7}
+_REG32 = {"eax": 0, "ecx": 1, "edx": 2, "ebx": 3, "esp": 4, "ebp": 5, "esi": 6, "edi": 7}
+_SHIFT1 = re.compile(r"^(\s+)(rol|ror|rcl|rcr|shl|sal|shr|sar)l \$1,%(e[a-d]x|e[sd]i|e[sb]p)\s*$")
+
+
+def rewrite_eax_immediates(text):
+    out = []
+    for line in text.splitlines():
+        m = _EAX_IMM.match(line)
+        if m and not re.match(r"^-?(0x[0-9a-fA-F]+|\d+)$", m.group(3).strip()):
+            line = "%s.byte 0x%02x\n%s.long %s" % (m.group(1), _EAX_OPS[m.group(2)], m.group(1), m.group(3))
+        m = _SHIFT1.match(line)
+        if m:
+            modrm = 0xC0 | (_SHIFT_EXT[m.group(2)] << 3) | _REG32[m.group(3)]
+            line = "%s.byte 0xc1,0x%02x,1" % (m.group(1), modrm)
+        out.append(line)
+    return "\n".join(out) + "\n"
+
+
 def rewrite_alignment(text):
     """.p2align 4,,7 -> .p2align 4,0x90,7 (in code; data alignment fill is unaffected
     since only executable sections are patched afterwards)."""
@@ -92,7 +119,7 @@ def assemble(src, obj):
     zig = os.path.join(os.path.dirname(ziglang.__file__), "zig.exe")
     tmp = obj + ".gas.s"
     with open(src, encoding="latin1") as f:
-        text = rewrite_alignment(f.read())
+        text = rewrite_eax_immediates(rewrite_alignment(f.read()))
     with open(tmp, "w", encoding="latin1", newline="\n") as f:
         f.write(text)
     r = subprocess.run([zig, "cc", "-target", "x86-linux-gnu", "-c", tmp, "-o", obj],
