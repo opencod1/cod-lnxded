@@ -196,6 +196,7 @@ G_AddEvent
 G_AddLean
 G_AddPredictableEvent
 G_AddSpawnVarToken
+G_CalcTagAxis
 G_CalcTagParentAxis
 G_CalcTagParentRelAxis
 G_CallSpawn
@@ -207,6 +208,8 @@ G_DObjCalcBone
 G_DObjCalcPose
 G_DObjGetLocalTagMatrix
 G_DObjGetWorldTagMatrix
+G_DObjSetControlTagAngles
+G_DObjSetLocalTag
 G_DObjUpdate
 G_DObjUpdateServerTime
 G_DPrintf
@@ -219,6 +222,7 @@ G_DuplicateEntityFields
 G_DuplicateScriptFields
 G_EffectIndex
 G_EntAttach
+G_EntDetach
 G_EntDetachAll
 G_EntIsLinkedTo
 G_EntLinkTo

@@ -270,28 +270,26 @@ qboolean G_EntDetach( gentity_t *ent, const char *modelName, const char *tagName
 		return qfalse;
 	}
 
-	i = 0;
-	while ( ent->attachTagName[i] != tagId
-			|| _stricmp( G_ModelName( ent->attachModelIndex[i] ), modelName ) ) {
-		if ( ++i >= MAX_ATTACHED_MODELS ) {
-			return qfalse;
+	for ( i = 0 ; i < MAX_ATTACHED_MODELS ; i++ ) {
+		if ( ent->attachTagName[i] == tagId
+			 && !_stricmp( G_ModelName( ent->attachModelIndex[i] ), modelName ) ) {
+			ent->attachModelIndex[i] = 0;
+			Scr_SetString( &ent->attachTagName[i], 0 );
+
+			for ( ; i < MAX_ATTACHED_MODELS - 1 ; i++ ) {
+				ent->attachModelIndex[i] = ent->attachModelIndex[i + 1];
+				ent->attachTagName[i] = ent->attachTagName[i + 1];
+			}
+
+			ent->attachModelIndex[i] = 0;
+			ent->attachTagName[i] = 0;
+
+			G_DObjUpdate( ent );
+			return qtrue;
 		}
 	}
 
-	ent->attachModelIndex[i] = 0;
-	Scr_SetString( &ent->attachTagName[i], 0 );
-
-	for ( ; i < MAX_ATTACHED_MODELS - 1 ; i++ ) {
-		ent->attachModelIndex[i] = ent->attachModelIndex[i + 1];
-		ent->attachTagName[i] = ent->attachTagName[i + 1];
-	}
-
-	ent->attachModelIndex[i] = 0;
-	ent->attachTagName[i] = 0;
-
-	G_DObjUpdate( ent );
-
-	return qtrue;
+	return qfalse;
 }
 
 void G_EntDetachAll( gentity_t *ent ) {
@@ -513,9 +511,9 @@ useLinkedAngles the origin is left alone and only the rotation is captured.
 */
 void G_CalcTagAxis( gentity_t *ent, int useLinkedAngles ) {
 	entityLinkInfo_t    *linkInfo;
-	matrix43_t inverseParentAxis;
-	matrix43_t parentAxis;
 	matrix43_t localAxis;
+	matrix43_t parentAxis;
+	matrix43_t inverseParentAxis;
 
 	G_CalcTagParentAxis( ent, &parentAxis );
 	AnglesToAxis( ent->r.currentAngles, localAxis.axis );
@@ -612,18 +610,19 @@ Not static: g_misc_mp.c calls it.
 void G_DObjSetLocalTagInternal( gentity_t *ent, const vec3_t origin, const vec3_t angles,
 								int boneIndex ) {
 	DObjAnimMat *rotTrans;
-	float roll;
-	struct { vec4_t yaw; vec4_t pitch; vec4_t roll; vec4_t pitchYaw; } quats;
+	vec4_t yaw;
+	vec4_t roll;
+	vec4_t pitch;
+	vec4_t pitchYaw;
 
 	rotTrans = &trap_DObjGetRotTransArray( ent )[boneIndex];
 
-	QuatFromYaw_m( quats.yaw, angles[1] );
-	QuatFromPitch_m( quats.pitch, angles[0] );
-	roll = angles[2];
-	QuatFromRoll_m( roll, quats.roll );
+	YawToQuaternion( angles[1], yaw );
+	PitchToQuaternion( angles[0], pitch );
+	RollToQuaternion( angles[2], roll );
 
-	QuatMultiply( quats.pitch, quats.yaw, quats.pitchYaw );
-	QuatMultiply( quats.roll, quats.pitchYaw, rotTrans->quat );
+	QuatMultiply( pitch, yaw, pitchYaw );
+	QuatMultiply( roll, pitchYaw, rotTrans->quat );
 
 	rotTrans->accumulatedWeight = 0.0f;
 	VectorCopy( origin, rotTrans->translation );
