@@ -20,6 +20,8 @@ BG_AnimationForString
 BG_ClipForWeapon
 BG_CopyStringIntoBuffer
 BG_ExecuteCommand
+BG_FindAnimTrees
+BG_FindAnims
 BG_GetAmmoClipForName
 BG_GetAmmoClipName
 BG_GetAmmoClipSize
@@ -334,6 +336,8 @@ ReturnToPos1Rotate
 ReturnToPos2
 SL_ConvertToString
 SL_FindLowercaseString
+SL_GetLowercaseString
+SL_GetString
 SP_corona
 SP_func_bobbing
 SP_func_leaky
@@ -381,10 +385,14 @@ Scr_AddString
 Scr_AddStruct
 Scr_AddUndefined
 Scr_AddVector
+Scr_AllocGameVariable
 Scr_AllocString
 Scr_BeginLoadAnimTrees
 Scr_BeginLoadScripts
+Scr_ConvertThreadFromLoad
+Scr_ConvertThreadToSave
 Scr_CopyEntityNum
+Scr_CreateCanonicalFilename
 Scr_EndLoadAnimTrees
 Scr_EndLoadScripts
 Scr_Error
@@ -394,6 +402,7 @@ Scr_ExecEntThreadNum
 Scr_ExecThread
 Scr_FarHook
 Scr_FindAnim
+Scr_FindAnimTree
 Scr_FindField
 Scr_FreeEntity
 Scr_FreeEntityConstStrings
@@ -401,13 +410,16 @@ Scr_FreeEntityNum
 Scr_FreeGameVariable
 Scr_FreeHudElem
 Scr_FreeHudElemConstStrings
+Scr_FreeScripts
 Scr_FreeThread
 Scr_GetAnim
+Scr_GetAnimTree
 Scr_GetAnims
 Scr_GetAnimsIndex
 Scr_GetBool
 Scr_GetChecksum
 Scr_GetClientField
+Scr_GetConstIString
 Scr_GetConstString
 Scr_GetDebugString
 Scr_GetEnt
@@ -433,6 +445,9 @@ Scr_GetType
 Scr_GetVector
 Scr_HasSourceFiles
 Scr_Init
+Scr_InitSystem
+Scr_IsSystemActive
+Scr_IsThreadAlive
 Scr_LoadGameType
 Scr_LoadLevel
 Scr_LoadPre
@@ -443,6 +458,7 @@ Scr_LoadSource
 Scr_LocalizationError
 Scr_MakeArray
 Scr_Notify
+Scr_NotifyId
 Scr_NotifyNum
 Scr_ObjectError
 Scr_ParamError
@@ -469,6 +485,7 @@ Scr_SetObjectField
 Scr_SetString
 Scr_SetTime
 Scr_Shutdown
+Scr_ShutdownSystem
 Scr_SkipSource
 Scr_StartupGameType
 ScriptEntCmdGetCommandTimes

@@ -92,10 +92,10 @@ qboolean G_DObjSetControlTagAngles( gentity_t *ent, int *partBits, const char *t
 #define BG_DObjSetControlTagAngles  G_DObjSetControlTagAngles
 #define BG_DOBJ                     ent
 
-// installed by the script far-hook table
-extern int ( *Scr_GetAnimsIndex )( int anims );
-extern void ( *Scr_FindAnim )( const char *treeName, const char *animName, scr_anim_t *anim );
-extern void *( *Scr_FindAnimTree )( const char *treeName );
+// the script import forwarders (g_scr_imports_lnxded.c); these names are functions on Linux
+int Scr_GetAnimsIndex( int anims );
+void Scr_FindAnim( const char *treeName, const char *animName, scr_anim_t *anim );
+scr_animtree_t Scr_FindAnimTree( const char *treeName );
 
 // animation clock, written by G_InitGame and G_RunFrame
 #ifdef GAMEDLL
@@ -2614,7 +2614,7 @@ BG_FindAnimTree
 static void *BG_FindAnimTree( const char *treeName, qboolean errorIfMissing ) {
 	void *tree;
 
-	tree = Scr_FindAnimTree( treeName );
+	tree = Scr_FindAnimTree( treeName ).anims;
 	if ( !tree && errorIfMissing ) {
 		Com_Error( ERR_DROP, "\x15" "Could not find animation tree '%s'", treeName );
 	}

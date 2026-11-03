@@ -14,8 +14,8 @@ scr_anim_t Scr_GetAnim( unsigned int num, void *anims ) {
 	return scr_imports.Scr_GetAnim( num, anims );
 }
 
-int Scr_GetAnimTree( int a1 ) {
-	return ( ( int ( * )( int ) )scr_imports.Scr_GetAnimTree )( a1 );
+scr_animtree_t Scr_GetAnimTree( unsigned int num ) {
+	return scr_imports.Scr_GetAnimTree( num );
 }
 
 float Scr_GetFloat( unsigned int num ) {
@@ -38,8 +38,8 @@ const char  *Scr_GetIString( unsigned int num ) {
 	return scr_imports.Scr_GetIString( num );
 }
 
-int Scr_GetConstIString( int a1 ) {
-	return ( ( int ( * )( int ) )scr_imports.Scr_GetConstIString )( a1 );
+unsigned short Scr_GetConstIString( unsigned int num ) {
+	return scr_imports.Scr_GetConstIString( num );
 }
 
 void Scr_GetVector( unsigned int num, vec3_t out ) {
@@ -146,20 +146,20 @@ void Scr_PrecacheAnimTrees( void *( *allocFn )( int size ) ) {
 	scr_imports.Scr_PrecacheAnimTrees( allocFn );
 }
 
-void Scr_FreeScripts( int bComplete ) {
-	scr_imports.Scr_FreeScripts( bComplete );
+void Scr_FreeScripts( unsigned char sys ) {
+	scr_imports.Scr_FreeScripts( sys );
 }
 
 void Scr_FreeGameVariable( int bComplete ) {
 	scr_imports.Scr_FreeGameVariable( bComplete );
 }
 
-void Scr_ShutdownSystem( int bComplete ) {
-	scr_imports.Scr_ShutdownSystem( bComplete );
+void Scr_ShutdownSystem( unsigned char sys ) {
+	scr_imports.Scr_ShutdownSystem( sys );
 }
 
-int Scr_IsSystemActive( int bComplete ) {
-	return scr_imports.Scr_IsSystemActive( bComplete );
+int Scr_IsSystemActive( unsigned char sys ) {
+	return scr_imports.Scr_IsSystemActive( sys );
 }
 
 int Scr_AddExecThread( int a1, int a2 ) {
@@ -178,8 +178,8 @@ unsigned short Scr_ExecEntThreadNum( int entnum, int classnum, int handle, unsig
 	return scr_imports.Scr_ExecEntThreadNum( entnum, classnum, handle, paramcount );
 }
 
-int Scr_IsThreadAlive( int a1 ) {
-	return ( ( int ( * )( int ) )scr_imports.Scr_IsThreadAlive )( a1 );
+int Scr_IsThreadAlive( unsigned short thread ) {
+	return scr_imports.Scr_IsThreadAlive( thread );
 }
 
 void Scr_Error( const char *error ) {
@@ -254,12 +254,12 @@ void Scr_SetLoading( int loading ) {
 	scr_imports.Scr_SetLoading( loading );
 }
 
-void Scr_AllocGameVariable( int classnum, int time ) {
-	scr_imports.Scr_AllocGameVariable( classnum, time );
+void Scr_InitSystem( int classnum, int time ) {
+	scr_imports.Scr_InitSystem( classnum, time );
 }
 
-void Scr_InitSystem( void ) {
-	scr_imports.Scr_InitSystem();
+void Scr_AllocGameVariable( void ) {
+	scr_imports.Scr_AllocGameVariable();
 }
 
 int Scr_GetChecksum( int a1 ) {
@@ -306,7 +306,7 @@ int Scr_LoadScript( const char *scriptName ) {
 	return scr_imports.Scr_LoadScript( scriptName );
 }
 
-void        *Scr_FindAnimTree( const char *treeName ) {
+scr_animtree_t Scr_FindAnimTree( const char *treeName ) {
 	return scr_imports.Scr_FindAnimTree( treeName );
 }
 
@@ -322,12 +322,12 @@ void Scr_FreeThread( unsigned short thread ) {
 	scr_imports.Scr_FreeThread( thread );
 }
 
-int Scr_ConvertThreadToSave( int a1 ) {
-	return ( ( int ( * )( int ) )scr_imports.Scr_ConvertThreadToSave )( a1 );
+unsigned short Scr_ConvertThreadToSave( unsigned short thread ) {
+	return scr_imports.Scr_ConvertThreadToSave( thread );
 }
 
-int Scr_ConvertThreadFromLoad( int a1 ) {
-	return ( ( int ( * )( int ) )scr_imports.Scr_ConvertThreadFromLoad )( a1 );
+unsigned short Scr_ConvertThreadFromLoad( unsigned short handle ) {
+	return scr_imports.Scr_ConvertThreadFromLoad( handle );
 }
 
 void Scr_SetString( unsigned short *dest, unsigned short id ) {
@@ -342,19 +342,19 @@ void Scr_NotifyNum( int entnum, int classnum, unsigned short event, unsigned int
 	scr_imports.Scr_NotifyNum( entnum, classnum, event, paramcount );
 }
 
-int Scr_NotifyId( int a1, int a2, int a3 ) {
-	return ( ( int ( * )( int, int, int ) )scr_imports.Scr_NotifyId )( a1, a2, a3 );
+void Scr_NotifyId( unsigned short id, unsigned short event, unsigned int paramcount ) {
+	scr_imports.Scr_NotifyId( id, event, paramcount );
 }
 
 const char  *SL_ConvertToString( unsigned short id ) {
 	return scr_imports.SL_ConvertToStringImport( id );
 }
 
-unsigned short SL_GetString( const char *string, unsigned int user ) {
+unsigned short SL_GetString( const char *string, unsigned char user ) {
 	return scr_imports.SL_GetString( string, user );
 }
 
-unsigned short SL_GetLowercaseString( const char *string, unsigned int user ) {
+unsigned short SL_GetLowercaseString( const char *string, unsigned char user ) {
 	return scr_imports.SL_GetLowercaseString( string, user );
 }
 
@@ -362,8 +362,8 @@ unsigned short SL_FindLowercaseString( const char *string ) {
 	return scr_imports.SL_FindLowercaseString( string );
 }
 
-int Scr_CreateCanonicalFilename( int a1 ) {
-	return ( ( int ( * )( int ) )scr_imports.Scr_CreateCanonicalFilename )( a1 );
+unsigned short Scr_CreateCanonicalFilename( const char *filename ) {
+	return scr_imports.Scr_CreateCanonicalFilename( filename );
 }
 
 void Scr_SetTime( int time ) {

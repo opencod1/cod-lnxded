@@ -484,8 +484,8 @@ float Q_rsqrt( float number ) {
 	float x2, y;
 	const float threehalfs = 1.5F;
 
-	x2 = number * 0.5F;
 	y = number;
+	x2 = y * 0.5F;
 	i = *(long *)&y;
 	i = 0x5f3759df - ( i >> 1 );
 	y = *(float *)&i;

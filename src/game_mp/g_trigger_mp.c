@@ -302,7 +302,7 @@ qboolean Respond_trigger_damage( gentity_t *ent, int mod ) {
 	if ( ( ent->spawnflags & 2 ) && mod == MOD_RIFLE_BULLET ) {
 		return qfalse;
 	}
-	if ( ( ent->spawnflags & 4 ) && mod >= MOD_GRENADE && mod <= MOD_PROJECTILE_SPLASH ) {
+	if ( ( ent->spawnflags & 4 ) && mod <= MOD_PROJECTILE_SPLASH && mod >= MOD_GRENADE ) {
 		return qfalse;
 	}
 	if ( ent->spawnflags & 8 ) {

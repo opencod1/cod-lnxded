@@ -866,6 +866,10 @@ typedef struct scr_anim_s {
 	unsigned short anims;
 } scr_anim_t;
 
+typedef struct scr_animtree_s {
+	void *anims;
+} scr_animtree_t;
+
 typedef struct animation_t
 {
 	char name[64];

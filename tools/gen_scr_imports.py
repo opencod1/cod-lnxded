@@ -22,12 +22,37 @@ RETAIL_ARGS = {
 FWD_NAME = {"SL_ConvertToStringImport": "SL_ConvertToString"}
 NO_FORWARDER = {"Scr_Unused36", "Scr_Unused37", "Scr_Unused4B", "Scr_Unused4E"}
 
+# Retail's own types, from the forwarders' code (movzbl/movzwl argument loads, movzwl after
+# the call, retl $4 for a struct returned in memory). Vanilla's names for two slots are
+# swapped: retail Linux's G_InitGame calls Scr_InitSystem( 1, level.time ) and then
+# Scr_AllocGameVariable(), and those are the forwarders' names in .dynsym.
+SLOT_RENAME = {"Scr_AllocGameVariable": "Scr_InitSystem", "Scr_InitSystem": "Scr_AllocGameVariable"}
+RETAIL_TYPES = {
+    "Scr_InitSystem": ("void", "int classnum, int time"),
+    "Scr_AllocGameVariable": ("void", "void"),
+    "Scr_FindAnimTree": ("scr_animtree_t", "const char *treeName"),
+    "Scr_GetAnimTree": ("scr_animtree_t", "unsigned int num"),
+    "Scr_GetConstIString": ("unsigned short", "unsigned int num"),
+    "Scr_IsThreadAlive": ("int", "unsigned short thread"),
+    "Scr_ConvertThreadToSave": ("unsigned short", "unsigned short thread"),
+    "Scr_ConvertThreadFromLoad": ("unsigned short", "unsigned short handle"),
+    "Scr_NotifyId": ("void", "unsigned short id, unsigned short event, unsigned int paramcount"),
+    "Scr_CreateCanonicalFilename": ("unsigned short", "const char *filename"),
+    "Scr_FreeScripts": ("void", "unsigned char sys"),
+    "Scr_ShutdownSystem": ("void", "unsigned char sys"),
+    "Scr_IsSystemActive": ("int", "unsigned char sys"),
+    "SL_GetString": ("unsigned short", "const char *string, unsigned char user"),
+    "SL_GetLowercaseString": ("unsigned short", "const char *string, unsigned char user"),
+}
+
 rx = re.compile(r"extern\s+(.+?)\(\s*\*\s*(\w+)\s*\)\s*\((.*)\);\s*$")
 entries = []
 for l in decls:
     m = rx.match(l)
     assert m, l
     ret, name, args = m.group(1).strip(), m.group(2), m.group(3).strip()
+    name = SLOT_RENAME.get(name, name)
+    ret, args = RETAIL_TYPES.get(name, (ret, args))
     entries.append((ret, name, args))
 
 def split_args(a):

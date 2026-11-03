@@ -885,10 +885,10 @@ void G_InitGame( int levelTime, int randomSeed, int restart, int matchState ) {
 
 	G_Printf( "-----------------------------------\n" );
 
-	Scr_AllocGameVariable( 1, level.time );
+	Scr_InitSystem( 1, level.time );
 
 	Scr_SetLoading( qtrue );
-	Scr_InitSystem();
+	Scr_AllocGameVariable();
 
 	Scr_FreeThread( Scr_ExecThread( g_scr_data.gameTypeMain, 0 ) );
 
