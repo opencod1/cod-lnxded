@@ -256,6 +256,7 @@ G_SetConstString
 G_SetModel
 G_SetMovedir
 G_SetOrigin
+G_SetPlayerSize
 G_ShaderIndex
 G_ShellShockIndex
 G_ShutdownGame
@@ -491,6 +492,7 @@ Scr_GetFunc
 Scr_GetFunctionHandle
 Scr_GetGameTypeNameForScript
 Scr_GetHudElem
+Scr_GetHudElemField
 Scr_GetIString
 Scr_GetInt
 Scr_GetMethod

@@ -430,8 +430,8 @@ void Scr_GetHudElemField( int elemnum, int fieldnum ) {
 	g_hudelem_t             *elem;
 	const hudElemField_t    *field;
 
-	elem = &g_hudelems[elemnum];
 	field = &hudelemFields[fieldnum];
+	elem = &g_hudelems[elemnum];
 
 	if ( field->getter ) {
 		field->getter( elem, fieldnum );

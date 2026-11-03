@@ -544,9 +544,9 @@ Push the two player-bounds cvars into the shared bounding box.
 ============
 */
 void G_SetPlayerSize( void ) {
-	playerMaxs[2] = g_bounds_height_standing.value;
 	playerMins[0] = playerMins[1] = g_bounds_width.value * -0.5f;
 	playerMaxs[0] = playerMaxs[1] = g_bounds_width.value * 0.5f;
+	playerMaxs[2] = g_bounds_height_standing.value;
 }
 
 /*
