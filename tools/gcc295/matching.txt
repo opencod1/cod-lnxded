@@ -13,6 +13,7 @@ AxisClear
 AxisCopy
 BG_AddPredictableEventToPlayerstate
 BG_AmmoForWeapon
+BG_AnimParseAnimScript
 BG_AnimParseError
 BG_AnimScriptEvent
 BG_AnimScriptStateChange
@@ -34,6 +35,7 @@ BG_GetAnimScriptEvent
 BG_GetAnimString
 BG_GetAnimationForIndex
 BG_GetEmptySlotForWeapon
+BG_GetHorizontalBobFactor
 BG_GetInfoForWeapon
 BG_GetNumAmmoClips
 BG_GetNumAmmoTypes
@@ -52,6 +54,7 @@ BG_IsCrouchingAnim
 BG_IsPlayerWeaponAnAlt
 BG_IsPlayerWeaponInSlot
 BG_LoadAnimTreeInstances
+BG_ParseCommands
 BG_PlayAnim
 BG_PlayAnimName
 BG_PlayerTouchesItem
@@ -365,6 +368,7 @@ SL_GetString
 SP_corona
 SP_func_bobbing
 SP_func_leaky
+SP_func_pendulum
 SP_func_rotating
 SP_func_static
 SP_info_camp
@@ -530,6 +534,8 @@ SnapVectorTowards
 Svcmd_AddIP_f
 Svcmd_EntityList_f
 Swap_Init
+Team_GetLocation
+Team_GetLocationMsg
 TeleportPlayer
 Think_GeneralLink
 Think_MatchTeam
@@ -537,6 +543,7 @@ Think_SpawnNewAutoDoorTrigger
 Think_SpawnNewDoorTrigger
 Touch_DoorTrigger
 Touch_Item_Auto
+UnGetLeanFraction
 Use_BinaryMover
 Use_Func_Rotate
 Use_Item

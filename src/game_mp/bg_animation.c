@@ -861,13 +861,12 @@ void BG_ParseCommands( char **input, animScriptItem_t *scriptItem, animScriptDat
 			}
 			command->animIndex[partIndex] = BG_AnimationIndexForString( token );
 			command->animDuration[partIndex] = scriptData->animations[command->animIndex[partIndex]].duration;
-			anim = &scriptData->animations[command->animIndex[partIndex]];
 
 			if ( !globalAnims ) {
 				// if this is a locomotion, set the movetype of the animation so we can
 				// reverse engineer the movetype from the animation, on the client
 				if ( parseMovetype != ANIM_MT_UNUSED && command->bodyPart[partIndex] != ANIM_BP_TORSO ) {
-					anim->movetype |= 1 << parseMovetype;
+					scriptData->animations[command->animIndex[partIndex]].movetype |= 1 << parseMovetype;
 
 					if ( parseMovetype == ANIM_MT_CLIMBUP || parseMovetype == ANIM_MT_CLIMBDOWN ) {
 						if ( scriptData->animations[command->animIndex[partIndex]].moveSpeed ) {
@@ -1023,7 +1022,7 @@ void BG_AnimParseAnimScript( animScriptData_t *scriptData, void *anims, int *num
 			Com_Error( ERR_DROP, "\x15" "Couldn't load player animation script %s\n", globalFilename );
 		}
 		trap_FS_Read( globalScriptText, len, f );
-		*( globalScriptText + len ) = 0;
+		globalScriptText[len] = 0;
 		trap_FS_FCloseFile( f );
 		animScriptLoaded = qtrue;
 	}
