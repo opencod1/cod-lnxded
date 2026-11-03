@@ -348,11 +348,13 @@ PerpendicularVector
 PlaneFromPoints
 PlayerCmd_attackButtonPressed
 PlayerCmd_getCurrentWeapon
+PlayerCmd_giveMaxAmmo
 PlayerCmd_hasWeapon
 PlayerCmd_isOnGround
 PlayerCmd_meleeButtonPressed
 PlayerCmd_pingPlayer
 PlayerCmd_switchToWeapon
+PlayerCmd_takeAllWeapons
 PlayerCmd_takeWeapon
 PlayerCmd_useButtonPressed
 Player_GetMethod

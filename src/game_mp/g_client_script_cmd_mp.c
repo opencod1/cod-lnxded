@@ -33,18 +33,21 @@ Makes sure the method was called on a player.  Scr_Error does not return.
 Kept as a macro so it expands at every call site.
 ==============
 */
-#define GET_PLAYER_ENTITY( ent, entnum ) \
-	do { \
-		if ( ( entnum ) < MAX_GENTITIES ) { \
-			( ent ) = &g_entities[( entnum )]; \
-			if ( !( ent )->client ) { \
-				Scr_Error( va( "entity %i is not a player", ( entnum ) ) ); \
-			} \
-		} else { \
-			Scr_Error( va( "%i is not a valid entity number", ( entnum ) ) ); \
-			( ent ) = NULL; \
-		} \
-	} while ( 0 )
+static gentity_t *ScrCmd_GetPlayerEntity( unsigned int entnum ) {
+	gentity_t *ent;
+
+	if ( entnum < MAX_GENTITIES ) {
+		ent = &g_entities[entnum];
+		if ( !ent->client ) {
+			Scr_Error( va( "entity %i is not a player", entnum ) );
+		}
+	} else {
+		Scr_Error( va( "%i is not a valid entity number", entnum ) );
+		ent = NULL;
+	}
+	return ent;
+}
+#define GET_PLAYER_ENTITY( ent, entnum ) ( ( ent ) = ScrCmd_GetPlayerEntity( entnum ) )
 
 /*
 ==============
