@@ -1301,7 +1301,7 @@ BG_SetPlayerWeaponForSlot
 ==============
 */
 qboolean BG_SetPlayerWeaponForSlot( playerState_t *ps, int slot, int weapon ) {
-	int weaponSlot;
+	weapSlot_t weaponSlot;
 
 	if ( !Com_BitCheck( (const int *)ps->weapons, weapon ) ) {
 		return qfalse;
@@ -1422,7 +1422,7 @@ stackable.
 */
 int BG_GetStackSlotForWeapon( const playerState_t *ps, int weapon, int preferredSlot ) {
 	const weaponInfo_t *weaponInfo;
-	int weaponSlot;
+	weapSlot_t weaponSlot;
 	qboolean takes;
 
 	weaponInfo = bg_weaponInfo[weapon];
@@ -1434,23 +1434,20 @@ int BG_GetStackSlotForWeapon( const playerState_t *ps, int weapon, int preferred
 	switch ( weaponSlot ) {
 	case WEAPSLOT_PRIMARY:
 	case WEAPSLOT_PRIMARYB:
-		if ( preferredSlot == WEAPSLOT_PRIMARY || preferredSlot == WEAPSLOT_PRIMARYB ) {
-			if ( !ps->weaponslots[preferredSlot]
-				 || bg_weaponInfo[(signed char)ps->weaponslots[preferredSlot]]->slotStackable ) {
-				return preferredSlot;
-			}
+		if ( ( preferredSlot == WEAPSLOT_PRIMARY || preferredSlot == WEAPSLOT_PRIMARYB )
+			 && ( !ps->weaponslots[preferredSlot]
+				  || bg_weaponInfo[(signed char)ps->weaponslots[preferredSlot]]->slotStackable ) ) {
+			return preferredSlot;
 		}
-		takes = !ps->weaponslots[WEAPSLOT_PRIMARY]
-				|| bg_weaponInfo[(signed char)ps->weaponslots[WEAPSLOT_PRIMARY]]->slotStackable;
-		if ( takes ) {
+		if ( !ps->weaponslots[WEAPSLOT_PRIMARY]
+			 || bg_weaponInfo[(signed char)ps->weaponslots[WEAPSLOT_PRIMARY]]->slotStackable ) {
 			return WEAPSLOT_PRIMARY;
 		}
-		takes = !ps->weaponslots[WEAPSLOT_PRIMARYB]
-				|| bg_weaponInfo[(signed char)ps->weaponslots[WEAPSLOT_PRIMARYB]]->slotStackable;
-		if ( takes ) {
+		if ( !ps->weaponslots[WEAPSLOT_PRIMARYB]
+			 || bg_weaponInfo[(signed char)ps->weaponslots[WEAPSLOT_PRIMARYB]]->slotStackable ) {
 			return WEAPSLOT_PRIMARYB;
 		}
-		return WEAPSLOT_NONE;
+		break;
 	case WEAPSLOT_PISTOL:
 	case WEAPSLOT_GRENADE:
 	case WEAPSLOT_SMOKEGRENADE:
@@ -1458,10 +1455,9 @@ int BG_GetStackSlotForWeapon( const playerState_t *ps, int weapon, int preferred
 			 || bg_weaponInfo[(signed char)ps->weaponslots[weaponSlot]]->slotStackable ) {
 			return weaponSlot;
 		}
-		return WEAPSLOT_NONE;
-	default:
-		return WEAPSLOT_NONE;
+		break;
 	}
+	return WEAPSLOT_NONE;
 }
 
 /*

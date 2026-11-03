@@ -29,7 +29,7 @@ typedef struct trajectory_t {
 
 typedef struct entityState_s {
 	int number;             // entity index
-	int eType;              // entityType_t
+	unsigned int eType;
 	int eFlags;
 	trajectory_t pos;       // for calculating position
 	trajectory_t apos;      // for calculating angles

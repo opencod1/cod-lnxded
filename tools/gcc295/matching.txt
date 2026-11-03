@@ -43,6 +43,7 @@ BG_GetNumAmmoTypes
 BG_GetNumWeapons
 BG_GetSharedAmmoCapSize
 BG_GetSpeed
+BG_GetStackSlotForWeapon
 BG_GetWeaponForInfo
 BG_GetWeaponIndexForName
 BG_GetWeaponSlotForName
@@ -59,6 +60,7 @@ BG_ParseCommands
 BG_PlayAnim
 BG_PlayAnimName
 BG_PlayerTouchesItem
+BG_SetPlayerWeaponForSlot
 BG_SetupAmmoIndexes
 BG_SetupClipIndexes
 BG_SetupSharedAmmoIndexes
@@ -183,11 +185,13 @@ G_AddSpawnVarToken
 G_CallSpawn
 G_CallSpawnEntity
 G_CheckForPreventFriendlyFire
+G_ClientStopUsingTurret
 G_CreateRotationMatrix
 G_DObjCalcBone
 G_DObjCalcPose
 G_DObjGetLocalTagMatrix
 G_DObjGetWorldTagMatrix
+G_DObjUpdate
 G_DObjUpdateServerTime
 G_DPrintf
 G_Damage
@@ -727,6 +731,7 @@ trap_XModelNumBones
 trap_Z_FreeInternal
 trap_Z_MallocInternal
 turret_think
+turret_use
 tv
 use_corona
 use_trigger_use

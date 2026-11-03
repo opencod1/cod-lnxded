@@ -635,8 +635,8 @@ void G_ClientStopUsingTurret( gentity_t *self ) {
 	gentity_t *player;
 	turret_t *turret;
 
-	player = &g_entities[self->r.ownerNum];
 	turret = self->turret;
+	player = &g_entities[self->r.ownerNum];
 
 	turret->fireSoundTime = 0;
 	self->s.loopSound = 0;
@@ -1017,9 +1017,9 @@ void turret_use( gentity_t *self, gentity_t *other, gentity_t *activator ) {
 		}
 	}
 
-	angles[2] = 0;
-	angles[0] = self->r.currentAngles[0] + self->s.angles2[0];
+	angles[0] = self->s.angles2[0] + self->r.currentAngles[0];
 	angles[1] = self->s.angles2[1] + self->r.currentAngles[1];
+	angles[2] = 0;
 	SetClientViewAngle( other, angles );
 }
 
