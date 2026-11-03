@@ -63,7 +63,7 @@ void PlayerCmd_giveWeapon( unsigned int entnum ) {
 
 	weapon = (byte)BG_GetWeaponIndexForName( Scr_GetString( 0 ) );
 
-	hadWeapon = ( ent->client->ps.weapons[weapon >> 5] & ( 1 << ( weapon & 31 ) ) ) != 0;
+	hadWeapon = Com_BitCheck( (const int *)ent->client->ps.weapons, weapon ) != 0;
 
 	if ( !BG_GetEmptySlotForWeapon( &ent->client->ps, weapon ) ) {
 		Scr_ParamError( 0, "Can not give player weapon without having an empty weapon slot\n" );
@@ -71,8 +71,8 @@ void PlayerCmd_giveWeapon( unsigned int entnum ) {
 
 	BG_GivePlayerWeapon( &ent->client->ps, weapon );
 
-	count = bg_weaponInfo[weapon]->startAmmo
-			- ent->client->ps.ammo[bg_weaponInfo[weapon]->ammoIndex];
+	count = BG_GetInfoForWeapon( weapon )->startAmmo
+			- ent->client->ps.ammo[BG_GetInfoForWeapon( weapon )->ammoIndex];
 	if ( count > 0 ) {
 		Add_Ammo( ent, weapon, count, !hadWeapon );
 	}
@@ -93,8 +93,8 @@ void PlayerCmd_takeWeapon( unsigned int entnum ) {
 
 	weapon = (byte)BG_GetWeaponIndexForName( Scr_GetString( 0 ) );
 
-	ent->client->ps.ammo[bg_weaponInfo[weapon]->ammoIndex] = 0;
-	ent->client->ps.ammoclip[bg_weaponInfo[weapon]->clipIndex] = 0;
+	ent->client->ps.ammo[BG_AmmoForWeapon( weapon )] = 0;
+	ent->client->ps.ammoclip[BG_ClipForWeapon( weapon )] = 0;
 
 	BG_TakePlayerWeapon( &ent->client->ps, weapon );
 }
@@ -114,9 +114,9 @@ void PlayerCmd_takeAllWeapons( unsigned int entnum ) {
 
 	ent->client->ps.weapon = 0;
 
-	for ( i = 1; i <= bg_numWeapons; i++ ) {
-		ent->client->ps.ammo[bg_weaponInfo[i]->ammoIndex] = 0;
-		ent->client->ps.ammoclip[bg_weaponInfo[i]->clipIndex] = 0;
+	for ( i = 1; i <= BG_GetNumWeapons(); i++ ) {
+		ent->client->ps.ammo[BG_AmmoForWeapon( i )] = 0;
+		ent->client->ps.ammoclip[BG_ClipForWeapon( i )] = 0;
 		BG_TakePlayerWeapon( &ent->client->ps, i );
 	}
 }
@@ -134,7 +134,7 @@ void PlayerCmd_getCurrentWeapon( unsigned int entnum ) {
 	GET_PLAYER_ENTITY( ent, entnum );
 
 	if ( (int)ent->client->ps.weapon > 0 ) {
-		Scr_AddString( bg_weaponInfo[ent->client->ps.weapon]->szInternalName );
+		Scr_AddString( BG_GetInfoForWeapon( ent->client->ps.weapon )->szInternalName );
 	} else {
 		Scr_AddString( "none" );
 	}
@@ -155,7 +155,7 @@ void PlayerCmd_hasWeapon( unsigned int entnum ) {
 
 	weapon = (byte)BG_GetWeaponIndexForName( Scr_GetString( 0 ) );
 
-	if ( ent->client->ps.weapons[weapon >> 5] & ( 1 << ( weapon & 31 ) ) ) {
+	if ( Com_BitCheck( (const int *)ent->client->ps.weapons, weapon ) ) {
 		Scr_AddBool( qtrue );
 	} else {
 		Scr_AddBool( qfalse );
@@ -177,7 +177,7 @@ void PlayerCmd_switchToWeapon( unsigned int entnum ) {
 
 	weapon = (byte)BG_GetWeaponIndexForName( Scr_GetString( 0 ) );
 
-	if ( ent->client->ps.weapons[weapon >> 5] & ( 1 << ( weapon & 31 ) ) ) {
+	if ( Com_BitCheck( (const int *)ent->client->ps.weapons, weapon ) ) {
 		trap_SendServerCommand( ent - g_entities, 1, va( "a %i", weapon ) );
 		Scr_AddBool( qtrue );
 	} else {
@@ -201,9 +201,9 @@ void PlayerCmd_giveStartAmmo( unsigned int entnum ) {
 
 	weapon = (byte)BG_GetWeaponIndexForName( Scr_GetString( 0 ) );
 
-	if ( ent->client->ps.weapons[weapon >> 5] & ( 1 << ( weapon & 31 ) ) ) {
-		count = bg_weaponInfo[weapon]->startAmmo
-				- ent->client->ps.ammo[bg_weaponInfo[weapon]->ammoIndex];
+	if ( Com_BitCheck( (const int *)ent->client->ps.weapons, weapon ) ) {
+		count = BG_GetInfoForWeapon( weapon )->startAmmo
+				- ent->client->ps.ammo[BG_GetInfoForWeapon( weapon )->ammoIndex];
 		if ( count > 0 ) {
 			Add_Ammo( ent, weapon, count, qfalse );
 		}
@@ -227,9 +227,9 @@ void PlayerCmd_giveMaxAmmo( unsigned int entnum ) {
 
 	weapon = (byte)BG_GetWeaponIndexForName( Scr_GetString( 0 ) );
 
-	if ( ent->client->ps.weapons[weapon >> 5] & ( 1 << ( weapon & 31 ) ) ) {
-		weapInfo = bg_weaponInfo[weapon];
-		count = bg_ammoTypeMax[weapInfo->ammoIndex]
+	if ( Com_BitCheck( (const int *)ent->client->ps.weapons, weapon ) ) {
+		weapInfo = BG_GetInfoForWeapon( weapon );
+		count = BG_GetAmmoTypeMax( weapInfo->ammoIndex )
 				- ent->client->ps.ammo[weapInfo->ammoIndex];
 		if ( count > 0 ) {
 			Add_Ammo( ent, weapon, count, qfalse );
@@ -253,19 +253,19 @@ void PlayerCmd_getFractionStartAmmo( unsigned int entnum ) {
 
 	weapon = (byte)BG_GetWeaponIndexForName( Scr_GetString( 0 ) );
 
-	if ( ent->client->ps.weapons[weapon >> 5] & ( 1 << ( weapon & 31 ) ) ) {
-		if ( bg_weaponInfo[weapon]->startAmmo < 1 ) {
+	if ( Com_BitCheck( (const int *)ent->client->ps.weapons, weapon ) ) {
+		if ( BG_GetInfoForWeapon( weapon )->startAmmo < 1 ) {
 			Scr_AddFloat( 1.0 );
 			return;
 		}
 
-		ammo = ent->client->ps.ammo[bg_weaponInfo[weapon]->ammoIndex];
+		ammo = ent->client->ps.ammo[BG_GetInfoForWeapon( weapon )->ammoIndex];
 		if ( ammo < 1 ) {
 			Scr_AddFloat( 0 );
 			return;
 		}
 
-		Scr_AddFloat( (float)ammo / (float)bg_weaponInfo[weapon]->startAmmo );
+		Scr_AddFloat( (float)ammo / (float)BG_GetInfoForWeapon( weapon )->startAmmo );
 	} else {
 		Scr_AddFloat( 1.0 );
 	}
@@ -288,9 +288,9 @@ void PlayerCmd_getFractionMaxAmmo( unsigned int entnum ) {
 
 	weapon = (byte)BG_GetWeaponIndexForName( Scr_GetString( 0 ) );
 
-	if ( ent->client->ps.weapons[weapon >> 5] & ( 1 << ( weapon & 31 ) ) ) {
-		ammoIndex = bg_weaponInfo[weapon]->ammoIndex;
-		if ( bg_ammoTypeMax[ammoIndex] < 1 ) {
+	if ( Com_BitCheck( (const int *)ent->client->ps.weapons, weapon ) ) {
+		ammoIndex = BG_GetInfoForWeapon( weapon )->ammoIndex;
+		if ( BG_GetAmmoTypeMax( ammoIndex ) < 1 ) {
 			Scr_AddFloat( 1.0 );
 			return;
 		}
@@ -301,7 +301,7 @@ void PlayerCmd_getFractionMaxAmmo( unsigned int entnum ) {
 			return;
 		}
 
-		Scr_AddFloat( (float)ammo / (float)bg_ammoTypeMax[ammoIndex] );
+		Scr_AddFloat( (float)ammo / (float)BG_GetAmmoTypeMax( ammoIndex ) );
 	} else {
 		Scr_AddFloat( 1.0 );
 	}

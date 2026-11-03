@@ -2591,7 +2591,7 @@ void PM_UpdateViewAngles( playerState_t *ps, const usercmd_t *cmd,
 			debugEnd[1] = debugForward[1] * 18.0f + debugStart[1];
 			debugEnd[2] = debugForward[2] * 18.0f + debugStart[2];
 
-			trap_AddDebugLine( debugStart, debugEnd, colorWhite, 1, 1 );
+			G_DebugLine( debugStart, debugEnd, colorWhite, 1, 1 );
 			G_DebugArc( debugStart, 16.0f,
 						ps->proneDirection - bg_prone_yawcap.value,
 						bg_prone_yawcap.value + ps->proneDirection,
@@ -3015,7 +3015,7 @@ void PmoveSingle( pmove_t *pmove ) {
 		pm->ps->pm_flags &= ~PMF_PRONE_MOVEOVERRIDE;
 	}
 
-	pml.weaponInfo = bg_weaponInfo[pm->ps->weapon];
+	pml.weaponInfo = BG_GetInfoForWeapon( pm->ps->weapon );
 
 	if ( ( pm->ps->pm_flags & PMF_ADS ) && ( pm->ps->pm_flags & PMF_PRONE ) ) {
 		pm->cmd.forwardmove = 0;
@@ -3033,7 +3033,7 @@ void PmoveSingle( pmove_t *pmove ) {
 	pm->ps->eFlags &= ~EF_FIRING;
 	if ( pm->ps->pm_type != PM_INTERMISSION && !( pm->ps->pm_flags & PMF_RESPAWNED ) ) {
 		if ( pm->ps->weaponstate == WEAPON_READY || pm->ps->weaponstate == WEAPON_FIRING ) {
-			if ( pm->ps->ammoclip[ bg_weaponInfo[pm->ps->weapon]->clipIndex ] ) {
+			if ( pm->ps->ammoclip[ BG_GetInfoForWeapon( pm->ps->weapon )->clipIndex ] ) {
 				if ( ( pm->cmd.buttons & BUTTON_ATTACK ) && !( pm->cmd.buttons & BUTTON_TALK ) ) {
 					pm->ps->eFlags |= EF_FIRING;
 				}
@@ -3077,7 +3077,7 @@ void PmoveSingle( pmove_t *pmove ) {
 
 	pml.frametime = pml.msec * 0.001f;
 
-	pml.weaponInfo = bg_weaponInfo[pm->ps->weapon];
+	pml.weaponInfo = BG_GetInfoForWeapon( pm->ps->weapon );
 
 	PM_AdjustAimSpreadScale();
 

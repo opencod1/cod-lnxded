@@ -53,14 +53,14 @@ void Fill_Clip( playerState_t *ps, int weapon ) {
 	int clipIndex;
 	int ammomove;
 
-	ammoIndex = bg_weaponInfo[weapon]->ammoIndex;
-	clipIndex = bg_weaponInfo[weapon]->clipIndex;
+	ammoIndex = BG_AmmoForWeapon( weapon );
+	clipIndex = BG_ClipForWeapon( weapon );
 
-	if ( weapon <= 0 || weapon > bg_numWeapons ) {
+	if ( weapon <= 0 || weapon > BG_GetNumWeapons() ) {
 		return;
 	}
 
-	ammomove = bg_ammoClipSizes[clipIndex] - ps->ammoclip[clipIndex];
+	ammomove = BG_GetAmmoClipSize( clipIndex ) - ps->ammoclip[clipIndex];
 
 	if ( ammomove > ps->ammo[ammoIndex] ) {
 		ammomove = ps->ammo[ammoIndex];
@@ -89,15 +89,15 @@ int Add_Ammo( gentity_t *ent, int weapon, int count, qboolean fillClip ) {
 	int overflow;
 	qboolean clipOnly;
 
-	ammoIndex = bg_weaponInfo[weapon]->ammoIndex;
-	clipIndex = bg_weaponInfo[weapon]->clipIndex;
+	ammoIndex = BG_AmmoForWeapon( weapon );
+	clipIndex = BG_ClipForWeapon( weapon );
 
 	oldAmmo = ent->client->ps.ammo[ammoIndex];
 	oldClip = ent->client->ps.ammoclip[clipIndex];
 	ent->client->ps.ammo[ammoIndex] = oldAmmo + count;
 
 	clipOnly = qfalse;
-	if ( bg_weaponInfo[weapon]->clipOnly ) {
+	if ( BG_WeaponIsClipOnly( weapon ) ) {
 		BG_GivePlayerWeapon( &ent->client->ps, weapon );
 		clipOnly = qtrue;
 	}
@@ -109,19 +109,19 @@ int Add_Ammo( gentity_t *ent, int weapon, int count, qboolean fillClip ) {
 	if ( clipOnly ) {
 		ent->client->ps.ammo[ammoIndex] = 0;
 	} else {
-		if ( ent->client->ps.ammo[ammoIndex] > bg_ammoTypeMax[ammoIndex] ) {
-			ent->client->ps.ammo[ammoIndex] = bg_ammoTypeMax[ammoIndex];
+		if ( ent->client->ps.ammo[ammoIndex] > BG_GetAmmoTypeMax( ammoIndex ) ) {
+			ent->client->ps.ammo[ammoIndex] = BG_GetAmmoTypeMax( ammoIndex );
 		}
 	}
 
-	if ( ent->client->ps.ammoclip[clipIndex] > bg_ammoClipSizes[clipIndex] ) {
-		ent->client->ps.ammoclip[clipIndex] = bg_ammoClipSizes[clipIndex];
+	if ( ent->client->ps.ammoclip[clipIndex] > BG_GetAmmoClipSize( clipIndex ) ) {
+		ent->client->ps.ammoclip[clipIndex] = BG_GetAmmoClipSize( clipIndex );
 	}
 
-	if ( bg_weaponInfo[weapon]->sharedAmmoCapIndex >= 0 ) {
+	if ( BG_GetInfoForWeapon( weapon )->sharedAmmoCapIndex >= 0 ) {
 		overflow = BG_GetMaxPickupableAmmo( &ent->client->ps, weapon );
 		if ( overflow < 0 ) {
-			if ( bg_weaponInfo[weapon]->clipOnly ) {
+			if ( BG_WeaponIsClipOnly( weapon ) ) {
 				ent->client->ps.ammoclip[clipIndex] += overflow;
 				if ( ent->client->ps.ammoclip[clipIndex] <= 0 ) {
 					ent->client->ps.ammoclip[clipIndex] = 0;
@@ -536,14 +536,14 @@ void Touch_Item( gentity_t *ent, gentity_t *other, int touchMode ) {
 		case IT_WEAPON:
 			weapon = ent->item->giTag;
 			if ( Com_BitCheck( (const int *)other->client->ps.weapons, weapon ) ) {
-				weapInfo = bg_weaponInfo[weapon];
+				weapInfo = BG_GetInfoForWeapon( weapon );
 				trap_SendServerCommand( other - g_entities, 0,
 										va( "f \"GAME_PICKUP_CANTCARRYMOREAMMO\x14%s\"",
 											weapInfo->displayName ) );
 				return;
 			}
 
-			weapInfo = bg_weaponInfo[weapon];
+			weapInfo = BG_GetInfoForWeapon( weapon );
 			switch ( weapInfo->weaponSlot ) {
 			case WEAPSLOT_PRIMARY:
 			case WEAPSLOT_PRIMARYB:
@@ -572,7 +572,7 @@ void Touch_Item( gentity_t *ent, gentity_t *other, int touchMode ) {
 
 	if ( ent->item->giType == IT_WEAPON ) {
 		G_LogPrintf( "Weapon: %i %s\n", other->s.number,
-					 bg_weaponInfo[ ent->item->giTag ]->szInternalName );
+					 BG_GetInfoForWeapon( ent->item->giTag )->szInternalName );
 	} else {
 		G_LogPrintf( "Item: %i %s\n", other->s.number, ent->item->classname );
 	}
@@ -675,9 +675,9 @@ int GetFreeCueSpot( void ) {
 	float len;
 	float dist;
 	float farthest;
-	int farthestSpot;
 	int i;
 	int j;
+	int farthestSpot;
 
 	farthestSpot = 0;
 	farthest = 0.0f;
@@ -695,10 +695,12 @@ int GetFreeCueSpot( void ) {
 
 		dist = 99999.0f;
 		for ( j = 0 ; j < level.maxclients ; j++ ) {
-			if ( level.clients[j].sess.connected != CON_CONNECTED ) {
+			gclient_t *cl = &level.clients[j];
+
+			if ( cl->sess.connected != CON_CONNECTED ) {
 				continue;
 			}
-			if ( level.clients[j].ps.pm_type != PM_INTERMISSION ) {
+			if ( cl->ps.pm_type != PM_INTERMISSION ) {
 				continue;
 			}
 			len = FCAST( Distance( g_entities[j].r.currentOrigin, ent->r.currentOrigin ) );
@@ -853,7 +855,7 @@ gentity_t *Drop_Weapon( gentity_t *ent, int weapon, const char *tagName ) {
 		return NULL;
 	}
 
-	weapInfo = bg_weaponInfo[weapon];
+	weapInfo = BG_GetInfoForWeapon( weapon );
 	ammoIndex = weapInfo->ammoIndex;
 	clipIndex = weapInfo->clipIndex;
 
@@ -871,14 +873,14 @@ gentity_t *Drop_Weapon( gentity_t *ent, int weapon, const char *tagName ) {
 		ent->client->ps.ammoclip[clipIndex] = 0;
 		BG_TakePlayerWeapon( &ent->client->ps, weapon );
 	} else {
-		max = bg_weaponInfo[weapon]->dropAmmoMax;
-		min = bg_weaponInfo[weapon]->dropAmmoMin;
+		max = BG_GetInfoForWeapon( weapon )->dropAmmoMax;
+		min = BG_GetInfoForWeapon( weapon )->dropAmmoMin;
 		if ( max < min ) {
-			max = bg_weaponInfo[weapon]->dropAmmoMin;
-			min = bg_weaponInfo[weapon]->dropAmmoMax;
+			max = BG_GetInfoForWeapon( weapon )->dropAmmoMin;
+			min = BG_GetInfoForWeapon( weapon )->dropAmmoMax;
 		}
 		if ( !max && !min ) {
-			clipSize = bg_ammoClipSizes[clipIndex];
+			clipSize = BG_GetAmmoClipSize( clipIndex );
 			ammoCount = Q_ftol( ( random() + 1.0f ) * ( clipSize - 1 ) * 0.5f ) + 1;
 			clipCount = Q_ftol( ( random() * 0.5f + 0.25f ) * ammoCount );
 			ammoCount -= clipCount;
@@ -895,7 +897,7 @@ gentity_t *Drop_Weapon( gentity_t *ent, int weapon, const char *tagName ) {
 				ammoCount = 0;
 				clipCount = 0;
 			} else {
-				clipSize = bg_ammoClipSizes[clipIndex];
+				clipSize = BG_GetAmmoClipSize( clipIndex );
 				if ( clipSize ) {
 					clipCount = rand() % clipSize;
 				} else {
@@ -1116,8 +1118,8 @@ void RegisterItem( int itemIndex, qboolean updateConfigString ) {
 
 	if ( !level.spawning ) {
 		name = bg_itemlist[itemIndex].pickup_name;
-		if ( ( !name || !*name ) && itemIndex <= bg_numWeapons ) {
-			name = bg_weaponInfo[itemIndex]->szInternalName;
+		if ( ( !name || !*name ) && itemIndex <= BG_GetNumWeapons() ) {
+			name = BG_GetInfoForWeapon( itemIndex )->szInternalName;
 		}
 		if ( !name || !*name ) {
 			name = "<<unknown>>";
@@ -1132,7 +1134,7 @@ void RegisterItem( int itemIndex, qboolean updateConfigString ) {
 		weapon = itemIndex;
 		do {
 			itemRegistered[weapon] = qtrue;
-			weapInfo = bg_weaponInfo[weapon];
+			weapInfo = BG_GetInfoForWeapon( weapon );
 			G_ModelIndex( weapInfo->worldModel );
 			G_ModelIndex( weapInfo->projectileModel );
 			weapon = weapInfo->altWeaponIndex;

@@ -1008,7 +1008,7 @@ static void Scr_GetEntByNum( void ) {
 
 	ent = &g_entities[entnum];
 	if ( ent->inuse ) {
-		Scr_AddEntityNum( ent->s.number, SCR_CLASS_ENTITY );
+		Scr_AddEntity( ent );
 	}
 }
 
@@ -1165,7 +1165,7 @@ static void GScr_Spawn( void ) {
 	ent->spawnflags = spawnflags;
 
 	if ( G_CallSpawnEntity( ent ) ) {
-		Scr_AddEntityNum( ent->s.number, SCR_CLASS_ENTITY );
+		Scr_AddEntity( ent );
 	} else {
 		Scr_Error( va( "unable to spawn \"%s\" entity", SL_ConvertToString( classname ) ) );
 	}
@@ -1500,8 +1500,8 @@ static void ScrCmd_UseBy( unsigned int entnum ) {
 		other = &g_entities[otherNum];
 	}
 
-	Scr_AddEntityNum( other->s.number, SCR_CLASS_ENTITY );
-	Scr_NotifyNum( ent->s.number, SCR_CLASS_ENTITY, scr_const.trigger, 1 );
+	Scr_AddEntity( other );
+	Scr_Notify( ent, scr_const.trigger, 1 );
 
 	if ( ent->use ) {
 		ent->use( ent, other, other );
@@ -1700,8 +1700,8 @@ static void ScrCmd_Delete( unsigned int entnum ) {
 		Scr_Error( "Cannot delete a client entity" );
 	}
 
-	Scr_AddEntityNum( ent->s.number, SCR_CLASS_ENTITY );
-	Scr_NotifyNum( ent->s.number, SCR_CLASS_ENTITY, scr_const.death, 1 );
+	Scr_AddEntity( ent );
+	Scr_Notify( ent, scr_const.death, 1 );
 
 	trap_UnlinkEntity( ent );
 
@@ -2756,7 +2756,7 @@ static void Scr_BulletTrace( void ) {
 	if ( trace.entityNum == ENTITYNUM_NONE || trace.entityNum == ENTITYNUM_WORLD ) {
 		Scr_AddUndefined();
 	} else {
-		Scr_AddEntityNum( g_entities[trace.entityNum].s.number, SCR_CLASS_ENTITY );
+		Scr_AddEntity( &g_entities[trace.entityNum] );
 	}
 	Scr_AddArrayStringIndexed( scr_const.entity );
 
@@ -3735,7 +3735,7 @@ static void Scr_PlayLoopedFX( void ) {
 	ent->s.angles2[1] = (float)repeatDelay;
 
 	trap_LinkEntity( ent );
-	Scr_AddEntityNum( ent->s.number, SCR_CLASS_ENTITY );
+	Scr_AddEntity( ent );
 }
 
 /*
@@ -4407,7 +4407,7 @@ static void GScr_AddTestClient( void ) {
 
 	ent = trap_AddTestClient();
 	if ( ent ) {
-		Scr_AddEntityNum( ent->s.number, SCR_CLASS_ENTITY );
+		Scr_AddEntity( ent );
 	}
 }
 

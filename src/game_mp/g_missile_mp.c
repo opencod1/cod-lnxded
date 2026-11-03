@@ -533,7 +533,7 @@ gentity_t *fire_grenade( gentity_t *self, const vec3_t start, const vec3_t dir, 
 	grenade->r.ownerNum = self->s.number;
 	grenade->parent = self;
 
-	weapInfo = bg_weaponInfo[weapon];
+	weapInfo = BG_GetInfoForWeapon( weapon );
 	Scr_SetString( &grenade->classname, scr_const.grenade );
 
 	grenade->damage = weapInfo->damage;
@@ -578,7 +578,7 @@ gentity_t *fire_rocket( gentity_t *self, const vec3_t start, vec3_t dir ) {
 
 	VectorNormalize( dir );
 
-	weapInfo = bg_weaponInfo[self->s.weapon];
+	weapInfo = BG_GetInfoForWeapon( self->s.weapon );
 
 	bolt = G_Spawn();
 	Scr_SetString( &bolt->classname, scr_const.rocket );

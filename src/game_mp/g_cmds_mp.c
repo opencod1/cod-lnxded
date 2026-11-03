@@ -290,7 +290,7 @@ void Cmd_Give_f( gentity_t *ent ) {
 
 	if ( give_all || Q_stricmp( name, "weapons" ) == 0 ) {
 		level.spawning = qtrue;
-		for ( i = 1 ; i <= bg_numWeapons ; i++ ) {
+		for ( i = 1 ; i <= BG_GetNumWeapons() ; i++ ) {
 			BG_GivePlayerWeapon( &ent->client->ps, i );
 		}
 		level.spawning = qfalse;
@@ -305,7 +305,7 @@ void Cmd_Give_f( gentity_t *ent ) {
 				Add_Ammo( ent, ent->client->ps.weapon, amount, qtrue );
 			}
 		} else {
-			for ( i = 1 ; i <= bg_numWeapons ; i++ ) {
+			for ( i = 1 ; i <= BG_GetNumWeapons() ; i++ ) {
 				Add_Ammo( ent, i, 998, qtrue );
 			}
 		}
@@ -315,7 +315,7 @@ void Cmd_Give_f( gentity_t *ent ) {
 	}
 
 	if ( Q_stricmpn( name, "allammo", 7 ) == 0 && amount ) {
-		for ( i = 1 ; i <= bg_numWeapons ; i++ ) {
+		for ( i = 1 ; i <= BG_GetNumWeapons() ; i++ ) {
 			Add_Ammo( ent, i, amount, qtrue );
 		}
 		return;
@@ -397,10 +397,10 @@ void Cmd_Take_f( gentity_t *ent ) {
 	}
 
 	if ( take_all || Q_stricmp( name, "weapons" ) == 0 ) {
-		for ( i = 1 ; i <= bg_numWeapons ; i++ ) {
+		for ( i = 1 ; i <= BG_GetNumWeapons() ; i++ ) {
 			BG_TakePlayerWeapon( &ent->client->ps, i );
-			ent->client->ps.ammo[ bg_weaponInfo[i]->ammoIndex ] = 0;
-			ent->client->ps.ammoclip[ bg_weaponInfo[i]->clipIndex ] = 0;
+			ent->client->ps.ammo[ BG_AmmoForWeapon( i ) ] = 0;
+			ent->client->ps.ammoclip[ BG_ClipForWeapon( i ) ] = 0;
 		}
 		if ( ent->client->ps.weapon ) {
 			ent->client->ps.weapon = 0;
@@ -415,20 +415,20 @@ void Cmd_Take_f( gentity_t *ent ) {
 		if ( amount ) {
 			weapon = ent->client->ps.weapon;
 			if ( weapon ) {
-				ent->client->ps.ammo[ bg_weaponInfo[weapon]->ammoIndex ] -= amount;
-				if ( ent->client->ps.ammo[ bg_weaponInfo[weapon]->ammoIndex ] < 0 ) {
-					ent->client->ps.ammoclip[ bg_weaponInfo[weapon]->clipIndex ] +=
-						ent->client->ps.ammo[ bg_weaponInfo[weapon]->ammoIndex ];
-					ent->client->ps.ammo[ bg_weaponInfo[weapon]->ammoIndex ] = 0;
-					if ( ent->client->ps.ammoclip[ bg_weaponInfo[weapon]->clipIndex ] < 0 ) {
-						ent->client->ps.ammoclip[ bg_weaponInfo[weapon]->clipIndex ] = 0;
+				ent->client->ps.ammo[ BG_AmmoForWeapon( weapon ) ] -= amount;
+				if ( ent->client->ps.ammo[ BG_AmmoForWeapon( weapon ) ] < 0 ) {
+					ent->client->ps.ammoclip[ BG_ClipForWeapon( weapon ) ] +=
+						ent->client->ps.ammo[ BG_AmmoForWeapon( weapon ) ];
+					ent->client->ps.ammo[ BG_AmmoForWeapon( weapon ) ] = 0;
+					if ( ent->client->ps.ammoclip[ BG_ClipForWeapon( weapon ) ] < 0 ) {
+						ent->client->ps.ammoclip[ BG_ClipForWeapon( weapon ) ] = 0;
 					}
 				}
 			}
 		} else {
-			for ( i = 1 ; i <= bg_numWeapons ; i++ ) {
-				ent->client->ps.ammo[ bg_weaponInfo[i]->ammoIndex ] = 0;
-				ent->client->ps.ammoclip[ bg_weaponInfo[i]->clipIndex ] = 0;
+			for ( i = 1 ; i <= BG_GetNumWeapons() ; i++ ) {
+				ent->client->ps.ammo[ BG_AmmoForWeapon( i ) ] = 0;
+				ent->client->ps.ammoclip[ BG_ClipForWeapon( i ) ] = 0;
 			}
 		}
 		if ( !take_all ) {
@@ -437,14 +437,14 @@ void Cmd_Take_f( gentity_t *ent ) {
 	}
 
 	if ( Q_stricmpn( name, "allammo", 7 ) == 0 && amount ) {
-		for ( i = 1 ; i <= bg_numWeapons ; i++ ) {
-			ent->client->ps.ammo[ bg_weaponInfo[i]->ammoIndex ] -= amount;
-			if ( ent->client->ps.ammo[ bg_weaponInfo[i]->ammoIndex ] < 0 ) {
-				ent->client->ps.ammoclip[ bg_weaponInfo[i]->clipIndex ] +=
-					ent->client->ps.ammo[ bg_weaponInfo[i]->ammoIndex ];
-				ent->client->ps.ammo[ bg_weaponInfo[i]->ammoIndex ] = 0;
-				if ( ent->client->ps.ammoclip[ bg_weaponInfo[i]->clipIndex ] < 0 ) {
-					ent->client->ps.ammoclip[ bg_weaponInfo[i]->clipIndex ] = 0;
+		for ( i = 1 ; i <= BG_GetNumWeapons() ; i++ ) {
+			ent->client->ps.ammo[ BG_AmmoForWeapon( i ) ] -= amount;
+			if ( ent->client->ps.ammo[ BG_AmmoForWeapon( i ) ] < 0 ) {
+				ent->client->ps.ammoclip[ BG_ClipForWeapon( i ) ] +=
+					ent->client->ps.ammo[ BG_AmmoForWeapon( i ) ];
+				ent->client->ps.ammo[ BG_AmmoForWeapon( i ) ] = 0;
+				if ( ent->client->ps.ammoclip[ BG_ClipForWeapon( i ) ] < 0 ) {
+					ent->client->ps.ammoclip[ BG_ClipForWeapon( i ) ] = 0;
 				}
 			}
 		}
@@ -1383,12 +1383,12 @@ qboolean Cmd_Activate_f( gentity_t *ent ) {
 			 || other->classname == scr_const.func_door_rotating ) {
 			G_TryDoor( other, ent, ent );
 		} else if ( other->classname == scr_const.trigger_use ) {
-			Scr_AddEntityNum( ent->s.number, SCR_CLASS_ENTITY );
-			Scr_NotifyNum( other->s.number, SCR_CLASS_ENTITY, scr_const.trigger, 1 );
+			Scr_AddEntity( ent );
+			Scr_Notify( other, scr_const.trigger, 1 );
 			other->use( other, ent, ent );
 		} else if ( other->s.eType == ET_ITEM ) {
-			Scr_AddEntityNum( ent->s.number, SCR_CLASS_ENTITY );
-			Scr_NotifyNum( other->s.number, SCR_CLASS_ENTITY, scr_const.touch, 1 );
+			Scr_AddEntity( ent );
+			Scr_Notify( other, scr_const.touch, 1 );
 			if ( other->touch ) {
 				other->active = qtrue;
 				other->touch( other, ent, 0 );
@@ -1414,8 +1414,8 @@ qboolean Cmd_Activate_f( gentity_t *ent ) {
 				found = qfalse;
 			}
 		} else if ( other->classname == scr_const.script_brushmodel ) {
-			Scr_AddEntityNum( ent->s.number, SCR_CLASS_ENTITY );
-			Scr_NotifyNum( other->s.number, SCR_CLASS_ENTITY, scr_const.trigger, 1 );
+			Scr_AddEntity( ent );
+			Scr_Notify( other, scr_const.trigger, 1 );
 			if ( other->use ) {
 				other->use( other, ent, ent );
 			} else {
@@ -1475,7 +1475,7 @@ void Cmd_MenuResponse_f( gentity_t *ent ) {
 
 	Scr_AddString( response );
 	Scr_AddString( menu );
-	Scr_NotifyNum( ent->s.number, SCR_CLASS_ENTITY, scr_const.menuresponse, 2 );
+	Scr_Notify( ent, scr_const.menuresponse, 2 );
 }
 
 /*

@@ -1190,7 +1190,7 @@ qboolean BG_GivePlayerWeapon( playerState_t *ps, int weapon ) {
 	const weaponInfo_t *weaponInfo;
 	int alt;
 
-	if ( ps->weapons[weapon >> 5] & ( 1 << ( weapon & 31 ) ) ) {
+	if ( Com_BitCheck( (const int *)ps->weapons, weapon ) ) {
 		return qfalse;
 	}
 
@@ -1227,7 +1227,7 @@ qboolean BG_GivePlayerWeapon( playerState_t *ps, int weapon ) {
 	}
 
 	for ( alt = weaponInfo->altWeaponIndex; alt; alt = bg_weaponInfo[alt]->altWeaponIndex ) {
-		if ( ps->weapons[alt >> 5] & ( 1 << ( alt & 31 ) ) ) {
+		if ( Com_BitCheck( (const int *)ps->weapons, alt ) ) {
 			break;
 		}
 		RegisterItem( alt, qtrue );
@@ -1267,7 +1267,7 @@ int BG_TakePlayerWeapon( playerState_t *ps, int weapon ) {
 				if ( weaponInfo->weaponSlot != bg_weaponInfo[weapon]->weaponSlot ) {
 					continue;
 				}
-				if ( !( ps->weapons[i >> 5] & ( 1 << ( i & 31 ) ) ) ) {
+				if ( !Com_BitCheck( (const int *)ps->weapons, i ) ) {
 					continue;
 				}
 				if ( BG_IsPlayerWeaponInSlot( ps, i, qtrue ) ) {
@@ -1287,7 +1287,7 @@ int BG_TakePlayerWeapon( playerState_t *ps, int weapon ) {
 	Com_BitClear( (int *)ps->weapons, weapon );
 
 	for ( alt = weaponInfo->altWeaponIndex; alt; alt = bg_weaponInfo[alt]->altWeaponIndex ) {
-		if ( !( ps->weapons[alt >> 5] & ( 1 << ( alt & 31 ) ) ) ) {
+		if ( !Com_BitCheck( (const int *)ps->weapons, alt ) ) {
 			break;
 		}
 		Com_BitClear( (int *)ps->weapons, alt );
@@ -1303,7 +1303,7 @@ BG_SetPlayerWeaponForSlot
 qboolean BG_SetPlayerWeaponForSlot( playerState_t *ps, int slot, int weapon ) {
 	int weaponSlot;
 
-	if ( !( ps->weapons[weapon >> 5] & ( 1 << ( weapon & 31 ) ) ) ) {
+	if ( !Com_BitCheck( (const int *)ps->weapons, weapon ) ) {
 		return qfalse;
 	}
 
@@ -1343,7 +1343,7 @@ int BG_IsPlayerWeaponInSlot( const playerState_t *ps, int weapon, qboolean inclu
 	int cur;
 	int alt;
 
-	if ( !( ps->weapons[weapon >> 5] & ( 1 << ( weapon & 31 ) ) ) ) {
+	if ( !Com_BitCheck( (const int *)ps->weapons, weapon ) ) {
 		return WEAPSLOT_NONE;
 	}
 
@@ -1510,7 +1510,7 @@ int BG_GetMaxPickupableAmmo( const playerState_t *ps, int weapon ) {
 	if ( sharedIndex >= 0 ) {
 		remaining = bg_sharedAmmoCapSizes[sharedIndex];
 		for ( i = 1; i <= bg_numWeapons; i++ ) {
-			if ( !( ps->weapons[i >> 5] & ( 1 << ( i & 31 ) ) ) ) {
+			if ( !Com_BitCheck( (const int *)ps->weapons, i ) ) {
 				continue;
 			}
 			other = bg_weaponInfo[i];
@@ -1562,7 +1562,7 @@ int BG_GetTotalAmmoReserve( const playerState_t *ps, int weapon ) {
 	sharedIndex = weaponInfo->sharedAmmoCapIndex;
 	if ( sharedIndex >= 0 ) {
 		for ( i = 1; i <= bg_numWeapons; i++ ) {
-			if ( !( ps->weapons[i >> 5] & ( 1 << ( i & 31 ) ) ) ) {
+			if ( !Com_BitCheck( (const int *)ps->weapons, i ) ) {
 				continue;
 			}
 			other = bg_weaponInfo[i];

@@ -263,7 +263,7 @@ BG_FindItemForWeapon
 ==============
 */
 gitem_t *BG_FindItemForWeapon( int weaponIndex ) {
-	if ( weaponIndex < 0 || weaponIndex > bg_numWeapons ) {
+	if ( weaponIndex < 0 || weaponIndex > BG_GetNumWeapons() ) {
 		Com_Error( ERR_DROP, "\x15" "BG_FindItemForWeapon: weapon out of range %i", weaponIndex );
 	}
 
@@ -284,8 +284,8 @@ gitem_t *BG_FindItem( const char *pickupName ) {
 
 	for ( i = 1; i < BG_NUM_ITEMS; i++ ) {
 		it = &bg_itemlist[i];
-		if ( i <= bg_numWeapons ) {
-			if ( !Q_stricmp( pickupName, bg_weaponInfo[i]->szInternalName ) ) {
+		if ( i <= BG_GetNumWeapons() ) {
+			if ( !Q_stricmp( pickupName, BG_GetInfoForWeapon( i )->szInternalName ) ) {
 				return &bg_itemlist[i];
 			}
 			continue;
@@ -353,7 +353,7 @@ qboolean BG_CanItemBeGrabbed( const entityState_t *ent, const playerState_t *ps,
 	switch ( item->giType ) {
 	case IT_WEAPON:
 		weaponIndex = item->giTag;
-		if ( ps->weapons[weaponIndex >> 5] & ( 1 << ( weaponIndex & 31 ) ) ) {
+		if ( Com_BitCheck( (const int *)ps->weapons, weaponIndex ) ) {
 			// already carried: only worth taking if there is room for its ammo
 			if ( BG_GetMaxPickupableAmmo( ps, weaponIndex ) <= 0 ) {
 				return qfalse;
@@ -368,11 +368,11 @@ qboolean BG_CanItemBeGrabbed( const entityState_t *ent, const playerState_t *ps,
 
 	case IT_AMMO:
 		weaponIndex = item->giTag;
-		if ( ps->weapons[weaponIndex >> 5] & ( 1 << ( weaponIndex & 31 ) ) ) {
+		if ( Com_BitCheck( (const int *)ps->weapons, weaponIndex ) ) {
 			if ( BG_GetMaxPickupableAmmo( ps, weaponIndex ) <= 0 ) {
 				return qfalse;
 			}
-		} else if ( !bg_weaponInfo[weaponIndex]->clipOnly || BG_GetMaxPickupableAmmo( ps, weaponIndex ) <= 0 ) {
+		} else if ( !BG_WeaponIsClipOnly( weaponIndex ) || BG_GetMaxPickupableAmmo( ps, weaponIndex ) <= 0 ) {
 			return qfalse;
 		}
 		return qtrue;
@@ -926,7 +926,7 @@ int BG_CheckProneValid( int clientNum, const vec3_t origin, float radius, float 
 	if ( trace.fraction < 1.0f ) {
 		if ( !allowFallback ) {
 			if ( g_debugProneCheck.integer ) {
-				trap_AddDebugLine( start, trace.endpos, colorRed, g_debugProneCheckDepthCheck.integer, 1 );
+				G_DebugLine( start, trace.endpos, colorRed, g_debugProneCheckDepthCheck.integer, 1 );
 			}
 			return qfalse;
 		}
@@ -935,7 +935,7 @@ int BG_CheckProneValid( int clientNum, const vec3_t origin, float radius, float 
 		frontClearance = trace.fraction * 54 + 6;
 		if ( frontClearance < radius + 2 ) {
 			if ( g_debugProneCheck.integer ) {
-				trap_AddDebugLine( start, trace.endpos, colorRed, g_debugProneCheckDepthCheck.integer, 1 );
+				G_DebugLine( start, trace.endpos, colorRed, g_debugProneCheckDepthCheck.integer, 1 );
 			}
 			return qfalse;
 		}
@@ -944,7 +944,7 @@ int BG_CheckProneValid( int clientNum, const vec3_t origin, float radius, float 
 		if ( frontClearance < minForwardClearance ) {
 			// not enough room straight ahead: try again with the far end lifted
 			if ( g_debugProneCheck.integer ) {
-				trap_AddDebugLine( start, trace.endpos, colorRed, g_debugProneCheckDepthCheck.integer, 1 );
+				G_DebugLine( start, trace.endpos, colorRed, g_debugProneCheckDepthCheck.integer, 1 );
 			}
 			blockedForward = qfalse;
 			end[2] = end[2] + 22;
@@ -959,27 +959,27 @@ int BG_CheckProneValid( int clientNum, const vec3_t origin, float radius, float 
 				frontClearance = trace.fraction * traceDist + 6;
 				if ( frontClearance < minForwardClearance ) {
 					if ( g_debugProneCheck.integer ) {
-						trap_AddDebugLine( start, trace.endpos, colorRed, g_debugProneCheckDepthCheck.integer, 1 );
+						G_DebugLine( start, trace.endpos, colorRed, g_debugProneCheckDepthCheck.integer, 1 );
 					}
 					return qfalse;
 				}
 				if ( g_debugProneCheck.integer ) {
-					trap_AddDebugLine( start, trace.endpos, colorYellow, g_debugProneCheckDepthCheck.integer, 1 );
+					G_DebugLine( start, trace.endpos, colorYellow, g_debugProneCheckDepthCheck.integer, 1 );
 				}
 			} else {
 				if ( g_debugProneCheck.integer ) {
-					trap_AddDebugLine( start, trace.endpos, colorGreen, g_debugProneCheckDepthCheck.integer, 1 );
+					G_DebugLine( start, trace.endpos, colorGreen, g_debugProneCheckDepthCheck.integer, 1 );
 				}
 				frontClearance = 60;
 			}
 		} else {
 			if ( g_debugProneCheck.integer ) {
-				trap_AddDebugLine( start, trace.endpos, colorYellow, g_debugProneCheckDepthCheck.integer, 1 );
+				G_DebugLine( start, trace.endpos, colorYellow, g_debugProneCheckDepthCheck.integer, 1 );
 			}
 		}
 	} else {
 		if ( g_debugProneCheck.integer ) {
-			trap_AddDebugLine( start, trace.endpos, colorGreen, g_debugProneCheckDepthCheck.integer, 1 );
+			G_DebugLine( start, trace.endpos, colorGreen, g_debugProneCheckDepthCheck.integer, 1 );
 		}
 		frontClearance = 60;
 	}
@@ -1010,12 +1010,12 @@ int BG_CheckProneValid( int clientNum, const vec3_t origin, float radius, float 
 	traceFunc( &trace, start, mins, maxs, end, clientNum, contentMask );
 	if ( trace.fraction == 1.0f ) {
 		if ( g_debugProneCheck.integer ) {
-			trap_AddDebugLine( start, trace.endpos, colorRed, g_debugProneCheckDepthCheck.integer, 1 );
+			G_DebugLine( start, trace.endpos, colorRed, g_debugProneCheckDepthCheck.integer, 1 );
 		}
 		return qfalse;
 	}
 	if ( g_debugProneCheck.integer ) {
-		trap_AddDebugLine( start, trace.endpos, colorGreen, g_debugProneCheckDepthCheck.integer, 1 );
+		G_DebugLine( start, trace.endpos, colorGreen, g_debugProneCheckDepthCheck.integer, 1 );
 	}
 	VectorCopy( trace.endpos, middleHit );
 	slopeDrop = groundTraceDepth * trace.fraction + 6;
@@ -1026,12 +1026,12 @@ int BG_CheckProneValid( int clientNum, const vec3_t origin, float radius, float 
 		// along the line that actually connects the two
 		if ( frontClearance - slopeDrop < slopeDrop * -0.75f ) {
 			if ( g_debugProneCheck.integer ) {
-				trap_AddDebugLine( frontHit, middleHit, colorRed, g_debugProneCheckDepthCheck.integer, 1 );
+				G_DebugLine( frontHit, middleHit, colorRed, g_debugProneCheckDepthCheck.integer, 1 );
 			}
 			return qfalse;
 		}
 		if ( g_debugProneCheck.integer ) {
-			trap_AddDebugLine( frontHit, middleHit, colorMdCyan, g_debugProneCheckDepthCheck.integer, 1 );
+			G_DebugLine( frontHit, middleHit, colorMdCyan, g_debugProneCheckDepthCheck.integer, 1 );
 		}
 
 		VectorSubtract( frontHit, middleHit, delta );
@@ -1047,12 +1047,12 @@ int BG_CheckProneValid( int clientNum, const vec3_t origin, float radius, float 
 		traceFunc( &trace, start, mins, maxs, end, clientNum, contentMask );
 		if ( trace.fraction < 1.0f ) {
 			if ( g_debugProneCheck.integer ) {
-				trap_AddDebugLine( start, trace.endpos, colorRed, g_debugProneCheckDepthCheck.integer, 1 );
+				G_DebugLine( start, trace.endpos, colorRed, g_debugProneCheckDepthCheck.integer, 1 );
 			}
 			return qfalse;
 		}
 		if ( g_debugProneCheck.integer ) {
-			trap_AddDebugLine( start, trace.endpos, colorGreen, g_debugProneCheckDepthCheck.integer, 1 );
+			G_DebugLine( start, trace.endpos, colorGreen, g_debugProneCheckDepthCheck.integer, 1 );
 		}
 		VectorCopy( trace.endpos, frontHit );
 	}
@@ -1065,12 +1065,12 @@ int BG_CheckProneValid( int clientNum, const vec3_t origin, float radius, float 
 	traceFunc( &trace, start, mins, maxs, end, clientNum, contentMask );
 	if ( trace.fraction == 1.0f ) {
 		if ( g_debugProneCheck.integer ) {
-			trap_AddDebugLine( start, trace.endpos, colorRed, g_debugProneCheckDepthCheck.integer, 1 );
+			G_DebugLine( start, trace.endpos, colorRed, g_debugProneCheckDepthCheck.integer, 1 );
 		}
 		return qfalse;
 	}
 	if ( g_debugProneCheck.integer ) {
-		trap_AddDebugLine( start, trace.endpos, colorGreen, g_debugProneCheckDepthCheck.integer, 1 );
+		G_DebugLine( start, trace.endpos, colorGreen, g_debugProneCheckDepthCheck.integer, 1 );
 	}
 	VectorCopy( trace.endpos, frontHit );
 
@@ -1085,12 +1085,12 @@ int BG_CheckProneValid( int clientNum, const vec3_t origin, float radius, float 
 	traceFunc( &trace, start, mins, maxs, end, clientNum, contentMask );
 	if ( trace.fraction == 1.0f ) {
 		if ( g_debugProneCheck.integer ) {
-			trap_AddDebugLine( start, trace.endpos, colorRed, g_debugProneCheckDepthCheck.integer, 1 );
+			G_DebugLine( start, trace.endpos, colorRed, g_debugProneCheckDepthCheck.integer, 1 );
 		}
 		return qfalse;
 	}
 	if ( g_debugProneCheck.integer ) {
-		trap_AddDebugLine( start, trace.endpos, colorGreen, g_debugProneCheckDepthCheck.integer, 1 );
+		G_DebugLine( start, trace.endpos, colorGreen, g_debugProneCheckDepthCheck.integer, 1 );
 	}
 	VectorCopy( trace.endpos, rearHit );
 
@@ -1107,10 +1107,10 @@ int BG_CheckProneValid( int clientNum, const vec3_t origin, float radius, float 
 
 	if ( pitchDelta < -50 || pitchDelta > 70 ) {
 		if ( g_debugProneCheck.integer ) {
-			trap_AddDebugLine( rearHit, middleHit, colorMagenta, g_debugProneCheckDepthCheck.integer, 1 );
+			G_DebugLine( rearHit, middleHit, colorMagenta, g_debugProneCheckDepthCheck.integer, 1 );
 		}
 		if ( g_debugProneCheck.integer ) {
-			trap_AddDebugLine( middleHit, frontHit, colorMagenta, g_debugProneCheckDepthCheck.integer, 1 );
+			G_DebugLine( middleHit, frontHit, colorMagenta, g_debugProneCheckDepthCheck.integer, 1 );
 		}
 		return qfalse;
 	}
@@ -1127,12 +1127,12 @@ int BG_CheckProneValid( int clientNum, const vec3_t origin, float radius, float 
 	traceFunc( &trace, start, mins, maxs, end, clientNum, contentMask );
 	if ( trace.fraction < 1.0f ) {
 		if ( g_debugProneCheck.integer ) {
-			trap_AddDebugLine( start, end, colorRed, g_debugProneCheckDepthCheck.integer, 1 );
+			G_DebugLine( start, end, colorRed, g_debugProneCheckDepthCheck.integer, 1 );
 		}
 		return qfalse;
 	}
 	if ( g_debugProneCheck.integer ) {
-		trap_AddDebugLine( start, end, colorGreen, g_debugProneCheckDepthCheck.integer, 1 );
+		G_DebugLine( start, end, colorGreen, g_debugProneCheckDepthCheck.integer, 1 );
 	}
 
 	VectorCopy( end, start );
@@ -1142,12 +1142,12 @@ int BG_CheckProneValid( int clientNum, const vec3_t origin, float radius, float 
 	traceFunc( &trace, start, mins, maxs, end, clientNum, contentMask );
 	if ( trace.fraction < 1.0f ) {
 		if ( g_debugProneCheck.integer ) {
-			trap_AddDebugLine( start, end, colorRed, g_debugProneCheckDepthCheck.integer, 1 );
+			G_DebugLine( start, end, colorRed, g_debugProneCheckDepthCheck.integer, 1 );
 		}
 		return qfalse;
 	}
 	if ( g_debugProneCheck.integer ) {
-		trap_AddDebugLine( start, end, colorGreen, g_debugProneCheckDepthCheck.integer, 1 );
+		G_DebugLine( start, end, colorGreen, g_debugProneCheckDepthCheck.integer, 1 );
 	}
 
 	if ( g_debugProneCheck.integer ) {
@@ -1169,10 +1169,10 @@ int BG_CheckProneValid( int clientNum, const vec3_t origin, float radius, float 
 		G_DebugCircleEx( up, frontHit, 6, colorMdCyan, g_debugProneCheckDepthCheck.integer, 1 );
 	}
 	if ( g_debugProneCheck.integer ) {
-		trap_AddDebugLine( rearHit, middleHit, colorCyan, g_debugProneCheckDepthCheck.integer, 1 );
+		G_DebugLine( rearHit, middleHit, colorCyan, g_debugProneCheckDepthCheck.integer, 1 );
 	}
 	if ( g_debugProneCheck.integer ) {
-		trap_AddDebugLine( middleHit, frontHit, colorCyan, g_debugProneCheckDepthCheck.integer, 1 );
+		G_DebugLine( middleHit, frontHit, colorCyan, g_debugProneCheckDepthCheck.integer, 1 );
 	}
 
 	if ( groundOffset ) {

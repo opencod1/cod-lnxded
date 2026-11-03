@@ -326,8 +326,7 @@ const char *ClientConnect( int clientNum, unsigned int scriptId ) {
 		}
 	}
 
-	entnum = ent->s.number;
-	Scr_FreeThread( Scr_ExecEntThreadNum( entnum, SCR_CLASS_ENTITY, g_scr_data.playerConnect, 0 ) );
+	Scr_PlayerConnect( ent );
 
 	// count current clients and rank for scoreboard
 	CalculateRanks();
@@ -345,15 +344,15 @@ but doesn't happen on respawns
 ============
 */
 void ClientBegin( int clientNum ) {
-	gentity_t   *ent;
+	gclient_t   *client;
 
-	level.clients[clientNum].sess.connected = CON_CONNECTED;
+	client = level.clients + clientNum;
+	client->sess.connected = CON_CONNECTED;
 
 	// count current clients and rank for scoreboard
 	CalculateRanks();
 
-	ent = g_entities + clientNum;
-	Scr_NotifyNum( ent->s.number, SCR_CLASS_ENTITY, scr_const.begin, 0 );
+	Scr_Notify( g_entities + clientNum, scr_const.begin, 0 );
 }
 
 /*
@@ -501,7 +500,7 @@ void ClientDisconnect( int clientNum ) {
 	// stop any menu the player has open
 	Scr_AddString( "disconnect" );
 	Scr_AddString( "-1" );
-	Scr_NotifyNum( ent->s.number, SCR_CLASS_ENTITY, scr_const.menuresponse, 2 );
+	Scr_Notify( ent, scr_const.menuresponse, 2 );
 
 	// stop any following clients
 	for ( i = 0; i < level.maxclients; i++ ) {
@@ -526,8 +525,7 @@ void ClientDisconnect( int clientNum ) {
 
 	HudElem_ClientDisconnect( ent );
 
-	entnum = ent->s.number;
-	Scr_FreeThread( Scr_ExecEntThreadNum( entnum, SCR_CLASS_ENTITY, g_scr_data.playerDisconnect, 0 ) );
+	Scr_PlayerDisconnect( ent );
 
 	G_FreeEntity( ent );
 

@@ -481,8 +481,8 @@ void BG_InitWeaponStrings( void ) {
 	weaponStrings[0].string = "none";
 	weaponStrings[0].hash = BG_StringHashValue( weaponStrings[0].string );
 
-	for ( i = 1; i <= bg_numWeapons; i++ ) {
-		weaponStrings[i].string = bg_weaponInfo[i]->szInternalName;
+	for ( i = 1; i <= BG_GetNumWeapons(); i++ ) {
+		weaponStrings[i].string = BG_GetInfoForWeapon( i )->szInternalName;
 		weaponStrings[i].hash = BG_StringHashValue( weaponStrings[i].string );
 	}
 
@@ -1776,7 +1776,7 @@ void BG_AnimUpdatePlayerStateConditions( pmove_t *pmove ) {
 
 	// WEAPONCLASS
 	BG_UpdateConditionValue( ps->clientNum, ANIM_COND_WEAPONCLASS,
-							 bg_weaponInfo[ps->weapon]->weaponClass, qtrue );
+							 BG_GetInfoForWeapon( ps->weapon )->weaponClass, qtrue );
 
 	// WEAPON_POSITION
 	if ( ps->eFlags & EF_AIMING_DOWN_SIGHT ) {

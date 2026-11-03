@@ -186,10 +186,10 @@ void ClientImpacts( gentity_t *ent, pmove_t *pm ) {
 		other = &g_entities[pm->touchents[i]];
 
 		if ( Scr_IsSystemActive( 1 ) ) {
-			Scr_AddEntityNum( other->s.number, SCR_CLASS_ENTITY );
-			Scr_NotifyNum( ent->s.number, SCR_CLASS_ENTITY, scr_const.touch, 1 );
-			Scr_AddEntityNum( ent->s.number, SCR_CLASS_ENTITY );
-			Scr_NotifyNum( other->s.number, SCR_CLASS_ENTITY, scr_const.touch, 1 );
+			Scr_AddEntity( other );
+			Scr_Notify( ent, scr_const.touch, 1 );
+			Scr_AddEntity( ent );
+			Scr_Notify( other, scr_const.touch, 1 );
 		}
 
 		if ( other->touch ) {
@@ -253,10 +253,10 @@ void G_TouchTriggers( gentity_t *ent ) {
 		}
 
 		if ( Scr_IsSystemActive( 1 ) ) {
-			Scr_AddEntityNum( ent->s.number, SCR_CLASS_ENTITY );
-			Scr_NotifyNum( hit->s.number, SCR_CLASS_ENTITY, scr_const.touch, 1 );
-			Scr_AddEntityNum( hit->s.number, SCR_CLASS_ENTITY );
-			Scr_NotifyNum( ent->s.number, SCR_CLASS_ENTITY, scr_const.touch, 1 );
+			Scr_AddEntity( ent );
+			Scr_Notify( hit, scr_const.touch, 1 );
+			Scr_AddEntity( hit );
+			Scr_Notify( ent, scr_const.touch, 1 );
 		}
 
 		if ( hit->touch ) {
@@ -425,7 +425,7 @@ void ClientEvents( gentity_t *ent, int oldEventSequence ) {
 
 		case EV_DROPWEAPON:
 			weapon = ent->client->ps.weapon;
-			if ( weapon && ( ent->client->ps.weapons[weapon >> 5] & ( 1 << ( weapon & 31 ) ) ) ) {
+			if ( weapon && Com_BitCheck( (const int *)ent->client->ps.weapons, weapon ) ) {
 				Drop_Weapon( ent, weapon, "tag_weapon_right" );
 			}
 			break;
@@ -608,7 +608,7 @@ void ClientThink_real( gentity_t *ent, usercmd_t *ucmd ) {
 	BG_CalculateWeaponAngles( &weaponState, angles );
 
 	// an aim-down-sight weapon aims along the gun, not along the view
-	if ( bg_weaponInfo[weaponState.ps->weapon]->aimDownSight && weaponState.ps->fWeaponPosFrac != 0.0f ) {
+	if ( BG_GetInfoForWeapon( weaponState.ps->weapon )->aimDownSight && weaponState.ps->fWeaponPosFrac != 0.0f ) {
 		AnglesToAxis( angles, weaponAxis );
 		AnglesToAxis( aimAngles, aimAxis );
 		// weapon offset first, then the view: the other order would aim every
@@ -1200,7 +1200,7 @@ void ClientEndFrame( gentity_t *ent ) {
 		}
 
 		if ( dobjChanged ) {
-			trap_SafeDObjFree( ent->s.number, qfalse );
+			G_SafeDObjFree( ent );
 		}
 
 		BG_UpdatePlayerDObj( ent, &ent->s, ci );

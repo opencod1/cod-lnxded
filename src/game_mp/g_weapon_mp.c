@@ -44,7 +44,7 @@ void Weapon_Melee( weaponFireInfo_t *fireInfo, gentity_t *self ) {
 	trap_LocationalTrace( &tr, fireInfo->start, end, self->s.number, MASK_SHOT,
 						  bulletPriorityMap );
 
-	damage = bg_weaponInfo[self->s.weapon]->meleeDamage;
+	damage = BG_GetInfoForWeapon( self->s.weapon )->meleeDamage;
 	G_CheckHitTriggerDamage( self, fireInfo->start, tr.endpos, damage, MOD_MELEE );
 
 	if ( tr.surfaceFlags & SURF_NOIMPACT ) {
@@ -417,7 +417,7 @@ void FireWeapon( gentity_t *ent ) {
 		return;
 	}
 
-	fireInfo.weapInfo = bg_weaponInfo[ent->s.weapon];
+	fireInfo.weapInfo = BG_GetInfoForWeapon( ent->s.weapon );
 
 	CalcMuzzlePoints( &fireInfo, ent );
 
@@ -454,7 +454,7 @@ void FireWeaponMelee( gentity_t *ent ) {
 		return;
 	}
 
-	fireInfo.weapInfo = bg_weaponInfo[ent->s.weapon];
+	fireInfo.weapInfo = BG_GetInfoForWeapon( ent->s.weapon );
 
 	AngleVectors( ent->client->ps.viewangles, fireInfo.forward, fireInfo.right, fireInfo.up );
 	CalcMuzzlePoint( ent, fireInfo.start );

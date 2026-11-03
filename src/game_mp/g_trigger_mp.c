@@ -42,8 +42,8 @@ void G_Trigger( gentity_t *self, gentity_t *other ) {
 	}
 
 	if ( level.numNotifyWatches == MAX_NOTIFY_WATCHES ) {
-		Scr_AddEntityNum( other->s.number, SCR_CLASS_ENTITY );
-		Scr_NotifyNum( self->s.number, SCR_CLASS_ENTITY, scr_const.trigger, 1 );
+		Scr_AddEntity( other );
+		Scr_Notify( self, scr_const.trigger, 1 );
 		return;
 	}
 
@@ -489,9 +489,9 @@ void G_CheckHitTriggerDamage( gentity_t *attacker, const vec3_t start, const vec
 			continue;
 		}
 
-		Scr_AddEntityNum( attacker->s.number, SCR_CLASS_ENTITY );
+		Scr_AddEntity( attacker );
 		Scr_AddInt( damage );
-		Scr_NotifyNum( ent->s.number, SCR_CLASS_ENTITY, scr_const.damage, 2 );
+		Scr_Notify( ent, scr_const.damage, 2 );
 
 		Activate_trigger_damage( ent, attacker, damage, mod );
 
@@ -537,9 +537,9 @@ void G_GrenadeTouchTriggerDamage( gentity_t *attacker, const vec3_t start, const
 			continue;
 		}
 
-		Scr_AddEntityNum( attacker->s.number, SCR_CLASS_ENTITY );
+		Scr_AddEntity( attacker );
 		Scr_AddInt( damage );
-		Scr_NotifyNum( ent->s.number, SCR_CLASS_ENTITY, scr_const.damage, 2 );
+		Scr_Notify( ent, scr_const.damage, 2 );
 
 		Activate_trigger_damage( ent, attacker, damage, mod );
 

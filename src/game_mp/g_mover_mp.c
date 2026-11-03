@@ -1550,8 +1550,8 @@ void G_TryDoor( gentity_t *ent, gentity_t *other, gentity_t *activator ) {
 				return;
 			}
 
-			Scr_AddEntityNum( activator->s.number, SCR_CLASS_ENTITY );
-			Scr_NotifyNum( ent->s.number, SCR_CLASS_ENTITY, scr_const.trigger, 1 );
+			Scr_AddEntity( activator );
+			Scr_Notify( ent, scr_const.trigger, 1 );
 
 			if ( ent->teammaster && ent->team && ent != ent->teammaster ) {
 				ent->teammaster->active = qtrue;

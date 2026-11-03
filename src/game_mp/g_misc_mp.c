@@ -1051,7 +1051,7 @@ void G_SpawnTurret( gentity_t *ent, const char *weaponName ) {
 		Com_Error( ERR_DROP, "\x15" "bad weaponinfo '%s' specified for turret", weaponName );
 	}
 
-	weapon = bg_weaponInfo[ent->s.weapon];
+	weapon = BG_GetInfoForWeapon( ent->s.weapon );
 
 	if ( !level.spawning && !itemRegistered[ent->s.weapon] ) {
 		Scr_Error( va( "turret '%s' not precached", weaponName ) );

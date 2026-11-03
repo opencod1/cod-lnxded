@@ -16,12 +16,14 @@ BG_AmmoForWeapon
 BG_AnimParseError
 BG_AnimScriptEvent
 BG_AnimScriptStateChange
+BG_AnimUpdatePlayerStateConditions
 BG_AnimationForString
 BG_ClipForWeapon
 BG_CopyStringIntoBuffer
 BG_ExecuteCommand
 BG_FindAnimTrees
 BG_FindAnims
+BG_FindItemForWeapon
 BG_GetAmmoClipForName
 BG_GetAmmoClipName
 BG_GetAmmoClipSize
@@ -47,6 +49,7 @@ BG_IndexForString
 BG_IsAimDownSightWeapon
 BG_IsCrouchingAnim
 BG_IsPlayerWeaponAnAlt
+BG_IsPlayerWeaponInSlot
 BG_LoadAnimTreeInstances
 BG_PlayAnim
 BG_PlayAnimName
@@ -71,7 +74,9 @@ CheckVote
 ClampChar
 ClampShort
 ClearBounds
+ClientBegin
 ClientForString
+ClientImpacts
 ClientInactivityTimer
 ClientIntermissionThink
 ClientNumberFromString
@@ -242,12 +247,15 @@ G_SpawnVector
 G_TagIndex
 G_TempEntity
 G_TestEntityPosition
+G_TouchTriggers
 G_TransposeMatrix
 G_TryPushingEntity
 G_UpdateCvars
 G_UpdateHudElemsToClients
 G_Voice
+G_XAnimUpdateEnt
 G_setfog
+GetFreeCueSpot
 GotoPos3
 HudElem_Alloc
 HudElem_ClientDisconnect
@@ -330,6 +338,8 @@ Q_strupr
 QuatInverse
 QuatMultiply
 Rand_Init
+Reached_ScriptMover
+RegisterItem
 RespawnItem
 ReturnToPos1
 ReturnToPos1Rotate
@@ -497,6 +507,7 @@ ScriptEntCmd_RotateRoll
 ScriptEntCmd_RotateYaw
 ScriptEnt_MoveAxis
 ScriptEnt_RotateAxis
+SendScoreboardMessageToAllIntermissionClients
 SetMoverState
 SetPlaneSignbits
 ShortNoSwap

@@ -103,7 +103,7 @@ void Reached_ScriptMover( gentity_t *ent ) {
 			trap_LinkEntity( ent );
 
 			if ( done ) {
-				Scr_NotifyNum( ent->s.number, SCR_CLASS_ENTITY, scr_const.movedone, 0 );
+				Scr_Notify( ent, scr_const.movedone, 0 );
 			}
 		}
 	}
@@ -120,7 +120,7 @@ void Reached_ScriptMover( gentity_t *ent ) {
 				ent->r.currentAngles[YAW] = AngleNormalize360( ent->r.currentAngles[YAW] );
 				ent->r.currentAngles[ROLL] = AngleNormalize180( ent->r.currentAngles[ROLL] );
 
-				Scr_NotifyNum( ent->s.number, SCR_CLASS_ENTITY, scr_const.rotatedone, 0 );
+				Scr_Notify( ent, scr_const.rotatedone, 0 );
 			}
 		}
 	}

@@ -244,7 +244,7 @@ int vmMain( int command, int arg0, int arg1, int arg2, int arg3 ) {
 		G_DObjCalcPose( &level.gentities[arg0] );
 		break;
 	case 14:
-		result = arg0 >= 0 && arg0 <= bg_numWeapons;
+		result = arg0 >= 0 && arg0 <= BG_GetNumWeapons();
 		break;
 	case 15:
 		level.matchState = arg0;
@@ -499,7 +499,7 @@ void G_CheckForCursorHints( gentity_t *ent ) {
 			if ( !G_IsTurretUsable( other, ent ) ) {
 				continue;
 			}
-			weapInfo = bg_weaponInfo[other->s.weapon];
+			weapInfo = BG_GetInfoForWeapon( other->s.weapon );
 			hintType = HINT_MG42;
 			if ( *weapInfo->useHintString ) {
 				hintString = weapInfo->useHintStringIndex;
@@ -581,7 +581,7 @@ void G_CheckForPreventFriendlyFire( gentity_t *ent ) {
 
 	CalcMuzzlePoints( &fireInfo, ent );
 
-	if ( ent->client->ps.weapon && bg_weaponInfo[ent->client->ps.weapon]->rifleBullet ) {
+	if ( ent->client->ps.weapon && BG_GetInfoForWeapon( ent->client->ps.weapon )->rifleBullet ) {
 		partState = riflePriorityMap;
 	} else {
 		partState = bulletPriorityMap;
@@ -1002,8 +1002,9 @@ void SendScoreboardMessageToAllIntermissionClients( void ) {
 	}
 
 	for ( i = 0 ; i < level.maxclients ; i++ ) {
-		if ( level.clients[ i ].sess.connected == CON_CONNECTED
-			 && level.clients[ i ].ps.pm_type == PM_INTERMISSION ) {
+		gclient_t *cl = &level.clients[i];
+
+		if ( cl->sess.connected == CON_CONNECTED && cl->ps.pm_type == PM_INTERMISSION ) {
 			DeathmatchScoreboardMessage( g_entities + i );
 		}
 	}
@@ -1298,7 +1299,7 @@ void G_XAnimUpdateEnt( gentity_t *ent ) {
 		if ( ent->flags & 0x4000 ) {
 			break;
 		}
-		if ( !trap_DObjUpdateServerTime( ent, level.frameTime * 0.001f, qtrue ) ) {
+		if ( !G_DObjUpdateServerTime( ent, qtrue ) ) {
 			break;
 		}
 		Scr_RunCurrentThreads();
