@@ -1034,8 +1034,8 @@ void ClientEndFrame( gentity_t *ent ) {
 	clientInfo_t *ci;
 	const char  *name;
 	const char  *tagName;
-	qboolean dobjChanged;
 	int i;
+	qboolean dobjChanged;
 	int info;
 	vec3_t origin;
 
@@ -1071,7 +1071,7 @@ void ClientEndFrame( gentity_t *ent ) {
 	}
 
 	ent->takedamage = qtrue;
-	ent->r.svFlags = ( ent->r.svFlags & ~SVF_NOCLIENT ) | SVF_VISIBLE_PLAYER;
+	ent->r.svFlags = ( ent->r.svFlags | SVF_VISIBLE_PLAYER ) & ~SVF_NOCLIENT;
 	client->ps.pm_flags |= PMF_INWORLD;
 	client->ps.viewmodelIndex = client->sess.viewmodel;
 
@@ -1088,8 +1088,7 @@ void ClientEndFrame( gentity_t *ent ) {
 		client->ps.pm_type = PM_UFO;
 	} else if ( client->sess.sessionState == STATE_DEAD ) {
 		client->ps.pm_type = ent->linkInfo ? PM_DEAD_LINKED : PM_DEAD;
-		ent->r.svFlags = ( ent->r.svFlags & ~( SVF_NOCLIENT | SVF_VISIBLE_PLAYER ) )
-						 | SVF_NOCLIENT;
+		ent->r.svFlags = ( ent->r.svFlags | SVF_NOCLIENT ) & ~SVF_VISIBLE_PLAYER;
 		ent->takedamage = qfalse;
 	} else {
 		client->ps.pm_type = ent->linkInfo ? PM_NORMAL_LINKED : PM_NORMAL;
@@ -1097,7 +1096,7 @@ void ClientEndFrame( gentity_t *ent ) {
 
 	client->ps.gravity = (int)g_gravity.value;
 	client->ps.speed = (int)g_speed.value;
-	client->currentAimSpreadScale = client->ps.aimSpreadScale * ( 1.0 / 255.0 );
+	client->currentAimSpreadScale = client->ps.aimSpreadScale / 255.0;
 
 	G_CheckForPreventFriendlyFire( ent );
 	G_CheckForCursorHints( ent );
@@ -1146,9 +1145,10 @@ void ClientEndFrame( gentity_t *ent ) {
 	}
 
 	if ( ent->s.eType == ET_PLAYER ) {
-		ci = &bg_clientinfo[ent->s.clientNum];
-
 		ent->controller = G_PlayerController;
+
+		i = ent->s.clientNum;
+		ci = &bg_clientinfo[i];
 
 		ci->leanAmount = ent->s.angles2[YAW];
 		ci->leanFraction = ent->s.leanf;
@@ -1172,7 +1172,7 @@ void ClientEndFrame( gentity_t *ent ) {
 				client->sess.attachModelIndex[i] = 0;
 				client->sess.attachTagIndex[i] = 0;
 			} else {
-				name = trap_GetConfigstringConst( CS_MODELS + ent->attachModelIndex[i] );
+				name = G_ModelName( ent->attachModelIndex[i] );
 				client->sess.attachModelIndex[i] = ent->attachModelIndex[i];
 				if ( strcmp( ci->attachModelNames[i], name ) ) {
 					dobjChanged = qtrue;
