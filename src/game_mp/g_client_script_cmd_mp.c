@@ -209,6 +209,7 @@ void PlayerCmd_giveStartAmmo( unsigned int entnum ) {
 	gentity_t   *ent;
 	int weapon;
 	const char *weaponName;
+	const weaponInfo_t *weaponInfo;
 	int count;
 
 	GET_PLAYER_ENTITY( ent, entnum );
@@ -217,8 +218,8 @@ void PlayerCmd_giveStartAmmo( unsigned int entnum ) {
 	weapon = (byte)BG_GetWeaponIndexForName( weaponName );
 
 	if ( Com_BitCheck( (const int *)ent->client->ps.weapons, weapon ) ) {
-		count = BG_GetInfoForWeapon( weapon )->startAmmo
-				- ent->client->ps.ammo[BG_GetInfoForWeapon( weapon )->ammoIndex];
+		weaponInfo = BG_GetInfoForWeapon( weapon );
+		count = weaponInfo->startAmmo - ent->client->ps.ammo[weaponInfo->ammoIndex];
 		if ( count > 0 ) {
 			Add_Ammo( ent, weapon, count, qfalse );
 		}

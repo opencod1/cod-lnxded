@@ -398,6 +398,7 @@ PlaneFromPoints
 PlayerCmd_attackButtonPressed
 PlayerCmd_getCurrentWeapon
 PlayerCmd_giveMaxAmmo
+PlayerCmd_giveStartAmmo
 PlayerCmd_hasWeapon
 PlayerCmd_isOnGround
 PlayerCmd_meleeButtonPressed
