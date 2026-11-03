@@ -1342,8 +1342,8 @@ when the activate button is pressed, not from ClientCommand.
 */
 qboolean Cmd_Activate_f( gentity_t *ent ) {
 	gentity_t   *other;
-	unsigned short entNum;
 	qboolean found;
+	trace_t trace;
 
 	found = qtrue;
 
@@ -1352,17 +1352,20 @@ qboolean Cmd_Activate_f( gentity_t *ent ) {
 	}
 
 	if ( ent->active ) {
-		ent->active = ( ent->client->ps.eFlags & EF_TURRET_ACTIVE ) ? 2 : 0;
+		if ( ent->client->ps.eFlags & EF_TURRET_ACTIVE ) {
+			ent->active = 2;
+		} else {
+			ent->active = 0;
+		}
 		return qtrue;
 	}
 
 	G_CheckForCursorHints( ent );
 
-	entNum = ent->client->ps.serverCursorHintTrace.entityNum;
-	if ( entNum == ENTITYNUM_NONE ) {
+	if ( ent->client->ps.serverCursorHintTrace.entityNum == ENTITYNUM_NONE ) {
 		return qfalse;
 	}
-	other = &g_entities[entNum];
+	other = &g_entities[ent->client->ps.serverCursorHintTrace.entityNum];
 
 	if ( other->classname ) {
 		if ( other->classname == scr_const.func_door
@@ -1373,6 +1376,7 @@ qboolean Cmd_Activate_f( gentity_t *ent ) {
 			Scr_Notify( other, scr_const.trigger, 1 );
 			other->use( other, ent, ent );
 		} else if ( other->s.eType == ET_ITEM ) {
+			memset( &trace, 0, sizeof( trace ) );
 			Scr_AddEntity( ent );
 			Scr_Notify( other, scr_const.touch, 1 );
 			if ( other->touch ) {
