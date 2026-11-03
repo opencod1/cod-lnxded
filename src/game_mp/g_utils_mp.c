@@ -97,38 +97,11 @@ int G_FindConfigstringIndex( const char *name, int start, int max, qboolean crea
 }
 
 int G_LocalizedStringIndex( const char *name ) {
-	int i;
-	const char  *s;
-	qboolean create;
-
 	if ( !name[0] ) {
 		return 0;
 	}
-
-	create = level.spawning;
-
-	for ( i = 1 ; i < CS_LOCALIZED_STRINGS_COUNT ; i++ ) {
-		s = trap_GetConfigstringConst( CS_LOCALIZED_STRINGS + i );
-		if ( !s[0] ) {
-			break;
-		}
-		if ( !_stricmp( s, name ) ) {
-			return i;
-		}
-	}
-
-	if ( !create ) {
-		Scr_Error( va( "%s \"%s\" not precached", "localized string", name ) );
-		return 0;
-	}
-
-	if ( i == CS_LOCALIZED_STRINGS_COUNT ) {
-		G_Error( "G_FindConfigstringIndex: overflow" );
-	}
-
-	trap_SetConfigstring( CS_LOCALIZED_STRINGS + i, name );
-
-	return i;
+	return G_FindConfigstringIndex( name, CS_LOCALIZED_STRINGS, CS_LOCALIZED_STRINGS_COUNT,
+									level.spawning, "localized string" );
 }
 
 int G_ShaderIndex( const char *name ) {

@@ -243,6 +243,7 @@ G_InitObjectives
 G_InitTurrets
 G_IsPlaying
 G_KillBox
+G_LocalizedStringIndex
 G_LogPrintf
 G_MissileDie
 G_ModelIndex
@@ -834,3 +835,4 @@ vectosignedyaw
 vectoyaw
 vtos
 vtosf
+weapon_grenadelauncher_fire

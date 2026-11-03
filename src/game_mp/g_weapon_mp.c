@@ -106,24 +106,15 @@ Bullet_Endpos
 void Bullet_Endpos( float spread, vec3_t end, const weaponFireInfo_t *fireInfo ) {
 	float r, u;
 	float spreadDist;
-	rfloat rs, us;
 
-	spreadDist = FCAST( tan( ( spread * M_PI ) * ( 1.0f / 180.0f ) ) ) * 8192.0f;
+	spreadDist = FCAST( tan( spread * M_PI / 180 ) ) * 8192.0f;
 	gunrandom( &r, &u );
-	rs = (double)r * spreadDist;
-	us = (double)u * spreadDist;
+	r *= spreadDist;
+	u *= spreadDist;
 
-	end[0] = fireInfo->forward[0] * 8192.0f + fireInfo->start[0];
-	end[1] = fireInfo->forward[1] * 8192.0f + fireInfo->start[1];
-	end[2] = fireInfo->forward[2] * 8192.0f + fireInfo->start[2];
-
-	end[0] = rs * fireInfo->right[0] + end[0];
-	end[1] = rs * fireInfo->right[1] + end[1];
-	end[2] = rs * fireInfo->right[2] + end[2];
-
-	end[0] = us * fireInfo->up[0] + end[0];
-	end[1] = us * fireInfo->up[1] + end[1];
-	end[2] = us * fireInfo->up[2] + end[2];
+	VectorMA( fireInfo->start, 8192.0f, fireInfo->forward, end );
+	VectorMA( end, r, fireInfo->right, end );
+	VectorMA( end, u, fireInfo->up, end );
 }
 
 /*
@@ -268,20 +259,15 @@ gentity_t *weapon_grenadelauncher_fire( gentity_t *self, int weapon,
 	vec3_t dir;
 	rfloat dot;
 
-	dir[0] = fireInfo->weapInfo->projectileSpeed * fireInfo->forward[0];
-	dir[1] = fireInfo->weapInfo->projectileSpeed * fireInfo->forward[1];
-	dir[2] = fireInfo->weapInfo->projectileSpeed * fireInfo->forward[2]
-			 + fireInfo->weapInfo->projectileSpeedUp;
+	VectorScale( fireInfo->forward, fireInfo->weapInfo->projectileSpeed, dir );
+	dir[2] += fireInfo->weapInfo->projectileSpeedUp;
 
 	grenade = fire_grenade( self, fireInfo->start, dir, weapon );
 
 	// add whatever the thrower's own velocity contributes along the throw
 	VectorNormalize( dir );
-	dot = dir[2] * self->client->ps.velocity[2] + dir[1] * self->client->ps.velocity[1]
-		  + dir[0] * self->client->ps.velocity[0];
-	grenade->s.pos.trDelta[0] = dir[0] * dot + grenade->s.pos.trDelta[0];
-	grenade->s.pos.trDelta[1] = dir[1] * dot + grenade->s.pos.trDelta[1];
-	grenade->s.pos.trDelta[2] = dot * dir[2] + grenade->s.pos.trDelta[2];
+	dot = DotProduct( self->client->ps.velocity, dir );
+	VectorMA( grenade->s.pos.trDelta, dot, dir, grenade->s.pos.trDelta );
 
 	return grenade;
 }
