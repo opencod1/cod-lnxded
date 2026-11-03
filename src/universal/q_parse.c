@@ -545,17 +545,9 @@ int Com_SkipBracedSection( char **data_p, int depth ) {
 Com_SkipRestOfLine
 =================
 */
-#ifndef GAMEDLL
 void Com_SkipRestOfLine( char **data_p ) {
 	char    *p;
 	int c;
-#else
-void Com_SkipRestOfLine( int unused, char **data_p ) {
-	char    *p;
-	int c;
-
-	(void)unused;
-#endif
 
 	p = *data_p;
 	if ( !p ) {

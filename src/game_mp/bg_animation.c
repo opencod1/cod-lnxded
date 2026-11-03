@@ -1655,7 +1655,7 @@ int BG_AnimScriptEvent( playerState_t *ps, scriptAnimEventTypes_t event, qboolea
 BG_GetAnimString
 ===============
 */
-char *BG_GetAnimString( int anim ) {
+char *BG_GetAnimString( int client, int anim ) {
 	if ( (unsigned int)anim >= (unsigned int)globalScriptData->numAnimations ) {
 		BG_AnimParseError( "BG_GetAnimString: anim index is out of range" );
 	}
@@ -1752,7 +1752,7 @@ BG_GetAnimationForIndex
   returns the animation_t for the given index
 ===============
 */
-animation_t *BG_GetAnimationForIndex( int index ) {
+animation_t *BG_GetAnimationForIndex( int client, int index ) {
 	if ( (unsigned int)index >= (unsigned int)globalScriptData->numAnimations ) {
 		Com_Error( ERR_DROP, "\x15" "BG_GetAnimationForIndex: index out of bounds" );
 	}
@@ -1806,7 +1806,7 @@ void BG_AnimUpdatePlayerStateConditions( pmove_t *pmove ) {
 qboolean BG_IsCrouchingAnim( clientInfo_t *ci, int anim ) {
 	animation_t *animation;
 
-	animation = BG_GetAnimationForIndex( anim & ~ANIM_TOGGLEBIT );
+	animation = BG_GetAnimationForIndex( 0, anim & ~ANIM_TOGGLEBIT );
 
 	if ( animation->movetype
 		 & ( ( 1 << ANIM_MT_IDLECR ) | ( 1 << ANIM_MT_WALKCR ) | ( 1 << ANIM_MT_WALKCRBK ) ) ) {
@@ -1823,7 +1823,7 @@ BG_IsProneAnim
 qboolean BG_IsProneAnim( clientInfo_t *ci, int anim ) {
 	animation_t *animation;
 
-	animation = BG_GetAnimationForIndex( anim & ~ANIM_TOGGLEBIT );
+	animation = BG_GetAnimationForIndex( 0, anim & ~ANIM_TOGGLEBIT );
 
 	return ( animation->movetype
 			 & ( ( 1 << ANIM_MT_IDLEPRONE ) | ( 1 << ANIM_MT_WALKPRONE ) | ( 1 << ANIM_MT_WALKPRONEBK ) ) ) != 0;

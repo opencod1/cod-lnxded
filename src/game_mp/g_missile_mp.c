@@ -359,7 +359,7 @@ G_MissileDie
 */
 void G_MissileDie( gentity_t *self, gentity_t *inflictor, gentity_t *attacker, int damage,
 				   int mod, int weapon, const float *dir, int hitLoc ) {
-	if ( attacker != self ) {
+	if ( inflictor != self ) {
 		self->takedamage = qfalse;
 		self->think = G_ExplodeMissile;
 		self->nextthink = level.time + 10;

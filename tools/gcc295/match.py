@@ -7,8 +7,10 @@ retail's bytes. Relocated fields in our object (4 bytes each) are masked: retail
 link-time values there.
 
 usage:
-    python tools/gcc295/match.py [files...] [--flags "..."] [-v] [--diff NAME]
+    python tools/gcc295/match.py [files...] [--flags "..."] [-v] [--diff NAME] [--save]
     files default to the game module's sources (CMakeLists.txt's game target).
+    tools/gcc295/matching.txt lists the functions that match; a run reports any it lost
+    (and exits 1), and --save after a full run records the new set.
 """
 import argparse
 import os
@@ -24,6 +26,8 @@ REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 GCC = os.path.join(REPO, "toolchain", "gcc295", "bin", "i686-pc-linux-gnu-gcc.exe")
 RETAIL = r"E:\2026\CoD1symbols\1.1\Linux\game.mp.i386.so"
 OUT = os.path.join(REPO, "build-gcc295")
+# functions known to match; a run that loses one reports it and exits 1
+BASELINE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "matching.txt")
 # Retail's flags as far as the code shows: -O3 (small functions inlined), frame pointer kept,
 # IEEE float compares (no -ffast-math; the inline fsqrt is glibc 2.1's <bits/mathinline.h>),
 # default -mcpu=pentiumpro of an i686-pc-linux-gnu compiler.
@@ -168,6 +172,8 @@ def main():
     ap.add_argument("files", nargs="*")
     ap.add_argument("--flags", default=DEFAULT_FLAGS)
     ap.add_argument("-v", action="store_true", help="list every function")
+    ap.add_argument("--save", action="store_true",
+                    help="record the matching functions in tools/gcc295/matching.txt")
     ap.add_argument("--as-is", action="store_true",
                     help="keep the compiler's placement instead of retail's address mod 16")
     ap.add_argument("--diff", action="append", default=[], help="disassemble NAME side by side")
@@ -175,6 +181,7 @@ def main():
     files = a.files or game_sources()
     R = retail_funcs()
     totals = {"match": 0, "differs": 0, "size": 0, "missing": 0}
+    matched, compared = set(), set()
     nbytes = [0, 0]
     for src in files:
         obj = compile_one(src, a.flags, a.v, None if a.as_is else R)
@@ -197,11 +204,28 @@ def main():
         if a.v:
             for n in sorted(res):
                 print("    %-8s %s (ours %d, retail %d)" % (res[n], n, len(O[n][0]), len(R[n][1])))
+        matched.update(n for n, v in res.items() if v == "match")
+        compared.update(res)
     t = sum(totals[k] for k in ("match", "differs", "size"))
     print("\nfunctions: %d match, %d same size but differ, %d different size (of %d)"
           % (totals["match"], totals["differs"], totals["size"], t))
     if nbytes[1]:
         print("bytes in matching functions: %d / %d (%.1f%%)" % (nbytes[0], nbytes[1], 100.0 * nbytes[0] / nbytes[1]))
+
+    # regressions against the committed list of matching functions
+    base = set(open(BASELINE).read().split()) if os.path.isfile(BASELINE) else set()
+    lost = sorted((base & compared) - matched)
+    if lost:
+        print("\nREGRESSED (matched before): " + " ".join(lost))
+    if a.save:
+        if a.files:
+            raise SystemExit("--save needs a full run (no file arguments)")
+        open(BASELINE, "w", newline="\n").write("\n".join(sorted(matched)) + "\n")
+        print("saved %d matching functions to %s" % (len(matched), os.path.relpath(BASELINE, REPO)))
+    elif not a.files and matched - base:
+        print("%d newly matching; run with --save to record them" % len(matched - base))
+    if lost:
+        sys.exit(1)
 
 
 if __name__ == "__main__":
