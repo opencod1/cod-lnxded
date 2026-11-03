@@ -24,6 +24,7 @@ int PM_GetViewHeightLerpTime( const playerState_t *ps, int target, int down );
 
 void trap_AddDebugLine( const vec3_t start, const vec3_t end, const vec3_t color,
 						int depthTest, int duration );
+void G_DebugLine( const vec3_t start, const vec3_t end, const vec3_t color, int depthTest, int duration );
 void G_DebugBox( const vec3_t mins, const vec3_t maxs, const vec3_t color,
 				 int depthTest, int duration );
 void G_DebugCircleEx( const vec3_t dir, const vec3_t org, float radius, const vec3_t color,

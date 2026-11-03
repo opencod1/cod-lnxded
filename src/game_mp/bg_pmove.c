@@ -37,6 +37,7 @@ void trap_SnapVector( float *v );
 extern const vec4_t colorWhite;
 void trap_AddDebugLine( const vec3_t start, const vec3_t end, const vec3_t color,
 						int depthTest, int duration );
+void G_DebugLine( const vec3_t start, const vec3_t end, const vec3_t color, int depthTest, int duration );
 
 void G_DebugArc( const vec3_t origin, float radius, float startAngle, float endAngle,
 				 const vec3_t color, int depthTest, int duration );
