@@ -1032,8 +1032,8 @@ void Cmd_CallVote_f( gentity_t *ent ) {
 	int clientNum;
 	char arg1[256];
 	char arg2[256];
-	char arg3[256];
 	char cleanName[64];
+	char arg3[256];
 	vmCvar_t mapname;
 
 	if ( !g_allowVote.integer ) {
@@ -1166,12 +1166,12 @@ void Cmd_CallVote_f( gentity_t *ent ) {
 			}
 		} else {
 			clientNum = atoi( arg2 );
-			if ( ( clientNum || !Q_stricmp( arg2, "0" ) ) && clientNum >= 0 && clientNum < MAX_CLIENTS
-				 && level.clients[clientNum].sess.connected == CON_CONNECTED ) {
+			if ( ( !clientNum && Q_stricmp( arg2, "0" ) ) || clientNum < 0 || clientNum >= MAX_CLIENTS
+				 || level.clients[clientNum].sess.connected != CON_CONNECTED ) {
+				clientNum = MAX_CLIENTS;
+			} else {
 				Q_strncpyz( cleanName, level.clients[clientNum].sess.name, sizeof( cleanName ) );
 				Q_CleanStr( cleanName );
-			} else {
-				clientNum = MAX_CLIENTS;
 			}
 		}
 
