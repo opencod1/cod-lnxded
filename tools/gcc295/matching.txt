@@ -409,6 +409,7 @@ PM_VerifyPronePosition
 PM_WeaponAmmoAvailable
 PM_WeaponClipEmpty
 PM_WeaponUseAmmo
+P_DamageFeedback
 Pain_trigger_damage
 ParseConfigStringToStruct
 PerpendicularVector
@@ -880,6 +881,7 @@ trap_Z_MallocInternal
 trigger_use
 turret_controller
 turret_think
+turret_think_client
 turret_use
 tv
 use_corona

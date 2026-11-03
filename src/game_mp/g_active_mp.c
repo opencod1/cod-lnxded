@@ -86,14 +86,15 @@ void P_DamageFeedback( gentity_t *player ) {
 	}
 
 	// total points of damage shot at the player this frame
-	if ( client->damage_blood <= 0 ) {
+	percent = client->damage_blood;
+	if ( percent <= 0 ) {
 		return;
 	}
 	if ( client->sess.maxHealth <= 0 ) {
 		return;
 	}
 
-	percent = 100 * client->damage_blood / client->sess.maxHealth;
+	percent = 100 * percent / client->sess.maxHealth;
 	if ( percent > 127 ) {
 		percent = 127;
 	}
@@ -122,10 +123,10 @@ void P_DamageFeedback( gentity_t *player ) {
 	} else {
 		vectoangles( client->damage_from, angles );
 		AnglesToAxis( client->ps.viewangles, axis );
-		client->viewKickYaw = -( DotProduct( axis[1], client->damage_from ) * kick );
-		client->viewKickPitch = DotProduct( axis[0], client->damage_from ) * kick;
-		client->ps.damagePitch = (int)( angles[PITCH] * ( 256.0f / 360.0f ) );
-		client->ps.damageYaw = (int)( angles[YAW] * ( 256.0f / 360.0f ) );
+		client->viewKickYaw = -kick * DotProduct( client->damage_from, axis[1] );
+		client->viewKickPitch = kick * DotProduct( client->damage_from, axis[0] );
+		client->ps.damagePitch = (int)( angles[PITCH] / 360.0f * 256.0f );
+		client->ps.damageYaw = (int)( angles[YAW] / 360.0f * 256.0f );
 	}
 
 	// play an apropriate pain sound

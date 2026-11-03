@@ -588,7 +588,7 @@ static void turret_shoot_internal( gentity_t *self, gentity_t *player ) {
 	}
 }
 
-static void turret_track( gentity_t *player, gentity_t *turret ) {
+static void turret_track( gentity_t *turret, gentity_t *player ) {
 	turret_t *t;
 	const weaponInfo_t *weapon;
 
@@ -673,13 +673,12 @@ void turret_think_client( gentity_t *self ) {
 
 	player = &g_entities[self->r.ownerNum];
 
-	if ( player->active != 1 || player->client->sess.sessionState != STATE_PLAYING ) {
+	if ( player->active == 1 && player->client->sess.sessionState == STATE_PLAYING ) {
+		turret_track( self, player );
+		turret_UpdateSound( self );
+	} else {
 		G_ClientStopUsingTurret( self );
-		return;
 	}
-
-	turret_track( player, self );
-	turret_UpdateSound( self );
 }
 
 /*
