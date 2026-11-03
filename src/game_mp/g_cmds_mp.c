@@ -132,7 +132,7 @@ char *ConcatArgs( int start ) {
 		}
 	}
 
-	*( line + len ) = 0;
+	line[len] = 0;
 
 	return line;
 }

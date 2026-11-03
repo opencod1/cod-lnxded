@@ -141,6 +141,7 @@ Com_StripExtension
 Com_StripFilename
 Com_UngetToken
 Com_sprintf
+ConcatArgs
 Concussive_fx
 Concussive_think
 ConsoleCommand
@@ -266,11 +267,13 @@ G_ShaderIndex
 G_ShellShockIndex
 G_ShutdownGame
 G_SoundAliasIndex
+G_Spawn
 G_SpawnEntitiesFromString
 G_SpawnFloat
 G_SpawnGEntityFromSpawnVars
 G_SpawnInt
 G_SpawnItem
+G_SpawnPlayerClone
 G_SpawnString
 G_SpawnTurret
 G_SpawnVector
@@ -669,6 +672,7 @@ multi_wait
 target_location_linkup
 trap_AddDebugLine
 trap_AddDebugString
+trap_AddTestClient
 trap_AdjustAreaPortalState
 trap_AreasConnected
 trap_Argc
@@ -778,6 +782,7 @@ trap_XAnimGetLength
 trap_XAnimGetLengthSeconds
 trap_XAnimGetNumChildren
 trap_XAnimGetRelDelta
+trap_XAnimGetRoot
 trap_XAnimGetTime
 trap_XAnimGetWeight
 trap_XAnimHasFinished

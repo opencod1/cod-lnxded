@@ -322,10 +322,10 @@ gentity_t *trap_AddTestClient( void ) {
 	int clientNum;
 
 	clientNum = syscall( G_ADD_TEST_CLIENT );
-	if ( clientNum >= 0 ) {
-		return &level.gentities[clientNum];
+	if ( clientNum < 0 ) {
+		return NULL;
 	}
-	return NULL;
+	return &level.gentities[clientNum];
 }
 
 qboolean trap_GetArchivedPlayerState( int clientNum, int *frameTime, playerState_t *ps ) {
@@ -376,7 +376,7 @@ scr_anim_t trap_XAnimGetRoot( const XAnimTree *tree ) {
 	scr_anim_t anim;
 
 	anim.index = 0;
-	anim.anims = (unsigned short)Scr_GetAnimsIndex( syscall( G_DEREF_DWORD, tree ) );
+	anim.anims = (unsigned short)Scr_GetAnimsIndex( (int)trap_XAnimGetAnims( tree ) );
 	return anim;
 }
 

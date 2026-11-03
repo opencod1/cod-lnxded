@@ -935,7 +935,8 @@ gentity_t *G_Spawn( void ) {
 	gentity_t   *e;
 	int i;
 
-	if ( !level.freeListHead ) {
+	e = level.freeListHead;
+	if ( !e ) {
 		if ( level.num_entities == MAX_GENTITIES - 2 ) {
 			for ( i = 0 ; i < level.num_entities ; i++ ) {
 				G_Printf( "%4i: '%s', origin: %f %f %f\n", i,
@@ -982,7 +983,7 @@ gentity_t *G_SpawnPlayerClone( void ) {
 	e = &level.gentities[MAX_CLIENTS + level.playerCloneCursor];
 	level.playerCloneCursor = ( level.playerCloneCursor + 1 ) % BODY_QUEUE_SIZE;
 
-	eFlags = ~e->s.eFlags & EF_TELEPORT_BIT;
+	eFlags = ( e->s.eFlags & EF_TELEPORT_BIT ) ^ EF_TELEPORT_BIT;
 
 	if ( e->inuse ) {
 		G_FreeEntity( e );
