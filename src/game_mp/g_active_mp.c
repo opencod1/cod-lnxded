@@ -281,7 +281,7 @@ void SpectatorThink( gentity_t *ent, usercmd_t *ucmd ) {
 	client->wbuttons = client->sess.cmd.wbuttons;
 
 	if ( client->sess.forceSpectatorClient < 0 && client->spectatorClient >= 0
-		 && ( ( client->buttons ^ client->oldbuttons ) & BUTTON_ADS ) ) {
+		 && ( client->buttons & BUTTON_ADS ) != ( client->oldbuttons & BUTTON_ADS ) ) {
 		StopFollowing( ent );
 	}
 
@@ -724,11 +724,7 @@ void G_RunClient( gentity_t *ent ) {
 	}
 
 	if ( ent->linkInfo ) {
-		if ( ent->client->sess.sessionState == STATE_DEAD ) {
-			ent->client->ps.pm_type = PM_DEAD_LINKED;
-		} else {
-			ent->client->ps.pm_type = PM_NORMAL_LINKED;
-		}
+		ent->client->ps.pm_type = ent->client->sess.sessionState == STATE_DEAD ? PM_DEAD_LINKED : PM_NORMAL_LINKED;
 
 		G_SetFixedLink( ent, 2 );
 
@@ -756,14 +752,13 @@ void IntermissionClientEndFrame( gentity_t *ent ) {
 
 	client = ent->client;
 
-	ent->r.svFlags = ( ent->r.svFlags & ~( SVF_NOCLIENT | SVF_VISIBLE_PLAYER ) ) | SVF_NOCLIENT;
+	ent->r.svFlags = ( ent->r.svFlags & ~SVF_VISIBLE_PLAYER ) | SVF_NOCLIENT;
 	ent->takedamage = qfalse;
 	ent->r.contents = 0;
 
 	client->ps.pm_flags &= ~PMF_INWORLD;
-	client->ps.eFlags &= ~EF_TALK;
+	client->ps.eFlags &= ~( EF_TALK | EF_FIRING );
 	client->ps.pm_type = PM_INTERMISSION;
-	client->ps.eFlags &= ~EF_FIRING;
 	client->ps.viewmodelIndex = 0;
 }
 
@@ -782,9 +777,9 @@ void SpectatorClientEndFrame( gentity_t *ent ) {
 
 	client = ent->client;
 
+	ent->r.svFlags = ( ent->r.svFlags & ~SVF_VISIBLE_PLAYER ) | SVF_NOCLIENT;
 	ent->takedamage = qfalse;
 	ent->r.contents = 0;
-	ent->r.svFlags = ( ent->r.svFlags & ~SVF_VISIBLE_PLAYER ) | SVF_NOCLIENT;
 
 	client->ps.pm_flags &= ~PMF_INWORLD;
 	client->ps.viewmodelIndex = 0;

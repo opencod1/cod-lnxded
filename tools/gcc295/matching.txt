@@ -253,6 +253,7 @@ G_Printf
 G_ProcessIPBans
 G_RegisterCvars
 G_RotatePoint
+G_RunClient
 G_RunItem
 G_RunMover
 G_RunThink
@@ -312,6 +313,7 @@ InitMoverRotate
 InitScriptMover
 InitSentientTrigger
 InitTrigger
+IntermissionClientEndFrame
 IsItemRegistered
 LaunchItem
 LittleLong64
@@ -604,6 +606,7 @@ SetPlaneSignbits
 ShortNoSwap
 ShortSwap
 SnapVectorTowards
+SpectatorThink
 StopFollowing
 Svcmd_AddIP_f
 Svcmd_EntityList_f
