@@ -117,6 +117,7 @@ Com_BitCheck
 Com_BitClear
 Com_BitSet
 Com_Clamp
+Com_Compress
 Com_DPrintf
 Com_DefaultExtension
 Com_EndParseSession
@@ -131,7 +132,9 @@ Com_Parse3DMatrix
 Com_ParseFloat
 Com_ParseInt
 Com_ParseOnLine
+Com_ParseRestOfLine
 Com_ParseReturnToMark
+Com_ParseSetMark
 Com_Printf
 Com_ResetParseSessions
 Com_ScriptError

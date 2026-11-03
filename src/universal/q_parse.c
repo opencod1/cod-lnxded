@@ -106,12 +106,15 @@ void Com_UngetToken( void ) {
 	lastTokenPos = prevTokenPos;
 }
 
-void Com_ParseSetMark( int *mark, char **data_p ) {
-	mark[0] = parseInfo->currentLine;
+void Com_ParseSetMark( char **data_p, int *mark ) {
+	parseInfo_t *pi;
+
+	pi = parseInfo;
+	mark[0] = pi->currentLine;
 	mark[1] = (int)*data_p;
-	mark[2] = parseInfo->ungetReady;
-	mark[3] = parseInfo->ungetLineSave;
-	mark[4] = (int)parseInfo->ungetTokenSave;
+	mark[2] = pi->ungetReady;
+	mark[3] = pi->ungetLineSave;
+	mark[4] = (int)pi->ungetTokenSave;
 }
 
 void Com_ParseReturnToMark( char **data_p, int *mark ) {
@@ -143,6 +146,7 @@ int Com_Compress( char *data_p ) {
 	char    *datai, *datao;
 	char c;
 	int size;
+	qboolean ws = qfalse;
 
 	size = 0;
 	datao = datai = data_p;
@@ -150,6 +154,7 @@ int Com_Compress( char *data_p ) {
 		while ( ( c = *datai ) != 0 ) {
 			if ( c == '\r' || c == '\n' ) {
 				*datao++ = c;
+				ws = qfalse;
 				datai++;
 				size++;
 			} else if ( c == '/' && datai[1] == '/' ) {
@@ -157,8 +162,8 @@ int Com_Compress( char *data_p ) {
 				while ( *datai && *datai != '\n' ) {
 					datai++;
 				}
-			}
-			else if ( c == '/' && datai[1] == '*' ) {
+				ws = qfalse;
+			} else if ( c == '/' && datai[1] == '*' ) {
 				// skip /* */ comments
 				if ( *datai ) {
 					while ( *datai && ( *datai != '*' || datai[1] != '/' ) ) {
@@ -168,9 +173,14 @@ int Com_Compress( char *data_p ) {
 						datai += 2;
 					}
 				}
+				ws = qfalse;
 			} else {
+				if ( ws ) {
+					*datao++ = ' ';
+				}
 				*datao++ = c;
 				datai++;
+				ws = qfalse;
 				size++;
 			}
 		}
@@ -567,11 +577,7 @@ char *Com_ParseRestOfLine( char **data_p ) {
 	char    *token;
 
 	com_lineBuffer[0] = 0;
-	while ( 1 ) {
-		token = Com_ParseOnLine( data_p );
-		if ( !token[0] ) {
-			break;
-		}
+	while ( ( token = Com_ParseOnLine( data_p ) )[0] ) {
 		if ( com_lineBuffer[0] ) {
 			Q_strcat( com_lineBuffer, sizeof( com_lineBuffer ), " " );
 		}
