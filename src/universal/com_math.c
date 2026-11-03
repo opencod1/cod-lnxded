@@ -258,16 +258,24 @@ void AddPointToBounds( const vec3_t v, vec3_t mins, vec3_t maxs ) {
 	}
 }
 
-void ExpandBounds( const vec3_t mins, vec3_t outMins, const vec3_t maxs, vec3_t outMaxs ) {
-	int i;
-
-	for ( i = 0 ; i < 3 ; i++ ) {
-		if ( outMins[i] > mins[i] ) {
-			outMins[i] = mins[i];
-		}
-		if ( outMaxs[i] < maxs[i] ) {
-			outMaxs[i] = maxs[i];
-		}
+void ExpandBounds( const vec3_t mins, const vec3_t maxs, vec3_t outMins, vec3_t outMaxs ) {
+	if ( outMins[0] > mins[0] ) {
+		outMins[0] = mins[0];
+	}
+	if ( outMaxs[0] < maxs[0] ) {
+		outMaxs[0] = maxs[0];
+	}
+	if ( outMins[1] > mins[1] ) {
+		outMins[1] = mins[1];
+	}
+	if ( outMaxs[1] < maxs[1] ) {
+		outMaxs[1] = maxs[1];
+	}
+	if ( outMins[2] > mins[2] ) {
+		outMins[2] = mins[2];
+	}
+	if ( outMaxs[2] < maxs[2] ) {
+		outMaxs[2] = maxs[2];
 	}
 }
 

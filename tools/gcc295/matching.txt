@@ -159,6 +159,7 @@ Door_reverse_sounds
 DroppedItemClearOwner
 DynaSink
 ExitLevel
+ExpandBounds
 FireWeaponMelee
 FloatNoSwap
 FloatSwap
