@@ -196,6 +196,8 @@ G_AddEvent
 G_AddLean
 G_AddPredictableEvent
 G_AddSpawnVarToken
+G_CalcTagParentAxis
+G_CalcTagParentRelAxis
 G_CallSpawn
 G_CallSpawnEntity
 G_CheckForPreventFriendlyFire
@@ -221,6 +223,7 @@ G_EntDetachAll
 G_EntIsLinkedTo
 G_EntLinkTo
 G_EntLinkToWithOffset
+G_EntUnlink
 G_Error
 G_Error_Localized
 G_FilterPacket
@@ -229,6 +232,7 @@ G_FindConfigstringIndex
 G_FindStr
 G_FindTeams
 G_FreeEntities
+G_FreeEntity
 G_FreeEntityRefs
 G_FreeTurret
 G_GeneralLink
@@ -267,6 +271,7 @@ G_SetAngle
 G_SetClientContents
 G_SetClientSound
 G_SetConstString
+G_SetFixedLink
 G_SetModel
 G_SetMovedir
 G_SetOrigin
@@ -294,6 +299,8 @@ G_Trigger
 G_TryPushingEntity
 G_UpdateCvars
 G_UpdateHudElemsToClients
+G_UpdateTagInfo
+G_UpdateTagInfoOfChildren
 G_Voice
 G_XAnimUpdate
 G_XAnimUpdateEnt

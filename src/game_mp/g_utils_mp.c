@@ -389,6 +389,7 @@ child list.
 */
 void G_EntUnlink( gentity_t *ent ) {
 	entityLinkInfo_t    *linkInfo;
+	gentity_t           *parent;
 	gentity_t           *prev;
 	gentity_t           *child;
 
@@ -400,8 +401,9 @@ void G_EntUnlink( gentity_t *ent ) {
 	G_SetOrigin( ent, ent->r.currentOrigin );
 	G_SetAngle( ent, ent->r.currentAngles );
 
+	parent = linkInfo->parent;
 	prev = NULL;
-	for ( child = linkInfo->parent->firstChild ; child != ent ;
+	for ( child = parent->firstChild ; child != ent ;
 		  child = child->linkInfo->nextChild ) {
 		prev = child;
 	}
@@ -409,7 +411,7 @@ void G_EntUnlink( gentity_t *ent ) {
 	if ( prev ) {
 		prev->linkInfo->nextChild = linkInfo->nextChild;
 	} else {
-		linkInfo->parent->firstChild = linkInfo->nextChild;
+		parent->firstChild = linkInfo->nextChild;
 	}
 
 	ent->linkInfo = NULL;
@@ -474,6 +476,7 @@ void G_CalcTagParentAxis( gentity_t *child, matrix43_t *outAxis ) {
 	entityLinkInfo_t    *linkInfo;
 	gentity_t           *parent;
 	matrix43_t parentAxis;
+	float *mat;
 
 	linkInfo = child->linkInfo;
 	parent = linkInfo->parent;
@@ -483,8 +486,8 @@ void G_CalcTagParentAxis( gentity_t *child, matrix43_t *outAxis ) {
 		VectorCopy( parent->r.currentOrigin, parentAxis.origin );
 
 		G_DObjCalcBone( parent, linkInfo->parentTagIndex );
-		DObjSkelMatrixMultiply43( (float *)( linkInfo->parentTagIndex * 64
-								  + (int)trap_DObjGetMatrixArray( parent ) ), &parentAxis, outAxis );
+		mat = trap_DObjGetMatrixArray( parent );
+		DObjSkelMatrixMultiply43( mat + linkInfo->parentTagIndex * 16, &parentAxis, outAxis );
 	} else {
 		AnglesToAxis( parent->r.currentAngles, outAxis->axis );
 		VectorCopy( parent->r.currentOrigin, outAxis->origin );
@@ -538,8 +541,8 @@ transform, 1 takes the origin plus the yaw, 2 takes the origin only.
 */
 void G_SetFixedLink( gentity_t *ent, int mode ) {
 	entityLinkInfo_t    *linkInfo;
-	matrix43_t parentAxis;
 	matrix43_t linkedAxis;
+	matrix43_t parentAxis;
 
 	G_CalcTagParentAxis( ent, &parentAxis );
 	linkInfo = ent->linkInfo;
