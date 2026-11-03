@@ -1388,7 +1388,7 @@ BG_GetEmptySlotForWeapon
 ==============
 */
 int BG_GetEmptySlotForWeapon( const playerState_t *ps, int weapon ) {
-	int weaponSlot;
+	weapSlot_t weaponSlot;
 
 	weaponSlot = bg_weaponInfo[weapon]->weaponSlot;
 	switch ( weaponSlot ) {
@@ -1789,7 +1789,7 @@ int BG_WeaponAmmo( const playerState_t *ps, int weapon ) {
 	const weaponInfo_t *weaponInfo;
 
 	weaponInfo = bg_weaponInfo[weapon];
-	return ps->ammoclip[weaponInfo->clipIndex] + ps->ammo[weaponInfo->ammoIndex];
+	return ps->ammo[weaponInfo->ammoIndex] + ps->ammoclip[weaponInfo->clipIndex];
 }
 
 /*

@@ -958,7 +958,7 @@ void MakeNormalVectors( const vec3_t forward, vec3_t right, vec3_t up ) {
 	right[2] = forward[1];
 	right[0] = forward[2];
 
-	d = right[0] * forward[0] + right[2] * forward[2] + right[1] * forward[1];
+	d = DotProduct( right, forward );
 	VectorMA( right, -d, forward, right );
 	VectorNormalize( right );
 	CrossProduct( right, forward, up );

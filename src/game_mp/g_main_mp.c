@@ -738,7 +738,8 @@ void G_FreeEntities( void ) {
 	int i;
 	gentity_t   *ent;
 
-	for ( i = 0, ent = g_entities ; i < level.num_entities ; i++, ent++ ) {
+	ent = g_entities;
+	for ( i = 0 ; i < level.num_entities ; i++, ent++ ) {
 		if ( ent->inuse ) {
 			G_FreeEntity( ent );
 		}

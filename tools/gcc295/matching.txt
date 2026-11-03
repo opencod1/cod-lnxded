@@ -29,6 +29,7 @@ BG_GetAmmoTypeName
 BG_GetAnimScriptEvent
 BG_GetAnimString
 BG_GetAnimationForIndex
+BG_GetEmptySlotForWeapon
 BG_GetInfoForWeapon
 BG_GetNumAmmoClips
 BG_GetNumAmmoTypes
@@ -52,6 +53,7 @@ BG_SetupAmmoIndexes
 BG_SetupClipIndexes
 BG_SetupSharedAmmoIndexes
 BG_UpdateConditionValue
+BG_WeaponAmmo
 BG_WeaponIsClipOnly
 BigFloat
 BigLong
@@ -187,6 +189,7 @@ G_Find
 G_FindConfigstringIndex
 G_FindStr
 G_FindTeams
+G_FreeEntities
 G_FreeEntityRefs
 G_GeneralLink
 G_GetGameId
@@ -225,6 +228,7 @@ G_SetMovedir
 G_SetOrigin
 G_ShaderIndex
 G_ShellShockIndex
+G_ShutdownGame
 G_SoundAliasIndex
 G_SpawnEntitiesFromString
 G_SpawnFloat
@@ -263,6 +267,7 @@ LongNoSwap
 LongSwap
 MT_Alloc
 MT_Free
+MakeNormalVectors
 MatchTeam
 MatchTeamReverseAngleOnSlaves
 MatrixMultiply43
