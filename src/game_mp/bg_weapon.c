@@ -1840,11 +1840,17 @@ void PM_WeaponUseAmmo( int weapon, int amount ) {
 }
 
 int PM_WeaponAmmoAvailable( int weapon ) {
-	return pm->ps->ammoclip[BG_ClipForWeapon( weapon )];
+	int clip;
+
+	clip = BG_ClipForWeapon( weapon );
+	return pm->ps->ammoclip[clip];
 }
 
 qboolean PM_WeaponClipEmpty( int weapon ) {
-	return pm->ps->ammoclip[bg_weaponInfo[weapon]->clipIndex] == 0;
+	if ( pm->ps->ammoclip[BG_ClipForWeapon( weapon )] == 0 ) {
+		return qtrue;
+	}
+	return qfalse;
 }
 
 /*

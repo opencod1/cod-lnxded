@@ -952,7 +952,7 @@ void HudElem_UpdateClient( gclient_t *client, int entNum, int flags ) {
 	archivalCount = 0;
 	currentCount = 0;
 
-	for ( i = 0, elem = g_hudelems; i < MAX_HUDELEMS; i++, elem++ ) {
+	for ( elem = g_hudelems, i = 0; i < sizeof( g_hudelems ) / sizeof( g_hudelems[0] ); i++, elem++ ) {
 		if ( !elem->type ) {
 			continue;
 		}

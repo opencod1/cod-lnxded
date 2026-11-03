@@ -159,6 +159,7 @@ Die_trigger_damage
 DirToByte
 DoorSetSounds
 Door_reverse_sounds
+Drop_Item
 DroppedItemClearOwner
 DynaSink
 ExitLevel
@@ -301,6 +302,7 @@ HudElem_ClientDisconnect
 HudElem_DestroyAll
 HudElem_Free
 HudElem_GetMethod
+HudElem_UpdateClient
 Info_NextPair
 Info_RemoveKey
 Info_RemoveKey_Big
@@ -355,6 +357,8 @@ PM_SlideMove
 PM_UpdatePlayerWalkingFlag
 PM_UpdateViewAngles
 PM_VerifyPronePosition
+PM_WeaponAmmoAvailable
+PM_WeaponClipEmpty
 PM_WeaponUseAmmo
 Pain_trigger_damage
 PerpendicularVector

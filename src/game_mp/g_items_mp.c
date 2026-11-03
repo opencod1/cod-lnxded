@@ -802,9 +802,9 @@ gentity_t *Drop_Item( gentity_t *ent, gitem_t *item, float angle, qboolean novel
 	vec3_t angles;
 	vec3_t origin;
 
-	VectorCopy( ent->r.currentAngles, angles );
-	angles[YAW] += angle;
+	angles[YAW] = ent->r.currentAngles[YAW] + angle;
 	angles[PITCH] = 0;  // always forward
+	angles[ROLL] = 0;
 
 	if ( novelocity ) {
 		VectorClear( velocity );
