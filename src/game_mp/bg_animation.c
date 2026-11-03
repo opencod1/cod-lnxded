@@ -26,6 +26,7 @@ extern parseInfo_t *parseInfo;
 void QDECL Com_Error( int level, const char *fmt, ... );
 void Com_BeginParseSession( const char *name );
 void Com_EndParseSession( void );
+int Com_GetCurrentParseLine( void );
 char *Com_Parse( char **data_p );
 char *Com_ParseExt( char **data_p, qboolean allowLineBreaks );
 // parse through Com_Parse / Com_ParseOnLine, not Com_ParseExt: only the
@@ -342,7 +343,7 @@ void QDECL BG_AnimParseError( const char *msg, ... ) {
 	va_end( argptr );
 
 	if ( globalFilename ) {
-		Com_Error( ERR_DROP, "\x15" "%s: (%s, line %i)", text, globalFilename, parseInfo->currentLine + 1 );
+		Com_Error( ERR_DROP, "\x15" "%s: (%s, line %i)", text, globalFilename, Com_GetCurrentParseLine() + 1 );
 	} else {
 		Com_Error( ERR_DROP, "\x15" "%s", text );
 	}

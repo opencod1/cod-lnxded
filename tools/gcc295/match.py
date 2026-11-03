@@ -25,8 +25,9 @@ GCC = os.path.join(REPO, "toolchain", "gcc295", "bin", "i686-pc-linux-gnu-gcc.ex
 RETAIL = r"E:\2026\CoD1symbols\1.1\Linux\game.mp.i386.so"
 OUT = os.path.join(REPO, "build-gcc295")
 # Retail's flags as far as the code shows: -O3 (small functions inlined), frame pointer kept,
-# inline fsqrt (-ffast-math), default -mcpu=pentiumpro of an i686-pc-linux-gnu compiler.
-DEFAULT_FLAGS = "-O3 -ffast-math -DNDEBUG -DGAMEDLL"
+# IEEE float compares (no -ffast-math; the inline fsqrt is glibc 2.1's <bits/mathinline.h>),
+# default -mcpu=pentiumpro of an i686-pc-linux-gnu compiler.
+DEFAULT_FLAGS = "-O3 -DNDEBUG -DGAMEDLL"
 
 
 def system_includes():
@@ -92,7 +93,27 @@ def object_funcs(path):
     return out
 
 
-def compile_one(src, flags, verbose):
+def place_like_retail(asm, retail):
+    """Start each global function at its retail address mod 16.
+
+    Functions are only 4-byte aligned (.align 4) but loops are aligned with .p2align 4,,7,
+    so a function's padding depends on where the functions before it in the file end.
+    Placing each one at its retail offset compares it on its own, before the rest of its
+    file matches."""
+    text = open(asm, encoding="latin1").read()
+    out = []
+    for line in text.splitlines():
+        name = line[:-1] if line.endswith(":") and not line.startswith((".", "\t", " ")) else None
+        if name in retail:
+            out.append("\t.p2align 4,0x90")
+            k = retail[name][0] % 16
+            if k:
+                out.append("\t.skip %d,0x90" % k)
+        out.append(line)
+    open(asm, "w", encoding="latin1", newline="\n").write("\n".join(out) + "\n")
+
+
+def compile_one(src, flags, verbose, retail=None):
     base = os.path.splitext(os.path.basename(src))[0]
     os.makedirs(OUT, exist_ok=True)
     asm = os.path.join(OUT, base + ".s")
@@ -104,6 +125,8 @@ def compile_one(src, flags, verbose):
     if r.returncode != 0:
         sys.stderr.write("gcc failed: %s\n%s\n" % (src, "\n".join(errs[:20])))
         return None
+    if retail:
+        place_like_retail(asm, retail)
     if gas.assemble(asm, obj):
         sys.stderr.write("assembler failed: %s\n" % src)
         return None
@@ -145,6 +168,8 @@ def main():
     ap.add_argument("files", nargs="*")
     ap.add_argument("--flags", default=DEFAULT_FLAGS)
     ap.add_argument("-v", action="store_true", help="list every function")
+    ap.add_argument("--as-is", action="store_true",
+                    help="keep the compiler's placement instead of retail's address mod 16")
     ap.add_argument("--diff", action="append", default=[], help="disassemble NAME side by side")
     a = ap.parse_args()
     files = a.files or game_sources()
@@ -152,7 +177,7 @@ def main():
     totals = {"match": 0, "differs": 0, "size": 0, "missing": 0}
     nbytes = [0, 0]
     for src in files:
-        obj = compile_one(src, a.flags, a.v)
+        obj = compile_one(src, a.flags, a.v, None if a.as_is else R)
         if not obj:
             continue
         O = object_funcs(obj)

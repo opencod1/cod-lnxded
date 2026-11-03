@@ -123,9 +123,9 @@ void CrossProductUp( const vec3_t in, vec3_t out ) {
 }
 
 void DObjSkelMatrixTransformVector43( const vec3_t in, const float m[16], vec3_t out ) {
-	out[0] = m[8] * in[2] + m[4] * in[1] + m[0] * in[0] + m[12];
-	out[1] = m[1] * in[0] + m[9] * in[2] + m[5] * in[1] + m[13];
-	out[2] = m[2] * in[0] + m[10] * in[2] + m[6] * in[1] + m[14];
+	out[0] = in[0] * m[0] + in[1] * m[4] + in[2] * m[8] + m[12];
+	out[1] = in[0] * m[1] + in[1] * m[5] + in[2] * m[9] + m[13];
+	out[2] = in[0] * m[2] + in[1] * m[6] + in[2] * m[10] + m[14];
 }
 
 void GetPerpendicularViewVector( const vec3_t point, const vec3_t p1, const vec3_t p2, vec3_t up ) {

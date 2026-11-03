@@ -401,7 +401,7 @@ void MatrixTransformVector33_m( const vec3_t in, const float m[9], vec3_t out ) 
 // dll matrices stay packed; the exe's four-float-row copy is in sv_game_mp.c
 void MatrixTransformVector43( const vec3_t in, const float m[], vec3_t out ) {
 
-	out[0] = in[1] * m[3] + in[2] * m[6] + in[0] * m[0] + m[9];
+	out[0] = in[0] * m[0] + in[1] * m[3] + in[2] * m[6] + m[9];
 	out[1] = in[0] * m[1] + in[1] * m[4] + in[2] * m[7] + m[10];
 	out[2] = in[0] * m[2] + in[1] * m[5] + in[2] * m[8] + m[11];
 
@@ -418,10 +418,10 @@ void MatrixTransformVector43_m(const vec3_t in,const float m[12],vec3_t out) {
 #endif
 
 void QuatMultiply( const float b[4], const float a[4], float out[4] ) {
-	out[0] = a[3] * b[0] + a[1] * b[2] + b[3] * a[0] - a[2] * b[1];
-	out[1] = a[3] * b[1] - a[0] * b[2] + a[2] * b[0] + b[3] * a[1];
-	out[2] = a[0] * b[1] + a[3] * b[2] - a[1] * b[0] + b[3] * a[2];
-	out[3] = a[3] * b[3] - a[0] * b[0] - a[1] * b[1] - a[2] * b[2];
+	out[0] = b[0] * a[3] + b[3] * a[0] + b[2] * a[1] - b[1] * a[2];
+	out[1] = b[1] * a[3] - b[2] * a[0] + b[3] * a[1] + b[0] * a[2];
+	out[2] = b[2] * a[3] + b[1] * a[0] - b[0] * a[1] + b[3] * a[2];
+	out[3] = b[3] * a[3] - b[0] * a[0] - b[1] * a[1] - b[2] * a[2];
 }
 
 /*
