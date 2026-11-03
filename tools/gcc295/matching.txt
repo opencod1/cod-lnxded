@@ -96,6 +96,7 @@ ClampShort
 ClearBounds
 ClearRegisteredItems
 ClientBegin
+ClientCommand
 ClientConnect
 ClientDisconnect
 ClientForString
@@ -107,7 +108,9 @@ ClientSpawn
 ClientThink
 Cmd_EntityCount_f
 Cmd_Fogswitch_f
+Cmd_FollowCycle_f
 Cmd_GameCommand_f
+Cmd_Give_f
 Cmd_God_f
 Cmd_Kill_f
 Cmd_Noclip_f

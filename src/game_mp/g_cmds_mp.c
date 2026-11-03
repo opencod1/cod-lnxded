@@ -318,7 +318,9 @@ void Cmd_Give_f( gentity_t *ent ) {
 		for ( i = 1 ; i <= BG_GetNumWeapons() ; i++ ) {
 			Add_Ammo( ent, i, amount, qtrue );
 		}
-		return;
+		if ( !give_all ) {
+			return;
+		}
 	}
 
 	if ( give_all ) {
@@ -653,18 +655,17 @@ qboolean Cmd_FollowCycle_f( gentity_t *ent, int dir ) {
 		clientnum += dir;
 		if ( clientnum >= level.maxclients ) {
 			clientnum = 0;
-		} else if ( clientnum < 0 ) {
+		}
+		if ( clientnum < 0 ) {
 			clientnum = level.maxclients - 1;
 		}
 
-		if ( !trap_GetArchivedPlayerState( clientnum, &ent->client->sess.archiveTime, &ps ) ) {
-			continue;
+		if ( trap_GetArchivedPlayerState( clientnum, &ent->client->sess.archiveTime, &ps ) ) {
+			// this is good, we can use it
+			ent->client->spectatorClient = clientnum;
+			ent->client->sess.sessionState = STATE_SPECTATOR;
+			return qtrue;
 		}
-
-		// this is good, we can use it
-		ent->client->spectatorClient = clientnum;
-		ent->client->sess.sessionState = STATE_SPECTATOR;
-		return qtrue;
 	} while ( clientnum != original );
 
 	// leave it where it was
