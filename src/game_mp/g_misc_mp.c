@@ -1053,7 +1053,7 @@ void G_SpawnTurret( gentity_t *ent, const char *weaponName ) {
 
 	weapon = BG_GetInfoForWeapon( ent->s.weapon );
 
-	if ( !level.spawning && !itemRegistered[ent->s.weapon] ) {
+	if ( !level.spawning && !IsItemRegistered( ent->s.weapon ) ) {
 		Scr_Error( va( "turret '%s' not precached", weaponName ) );
 	}
 
@@ -1079,38 +1079,30 @@ void G_SpawnTurret( gentity_t *ent, const char *weaponName ) {
 	/* the key wins if the map set it, otherwise the weapon file's arc; the
 	   two "min" arcs are negated on the way in so that both pairs read
 	   min <= 0 <= max */
-	fromMap = G_SpawnString( "rightarc", "", &arc );
-	turret->minArc[1] = (float)atof( arc );
-	if ( !fromMap ) {
+	if ( !G_SpawnFloat( "rightarc", "", &turret->minArc[1] ) ) {
 		turret->minArc[1] = weapon->rightArc;
 	}
-	turret->minArc[1] = turret->minArc[1] * -1.0f;
+	turret->minArc[1] = -turret->minArc[1];
 	if ( turret->minArc[1] > 0 ) {
 		turret->minArc[1] = 0;
 	}
 
-	fromMap = G_SpawnString( "leftarc", "", &arc );
-	turret->maxArc[1] = (float)atof( arc );
-	if ( !fromMap ) {
+	if ( !G_SpawnFloat( "leftarc", "", &turret->maxArc[1] ) ) {
 		turret->maxArc[1] = weapon->leftArc;
 	}
 	if ( turret->maxArc[1] < 0 ) {
 		turret->maxArc[1] = 0;
 	}
 
-	fromMap = G_SpawnString( "toparc", "", &arc );
-	turret->minArc[0] = (float)atof( arc );
-	if ( !fromMap ) {
+	if ( !G_SpawnFloat( "toparc", "", &turret->minArc[0] ) ) {
 		turret->minArc[0] = weapon->topArc;
 	}
-	turret->minArc[0] = turret->minArc[0] * -1.0f;
+	turret->minArc[0] = -turret->minArc[0];
 	if ( turret->minArc[0] > 0 ) {
 		turret->minArc[0] = 0;
 	}
 
-	fromMap = G_SpawnString( "bottomarc", "", &arc );
-	turret->maxArc[0] = (float)atof( arc );
-	if ( !fromMap ) {
+	if ( !G_SpawnFloat( "bottomarc", "", &turret->maxArc[0] ) ) {
 		turret->maxArc[0] = weapon->bottomArc;
 	}
 	if ( turret->maxArc[0] < 0 ) {
@@ -1123,9 +1115,7 @@ void G_SpawnTurret( gentity_t *ent, const char *weaponName ) {
 		ent->health = 100;
 	}
 
-	fromMap = G_SpawnString( "damage", "0", &damage );
-	ent->damage = atoi( damage );
-	if ( !fromMap ) {
+	if ( !G_SpawnInt( "damage", "0", &ent->damage ) ) {
 		ent->damage = weapon->damage;
 	}
 	if ( ent->damage < 0 ) {

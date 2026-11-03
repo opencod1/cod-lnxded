@@ -260,6 +260,7 @@ G_SpawnGEntityFromSpawnVars
 G_SpawnInt
 G_SpawnItem
 G_SpawnString
+G_SpawnTurret
 G_SpawnVector
 G_TagIndex
 G_TempEntity
