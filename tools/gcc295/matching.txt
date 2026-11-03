@@ -345,6 +345,7 @@ PM_InteruptWeaponWithProneMove
 PM_SetProneMovementOverride
 PM_SlideMove
 PM_UpdatePlayerWalkingFlag
+PM_UpdateViewAngles
 PM_VerifyPronePosition
 PM_WeaponUseAmmo
 Pain_trigger_damage
@@ -617,6 +618,7 @@ VectorCompareEpsilon
 VectorDistance
 VectorDistance2D
 VectorDistanceSquared
+VectorDistanceSquared2D
 VectorInverse
 VectorMax
 VectorNormalize

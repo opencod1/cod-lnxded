@@ -2522,8 +2522,9 @@ void PM_UpdateViewAngles( playerState_t *ps, const usercmd_t *cmd,
 	}
 
 	if ( ps->pm_type >= PM_DEAD ) {
+		temp = (short)( cmd->angles[YAW] + ps->delta_angles[YAW] );
 		if ( ps->stats[STAT_DEAD_YAW] == 999 ) {
-			ps->stats[STAT_DEAD_YAW] = (int)SHORT2ANGLE( (short)( cmd->angles[YAW] + ps->delta_angles[YAW] ) );
+			ps->stats[STAT_DEAD_YAW] = (int)SHORT2ANGLE( temp );
 		}
 		PM_UpdateLean( ps, cmd, trace );
 		return;
@@ -2576,17 +2577,7 @@ void PM_UpdateViewAngles( playerState_t *ps, const usercmd_t *cmd,
 
 			VectorCopy( ps->origin, debugStart );
 			debugStart[2] += ps->proneViewHeight;
-			angle = ps->viewangles[YAW] * ( (float)M_PI * 2 / 360 );
-			SinCos( angle, &sy, &cy );
-			angle = ps->viewangles[PITCH] * ( (float)M_PI * 2 / 360 );
-			SinCos( angle, &sp, &cp );
-			debugForward[0] = cp * cy;
-			debugForward[1] = cp * sy;
-			debugForward[2] = -sp;
-			if ( !debugForward ) {
-				angle = ps->viewangles[ROLL] * ( (float)M_PI * 2 / 360 );
-				SinCos( angle, &sr, &cr );
-			}
+			AngleVectors( ps->viewangles, debugForward, NULL, NULL );
 
 			debugEnd[0] = debugForward[0] * 18.0f + debugStart[0];
 			debugEnd[1] = debugForward[1] * 18.0f + debugStart[1];
@@ -2595,7 +2586,7 @@ void PM_UpdateViewAngles( playerState_t *ps, const usercmd_t *cmd,
 			G_DebugLine( debugStart, debugEnd, colorWhite, 1, 1 );
 			G_DebugArc( debugStart, 16.0f,
 						ps->proneDirection - bg_prone_yawcap.value,
-						bg_prone_yawcap.value + ps->proneDirection,
+						ps->proneDirection + bg_prone_yawcap.value,
 						colorWhite, 1, 1 );
 		}
 
@@ -2607,8 +2598,7 @@ void PM_UpdateViewAngles( playerState_t *ps, const usercmd_t *cmd,
 					|| diff < (float)( 5 - bg_prone_yawcap.integer ) ) )
 			 || ( ( cmd->forwardmove || cmd->rightmove ) && diff != 0 ) ) {
 			// turn the body toward the view if there is room for it
-			step = pml.frametime * 55.0f;
-			if ( fabs( diff ) < step ) {
+			if ( fabs( diff ) < ( step = pml.frametime * 55.0f ) ) {
 				newDirection = ps->viewangles[YAW];
 			} else if ( diff > 0 ) {
 				newDirection = ps->proneDirection - step;
@@ -2637,10 +2627,11 @@ void PM_UpdateViewAngles( playerState_t *ps, const usercmd_t *cmd,
 			}
 			ps->delta_angles[YAW] += ANGLE2SHORT( diff );
 			if ( diff > 0 ) {
-				ps->viewangles[YAW] = SHORT2ANGLE( ANGLE2SHORT( ps->proneDirection - bg_prone_yawcap.integer ) );
+				limit = ps->proneDirection - bg_prone_yawcap.integer;
 			} else {
-				ps->viewangles[YAW] = SHORT2ANGLE( ANGLE2SHORT( bg_prone_yawcap.integer + ps->proneDirection ) );
+				limit = bg_prone_yawcap.integer + ps->proneDirection;
 			}
+			ps->viewangles[YAW] = AngleNormalize360( limit );
 		}
 
 		diff = AngleDelta( ps->proneTorsoPitch, ps->viewangles[PITCH] );
@@ -2653,16 +2644,24 @@ void PM_UpdateViewAngles( playerState_t *ps, const usercmd_t *cmd,
 			}
 			ps->delta_angles[PITCH] += ANGLE2SHORT( diff );
 			if ( diff > 0 ) {
-				ps->viewangles[PITCH] = AngleDelta( ps->proneTorsoPitch, 45.0f );
+				limit = ps->proneTorsoPitch - 45.0f;
 			} else {
-				ps->viewangles[PITCH] = AngleNormalize180( ps->proneTorsoPitch + 45.0f );
+				limit = ps->proneTorsoPitch + 45.0f;
 			}
+			ps->viewangles[PITCH] = AngleNormalize180( limit );
 		}
 	}
 
-	if ( ps->pm_type != PM_UFO && ps->pm_type != PM_NOCLIP && ps->pm_type != PM_SPECTATOR ) {
-		PM_UpdateLean( ps, cmd, trace );
+	if ( ps->pm_type == PM_UFO ) {
+		return;
 	}
+	if ( ps->pm_type == PM_NOCLIP ) {
+		return;
+	}
+	if ( ps->pm_type == PM_SPECTATOR ) {
+		return;
+	}
+	PM_UpdateLean( ps, cmd, trace );
 }
 
 /*

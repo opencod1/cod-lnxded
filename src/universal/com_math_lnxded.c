@@ -367,7 +367,7 @@ vec_t VectorDistanceSquared2D( const vec3_t p1, const vec3_t p2 ) {
 	d[0] = p2[0] - p1[0];
 	d[1] = p2[1] - p1[1];
 
-	return d[1] * d[1] + d[0] * d[0];
+	return d[0] * d[0] + d[1] * d[1];
 }
 
 vec_t VectorNormalize4D( vec4_t v ) {
