@@ -257,8 +257,7 @@ player_die
 void player_die( gentity_t *self, gentity_t *inflictor, gentity_t *attacker, int damage,
 				 int mod, int weapon, const float *dir, int hitLoc ) {
 	gentity_t   *turret;
-	gclient_t   *client;
-	vec3_t start, throwDir;
+	vec3_t throwDir, start;
 	int i;
 
 	if ( self->client->ps.pm_type >= PM_DEAD ) {
@@ -293,8 +292,7 @@ void player_die( gentity_t *self, gentity_t *inflictor, gentity_t *attacker, int
 		fire_grenade( self, start, throwDir, self->s.weapon );
 	}
 
-	client = self->client;
-	BG_AnimScriptEvent( &client->ps, ANIM_ET_DEATH, qfalse, qtrue );
+	BG_AnimScriptEvent( &self->client->ps, ANIM_ET_DEATH, qfalse, qtrue );
 
 	G_AddEvent( self, EV_DEATH, 0 );
 
@@ -302,16 +300,18 @@ void player_die( gentity_t *self, gentity_t *inflictor, gentity_t *attacker, int
 
 	// refresh the scoreboard of everyone spectating the dead player
 	for ( i = 0 ; i < level.maxclients ; i++ ) {
-		if ( level.clients[i].sess.connected != CON_CONNECTED ) {
+		gclient_t *client;
+
+		client = &level.clients[i];
+		if ( client->sess.connected != CON_CONNECTED ) {
 			continue;
 		}
-		if ( level.clients[i].sess.sessionState != STATE_SPECTATOR ) {
+		if ( client->sess.sessionState != STATE_SPECTATOR ) {
 			continue;
 		}
-		if ( level.clients[i].spectatorClient != self->s.number ) {
-			continue;
+		if ( client->spectatorClient == self->s.number ) {
+			Cmd_Score_f( g_entities + i );
 		}
-		Cmd_Score_f( g_entities + i );
 	}
 
 	self->takedamage = qtrue;               // can still be gibbed
@@ -479,11 +479,10 @@ anything else is all or nothing.
 */
 float CanDamage( gentity_t *targ, const vec3_t origin ) {
 	vec3_t dest[5];
+	trace_t tr;
 	vec3_t dir, perp;
 	vec3_t eyePos;
-	trace_t tr;
 	float halfHeight;
-	float side;
 	int hits;
 	int i;
 
@@ -506,15 +505,13 @@ float CanDamage( gentity_t *targ, const vec3_t origin ) {
 		VectorAdd( eyePos, targ->r.currentOrigin, dest[0] );
 		VectorScale( dest[0], 0.5f, dest[0] );
 
-		side = 15;
-		VectorMA( dest[0], side, perp, dest[1] );
+		VectorMA( dest[0], 15, perp, dest[1] );
 		dest[1][2] += halfHeight;
-		VectorMA( dest[0], side, perp, dest[2] );
+		VectorMA( dest[0], 15, perp, dest[2] );
 		dest[2][2] -= halfHeight;
-		side = -15;
-		VectorMA( dest[0], side, perp, dest[3] );
+		VectorMA( dest[0], -15, perp, dest[3] );
 		dest[3][2] += halfHeight;
-		VectorMA( dest[0], side, perp, dest[4] );
+		VectorMA( dest[0], -15, perp, dest[4] );
 		dest[4][2] -= halfHeight;
 
 		hits = 0;
@@ -529,10 +526,10 @@ float CanDamage( gentity_t *targ, const vec3_t origin ) {
 		if ( !hits ) {
 			return 0;
 		}
-		if ( hits <= 3 ) {
-			return hits * 0.33333334f;
+		if ( hits > 3 ) {
+			return 1.0;
 		}
-		return 1.0;
+		return hits / 3.0f;
 	}
 
 	// use the midpoint of the bounds instead of the origin, because

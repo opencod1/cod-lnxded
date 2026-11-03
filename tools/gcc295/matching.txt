@@ -90,6 +90,7 @@ ByteToDir
 CalcMuzzlePoint
 CalcMuzzlePoints
 CalculateRanks
+CanDamage
 CheatsOk
 CheckTeamStatus
 CheckVote
@@ -743,6 +744,7 @@ misc_spawner_think
 misc_spawner_use
 multi_trigger
 multi_wait
+player_die
 target_location_linkup
 trap_AddDebugLine
 trap_AddDebugString
