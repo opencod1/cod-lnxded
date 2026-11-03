@@ -258,6 +258,7 @@ G_SpawnEntitiesFromString
 G_SpawnFloat
 G_SpawnGEntityFromSpawnVars
 G_SpawnInt
+G_SpawnItem
 G_SpawnString
 G_SpawnVector
 G_TagIndex
@@ -394,6 +395,7 @@ SP_script_brushmodel
 SP_script_model
 SP_script_origin
 SP_target_location
+SP_trigger_damage
 SP_trigger_hurt
 SP_trigger_lookat
 SP_trigger_multiple
@@ -514,6 +516,7 @@ Scr_SavePost
 Scr_SavePre
 Scr_SaveShutdown
 Scr_SaveSource
+Scr_SetAngles
 Scr_SetClassMap
 Scr_SetClientField
 Scr_SetDynamicEntityField
@@ -522,6 +525,7 @@ Scr_SetGenericField
 Scr_SetHudElemField
 Scr_SetLoading
 Scr_SetObjectField
+Scr_SetOrigin
 Scr_SetString
 Scr_SetTime
 Scr_Shutdown

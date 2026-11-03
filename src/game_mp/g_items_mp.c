@@ -769,11 +769,7 @@ gentity_t *LaunchItem( gitem_t *item, const vec3_t origin, const vec3_t velocity
 	dropped->clipmask = MASK_DROPPED_ITEM;
 	dropped->s.clientNum = ownerNum;
 
-	if ( !*item->world_model[0] ) {
-		dropped->model = 0;
-	} else {
-		dropped->model = G_ModelIndex( item->world_model[0] );
-	}
+	G_SetModel( dropped, item->world_model[0] );
 	G_DObjUpdate( dropped );
 
 	dropped->touch = Touch_Item_Auto;
@@ -1181,11 +1177,7 @@ void G_SpawnItem( gentity_t *ent, gitem_t *item ) {
 	RegisterItem( item - bg_itemlist, qfalse );
 	ent->item = item;
 
-	if ( !*item->world_model[0] ) {
-		ent->model = 0;
-	} else {
-		ent->model = G_ModelIndex( item->world_model[0] );
-	}
+	G_SetModel( ent, item->world_model[0] );
 
 	if ( G_SpawnString( "noise", 0, &noise ) ) {
 		ent->noise_index = G_SoundAliasIndex( noise );

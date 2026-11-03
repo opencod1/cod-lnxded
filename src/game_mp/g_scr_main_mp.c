@@ -4726,17 +4726,7 @@ void Scr_SetOrigin( gentity_t *ent, int fieldnum ) {
 
 	Scr_GetVector( 0, origin );
 
-	ent->s.pos.trBase[0] = origin[0];
-	ent->s.pos.trBase[1] = origin[1];
-	ent->s.pos.trBase[2] = origin[2];
-	ent->r.currentOrigin[0] = origin[0];
-	ent->r.currentOrigin[1] = origin[1];
-	ent->r.currentOrigin[2] = origin[2];
-
-	ent->s.pos.trType = TR_STATIONARY;
-	ent->s.pos.trTime = 0;
-	ent->s.pos.trDuration = 0;
-	VectorClear( ent->s.pos.trDelta );
+	G_SetOrigin( ent, origin );
 
 	if ( ent->r.linked ) {
 		trap_LinkEntity( ent );
@@ -4755,17 +4745,7 @@ void Scr_SetAngles( gentity_t *ent, int fieldnum ) {
 
 	Scr_GetVector( 0, angles );
 
-	ent->s.apos.trBase[0] = angles[0];
-	ent->s.apos.trBase[1] = angles[1];
-	ent->s.apos.trBase[2] = angles[2];
-	ent->r.currentAngles[0] = angles[0];
-	ent->r.currentAngles[1] = angles[1];
-	ent->r.currentAngles[2] = angles[2];
-
-	ent->s.apos.trType = TR_STATIONARY;
-	ent->s.apos.trTime = 0;
-	ent->s.apos.trDuration = 0;
-	VectorClear( ent->s.apos.trDelta );
+	G_SetAngle( ent, angles );
 }
 
 /*

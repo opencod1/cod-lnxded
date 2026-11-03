@@ -439,11 +439,8 @@ void SP_trigger_damage( gentity_t *ent ) {
 		G_Printf( "trigger_damage has random >= wait\n" );
 	}
 
-	G_SpawnString( "accumulate", "0", &accumulate );
-	ent->count = atoi( accumulate );
-
-	G_SpawnString( "threshold", "0", &threshold );
-	ent->key = atoi( threshold );
+	G_SpawnInt( "accumulate", "0", &ent->count );
+	G_SpawnInt( "threshold", "0", &ent->key );
 
 	ent->health = TRIGGER_DAMAGE_HEALTH;
 	ent->takedamage = 1;
