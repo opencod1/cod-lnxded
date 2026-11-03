@@ -880,6 +880,8 @@ qboolean IsBinaryMoverBlocked( gentity_t *ent, gentity_t *other, gentity_t *acti
 		angles[YAW] += ent->angle;
 	} else if ( ent->rotate[PITCH] ) {
 		angles[PITCH] += ent->angle;
+	} else if ( ent->rotate[ROLL] ) {
+		angles[ROLL] += ent->angle;
 	}
 
 	AngleVectors( angles, forward, NULL, NULL );
@@ -889,11 +891,10 @@ qboolean IsBinaryMoverBlocked( gentity_t *ent, gentity_t *other, gentity_t *acti
 	VectorNormalize( vec );
 	dot = DotProduct( vec, forward );
 
-	if ( dot >= 0 ) {
-		return qtrue;
-	} else {
+	if ( !( dot >= 0 ) ) {
 		return qfalse;
 	}
+	return qtrue;
 }
 
 /*
