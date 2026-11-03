@@ -1,4 +1,5 @@
 Activate_trigger_damage
+AddLeanToPosition
 AddPointToBounds
 AddScore
 AngleDelta
@@ -312,6 +313,7 @@ G_XAnimUpdateEnt
 G_setfog
 GetFollowPlayerState
 GetFreeCueSpot
+GetLeanFraction
 GetPerpendicularViewVector
 GotoPos3
 HudElem_Alloc
@@ -323,6 +325,8 @@ HudElem_UpdateClient
 Info_NextPair
 Info_RemoveKey
 Info_RemoveKey_Big
+Info_SetValueForKey
+Info_SetValueForKey_Big
 Info_Validate
 Info_ValueForKey
 InitMoverRotate

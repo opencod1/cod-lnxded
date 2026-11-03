@@ -862,7 +862,7 @@ void Info_SetValueForKey( char *s, const char *key, const char *value ) {
 			cleanValue[j++] = c;
 		}
 	}
-	*( cleanValue + j ) = 0;
+	cleanValue[j] = 0;
 
 	if ( strchr( key, '\\' ) ) {
 		Com_Error( ERR_DROP, "\x15" "Can't use keys with a \\\nkey: '%s'\nvalue: '%s'",
@@ -919,7 +919,7 @@ void Info_SetValueForKey_Big( char *s, const char *key, const char *value ) {
 			cleanValue[j++] = c;
 		}
 	}
-	*( cleanValue + j ) = 0;
+	cleanValue[j] = 0;
 
 	if ( strchr( key, '\\' ) ) {
 		Com_Error( ERR_DROP, "\x15" "Can't use keys with a \\\nkey: '%s'\nvalue: '%s'",
@@ -1041,11 +1041,7 @@ float CM_Q_fabs( float v );
 #endif
 
 float GetLeanFraction( float f ) {
-#ifdef GAMEDLL
-	return ( 2.0f - PM_FloatAbs( f ) ) * f;
-#else
-	return ( 2.0f - CM_Q_fabs( f ) ) * f;
-#endif
+	return ( 2.0f - (float)fabs( f ) ) * f;
 }
 
 float UnGetLeanFraction( float f ) {
@@ -1054,8 +1050,8 @@ float UnGetLeanFraction( float f ) {
 
 void AddLeanToPosition( float *pos, float yaw, float leanFrac, float leanDist, float scale ) {
 	float frac;
-	vec3_t angles;
 	vec3_t right;
+	vec3_t angles;
 
 	if ( leanFrac == 0.0f ) {
 		return;
