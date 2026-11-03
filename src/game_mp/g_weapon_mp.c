@@ -106,13 +106,15 @@ Bullet_Endpos
 void Bullet_Endpos( float spread, vec3_t end, const weaponFireInfo_t *fireInfo ) {
 	float r, u;
 	float spreadDist;
+	float range;
 
-	spreadDist = FCAST( tan( spread * M_PI / 180 ) ) * 8192.0f;
+	range = 8192.0f;
+	spreadDist = FCAST( tan( spread * M_PI / 180 ) ) * range;
 	gunrandom( &r, &u );
 	r *= spreadDist;
 	u *= spreadDist;
 
-	VectorMA( fireInfo->start, 8192.0f, fireInfo->forward, end );
+	VectorMA( fireInfo->start, range, fireInfo->forward, end );
 	VectorMA( end, r, fireInfo->right, end );
 	VectorMA( end, u, fireInfo->up, end );
 }
@@ -379,7 +381,7 @@ CalcMuzzlePoints
 void CalcMuzzlePoints( gentity_t *ent, weaponFireInfo_t *fireInfo ) {
 	vec3_t angles;
 
-	angles[2] = ent->client->ps.viewangles[ROLL];
+	VectorCopy( ent->client->ps.viewangles, angles );
 	angles[0] = ent->client->fGunPitch;
 	angles[1] = ent->client->fGunYaw;
 
@@ -411,7 +413,7 @@ void FireWeapon( gentity_t *ent ) {
 		spread = ( fireInfo.weapInfo->hipSpreadMax - fireInfo.weapInfo->adsSpread )
 				 * spreadFrac + fireInfo.weapInfo->adsSpread;
 	} else {
-		minSpread = BG_GetMinSpreadForWeapon( level.time, &ent->client->ps, ent->s.weapon );
+		minSpread = BG_GetMinSpreadForWeapon( &ent->client->ps, ent->s.weapon, level.time );
 		spread = ( fireInfo.weapInfo->hipSpreadMax - minSpread ) * spreadFrac + minSpread;
 	}
 

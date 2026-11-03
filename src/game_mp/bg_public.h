@@ -1133,6 +1133,6 @@ int         BG_IsPlayerWeaponInSlot( const playerState_t *ps, int weapon, qboole
 int         BG_GetEmptySlotForWeapon( const playerState_t *ps, int weapon );
 int         BG_GetStackSlotForWeapon( const playerState_t *ps, int weapon, int preferredSlot );
 int         BG_GetMaxPickupableAmmo( const playerState_t *ps, int weapon );
-double      BG_GetMinSpreadForWeapon( int time, const playerState_t *ps, int weaponIndex );
+float       BG_GetMinSpreadForWeapon( const playerState_t *ps, int weaponIndex, int time );
 
 #endif /* __BG_PUBLIC_H__ */

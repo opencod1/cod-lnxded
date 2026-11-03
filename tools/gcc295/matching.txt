@@ -44,6 +44,7 @@ BG_GetEmptySlotForWeapon
 BG_GetHorizontalBobFactor
 BG_GetInfoForWeapon
 BG_GetMarkDir
+BG_GetMinSpreadForWeapon
 BG_GetNumAmmoClips
 BG_GetNumAmmoTypes
 BG_GetNumWeapons
@@ -81,8 +82,11 @@ BigLong64
 BigShort
 Blocked_Door
 Blocked_DoorRotate
+Bullet_Endpos
+Bullet_Fire
 ByteToDir
 CalcMuzzlePoint
+CalcMuzzlePoints
 CalculateRanks
 CheatsOk
 CheckTeamStatus
@@ -172,6 +176,7 @@ DroppedItemClearOwner
 DynaSink
 ExitLevel
 ExpandBounds
+FireWeapon
 FireWeaponMelee
 FloatNoSwap
 FloatSwap

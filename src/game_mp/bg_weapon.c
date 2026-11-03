@@ -1597,41 +1597,46 @@ While the view height is lerping between stances the minimum hip spread lerps
 with it.
 ==============
 */
-double BG_GetMinSpreadForWeapon( int time, const playerState_t *ps, int weaponIndex ) {
+float BG_GetMinSpreadForWeapon( const playerState_t *ps, int weaponIndex, int time ) {
 	const weaponInfo_t *weaponInfo;
-	int target;
-	rfloat frac;
+	float frac;
+	float lo, hi;
 
 	weaponInfo = bg_weaponInfo[weaponIndex];
-	target = ps->viewHeightLerpTarget;
 
-	if ( (float)target != ps->viewHeightCurrent && ps->viewHeightLerpTime ) {
-		frac = (rfloat)( time - ps->viewHeightLerpTime ) / PM_GetViewHeightLerpTime( ps, target, ps->viewHeightLerpDown );
-		if ( frac < 0.0f ) {
-			frac = 0.0f;
-		} else if ( frac > 1.0f ) {
-			frac = 1.0f;
+	if ( (float)ps->viewHeightLerpTarget == ps->viewHeightCurrent || !ps->viewHeightLerpTime ) {
+		if ( ps->pm_flags & PMF_PRONE ) {
+			return weaponInfo->hipSpreadProneMin;
 		}
-
-		if ( target == ps->proneViewHeight ) {
-			return ( (double)weaponInfo->hipSpreadProneMin - weaponInfo->hipSpreadDuckedMin ) * frac + weaponInfo->hipSpreadDuckedMin;
+		if ( ps->pm_flags & PMF_DUCKED ) {
+			return weaponInfo->hipSpreadDuckedMin;
 		}
-		if ( target == ps->standViewHeight ) {
-			return ( (double)weaponInfo->hipSpreadStandMin - weaponInfo->hipSpreadDuckedMin ) * frac + weaponInfo->hipSpreadDuckedMin;
-		}
-		if ( ps->viewHeightLerpDown ) {
-			return ( (double)weaponInfo->hipSpreadDuckedMin - weaponInfo->hipSpreadStandMin ) * frac + weaponInfo->hipSpreadStandMin;
-		}
-		return ( (double)weaponInfo->hipSpreadDuckedMin - weaponInfo->hipSpreadProneMin ) * frac + weaponInfo->hipSpreadProneMin;
+		return weaponInfo->hipSpreadStandMin;
 	}
 
-	if ( ps->pm_flags & PMF_PRONE ) {
-		return weaponInfo->hipSpreadProneMin;
+	frac = (float)( time - ps->viewHeightLerpTime )
+		   / PM_GetViewHeightLerpTime( ps, ps->viewHeightLerpTarget, ps->viewHeightLerpDown );
+	if ( frac < 0.0f ) {
+		frac = 0.0f;
+	} else if ( frac > 1.0f ) {
+		frac = 1.0f;
 	}
-	if ( ps->pm_flags & PMF_DUCKED ) {
-		return weaponInfo->hipSpreadDuckedMin;
+
+	if ( ps->viewHeightLerpTarget == ps->proneViewHeight ) {
+		lo = weaponInfo->hipSpreadDuckedMin;
+		hi = weaponInfo->hipSpreadProneMin;
+	} else if ( ps->viewHeightLerpTarget == ps->standViewHeight ) {
+		lo = weaponInfo->hipSpreadDuckedMin;
+		hi = weaponInfo->hipSpreadStandMin;
+	} else {
+		if ( !ps->viewHeightLerpDown ) {
+			lo = weaponInfo->hipSpreadProneMin;
+		} else {
+			lo = weaponInfo->hipSpreadStandMin;
+		}
+		hi = weaponInfo->hipSpreadDuckedMin;
 	}
-	return weaponInfo->hipSpreadStandMin;
+	return frac * ( hi - lo ) + lo;
 }
 
 /*
