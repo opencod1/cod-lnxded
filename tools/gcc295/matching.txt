@@ -196,6 +196,7 @@ G_AddEvent
 G_AddLean
 G_AddPredictableEvent
 G_AddSpawnVarToken
+G_AnimScriptSound
 G_CalcTagAxis
 G_CalcTagParentAxis
 G_CalcTagParentRelAxis

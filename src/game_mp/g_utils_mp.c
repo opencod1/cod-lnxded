@@ -1200,14 +1200,7 @@ The animation script's sound callback
 =============
 */
 void G_AnimScriptSound( int client, const char *name ) {
-	byte alias;
-
-	alias = G_SoundAliasIndex( name );
-	if ( !alias ) {
-		return;
-	}
-
-	G_AddEvent( &g_entities[client], EV_SOUND_ALIAS, alias );
+	G_PlaySoundAlias( &g_entities[client], G_SoundAliasIndex( name ) );
 }
 
 //==============================================================================
