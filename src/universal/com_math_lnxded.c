@@ -257,14 +257,14 @@ float QuatEigenTrace( const float q[4] ) {
 	xx = q[0] * q[0];
 	yy = q[1] * q[1];
 	zz = q[2] * q[2];
-	len2 = q[3] * q[3] + zz + yy + xx;
+	len2 = xx + yy + zz + q[3] * q[3];
 
 	if ( len2 != 0.0f ) {
 		len2 = 1.0f / len2;
 		xx *= len2;
 		yy *= len2;
 		zz *= len2;
-		return zz + yy + xx;
+		return xx + yy + zz;
 	}
 
 	return 0.0f;

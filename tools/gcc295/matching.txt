@@ -390,8 +390,10 @@ Q_strncmp
 Q_strncpyz
 Q_strrchr
 Q_strupr
+QuatEigenTrace
 QuatInverse
 QuatMultiply
+QuatRatioEigenTrace
 RadiusFromBounds
 Rand_Init
 Reached_ScriptMover
