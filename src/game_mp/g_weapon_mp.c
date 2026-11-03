@@ -151,8 +151,8 @@ void Bullet_Fire_Extended( gentity_t *passEnt, gentity_t *attacker, vec3_t start
 	vec3_t dir;
 	vec3_t boxMin, boxMax;
 	rfloat dot, scale;
-	int mod;
 	int dflags;
+	int mod;
 
 	dflags = 0;
 
@@ -183,6 +183,8 @@ void Bullet_Fire_Extended( gentity_t *passEnt, gentity_t *attacker, vec3_t start
 	traceEnt = &g_entities[tr.entityNum];
 
 	if ( g_debugBullets.integer <= -2 ) {
+		gentity_t *tent;
+
 		VectorCopy( traceEnt->r.currentOrigin, boxMin );
 		VectorCopy( traceEnt->r.currentOrigin, boxMax );
 		VectorAdd( boxMin, traceEnt->r.mins, boxMin );
@@ -210,20 +212,19 @@ void Bullet_Fire_Extended( gentity_t *passEnt, gentity_t *attacker, vec3_t start
 	}
 
 	if ( tr.contents & CONTENTS_GLASS ) {
-		vec3_t fwd;
 
 		// come out the far side, further along the more oblique the hit was
-		VectorSubtract( end, start, fwd );
-		VectorNormalize( fwd );
-		dot = -( ( fwd[2] * tr.normal[2] + fwd[1] * tr.normal[1] ) + fwd[0] * tr.normal[0] );
+		VectorSubtract( end, start, dir );
+		VectorNormalize( dir );
+		dot = -DotProduct( dir, tr.normal );
 		if ( dot >= 0.125f ) {
 			scale = 0.25f / dot;
 		} else {
 			scale = 0;
 		}
-		start[0] = fwd[0] * scale + tr.endpos[0];
-		start[1] = fwd[1] * scale + tr.endpos[1];
-		start[2] = fwd[2] * scale + tr.endpos[2];
+		start[0] = dir[0] * scale + tr.endpos[0];
+		start[1] = dir[1] * scale + tr.endpos[1];
+		start[2] = dir[2] * scale + tr.endpos[2];
 		Bullet_Fire_Extended( passEnt, attacker, start, end, damage, depth + 1, fireInfo, owner );
 		return;
 	}
