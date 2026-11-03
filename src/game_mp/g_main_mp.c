@@ -1461,9 +1461,7 @@ void G_RunFrame( int levelTime ) {
 		level.playerSizeWidth = g_bounds_width.value;
 		level.playerSizeHeight = g_bounds_height_standing.value;
 
-		playerMins[0] = playerMins[1] = g_bounds_width.value * -0.5f;
-		playerMaxs[0] = playerMaxs[1] = g_bounds_width.value * 0.5f;
-		playerMaxs[2] = g_bounds_height_standing.value;
+		G_SetPlayerSize();
 
 		for ( i = 0, ent = g_entities ; i < MAX_CLIENTS ; i++, ent++ ) {
 			if ( !ent->inuse ) {

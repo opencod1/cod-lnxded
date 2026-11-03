@@ -88,6 +88,7 @@ qboolean ParseConfigStringToStruct( const parseField_t *fields, void *base, int 
 									qboolean ( *parseSpecific )( void *base, const char *value, int fieldType ),
 									void ( *setString )( void *dest, const char *value ) );
 float AngleSubtract( float a1, float a2 );
+void AnglesSubtract( vec3_t v1, vec3_t v2, vec3_t v3 );
 float AngleNormalize180( float angle );
 
 void *trap_Hunk_AllocLowInternal( int size );
@@ -3689,8 +3690,7 @@ void BG_CalculateWeaponPosition_Sway( const playerState_t *ps, vec3_t swayOffset
 	horizScale = horizScale * scale;
 	vertScale = vertScale * scale;
 
-	angleDelta[0] = AngleSubtract( ps->viewangles[0], previousViewAngles[0] );
-	angleDelta[1] = AngleSubtract( ps->viewangles[1], previousViewAngles[1] );
+	AnglesSubtract( ps->viewangles, previousViewAngles, angleDelta );
 
 	if ( angleDelta[0] < -maxAngle ) {
 		angleDelta[0] = -maxAngle;
