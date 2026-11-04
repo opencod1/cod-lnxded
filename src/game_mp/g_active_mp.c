@@ -1007,7 +1007,7 @@ void G_PlayerController( gentity_t *self, unsigned int *partBits ) {
 	} player;
 	player.ci = &bg_clientinfo[self->s.clientNum];
 	player.ent = self;
-	BG_Player_DoControllers( player.ent, player.ci, &player.ent->s, (int *)partBits );
+	BG_Player_DoControllers( player.ent, &player.ent->s, (int *)partBits, player.ci );
 }
 
 /*

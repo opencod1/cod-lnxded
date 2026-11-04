@@ -848,35 +848,30 @@ The traces run through the caller's callbacks rather than pm->trace so that
 cgame can call this during prediction.
 ========================
 */
-int BG_CheckProneValid( int clientNum, const vec3_t origin, float radius, float height,
-						float yaw, float *groundOffset, float *pitchDown, float *pitchUp,
+int BG_CheckProneValid( int clientNum, const vec3_t origin, const float radius, const float height,
+						const float yaw, float *groundOffset, float *pitchDown, float *pitchUp,
 						qboolean skipInitialTrace, qboolean allowFallback,
 						const vec3_t groundNormal,
 						void ( *traceFunc )( trace_t *, const vec3_t, const vec3_t, const vec3_t, const vec3_t, int, int ),
 						void ( *traceDownFunc )( trace_t *, const vec3_t, const vec3_t, const vec3_t, const vec3_t, int, int ),
 						qboolean useAltContentMask ) {
 	trace_t trace;
-	vec3_t mins, maxs, start, end;
-	vec3_t forward, right, up;
-	vec3_t frontHit, middleHit, rearHit;
+	vec3_t start, end;
+	vec3_t mins, maxs;
 	vec3_t delta;
-	float frontClearance;
-	float minForwardClearance;
-	float groundTraceDepth;
-	rfloat rearDepth;
-	float traceDist;
-	float slopeDrop;
-	float rearPitch;
-	float pitchDelta;
-	float bodyHeight;
-	qboolean blockedForward;
+	vec3_t forward, right, up;
+	vec3_t rearHit, middleHit, frontHit;
 	int contentMask;
+	float rearPitch;
+	float bodyHeight;
+	float frontClearance;
+	qboolean blockedForward;
 
 	blockedForward = qfalse;
 
-	VectorSet( mins, -radius, -radius, origin[2] );
-	mins[0] += origin[0];
-	mins[1] += origin[1];
+	mins[0] = -radius + origin[0];
+	mins[1] = -radius + origin[1];
+	mins[2] = 0.0f + origin[2];
 	maxs[0] = radius + origin[0];
 	maxs[1] = radius + origin[1];
 	maxs[2] = height + origin[2];
@@ -885,7 +880,10 @@ int BG_CheckProneValid( int clientNum, const vec3_t origin, float radius, float 
 	}
 
 	// MASK_PLAYERSOLID without the body and the two step bits
-	contentMask = useAltContentMask ? 0x820011 : 0x810011;
+	contentMask = 0x820011;
+	if ( !useAltContentMask ) {
+		contentMask = 0x810011;
+	}
 
 	if ( !skipInitialTrace ) {
 		mins[0] = -radius;
@@ -932,6 +930,8 @@ int BG_CheckProneValid( int clientNum, const vec3_t origin, float radius, float 
 	}
 
 	if ( trace.fraction < 1.0f ) {
+		float minForwardClearance;
+
 		if ( !allowFallback ) {
 			if ( g_debugProneCheck.integer ) {
 				G_DebugLine( start, trace.endpos, colorRed, g_debugProneCheckDepthCheck.integer, 1 );
@@ -951,6 +951,8 @@ int BG_CheckProneValid( int clientNum, const vec3_t origin, float radius, float 
 		minForwardClearance = bodyHeight * 0.7f + 24.0f;
 		if ( frontClearance < minForwardClearance ) {
 			// not enough room straight ahead: try again with the far end lifted
+			float traceDist;
+
 			if ( g_debugProneCheck.integer ) {
 				G_DebugLine( start, trace.endpos, colorRed, g_debugProneCheckDepthCheck.integer, 1 );
 			}
@@ -1007,6 +1009,11 @@ int BG_CheckProneValid( int clientNum, const vec3_t origin, float radius, float 
 		}
 		return qtrue;
 	}
+
+	{
+	float groundTraceDepth;
+	float slopeDrop;
+	float pitchDelta;
 
 	// middle sample, 24 units along the facing direction
 	VectorMA( origin, 24, forward, start );
@@ -1088,8 +1095,7 @@ int BG_CheckProneValid( int clientNum, const vec3_t origin, float radius, float 
 	start[2] = origin[2] + bodyHeight;
 	end[0] = origin[0];
 	end[1] = origin[1];
-	rearDepth = radius * 1.5f;
-	end[2] = origin[2] - rearDepth;
+	end[2] = origin[2] - radius * 1.5f;
 	traceFunc( &trace, start, mins, maxs, end, clientNum, contentMask );
 	if ( trace.fraction == 1.0f ) {
 		if ( g_debugProneCheck.integer ) {
@@ -1111,7 +1117,8 @@ int BG_CheckProneValid( int clientNum, const vec3_t origin, float radius, float 
 	delta[0] = frontHit[0] - middleHit[0];
 	delta[1] = frontHit[1] - middleHit[1];
 	delta[2] = frontHit[2] - middleHit[2];
-	pitchDelta = AngleSubtract( vectopitch( delta ), rearPitch );
+	pitchDelta = vectopitch( delta );
+	pitchDelta = AngleSubtract( pitchDelta, rearPitch );
 
 	if ( pitchDelta < -50 || pitchDelta > 70 ) {
 		if ( g_debugProneCheck.integer ) {
@@ -1130,7 +1137,7 @@ int BG_CheckProneValid( int clientNum, const vec3_t origin, float radius, float 
 	end[0] = middleHit[0];
 	end[1] = middleHit[1];
 	end[2] = middleHit[2] + 5;
-	VectorSet( mins, 0, 0, 0 );
+	VectorSet( mins, -0.0f, -0.0f, -0.0f );
 	VectorSet( maxs, 0, 0, 0 );
 	traceFunc( &trace, start, mins, maxs, end, clientNum, contentMask );
 	if ( trace.fraction < 1.0f ) {
@@ -1200,6 +1207,7 @@ int BG_CheckProneValid( int clientNum, const vec3_t origin, float radius, float 
 	}
 
 	return qtrue;
+	}
 }
 
 /*

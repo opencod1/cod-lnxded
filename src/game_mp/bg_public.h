@@ -1079,8 +1079,8 @@ typedef struct bgViewAngleState_t
 // entityState_t comes from g_public.h or cg_public.h, neither of which is included here
 struct entityState_s;
 struct gentity_s;
-void        BG_Player_DoControllers( struct gentity_s *ent, clientInfo_t *ci,
-									 struct entityState_s *es, int *partBits );
+void        BG_Player_DoControllers( struct gentity_s *ent, struct entityState_s *es, int *partBits,
+									 clientInfo_t *ci );
 void        BG_UpdatePlayerDObj( struct gentity_s *ent, struct entityState_s *es,
 								 clientInfo_t *ci );
 void        BG_PlayerAnimation( struct gentity_s *ent, struct entityState_s *es,

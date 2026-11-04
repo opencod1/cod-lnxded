@@ -2381,12 +2381,13 @@ BG_Player_DoControllers
 static const float bg_controllerLeanDegrees = 50.0f;
 
 #pragma optimize("p",on)
-void BG_Player_DoControllers( BG_DOBJ_PARM, clientInfo_t *ci, entityState_t *es, int *partBits )
+void BG_Player_DoControllers( BG_DOBJ_PARM, entityState_t *es, int *partBits, clientInfo_t *ci )
 {
+	vec3_t origin;
+	vec3_t tagAngles;
 	vec3_t angles;
 	vec3_t torsoAngles;
 	vec3_t headAngles;
-	vec3_t origin;
 	float lean;
 
 	if ( es->eFlags & EF_TURRET_ACTIVE ) {
@@ -2397,6 +2398,7 @@ void BG_Player_DoControllers( BG_DOBJ_PARM, clientInfo_t *ci, entityState_t *es,
 	VectorClear( torsoAngles );
 	headAngles[0] = ci->viewPitch;
 	headAngles[1] = ci->viewYaw;
+	headAngles[2] = ci->viewRoll;
 	angles[1] = ci->legs.yawAngle;
 	torsoAngles[1] = ci->torso.yawAngle;
 
@@ -2420,8 +2422,7 @@ void BG_Player_DoControllers( BG_DOBJ_PARM, clientInfo_t *ci, entityState_t *es,
 	lean = GetLeanFraction( ci->leanFraction );
 
 	if ( lean != 0.0f ) {
-
-		torsoAngles[2] = (float)( bg_controllerLeanDegrees * lean ) * 0.925f;
+		torsoAngles[2] = lean * 50.0f * 0.925f;
 		if ( es->eFlags & EF_CROUCHING ) {
 			if ( lean > 0 ) {
 				torsoAngles[2] *= 1.5f;
@@ -2431,14 +2432,14 @@ void BG_Player_DoControllers( BG_DOBJ_PARM, clientInfo_t *ci, entityState_t *es,
 		}
 
 		if ( es->eFlags & EF_PRONE ) {
-			origin[1] = lean * -2.5f;
+			origin[1] = -lean * 2.5f;
 		} else if ( es->eFlags & EF_CROUCHING ) {
-			origin[1] = lean * -1.5f;
+			origin[1] = -lean * 1.5f;
 		} else {
 			origin[1] = -lean;
 		}
 
-		headAngles[2] = (float)( bg_controllerLeanDegrees * lean ) * 0.925f;
+		headAngles[2] = lean * 50.0f * 0.925f;
 		if ( es->eFlags & EF_CROUCHING ) {
 			if ( lean > 0 ) {
 				headAngles[2] *= 1.5f;
@@ -2446,7 +2447,7 @@ void BG_Player_DoControllers( BG_DOBJ_PARM, clientInfo_t *ci, entityState_t *es,
 				headAngles[2] *= 1.8f;
 			}
 		} else if ( es->eFlags & EF_PRONE ) {
-			headAngles[2] = headAngles[2] * 0.5f;
+			headAngles[2] *= 0.5f;
 		}
 	} else {
 		torsoAngles[2] = 0;
@@ -2457,62 +2458,59 @@ void BG_Player_DoControllers( BG_DOBJ_PARM, clientInfo_t *ci, entityState_t *es,
 		angles[1] = AngleSubtract( angles[1], ci->viewYaw );
 	}
 	if ( !( es->eFlags & EF_PRONE ) ) {
-		angles[2] = (float)( bg_controllerLeanDegrees * lean ) * 0.075f;
+		angles[2] += lean * 50.0f * 0.075f;
 	} else {
-		angles[0] = es->fTorsoPitch;
+		angles[0] += es->fTorsoPitch;
 	}
 	BG_DObjSetLocalTag( BG_DOBJ, partBits, "tag_origin", origin, angles );
 
 	if ( es->eFlags & EF_PRONE ) {
-
-		angles[0] = 0;
-		angles[1] = torsoAngles[2] * -1.2f;
-		angles[2] = torsoAngles[2] * 0.3f;
+		tagAngles[0] = 0;
+		tagAngles[1] = torsoAngles[2] * -1.2f;
+		tagAngles[2] = torsoAngles[2] * 0.3f;
 		if ( es->fTorsoPitch != 0 || es->fWaistPitch != 0 ) {
-			angles[0] = AngleSubtract( es->fTorsoPitch, es->fWaistPitch );
+			tagAngles[0] += AngleSubtract( es->fTorsoPitch, es->fWaistPitch );
 		}
-		BG_DObjSetControlTagAngles( BG_DOBJ, partBits, "back_low", angles );
+		BG_DObjSetControlTagAngles( BG_DOBJ, partBits, "back_low", tagAngles );
 
-		angles[0] = 0;
-		angles[2] = torsoAngles[2] * 0.2f;
-		angles[1] = torsoAngles[1] * 0.1f - torsoAngles[2] * 0.2f;
-		BG_DObjSetControlTagAngles( BG_DOBJ, partBits, "back_mid", angles );
+		tagAngles[0] = 0;
+		tagAngles[1] = torsoAngles[1] * 0.1f - torsoAngles[2] * 0.2f;
+		tagAngles[2] = torsoAngles[2] * 0.2f;
+		BG_DObjSetControlTagAngles( BG_DOBJ, partBits, "back_mid", tagAngles );
 
-		angles[0] = torsoAngles[0];
-		angles[1] = torsoAngles[1] * 0.8f - torsoAngles[2] * -1.0f;
-		angles[2] = torsoAngles[2] * -0.2f;
-		BG_DObjSetControlTagAngles( BG_DOBJ, partBits, "back_up", angles );
-
+		tagAngles[0] = torsoAngles[0];
+		tagAngles[1] = torsoAngles[1] * 0.8f - torsoAngles[2] * -1.0f;
+		tagAngles[2] = torsoAngles[2] * -0.2f;
+		BG_DObjSetControlTagAngles( BG_DOBJ, partBits, "back_up", tagAngles );
 	} else {
-
-		angles[0] = torsoAngles[0] * 0.2f;
-		angles[1] = torsoAngles[1] * 0.4f;
-		angles[2] = torsoAngles[2] * 0.5f;
+		tagAngles[0] = torsoAngles[0] * 0.2f;
+		tagAngles[1] = torsoAngles[1] * 0.4f;
+		tagAngles[2] = torsoAngles[2] * 0.5f;
 		if ( es->fTorsoPitch != 0 || es->fWaistPitch != 0 ) {
-			angles[0] += AngleSubtract( es->fTorsoPitch, es->fWaistPitch );
+			tagAngles[0] += AngleSubtract( es->fTorsoPitch, es->fWaistPitch );
 		}
-		BG_DObjSetControlTagAngles( BG_DOBJ, partBits, "back_low", angles );
+		BG_DObjSetControlTagAngles( BG_DOBJ, partBits, "back_low", tagAngles );
 
-		angles[0] = torsoAngles[0] * 0.3f;
-		angles[1] = torsoAngles[1] * 0.4f;
-		angles[2] = torsoAngles[2] * 0.5f;
-		BG_DObjSetControlTagAngles( BG_DOBJ, partBits, "back_mid", angles );
+		tagAngles[0] = torsoAngles[0] * 0.3f;
+		tagAngles[1] = torsoAngles[1] * 0.4f;
+		tagAngles[2] = torsoAngles[2] * 0.5f;
+		BG_DObjSetControlTagAngles( BG_DOBJ, partBits, "back_mid", tagAngles );
 
-		angles[0] = torsoAngles[0] * 0.5f;
-		angles[1] = torsoAngles[1] * 0.2f;
-		angles[2] = torsoAngles[2] * -0.6f;
-		BG_DObjSetControlTagAngles( BG_DOBJ, partBits, "back_up", angles );
+		tagAngles[0] = torsoAngles[0] * 0.5f;
+		tagAngles[1] = torsoAngles[1] * 0.2f;
+		tagAngles[2] = torsoAngles[2] * -0.6f;
+		BG_DObjSetControlTagAngles( BG_DOBJ, partBits, "back_up", tagAngles );
 	}
 
-	angles[0] = headAngles[0] * 0.3f;
-	angles[1] = headAngles[1] * 0.3f;
-	angles[2] = 0;
-	BG_DObjSetControlTagAngles( BG_DOBJ, partBits, "neck", angles );
+	tagAngles[0] = headAngles[0] * 0.3f;
+	tagAngles[1] = headAngles[1] * 0.3f;
+	tagAngles[2] = 0;
+	BG_DObjSetControlTagAngles( BG_DOBJ, partBits, "neck", tagAngles );
 
-	angles[0] = headAngles[0] * 0.7f;
-	angles[1] = headAngles[1] * 0.7f;
-	angles[2] = headAngles[2] * -0.3f;
-	BG_DObjSetControlTagAngles( BG_DOBJ, partBits, "head", angles );
+	tagAngles[0] = headAngles[0] * 0.7f;
+	tagAngles[1] = headAngles[1] * 0.7f;
+	tagAngles[2] = headAngles[2] * -0.3f;
+	BG_DObjSetControlTagAngles( BG_DOBJ, partBits, "head", tagAngles );
 
 	VectorClear( headAngles );
 	if ( es->fWaistPitch != 0 || es->fTorsoPitch != 0 ) {
