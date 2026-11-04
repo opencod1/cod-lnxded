@@ -54,7 +54,7 @@ void        AngleVectors( const vec3_t angles, vec3_t forward, vec3_t right, vec
 byte        DirToByte( const vec3_t dir );
 float       RotationToYaw( const float *quat );
 float       Com_RandFloatRange( float lo, float hi );
-double      Distance( const vec3_t p1, const vec3_t p2 );
+float       Distance( const vec3_t p1, const vec3_t p2 );
 vec_t       DistanceSquared( const vec3_t p1, const vec3_t p2 );
 void        _VectorAdd( const vec3_t veca, const vec3_t vecb, vec3_t out );
 
@@ -66,6 +66,9 @@ char        *strlwr( char *string );
 
 /* forward: bg_slidemove.c */
 int         Q_ftol( float f );
+static __inline__ int G_InlineFtol( float f ) {
+	return (int)( f + 0.5f );
+}
 
 /* forward: bg_animation.c / bg_misc.c */
 void        BG_FindAnims( void );
@@ -457,19 +460,14 @@ As GetEntity, but the entity must be a player.
 */
 static gentity_t *GetPlayerEntity( unsigned int entnum ) {
 	gentity_t   *ent;
-	const char  *targetname;
 
 	ent = GetEntity( entnum );
 
 	if ( !ent->client ) {
-		if ( ent->targetname ) {
-			targetname = SL_ConvertToString( ent->targetname );
-		} else {
-			targetname = "<undefined>";
-		}
 		Scr_Error( va( "only valid on players; called on entity %i at %.0f %.0f %.0f classname %s targetname %s\n",
 					   entnum, ent->r.currentOrigin[0], ent->r.currentOrigin[1], ent->r.currentOrigin[2],
-					   SL_ConvertToString( ent->classname ), targetname ) );
+					   SL_ConvertToString( ent->classname ),
+					   ent->targetname ? SL_ConvertToString( ent->targetname ) : "<undefined>" ) );
 	}
 
 	return ent;
@@ -949,9 +947,9 @@ static void GScr_SetCvar( void ) {
 	const char  *name;
 	const char  *value;
 	char message[MAX_STRING_CHARS];
-	volatile char cleaned[MAX_STRING_CHARS];
+	char cleaned[MAX_STRING_CHARS];
+	char *out;
 	int i;
-	char c;
 
 	name = Scr_GetString( 0 );
 
@@ -962,19 +960,12 @@ static void GScr_SetCvar( void ) {
 		value = Scr_GetString( 1 );
 	}
 
-	for ( i = 0; i < 0x2000; i++ ) {
-		c = value[i];
-		if ( !c ) {
-			break;
-		}
-		if ( c == (char)0x92 ) {
-			c = '\'';
-		} else if ( (byte)c > 0x7F ) {
-			c = '.';
-		}
-		cleaned[i] = c;
-		if ( c == '"' ) {
-			cleaned[i] = '\'';
+	out = cleaned;
+	memset( out, 0, sizeof( cleaned ) );
+	for ( i = 0; i < 0x2000 && value[i]; i++, out++ ) {
+		*out = Q_CleanCharacter( value[i] );
+		if ( *out == '"' ) {
+			*out = '\'';
 		}
 	}
 
@@ -1189,11 +1180,7 @@ static void ScrCmd_attach( unsigned int entnum ) {
 	ent = GetEntity( entnum );
 
 	modelName = Scr_GetString( 0 );
-	if ( Scr_GetNumParam() >= 2 ) {
-		tagName = Scr_GetString( 1 );
-	} else {
-		tagName = "";
-	}
+	tagName = Scr_GetNumParam() >= 2 ? Scr_GetString( 1 ) : "";
 
 	if ( G_EntDetach( ent, modelName, tagName ) ) {
 		Scr_Error( va( "model '%s' already attached to tag '%s'", modelName, tagName ) );
@@ -1216,17 +1203,12 @@ static void ScrCmd_detach( unsigned int entnum ) {
 	gentity_t   *ent;
 	const char  *modelName;
 	const char  *tagName;
-	unsigned short tag;
 	int i;
 
 	ent = GetEntity( entnum );
 
 	modelName = Scr_GetString( 0 );
-	if ( Scr_GetNumParam() >= 2 ) {
-		tagName = Scr_GetString( 1 );
-	} else {
-		tagName = "";
-	}
+	tagName = Scr_GetNumParam() >= 2 ? Scr_GetString( 1 ) : "";
 
 	if ( G_EntDetach( ent, modelName, tagName ) ) {
 		return;
@@ -1234,16 +1216,11 @@ static void ScrCmd_detach( unsigned int entnum ) {
 
 	Com_Printf( "Current attachments:\n" );
 	for ( i = 0; i < MAX_ATTACHED_MODELS; i++ ) {
-		if ( !ent->attachModelIndex[i] ) {
-			continue;
+		if ( ent->attachModelIndex[i] && ent->attachTagName[i] ) {
+			Com_Printf( "model: '%s', tag: '%s'\n",
+						G_ModelName( ent->attachModelIndex[i] ),
+						SL_ConvertToString( ent->attachTagName[i] ) );
 		}
-		tag = ent->attachTagName[i];
-		if ( !tag ) {
-			continue;
-		}
-		Com_Printf( "model: '%s', tag: '%s'\n",
-					trap_GetConfigstringConst( CS_MODELS + ent->attachModelIndex[i] ),
-					SL_ConvertToString( tag ) );
 	}
 
 	Scr_Error( va( "failed to detach model '%s' from tag '%s'", modelName, tagName ) );
@@ -1303,7 +1280,7 @@ static void ScrCmd_GetAttachModelName( unsigned int entnum ) {
 		Scr_ParamError( 0, "bad index" );
 	}
 
-	Scr_AddString( trap_GetConfigstringConst( CS_MODELS + ent->attachModelIndex[index] ) );
+	Scr_AddString( G_ModelName( ent->attachModelIndex[index] ) );
 }
 
 /*
@@ -1340,8 +1317,6 @@ static void ScrCmd_LinkTo( unsigned int entnum ) {
 	gentity_t   *parent;
 	const char  *tagName;
 	int numParam;
-	int classnum;
-	unsigned int parentNum;
 	vec3_t originOffset;
 	vec3_t anglesOffset;
 
@@ -1356,20 +1331,10 @@ static void ScrCmd_LinkTo( unsigned int entnum ) {
 							 SL_ConvertToString( ent->classname ) ) );
 	}
 
-	parentNum = Scr_GetEntityNum( 0, &classnum );
-	if ( classnum != SCR_CLASS_ENTITY || parentNum >= MAX_GENTITIES ) {
-		Scr_ParamError( 0, "not an entity" );
-		parent = NULL;
-	} else {
-		parent = &g_entities[parentNum];
-	}
+	parent = Scr_GetEntity( 0 );
 
 	numParam = Scr_GetNumParam();
-	if ( numParam >= 2 ) {
-		tagName = Scr_GetString( 1 );
-	} else {
-		tagName = "";
-	}
+	tagName = numParam >= 2 ? Scr_GetString( 1 ) : "";
 
 	if ( numParam <= 2 ) {
 		if ( G_EntLinkTo( ent, parent, tagName ) ) {
@@ -1389,14 +1354,14 @@ static void ScrCmd_LinkTo( unsigned int entnum ) {
 			Scr_Error( "failed to link entity since parent has no model" );
 		}
 		Scr_Error( va( "failed to link entity since parent model '%s' is invalid",
-					   trap_GetConfigstringConst( CS_MODELS + parent->model ) ) );
+					   G_ModelName( parent->model ) ) );
 	}
 
 	if ( tagName[0] ) {
 		if ( trap_DObjGetBoneIndex( parent, tagName ) < 0 ) {
 			trap_DObjDumpInfo( parent );
 			Scr_Error( va( "failed to link entity since tag '%s' does not exist in parent model '%s'",
-						   tagName, trap_GetConfigstringConst( CS_MODELS + parent->model ) ) );
+						   tagName, G_ModelName( parent->model ) ) );
 		}
 	}
 
@@ -1496,19 +1461,10 @@ had activated it.
 static void ScrCmd_UseBy( unsigned int entnum ) {
 	gentity_t   *ent;
 	gentity_t   *other;
-	int classnum;
-	unsigned int otherNum;
 
 	ent = GetEntity( entnum );
 
-	otherNum = Scr_GetEntityNum( 0, &classnum );
-	if ( classnum != SCR_CLASS_ENTITY || otherNum >= MAX_GENTITIES ) {
-		Scr_ParamError( 0, "not an entity" );
-		other = NULL;
-	} else {
-		other = &g_entities[otherNum];
-	}
-
+	other = Scr_GetEntity( 0 );
 	Scr_AddEntity( other );
 	Scr_Notify( ent, scr_const.trigger, 1 );
 
@@ -1527,8 +1483,6 @@ Returns true if the entity's bounds touch the other entity.
 static void ScrCmd_IsTouching( unsigned int entnum ) {
 	gentity_t   *self;
 	gentity_t   *other;
-	int classnum;
-	unsigned int otherNum;
 	vec3_t mins;
 	vec3_t maxs;
 	vec3_t otherMins;
@@ -1541,22 +1495,10 @@ static void ScrCmd_IsTouching( unsigned int entnum ) {
 	 * when the object is one the two entities trade places.
 	 */
 	if ( self->r.bmodel ) {
-		otherNum = Scr_GetEntityNum( 0, &classnum );
-		if ( classnum != SCR_CLASS_ENTITY || otherNum >= MAX_GENTITIES ) {
-			Scr_ParamError( 0, "not an entity" );
-			self = NULL;
-		} else {
-			self = &g_entities[otherNum];
-		}
+		self = Scr_GetEntity( 0 );
 		other = GetEntity( entnum );
 	} else {
-		otherNum = Scr_GetEntityNum( 0, &classnum );
-		if ( classnum != SCR_CLASS_ENTITY || otherNum >= MAX_GENTITIES ) {
-			Scr_ParamError( 0, "not an entity" );
-			other = NULL;
-		} else {
-			other = &g_entities[otherNum];
-		}
+		other = Scr_GetEntity( 0 );
 	}
 
 	mins[0] = self->r.mins[0] + self->r.currentOrigin[0];
@@ -1738,11 +1680,7 @@ static void ScrCmd_SetModel( unsigned int entnum ) {
 	ent = GetEntity( entnum );
 	modelName = Scr_GetString( 0 );
 
-	if ( !modelName[0] ) {
-		ent->model = 0;
-	} else {
-		ent->model = G_ModelIndex( modelName );
-	}
+	G_SetModel( ent, modelName );
 
 	G_DObjUpdate( ent );
 	trap_LinkEntity( ent );
@@ -1763,12 +1701,12 @@ static void ScrCmd_GetNormalHealth( unsigned int entnum ) {
 
 	if ( ent->client ) {
 		if ( ent->health ) {
-			Scr_AddFloat( (float)( (double)ent->health / (double)ent->client->sess.maxHealth ) );
+			Scr_AddFloat( (float)ent->health / ent->client->sess.maxHealth );
 		} else {
-			Scr_AddFloat( 0.0 );
+			Scr_AddFloat( 0.0f );
 		}
 	} else {
-		Scr_AddFloat( (float)ent->health );
+		Scr_AddFloat( ent->health );
 	}
 }
 
@@ -1944,7 +1882,6 @@ Sets the hint string shown for a trigger_use.
 */
 static void GScr_SetHintString( unsigned int entnum ) {
 	gentity_t   *ent;
-	const char  *hint;
 	char string[MAX_STRING_CHARS];
 	int index;
 
@@ -1954,12 +1891,9 @@ static void GScr_SetHintString( unsigned int entnum ) {
 		Scr_Error( "The setHintString command only works on trigger_use entities.\n" );
 	}
 
-	if ( Scr_GetType( 0 ) == VAR_STRING ) {
-		hint = Scr_GetString( 0 );
-		if ( hint && !Q_stricmp( hint, "" ) ) {
-			ent->s.scale = HINT_STRING_NONE;
-			return;
-		}
+	if ( Scr_GetType( 0 ) == VAR_STRING && !Q_stricmp( Scr_GetString( 0 ), "" ) ) {
+		ent->s.scale = HINT_STRING_NONE;
+		return;
 	}
 
 	Scr_ConstructMessageString( 0, string, sizeof( string ), MESSAGE_HINT_STRING );
@@ -2129,18 +2063,15 @@ static void SetObjectiveIcon( unsigned int paramIndex, objective_t *objective ) 
 
 	name = Scr_GetString( paramIndex );
 
-	i = 0;
-	if ( name[0] ) {
-		do {
-			if ( name[i] <= 31 || name[i] >= 127 ) {
-				Scr_ParamError( 3, va( "Illegal character '%c'(ascii %i) in objective icon name: %s\n",
-									   name[i], (byte)name[i], name ) );
-			}
-		} while ( name[++i] );
-
-		if ( i >= 64 ) {
-			Scr_ParamError( 3, va( "Objective icon name is too long (> %i): %s\n", 63, name ) );
+	for ( i = 0; name[i]; i++ ) {
+		if ( name[i] <= 31 || name[i] >= 127 ) {
+			Scr_ParamError( 3, va( "Illegal character '%c'(ascii %i) in objective icon name: %s\n",
+								   name[i], (byte)name[i], name ) );
 		}
+	}
+
+	if ( i >= 64 ) {
+		Scr_ParamError( 3, va( "Objective icon name is too long (> %i): %s\n", 63, name ) );
 	}
 
 	objective->icon = G_ShaderIndex( name );
@@ -2341,7 +2272,6 @@ to active.
 */
 static void Scr_Objective_Current( void ) {
 	int paramCount;
-	int paramIndex;
 	int index;
 	int selected[MAX_OBJECTIVES];
 	int i;
@@ -2350,19 +2280,19 @@ static void Scr_Objective_Current( void ) {
 	paramCount = Scr_GetNumParam();
 	memset( selected, 0, sizeof( selected ) );
 
-	for ( paramIndex = 0; paramIndex < paramCount; paramIndex++ ) {
-		index = Scr_GetInt( paramIndex );
+	for ( i = 0; i < paramCount; i++ ) {
+		index = Scr_GetInt( i );
 		if ( index < 0 || index >= MAX_OBJECTIVES ) {
-			Scr_ParamError( paramIndex,
+			Scr_ParamError( i,
 							va( "index %i is an illegal objective index. Valid indexes are 0 to %i\n",
 								index, MAX_OBJECTIVES - 1 ) );
 		}
 		selected[index] = 1;
 	}
 
-	for ( i = 0; i < MAX_OBJECTIVES; i++ ) {
-		objective = &level.objectives[i];
-		if ( selected[i] ) {
+	for ( index = 0; index < MAX_OBJECTIVES; index++ ) {
+		objective = &level.objectives[index];
+		if ( selected[index] ) {
 			objective->state = OBJST_CURRENT;
 		} else if ( objective->state == OBJST_CURRENT ) {
 			objective->state = OBJST_ACTIVE;
@@ -2463,22 +2393,15 @@ static void GScr_Obituary( void ) {
 	gentity_t   *tent;
 	gentity_t   *self;
 	gentity_t   *attacker;
-	int classnum;
-	unsigned int entnum;
 
 	weaponName = Scr_GetString( 2 );
 	weapon = BG_GetWeaponIndexForName( weaponName );
-	mod = G_IndexForMeansOfDeath( Scr_GetString( 3 ) );
+	weaponName = Scr_GetString( 3 );
+	mod = G_IndexForMeansOfDeath( weaponName );
 
 	tent = G_TempEntity( vec3_origin, EV_OBITUARY );
 
-	entnum = Scr_GetEntityNum( 0, &classnum );
-	if ( classnum != SCR_CLASS_ENTITY || entnum >= MAX_GENTITIES ) {
-		Scr_ParamError( 0, "not an entity" );
-		self = NULL;
-	} else {
-		self = &g_entities[entnum];
-	}
+	self = Scr_GetEntity( 0 );
 	tent->s.otherEntityNum = self->s.number;
 
 	if ( Scr_GetType( 1 ) == VAR_OBJECT && Scr_GetPointerType( 1 ) == VAR_ENTITY ) {
@@ -2501,22 +2424,22 @@ static void GScr_Obituary( void ) {
 }
 
 static void GScr_positionWouldTelefrag( void ) {
-	vec3_t origin;
+	int entityList[MAX_GENTITIES];
 	vec3_t mins;
 	vec3_t maxs;
-	int entityList[MAX_GENTITIES];
+	vec3_t origin;
 	int num;
 	int i;
 	gentity_t   *ent;
 
 	Scr_GetVector( 0, origin );
 
-	mins[0] = playerMins[0] + origin[0];
-	mins[1] = playerMins[1] + origin[1];
-	mins[2] = playerMins[2] + origin[2];
-	maxs[0] = playerMaxs[0] + origin[0];
-	maxs[1] = playerMaxs[1] + origin[1];
-	maxs[2] = playerMaxs[2] + origin[2];
+	mins[0] = origin[0] + playerMins[0];
+	mins[1] = origin[1] + playerMins[1];
+	mins[2] = origin[2] + playerMins[2];
+	maxs[0] = origin[0] + playerMaxs[0];
+	maxs[1] = origin[1] + playerMaxs[1];
+	maxs[2] = origin[2] + playerMaxs[2];
 
 	num = trap_EntitiesInBox( mins, maxs, entityList, MAX_GENTITIES, CONTENTS_BODY );
 
@@ -2740,8 +2663,9 @@ surfacetype.
 static void Scr_BulletTrace( void ) {
 	vec3_t start;
 	vec3_t end;
-	vec3_t dir;
 	trace_t trace;
+	vec3_t dir;
+	int surfType;
 	int passEntityNum;
 	int contentmask;
 
@@ -2780,7 +2704,8 @@ static void Scr_BulletTrace( void ) {
 		Scr_AddVector( trace.normal );
 		Scr_AddArrayStringIndexed( scr_const.normal );
 
-		Scr_AddString( trap_SurfaceTypeToName( SURF_TYPE( trace.surfaceFlags ) ) );
+		surfType = SURF_TYPE( trace.surfaceFlags );
+		Scr_AddString( trap_SurfaceTypeToName( surfType ) );
 		Scr_AddArrayStringIndexed( scr_const.surfacetype );
 	} else {
 		dir[0] = end[0] - start[0];
@@ -3175,11 +3100,11 @@ static void Scr_MusicStop( void ) {
 	int fadeTime;
 
 	switch ( Scr_GetNumParam() ) {
+	case 1:
+		fadeTime = G_InlineFtol( Scr_GetFloat( 0 ) * 1000.0f );
+		break;
 	case 0:
 		fadeTime = 0;
-		break;
-	case 1:
-		fadeTime = Q_ftol( Scr_GetFloat( 0 ) * 1000.0f );
 		break;
 	default:
 		Scr_Error( va( "USAGE: musicStop([fadetime]);\n" ) );
@@ -3252,6 +3177,7 @@ Registers an item.  Only valid while the level is spawning.
 static void Scr_PrecacheItem( void ) {
 	const char  *name;
 	gitem_t     *item;
+	int index;
 
 	if ( !level.spawning ) {
 		Scr_Error( "precacheItem must be called before any wait statements in the gametype or level script\n" );
@@ -3263,7 +3189,8 @@ static void Scr_PrecacheItem( void ) {
 		Scr_ParamError( 0, va( "unknown item '%s'", name ) );
 	}
 
-	RegisterItem( item - bg_itemlist, qtrue );
+	index = item - bg_itemlist;
+	RegisterItem( index, qtrue );
 }
 
 /*
@@ -3316,25 +3243,23 @@ Starts an ambient sound alias, optionally fading it in over the given seconds.
 =============
 */
 static void Scr_AmbientPlay( void ) {
-	int numParam;
 	int fadeTime;
 	const char  *alias;
 
 	fadeTime = 0;
-	numParam = Scr_GetNumParam();
 
-	switch ( numParam ) {
-	case 1:
-		break;
+	switch ( Scr_GetNumParam() ) {
 	case 2:
-		fadeTime = Q_ftol( Scr_GetFloat( 1 ) * 1000.0f );
+		fadeTime = (int)( Scr_GetFloat( 1 ) * 1000.0f + 0.5f );
+		/* fall through */
+	case 1:
+		alias = Scr_GetString( 0 );
 		break;
 	default:
 		Scr_Error( va( "USAGE: ambientPlay(alias_name, <fadetime>);\n" ) );
 		return;
 	}
 
-	alias = Scr_GetString( 0 );
 	if ( !alias[0] ) {
 		Scr_Error( va( "ambientPlay: alias name cannot be the empty string... use stop or fade version\n" ) );
 	}
@@ -3356,11 +3281,11 @@ static void Scr_AmbientStop( void ) {
 	int fadeTime;
 
 	switch ( Scr_GetNumParam() ) {
+	case 1:
+		fadeTime = G_InlineFtol( Scr_GetFloat( 0 ) * 1000.0f );
+		break;
 	case 0:
 		fadeTime = 0;
-		break;
-	case 1:
-		fadeTime = Q_ftol( Scr_GetFloat( 0 ) * 1000.0f );
 		break;
 	default:
 		Scr_Error( va( "USAGE: ambientStop(<fadetime>);\n" ) );
@@ -3388,7 +3313,6 @@ static void Scr_GrenadeExplosionEffect( void ) {
 	vec3_t end;
 	trace_t trace;
 	gentity_t   *tent;
-	gentity_t   *ent;
 
 	Scr_GetVector( 0, origin );
 	start[0] = origin[0];
@@ -3409,13 +3333,7 @@ static void Scr_GrenadeExplosionEffect( void ) {
 	trap_Trace( &trace, start, vec3_origin, vec3_origin, end, ENTITYNUM_NONE, MASK_SOLID );
 	tent->s.surfType = SURF_TYPE( trace.surfaceFlags );
 
-	ent = G_Spawn();
-	ent->r.currentOrigin[0] = start[0];
-	ent->r.currentOrigin[1] = start[1];
-	ent->r.currentOrigin[2] = start[2];
-	ent->think = Concussive_think;
-	ent->nextthink = level.time + 100;
-	ent->delay = level.time + 500.0f;
+	Concussive_fx( start );
 }
 
 /*
@@ -3465,18 +3383,16 @@ length.
 =============
 */
 static void GScr_GetMoveDelta( void ) {
-	int numParam;
 	float startTime;
 	float endTime;
 	scr_anim_t anim;
 	vec3_t delta;
 	float quat[2];
 
-	numParam = Scr_GetNumParam();
 	startTime = 0.0f;
 	endTime = 1.0f;
 
-	switch ( numParam ) {
+	switch ( Scr_GetNumParam() ) {
 	case 1:
 		break;
 	default:
@@ -3494,6 +3410,8 @@ static void GScr_GetMoveDelta( void ) {
 	}
 
 	anim = Scr_GetAnim( 0, NULL );
+	if ( 0 ) {
+	}
 	trap_XAnimGetRelDelta( anim, quat, delta, startTime, endTime );
 
 	Scr_AddVector( delta );
@@ -3507,18 +3425,16 @@ As getmovedelta, but returns the change in yaw.
 =============
 */
 static void GScr_GetAngleDelta( void ) {
-	int numParam;
 	float startTime;
 	float endTime;
 	scr_anim_t anim;
 	vec3_t delta;
 	float quat[2];
 
-	numParam = Scr_GetNumParam();
 	startTime = 0.0f;
 	endTime = 1.0f;
 
-	switch ( numParam ) {
+	switch ( Scr_GetNumParam() ) {
 	case 1:
 		break;
 	default:
@@ -3536,6 +3452,8 @@ static void GScr_GetAngleDelta( void ) {
 	}
 
 	anim = Scr_GetAnim( 0, NULL );
+	if ( 0 ) {
+	}
 	trap_XAnimGetRelDelta( anim, quat, delta, startTime, endTime );
 
 	Scr_AddFloat( RotationToYaw( quat ) );
@@ -3599,7 +3517,8 @@ static void Scr_PlayFX( void ) {
 		tent->s.eventParm = (byte)effectId;
 		tent->s.scale = DirToByte( forward );
 	} else {
-		G_TempEntity( origin, EV_PLAY_FX )->s.eventParm = (byte)effectId;
+		tent = G_TempEntity( origin, EV_PLAY_FX );
+		tent->s.eventParm = (byte)effectId;
 	}
 }
 
@@ -3616,8 +3535,7 @@ static void Scr_PlayFXOnTag( void ) {
 	int effectId;
 	gentity_t   *ent;
 	const char  *tagName;
-	int classnum;
-	unsigned int entnum;
+	int index;
 
 	if ( Scr_GetNumParam() != 3 ) {
 		Scr_Error( "USAGE: playFxOnTag <effect id from loadFx> <entity> <tag name>" );
@@ -3628,13 +3546,7 @@ static void Scr_PlayFXOnTag( void ) {
 		Scr_ParamError( 0, va( "effect id %i is invalid\n", effectId ) );
 	}
 
-	entnum = Scr_GetEntityNum( 1, &classnum );
-	if ( classnum != SCR_CLASS_ENTITY || entnum >= MAX_GENTITIES ) {
-		Scr_ParamError( 1, "not an entity" );
-		ent = NULL;
-	} else {
-		ent = &g_entities[entnum];
-	}
+	ent = Scr_GetEntity( 1 );
 
 	if ( !ent->model ) {
 		Scr_ParamError( 1, "cannot play fx on entity with no model" );
@@ -3648,13 +3560,13 @@ static void Scr_PlayFXOnTag( void ) {
 	if ( trap_DObjGetBoneIndex( ent, tagName ) < 0 ) {
 		trap_DObjDumpInfo( ent );
 		Scr_ParamError( 2, va( "tag '%s' does not exist on entity with model '%s'",
-							   tagName, trap_GetConfigstringConst( CS_MODELS + ent->model ) ) );
+							   tagName, G_ModelName( ent->model ) ) );
 	}
 
 	/* the effect and the tag travel to the client as one configstring */
-	G_AddEvent( ent, EV_PLAY_FX_ON_TAG,
-				G_FindConfigstringIndex( va( "%02d%s", effectId, tagName ),
-										 CS_FX, CS_FX_COUNT, qtrue, NULL ) );
+	index = G_FindConfigstringIndex( va( "%02d%s", effectId, tagName ),
+									 CS_FX, CS_FX_COUNT, qtrue, NULL );
+	G_AddEvent( ent, EV_PLAY_FX_ON_TAG, index );
 }
 
 /*
@@ -3704,24 +3616,14 @@ static void Scr_PlayLoopedFX( void ) {
 	}
 
 	Scr_GetVector( 2, origin );
-	repeatDelay = Q_ftol( Scr_GetFloat( 1 ) * 1000.0f );
+	repeatDelay = G_InlineFtol( Scr_GetFloat( 1 ) * 1000.0f );
 
 	ent = G_Spawn();
-	ent->r.svFlags |= SVF_BROADCAST;
 	ent->s.eType = ET_LOOP_FX;
+	ent->r.svFlags |= SVF_BROADCAST;
 	ent->s.scale = (byte)effectId;
 
-	ent->s.pos.trBase[0] = origin[0];
-	ent->s.pos.trBase[1] = origin[1];
-	ent->s.pos.trBase[2] = origin[2];
-	ent->s.pos.trType = TR_STATIONARY;
-	ent->s.pos.trTime = 0;
-	ent->s.pos.trDuration = 0;
-	VectorClear( ent->s.pos.trDelta );
-
-	ent->r.currentOrigin[0] = origin[0];
-	ent->r.currentOrigin[1] = origin[1];
-	ent->r.currentOrigin[2] = origin[2];
+	G_SetOrigin( ent, origin );
 
 	ent->s.origin2[0] = forward[0];
 	ent->s.origin2[1] = forward[1];
@@ -3904,7 +3806,6 @@ static void GScr_SetWinningTeam( void ) {
 	int winner;
 	char cs[MAX_STRING_CHARS];
 	const char  *value;
-	const char  *old;
 
 	teamName = Scr_GetConstString( 0 );
 
@@ -3912,19 +3813,19 @@ static void GScr_SetWinningTeam( void ) {
 		winner = -2;
 	} else if ( teamName == scr_const.axis ) {
 		winner = -1;
-	} else if ( teamName == scr_const.none ) {
-		winner = 0;
 	} else {
-		Scr_ParamError( 0, va( "Illegal team string '%s'. Must be allies, axis, or none.",
-							   SL_ConvertToString( teamName ) ) );
-		return;
+		if ( teamName != scr_const.none ) {
+			Scr_ParamError( 0, va( "Illegal team string '%s'. Must be allies, axis, or none.",
+								   SL_ConvertToString( teamName ) ) );
+			return;
+		}
+		winner = 0;
 	}
 
 	trap_GetConfigstring( CS_SCORES, cs, sizeof( cs ) );
 	value = va( "%i", winner );
-	old = Info_ValueForKey( cs, "winner" );
 
-	if ( !old || !value || Q_stricmp( old, value ) ) {
+	if ( Q_stricmp( Info_ValueForKey( cs, "winner" ), value ) ) {
 		Info_SetValueForKey( cs, "winner", value );
 		trap_SetConfigstring( CS_SCORES, cs );
 	}
@@ -3978,6 +3879,7 @@ Returns the allies or axis team score.
 */
 static void GScr_GetTeamScore( void ) {
 	unsigned short teamName;
+	int score;
 
 	teamName = Scr_GetConstString( 0 );
 
@@ -3986,8 +3888,9 @@ static void GScr_GetTeamScore( void ) {
 					   SL_ConvertToString( teamName ) ) );
 	}
 
-	Scr_AddInt( teamName == scr_const.allies ? level.teamScores[TEAM_ALLIES]
-											 : level.teamScores[TEAM_AXIS] );
+	score = teamName == scr_const.allies ? level.teamScores[TEAM_ALLIES]
+										 : level.teamScores[TEAM_AXIS];
+	Scr_AddInt( score );
 }
 
 /*
@@ -4050,8 +3953,9 @@ static void GScr_UpdateClientNames( void ) {
 		Scr_Error( "Only works in [manual_change] mode" );
 	}
 
+	i = 0;
 	client = level.clients;
-	for ( i = 0; i < level.maxclients; i++, client++ ) {
+	for ( ; i < level.maxclients; i++, client++ ) {
 		if ( client->sess.connected == CON_CONNECTED && strcmp( client->sess.name, client->sess.netname ) ) {
 			Q_strncpyz( saved, client->sess.name, sizeof( saved ) );
 			Q_strncpyz( client->sess.name, client->sess.netname, sizeof( client->sess.name ) );
@@ -4156,7 +4060,7 @@ static void GScr_Earthquake( void ) {
 	gentity_t   *tent;
 
 	scale = Scr_GetFloat( 0 );
-	duration = Q_ftol( Scr_GetFloat( 1 ) * 1000.0f );
+	duration = (int)( Scr_GetFloat( 1 ) * 1000.0f + 0.5f );
 	Scr_GetVector( 2, origin );
 	radius = Scr_GetFloat( 3 );
 
@@ -4191,7 +4095,7 @@ static void GScr_ShellShock( unsigned int entnum ) {
 	for ( index = 1; index < CS_SHELLSHOCKS_COUNT; index++ ) {
 		trap_GetConfigstring( CS_SHELLSHOCKS + index, cs, sizeof( cs ) );
 		if ( !_stricmp( cs, name ) ) {
-			duration = Q_ftol( Scr_GetFloat( 1 ) * 1000.0f );
+			duration = (int)( Scr_GetFloat( 1 ) * 1000.0f + 0.5f );
 			if ( duration < 0 || duration > 60000 ) {
 				Scr_ParamError( 1, va( "duration %g should be >= 0 and <= 60", duration * 0.001f ) );
 			}
@@ -4332,16 +4236,7 @@ static void GScr_PlaceSpawnPoint( unsigned int entnum ) {
 					(int)ent->r.currentOrigin[2] );
 	}
 
-	ent->s.pos.trType = TR_STATIONARY;
-	ent->s.pos.trTime = 0;
-	ent->s.pos.trDuration = 0;
-	VectorClear( ent->s.pos.trDelta );
-	ent->s.pos.trBase[0] = trace.endpos[0];
-	ent->s.pos.trBase[1] = trace.endpos[1];
-	ent->s.pos.trBase[2] = trace.endpos[2];
-	ent->r.currentOrigin[0] = trace.endpos[0];
-	ent->r.currentOrigin[1] = trace.endpos[1];
-	ent->r.currentOrigin[2] = trace.endpos[2];
+	G_SetOrigin( ent, trace.endpos );
 }
 
 /*
@@ -4417,9 +4312,9 @@ static void GScr_MakeCvarServerInfo( void ) {
 	const char  *name;
 	const char  *value;
 	char message[MAX_STRING_CHARS];
-	volatile char cleaned[MAX_STRING_CHARS];
+	char cleaned[MAX_STRING_CHARS];
+	char *out;
 	int i;
-	char c;
 
 	name = Scr_GetString( 0 );
 
@@ -4430,19 +4325,12 @@ static void GScr_MakeCvarServerInfo( void ) {
 		value = Scr_GetString( 1 );
 	}
 
-	for ( i = 0; i < 0x2000; i++ ) {
-		c = value[i];
-		if ( !c ) {
-			break;
-		}
-		if ( c == (char)0x92 ) {
-			c = '\'';
-		} else if ( (byte)c > 0x7F ) {
-			c = '.';
-		}
-		cleaned[i] = c;
-		if ( c == '"' ) {
-			cleaned[i] = '\'';
+	out = cleaned;
+	memset( out, 0, sizeof( cleaned ) );
+	for ( i = 0; i < 0x2000 && value[i]; i++, out++ ) {
+		*out = Q_CleanCharacter( value[i] );
+		if ( *out == '"' ) {
+			*out = '\'';
 		}
 	}
 
