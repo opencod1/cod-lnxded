@@ -582,21 +582,13 @@ every out-of-snapshot team mate gets a turn.  A zero result means "nobody".
 ============
 */
 int G_GetNonPVSFriendlyInfo( gentity_t *ent, const vec3_t origin, int lastEntNum ) {
-	int team;
-	int i, start;
-	gentity_t   *other;
-	union {
-		int i;
-		struct {
-			unsigned int entNum : 6;
-			unsigned int x : 9;
-			unsigned int y : 9;
-			unsigned int yaw : 8;
-		} f;
-	} info;
+	int start, i;
+	int info;
 	int ofs[2];
 	rfloat delta[2];
 	rfloat scale[2];
+	gentity_t   *other;
+	int team;
 
 	team = ent->client->sess.sessionTeam;
 	if ( team == TEAM_FREE || team == TEAM_SPECTATOR ) {
@@ -628,7 +620,7 @@ int G_GetNonPVSFriendlyInfo( gentity_t *ent, const vec3_t origin, int lastEntNum
 			continue;
 		}
 
-		info.i = other->s.number;
+		info = other->s.number;
 
 		delta[0] = (rfloat)other->r.currentOrigin[0] - origin[0];
 		delta[1] = other->r.currentOrigin[1] - origin[1];
@@ -669,10 +661,10 @@ int G_GetNonPVSFriendlyInfo( gentity_t *ent, const vec3_t origin, int lastEntNum
 			ofs[1] = -1022;
 		}
 
-		info.f.x = ( ofs[0] + 2 ) / 4 + 255;
-		info.f.y = ( ofs[1] + 2 ) / 4 + 255;
-		info.f.yaw = (int)( other->r.currentAngles[YAW] * ( 256.0f / 360.0f ) );
-		return info.i;
+		info = ( info & 0xffff803f ) | ( ( ( ( ofs[0] + 2 ) / 4 + 255 ) & 0x1ff ) << 6 );
+		info = ( info & 0xff007fff ) | ( ( ( ( ofs[1] + 2 ) / 4 + 255 ) & 0x1ff ) << 15 );
+		info = ( info & 0x00ffffff ) | ( (int)( other->r.currentAngles[YAW] * ( 256.0f / 360.0f ) ) << 24 );
+		return info;
 	}
 
 	return 0;

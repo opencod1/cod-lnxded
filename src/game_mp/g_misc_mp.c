@@ -818,8 +818,8 @@ void turret_think_init( gentity_t *self ) {
 	matrix43_t entMat;
 	const float *aimMat;
 	const float *buttMat;
-	vec3_t angles;
 	vec3_t axis[3];
+	vec3_t angles;
 	vec3_t delta, offset, start, end;
 	trace_t trace;
 	int aimBone, buttBone;
@@ -856,7 +856,7 @@ void turret_think_init( gentity_t *self ) {
 		AnglesToAxis( angles, axis );
 		MatrixTransformVector( delta, (float *)axis, offset );
 
-		VectorAdd( offset, aimMat + 12, offset );
+		VectorAdd( aimMat + 12, offset, offset );
 
 		MatrixTransformVector43( offset, &entMat, end );
 

@@ -1023,14 +1023,13 @@ void BG_SetupWeaponInfo( void ) {
 			Com_Error( ERR_DROP, "\x15" "Max number of weapons allowed is %i, found %i.\n", MAX_WEAPONS - 1, numWeaponFiles );
 		}
 
-		for ( i = 0; i < numWeaponFiles; i++ ) {
+		for ( i = 0; i < numWeaponFiles; i++, fileptr += filelen + 1 ) {
 			if ( i >= MAX_WEAPONS - 1 ) {
 				break;
 			}
 			filelen = strlen( fileptr );
 			Com_DPrintf( "Getting weapon file \"%s/%s\" for parsing\n", bg_szWeaponsFolder, fileptr );
 			weaponFiles[i] = fileptr;
-			fileptr += filelen + 1;
 		}
 
 		qsort( weaponFiles, numWeaponFiles, sizeof( weaponFiles[0] ), compare_weaponfile_names );
@@ -3512,24 +3511,29 @@ BG_CalculateWeaponAngles
 */
 void BG_CalculateWeaponAngles( pmWeaponAngleState_t *state, vec3_t angles ) {
 	const weaponInfo_t *weaponInfo;
+	const playerState_t *viewPs;
 	const playerState_t *ps;
 
-	ps = state->ps;
+	viewPs = state->ps;
 	VectorClear( angles );
 
-	if ( ps->leanf != 0.0f ) {
-		angles[2] = GetLeanFraction( ps->leanf ) * -2.0f;
+	if ( viewPs->leanf != 0.0f ) {
+		angles[2] -= GetLeanFraction( viewPs->leanf ) * 2.0f;
 	}
 
 	ps = state->ps;
 	weaponInfo = bg_weaponInfo[ps->weapon];
 	if ( weaponInfo->aimDownSight ) {
-		angles[0] = weaponInfo->adsAimPitch * ps->fWeaponPosFrac;
+		angles[0] += ps->fWeaponPosFrac * weaponInfo->adsAimPitch;
 	}
 
 	BG_CalculateWeaponPosition_BasePosition_angles( state, angles );
+	if ( 0 ) {
+	}
 	BG_CalculateWeaponPosition_IdleAngles( state, angles );
 	BG_CalculateWeaponPosition_BobOffset( state, angles );
+	if ( 0 ) {
+	}
 	BG_CalculateWeaponPosition_DamageKick( state, angles );
 	BG_CalculateWeaponPosition_GunRecoil( state, angles );
 
@@ -3633,11 +3637,14 @@ static float BG_WeaponTrackValue( float target, float current, float rate, int m
 	float step;
 
 	diff = target - current;
-	step = diff * ( msec * 0.001f ) * rate;
-	if ( !( fabs( diff ) > 0.001f ) || fabs( diff ) < fabs( step ) ) {
-		return target;
+	step = rate * diff * ( msec * 0.001f );
+	if ( fabs( diff ) > 0.001f ) {
+		if ( fabs( step ) > fabs( diff ) ) {
+			return target;
+		}
+		return step + current;
 	}
-	return step + current;
+	return target;
 }
 
 /*
@@ -3659,6 +3666,8 @@ void BG_CalculateWeaponPosition_Sway( const playerState_t *ps, vec3_t swayOffset
 	const weaponInfo_t *weaponInfo;
 	float adsFrac;
 	float maxAngle;
+	float yawDelta;
+	float pitchDelta;
 	float lerpSpeed;
 	float pitchScale, yawScale, horizScale, vertScale;
 	vec3_t angleDelta;
@@ -3692,19 +3701,13 @@ void BG_CalculateWeaponPosition_Sway( const playerState_t *ps, vec3_t swayOffset
 
 	AnglesSubtract( ps->viewangles, previousViewAngles, angleDelta );
 
-	if ( angleDelta[0] < -maxAngle ) {
-		angleDelta[0] = -maxAngle;
-	} else if ( angleDelta[0] > maxAngle ) {
-		angleDelta[0] = maxAngle;
-	}
-	if ( angleDelta[1] < -maxAngle ) {
-		angleDelta[1] = -maxAngle;
-	} else if ( angleDelta[1] > maxAngle ) {
-		angleDelta[1] = maxAngle;
-	}
+	angleDelta[0] = angleDelta[0] < -maxAngle ? -maxAngle : ( angleDelta[0] > maxAngle ? maxAngle : angleDelta[0] );
+	yawDelta = angleDelta[1] < -maxAngle ? -maxAngle : ( angleDelta[1] > maxAngle ? maxAngle : angleDelta[1] );
 
-	offsetTarget[1] = angleDelta[1] * horizScale;
-	offsetTarget[2] = angleDelta[0] * vertScale;
+	pitchDelta = angleDelta[0];
+	angleDelta[1] = yawDelta;
+	offsetTarget[1] = yawDelta * horizScale;
+	offsetTarget[2] = pitchDelta * vertScale;
 	swayOffsets[1] = BG_WeaponTrackValue( offsetTarget[1], swayOffsets[1], lerpSpeed, msec );
 	swayOffsets[2] = BG_WeaponTrackValue( offsetTarget[2], swayOffsets[2], lerpSpeed, msec );
 

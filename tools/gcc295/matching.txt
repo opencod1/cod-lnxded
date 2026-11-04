@@ -28,6 +28,8 @@ BG_AnimScriptStateChange
 BG_AnimUpdatePlayerStateConditions
 BG_AnimationForString
 BG_CalculateViewAngles
+BG_CalculateWeaponAngles
+BG_CalculateWeaponPosition_Sway
 BG_CheckProne
 BG_ClipForWeapon
 BG_CopyStringIntoBuffer
@@ -86,6 +88,7 @@ BG_SetPlayerWeaponForSlot
 BG_SetupAmmoIndexes
 BG_SetupClipIndexes
 BG_SetupSharedAmmoIndexes
+BG_SetupWeaponInfo
 BG_UpdateConditionValue
 BG_WeaponAmmo
 BG_WeaponIsClipOnly
@@ -221,6 +224,7 @@ GScr_GetScriptMenuIndex
 GScr_GetStatusIconIndex
 GScr_LoadConsts
 GScr_LoadGameTypeScript
+GScr_LoadScripts
 GScr_NewClientHudElem
 GScr_NewHudElem
 GScr_NewTeamHudElem
@@ -286,6 +290,7 @@ G_GetGameId
 G_GetHintStringIndex
 G_GetHitLocationIndexFromString
 G_GetHitLocationString
+G_GetNonPVSFriendlyInfo
 G_GrenadeTouchTriggerDamage
 G_IndexForMeansOfDeath
 G_InitGame

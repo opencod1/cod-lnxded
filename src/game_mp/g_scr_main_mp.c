@@ -357,8 +357,7 @@ void GScr_LoadLevelScript( void ) {
 	trap_Cvar_Register( &mapname, "mapname", "", CVAR_SERVERINFO | CVAR_ROM );
 	Com_sprintf( scriptName, sizeof( scriptName ), "maps/mp/%s", mapname.string );
 
-	Scr_LoadScript( scriptName );
-	g_scr_data.levelScriptMain = Scr_GetFunctionHandle( scriptName, "main" );
+	g_scr_data.levelScriptMain = GScr_LoadScriptAndLabel( scriptName, "main", qfalse );
 }
 
 /*
