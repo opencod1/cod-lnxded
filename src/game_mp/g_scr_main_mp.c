@@ -864,7 +864,8 @@ static void GScr_IsDefined( void ) {
 	type = Scr_GetType( 0 );
 	if ( type == VAR_OBJECT ) {
 		/* a dead thread / entity / object reads as undefined */
-		Scr_AddInt( Scr_GetPointerType( 0 ) < VAR_DEAD_THREAD );
+		type = Scr_GetPointerType( 0 );
+		Scr_AddInt( type < VAR_DEAD_THREAD );
 	} else {
 		Scr_AddInt( type != VAR_UNDEFINED );
 	}
@@ -903,9 +904,11 @@ Returns a cvar's value as a string.
 =============
 */
 static void GScr_GetCvar( void ) {
+	const char *name;
 	char value[MAX_STRING_CHARS];
 
-	trap_Cvar_VariableStringBuffer( Scr_GetString( 0 ), value, sizeof( value ) );
+	name = Scr_GetString( 0 );
+	trap_Cvar_VariableStringBuffer( name, value, sizeof( value ) );
 	Scr_AddString( value );
 }
 
@@ -917,7 +920,10 @@ Returns a cvar's value as an integer.
 =============
 */
 static void GScr_GetCvarInt( void ) {
-	Scr_AddInt( trap_Cvar_VariableIntegerValue( Scr_GetString( 0 ) ) );
+	const char *name;
+
+	name = Scr_GetString( 0 );
+	Scr_AddInt( trap_Cvar_VariableIntegerValue( name ) );
 }
 
 /*
@@ -1251,7 +1257,10 @@ Removes every attached model.
 =============
 */
 static void ScrCmd_detachAll( unsigned int entnum ) {
-	G_EntDetachAll( GetEntity( entnum ) );
+	gentity_t   *ent;
+
+	ent = GetEntity( entnum );
+	G_EntDetachAll( ent );
 }
 
 /*
@@ -1402,7 +1411,10 @@ Breaks the entity's link to its parent.
 =============
 */
 static void ScrCmd_Unlink( unsigned int entnum ) {
-	G_EntUnlink( GetEntity( entnum ) );
+	gentity_t   *ent;
+
+	ent = GetEntity( entnum );
+	G_EntUnlink( ent );
 }
 
 /*
@@ -1644,10 +1656,12 @@ Plays a sound alias on the entity for every client.
 */
 static void ScrCmd_PlaySound( unsigned int entnum ) {
 	gentity_t   *ent;
+	const char *name;
 	int alias;
 
 	ent = GetEntity( entnum );
-	alias = G_SoundAliasIndex( Scr_GetString( 0 ) );
+	name = Scr_GetString( 0 );
+	alias = G_SoundAliasIndex( name );
 
 	ent->r.svFlags &= ~SVF_NOCLIENT;
 	ent->r.svFlags |= SVF_BROADCAST;
@@ -1664,9 +1678,11 @@ Starts a looping sound alias on the entity.
 */
 static void ScrCmd_PlayLoopSound( unsigned int entnum ) {
 	gentity_t   *ent;
+	const char *name;
 
 	ent = GetEntity( entnum );
-	ent->s.loopSound = G_SoundAliasIndex( Scr_GetString( 0 ) );
+	name = Scr_GetString( 0 );
+	ent->s.loopSound = G_SoundAliasIndex( name );
 }
 
 /*
@@ -1964,7 +1980,10 @@ Returns the entity's number.
 =============
 */
 static void GScr_GetEntityNumber( unsigned int entnum ) {
-	Scr_AddInt( GetEntity( entnum )->s.number );
+	gentity_t   *ent;
+
+	ent = GetEntity( entnum );
+	Scr_AddInt( ent->s.number );
 }
 
 /*
@@ -2794,8 +2813,7 @@ static void Scr_RandomInt( void ) {
 		return;
 	}
 
-	com_randSeed = 214013 * com_randSeed + 2531011;
-	Scr_AddInt( (int)( range * ( (unsigned int)com_randSeed >> 17 ) ) >> 15 );
+	Scr_AddInt( irand( 0, range ) );
 }
 
 /*
@@ -2831,8 +2849,7 @@ static void Scr_RandomIntRange( void ) {
 		Scr_Error( "RandomIntRange range must be positive integer.\n" );
 	}
 
-	com_randSeed = 214013 * com_randSeed + 2531011;
-	Scr_AddInt( min + ( (int)( ( max - min ) * ( (unsigned int)com_randSeed >> 17 ) ) >> 15 ) );
+	Scr_AddInt( irand( min, max ) );
 }
 
 /*
@@ -2865,12 +2882,7 @@ Returns the sine of an angle in degrees.
 =============
 */
 static void GScr_sin( void ) {
-	rfloat angle;
-	float result;
-
-	angle = Scr_GetFloat( 0 ) * M_PI;
-	result = sin( angle * ( 1.0f / 180.0f ) );
-	Scr_AddFloat( result );
+	Scr_AddFloat( sin( Scr_GetFloat( 0 ) * M_PI / 180.0 ) );
 }
 
 /*
@@ -2881,12 +2893,7 @@ Returns the cosine of an angle in degrees.
 =============
 */
 static void GScr_cos( void ) {
-	rfloat angle;
-	float result;
-
-	angle = Scr_GetFloat( 0 ) * M_PI;
-	result = cos( angle * ( 1.0f / 180.0f ) );
-	Scr_AddFloat( result );
+	Scr_AddFloat( cos( Scr_GetFloat( 0 ) * M_PI / 180.0 ) );
 }
 
 /*
@@ -2900,7 +2907,7 @@ static void GScr_tan( void ) {
 	float s;
 	float c;
 
-	SinCos( FCAST( Scr_GetFloat( 0 ) * M_PI ) * ( 1.0f / 180.0f ), &s, &c );
+	SinCos( Scr_GetFloat( 0 ) * M_PI / 180.0, &s, &c );
 
 	if ( c == 0.0f ) {
 		Scr_Error( "divide by 0" );
@@ -2918,15 +2925,13 @@ Returns the arcsine in degrees.
 */
 static void GScr_asin( void ) {
 	float value;
-	rfloat degrees;
 
 	value = Scr_GetFloat( 0 );
 	if ( value < -1.0f || value > 1.0f ) {
 		Scr_Error( va( "%g out of range", value ) );
 	}
 
-	degrees = FCAST( asin( value ) ) * 180.0f;
-	Scr_AddFloat( degrees * ( 1.0f / M_PI ) );
+	Scr_AddFloat( FCAST( asin( value ) ) * 180.0f / M_PI );
 }
 
 /*
@@ -2938,15 +2943,13 @@ Returns the arccosine in degrees.
 */
 static void GScr_acos( void ) {
 	float value;
-	rfloat degrees;
 
 	value = Scr_GetFloat( 0 );
 	if ( value < -1.0f || value > 1.0f ) {
 		Scr_Error( va( "%g out of range", value ) );
 	}
 
-	degrees = FCAST( acos( value ) ) * 180.0f;
-	Scr_AddFloat( degrees * ( 1.0f / M_PI ) );
+	Scr_AddFloat( FCAST( acos( value ) ) * 180.0f / M_PI );
 }
 
 /*
@@ -2957,12 +2960,7 @@ Returns the arctangent in degrees.
 =============
 */
 static void GScr_atan( void ) {
-	rfloat degrees;
-	float result;
-
-	degrees = FCAST( atan( Scr_GetFloat( 0 ) ) ) * 180.0f;
-	result = degrees * ( 1.0f / M_PI );
-	Scr_AddFloat( result );
+	Scr_AddFloat( FCAST( atan( Scr_GetFloat( 0 ) ) ) * 180.0f / M_PI );
 }
 
 /*
@@ -2975,13 +2973,11 @@ Returns the distance between two points.
 static void Scr_Distance( void ) {
 	vec3_t a;
 	vec3_t b;
-	float dist;
 
 	Scr_GetVector( 0, a );
 	Scr_GetVector( 1, b );
 
-	dist = Distance( a, b );
-	Scr_AddFloat( dist );
+	Scr_AddFloat( Distance( a, b ) );
 }
 
 /*
@@ -3553,9 +3549,11 @@ Registers an effect and returns its id.
 =============
 */
 static void Scr_LoadFX( void ) {
+	const char *name;
 	int index;
 
-	index = G_EffectIndex( Scr_GetString( 0 ) );
+	name = Scr_GetString( 0 );
+	index = G_EffectIndex( name );
 	if ( !index && !level.spawning ) {
 		Scr_Error( "loadFx must be called before any wait statements in the gametype or level script, or on an already loaded effect\n" );
 	}
@@ -4670,10 +4668,12 @@ Looks up a method in the generic entity method table.
 =============
 */
 static xmethod_t BuiltIn_GetMethod( const char **pName ) {
+	const char *name;
 	int i;
 
+	name = *pName;
 	for ( i = 0; i < sizeof( scr_methods ) / sizeof( scr_methods[0] ); i++ ) {
-		if ( !strcmp( *pName, scr_methods[i].name ) ) {
+		if ( !strcmp( name, scr_methods[i].name ) ) {
 			*pName = scr_methods[i].name;
 			return scr_methods[i].call;
 		}

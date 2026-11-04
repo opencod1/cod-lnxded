@@ -126,7 +126,10 @@ static void ClientScr_SetSpectatorClient( gclient_t *client, gclient_t *self, co
 }
 
 static void ClientScr_SetStatusIcon( gclient_t *client, gclient_t *self, const clientField_t *field ) {
-	client->sess.statusIcon = GScr_GetStatusIconIndex( Scr_GetString( 0 ) );
+	const char *name;
+
+	name = Scr_GetString( 0 );
+	client->sess.statusIcon = GScr_GetStatusIconIndex( name );
 }
 
 static void ClientScr_GetStatusIcon( gclient_t *client, gclient_t *self, const clientField_t *field ) {
@@ -148,9 +151,11 @@ static void ClientScr_GetStatusIcon( gclient_t *client, gclient_t *self, const c
 
 static void ClientScr_SetHeadIcon( gclient_t *client, gclient_t *self, const clientField_t *field ) {
 	gentity_t *ent;
+	const char *name;
 
 	ent = &g_entities[client - level.clients];
-	ent->s.iHeadIcon = GScr_GetHeadIconIndex( Scr_GetString( 0 ) );
+	name = Scr_GetString( 0 );
+	ent->s.iHeadIcon = GScr_GetHeadIconIndex( name );
 }
 
 static void ClientScr_GetHeadIcon( gclient_t *client, gclient_t *self, const clientField_t *field ) {

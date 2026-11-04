@@ -542,6 +542,7 @@ int Com_sprintf( char *dest, int size, const char *fmt, ... );
 char *va( const char *format, ... );
 void Info_SetValueForKey( char *s, const char *key, const char *value );
 qboolean Info_Validate( const char *s );
+int irand( int lo, int hi );
 qboolean Com_BitCheck( const int array[], int bitNum );
 extern int com_randSeed;
 

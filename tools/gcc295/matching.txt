@@ -104,6 +104,7 @@ BigShort
 Blocked_Door
 Blocked_DoorRotate
 BodyEnd
+BuiltIn_GetMethod
 Bullet_Endpos
 Bullet_Fire
 Bullet_Fire_Extended
@@ -138,11 +139,13 @@ ClientScr_GetSessionTeam
 ClientScr_GetStatusIcon
 ClientScr_ReadOnly
 ClientScr_SetArchiveTime
+ClientScr_SetHeadIcon
 ClientScr_SetMaxHealth
 ClientScr_SetScore
 ClientScr_SetSessionState
 ClientScr_SetSessionTeam
 ClientScr_SetSpectatorClient
+ClientScr_SetStatusIcon
 ClientSpawn
 ClientThink
 ClientUserinfoChanged
@@ -252,6 +255,9 @@ GScr_EnableGrenadeBounce
 GScr_EnableGrenadeTouchDamage
 GScr_FreeScripts
 GScr_GetAnimLength
+GScr_GetCvar
+GScr_GetCvarInt
+GScr_GetEntityNumber
 GScr_GetHeadIconIndex
 GScr_GetNumParts
 GScr_GetPartName
@@ -259,6 +265,7 @@ GScr_GetScriptMenuIndex
 GScr_GetStatusIconIndex
 GScr_GetTeamPlayersAlive
 GScr_IsAlive
+GScr_IsDefined
 GScr_IsPlayer
 GScr_IsPlayerNumber
 GScr_LoadConsts
@@ -279,8 +286,14 @@ GScr_SetDynamicEntityField
 GScr_SetPlayerIgnoreRadiusDamage
 GScr_SetTeamScore
 GScr_Spawn
+GScr_acos
+GScr_asin
+GScr_atan
+GScr_cos
 GScr_line
 GScr_print3d
+GScr_sin
+GScr_tan
 G_Activate
 G_AddEvent
 G_AddLean
@@ -541,6 +554,7 @@ PlayerCmd_OpenMenuNoMouse
 PlayerCmd_SayAll
 PlayerCmd_SayTeam
 PlayerCmd_SetReverb
+PlayerCmd_SetViewmodel
 PlayerCmd_Suicide
 PlayerCmd_allowComplaint
 PlayerCmd_attackButtonPressed
@@ -654,11 +668,15 @@ ScrCmd_Hide
 ScrCmd_IsDoorLocked
 ScrCmd_IsLookingAt
 ScrCmd_LockDoor
+ScrCmd_PlayLoopSound
+ScrCmd_PlaySound
 ScrCmd_SetContents
 ScrCmd_SetNormalHealth
 ScrCmd_Show
 ScrCmd_StopLoopSound
+ScrCmd_Unlink
 ScrCmd_UnlockDoor
+ScrCmd_detachAll
 Scr_Abort
 Scr_AddAnim
 Scr_AddArray
@@ -759,6 +777,7 @@ Scr_IsThreadAlive
 Scr_IsValidGameType
 Scr_Length
 Scr_LengthSquared
+Scr_LoadFX
 Scr_LoadGameType
 Scr_LoadLevel
 Scr_LoadPre
@@ -790,6 +809,8 @@ Scr_PrecacheShellShock
 Scr_PrecacheString
 Scr_RandomFloat
 Scr_RandomFloatRange
+Scr_RandomInt
+Scr_RandomIntRange
 Scr_RemoveClassMap
 Scr_ResetTimeout
 Scr_RunCurrentThreads

@@ -472,10 +472,12 @@ Set the player's first person weapon model
 */
 static void PlayerCmd_SetViewmodel( unsigned int entnum ) {
 	gentity_t   *ent;
+	const char *name;
 
 	GET_PLAYER_ENTITY( ent, entnum );
 
-	ent->client->sess.viewmodel = G_ModelIndex( Scr_GetString( 0 ) );
+	name = Scr_GetString( 0 );
+	ent->client->sess.viewmodel = G_ModelIndex( name );
 }
 
 /*
