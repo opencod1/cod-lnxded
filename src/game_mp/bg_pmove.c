@@ -983,11 +983,7 @@ Returns an event number appropriate for the groundtrace surface
 static int PM_FootstepForSurface( int flags ) {
 	int surftype;
 
-	if ( pml.groundTrace.surfaceFlags & SURF_NOSTEPS ) {
-		return 0;
-	}
-	surftype = SURF_TYPE( pml.groundTrace.surfaceFlags );
-	if ( !surftype ) {
+	if ( ( pml.groundTrace.surfaceFlags & SURF_NOSTEPS ) || !( surftype = SURF_TYPE( pml.groundTrace.surfaceFlags ) ) ) {
 		return 0;
 	}
 	if ( flags & PMF_PRONE ) {

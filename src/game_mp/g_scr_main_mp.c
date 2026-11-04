@@ -2347,12 +2347,12 @@ static void GScr_LogPrint( void ) {
 
 	for ( i = 0; i < paramCount; i++ ) {
 		token = Scr_GetString( i );
-		len = strlen( token );
-		if ( total + len >= MAX_STRING_CHARS ) {
+		total += strlen( token );
+		if ( total < MAX_STRING_CHARS ) {
+			strcat( string, token );
+		} else {
 			break;
 		}
-		strcat( string, token );
-		total += len;
 	}
 
 	G_LogPrintf( string );

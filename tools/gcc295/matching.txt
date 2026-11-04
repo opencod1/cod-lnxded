@@ -591,6 +591,7 @@ PM_DeadMove
 PM_DropTimers
 PM_FlyMove
 PM_FoliageSounds
+PM_FootstepEvent
 PM_Footsteps
 PM_GetEffectiveStance
 PM_GetViewHeightLerp
@@ -620,9 +621,11 @@ PM_WeaponUseAmmo
 PM_Weapon_CheckFiringAmmo
 PM_Weapon_CheckForChangeWeapon
 PM_Weapon_CheckForMelee
+PM_Weapon_CheckForRechamber
 PM_Weapon_CheckForReload
 PM_Weapon_FinishMelee
 PM_Weapon_FinishReload
+PM_Weapon_FinishWeaponChange
 PM_Weapon_FireWeapon
 PM_Weapon_PrintWeaponAnim
 PM_Weapon_PrintWeaponState

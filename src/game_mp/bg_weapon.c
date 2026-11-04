@@ -1904,36 +1904,30 @@ static qboolean PM_Weapon_CheckForRechamber( qboolean weaponTimeExpired ) {
 		}
 
 		ps = pm->ps;
-		if ( ps->weaponTime
-			 && ( ps->weaponstate == WEAPON_FIRING
-				  || ps->weaponstate == WEAPON_RECHAMBERING
-				  || ps->weaponstate == WEAPON_MELEE_INIT
-				  || ps->weaponstate == WEAPON_MELEE_FIRE
-				  || ps->weaponDelay ) ) {
-			return qfalse;
-		}
-
-		if ( ps->weaponstate == WEAPON_RECHAMBERING ) {
-			PM_Weapon_FinishRechamber();
-			return qfalse;
-		}
-
-		if ( ps->weaponstate == WEAPON_READY ) {
-			if ( ps->fWeaponPosFrac > 0.75f ) {
-				PM_StartWeaponAnim( WEAP_ADS_RECHAMBER );
-			} else {
-				PM_StartWeaponAnim( WEAP_RECHAMBER );
+		if ( !ps->weaponTime
+			 || ( ps->weaponstate != WEAPON_FIRING
+				  && ps->weaponstate != WEAPON_RECHAMBERING
+				  && ps->weaponstate != WEAPON_MELEE_INIT
+				  && ps->weaponstate != WEAPON_MELEE_FIRE
+				  && !ps->weaponDelay ) ) {
+			if ( ps->weaponstate == WEAPON_RECHAMBERING ) {
+				PM_Weapon_FinishRechamber();
+			} else if ( ps->weaponstate == WEAPON_READY ) {
+				if ( ps->fWeaponPosFrac > 0.75f ) {
+					PM_StartWeaponAnim( WEAP_ADS_RECHAMBER );
+				} else {
+					PM_StartWeaponAnim( WEAP_RECHAMBER );
+				}
+				pm->ps->weaponstate = WEAPON_RECHAMBERING;
+				pm->ps->weaponTime = pml.weaponInfo->rechamberTime;
+				if ( pml.weaponInfo->rechamberBoltTime
+					 && pml.weaponInfo->rechamberBoltTime < pml.weaponInfo->rechamberTime ) {
+					pm->ps->weaponDelay = pml.weaponInfo->rechamberBoltTime;
+				} else {
+					pm->ps->weaponDelay = 1;
+				}
+				PM_AddEvent( EV_RECHAMBER_WEAPON );
 			}
-			pm->ps->weaponstate = WEAPON_RECHAMBERING;
-			pm->ps->weaponTime = pml.weaponInfo->rechamberTime;
-			if ( pml.weaponInfo->rechamberBoltTime
-				 && pml.weaponInfo->rechamberBoltTime < pml.weaponInfo->rechamberTime ) {
-				pm->ps->weaponDelay = pml.weaponInfo->rechamberBoltTime;
-			} else {
-				pm->ps->weaponDelay = 1;
-			}
-			PM_AddEvent( EV_RECHAMBER_WEAPON );
-			return qfalse;
 		}
 	}
 	return qfalse;
@@ -2156,8 +2150,11 @@ static qboolean PM_Weapon_FinishWeaponChange( void ) {
 		PM_StartWeaponAnim( WEAP_IDLE );
 		return qtrue;
 	} else if ( !oldWeapon ) {
+		const weaponInfo_t *info;
+
 		pm->ps->weaponstate = WEAPON_RAISING;
-		pm->ps->weaponTime = bg_weaponInfo[newWeapon]->raiseTime;
+		info = bg_weaponInfo[newWeapon];
+		pm->ps->weaponTime = info->raiseTime;
 		pm->ps->aimSpreadScale = 255.0f;
 		PM_StartWeaponAnim( WEAP_RAISE );
 		PM_SetProneMovementOverride();
