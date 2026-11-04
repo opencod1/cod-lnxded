@@ -3597,8 +3597,7 @@ static void Scr_PlayLoopedFX( void ) {
 
 	effectId = Scr_GetInt( 0 );
 
-	numParam = Scr_GetNumParam();
-	switch ( numParam ) {
+	switch ( Scr_GetNumParam() ) {
 	case 5:
 		Scr_GetVector( 4, forward );
 		if ( VectorNormalize( forward ) == 0.0f ) {
@@ -4095,7 +4094,7 @@ static void GScr_ShellShock( unsigned int entnum ) {
 	for ( index = 1; index < CS_SHELLSHOCKS_COUNT; index++ ) {
 		trap_GetConfigstring( CS_SHELLSHOCKS + index, cs, sizeof( cs ) );
 		if ( !_stricmp( cs, name ) ) {
-			duration = (int)( Scr_GetFloat( 1 ) * 1000.0f + 0.5f );
+			duration = G_InlineFtol( Scr_GetFloat( 1 ) * 1000.0f );
 			if ( duration < 0 || duration > 60000 ) {
 				Scr_ParamError( 1, va( "duration %g should be >= 0 and <= 60", duration * 0.001f ) );
 			}

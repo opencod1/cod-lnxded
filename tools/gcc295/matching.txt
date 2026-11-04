@@ -134,12 +134,14 @@ ClientIntermissionThink
 ClientNumberFromString
 ClientScr_GetArchiveTime
 ClientScr_GetHeadIcon
+ClientScr_GetHeadIconTeam
 ClientScr_GetSessionState
 ClientScr_GetSessionTeam
 ClientScr_GetStatusIcon
 ClientScr_ReadOnly
 ClientScr_SetArchiveTime
 ClientScr_SetHeadIcon
+ClientScr_SetHeadIconTeam
 ClientScr_SetMaxHealth
 ClientScr_SetScore
 ClientScr_SetSessionState
@@ -254,6 +256,7 @@ GScr_DisableGrenadeTouchDamage
 GScr_Earthquake
 GScr_EnableGrenadeBounce
 GScr_EnableGrenadeTouchDamage
+GScr_ExitLevel
 GScr_FreeScripts
 GScr_GetAngleDelta
 GScr_GetAnimLength
@@ -268,6 +271,7 @@ GScr_GetScriptMenuIndex
 GScr_GetStatusIconIndex
 GScr_GetTeamPlayersAlive
 GScr_GetTeamScore
+GScr_GetTime
 GScr_IsAlive
 GScr_IsDefined
 GScr_IsPlayer
@@ -276,6 +280,7 @@ GScr_LoadConsts
 GScr_LoadGameTypeScript
 GScr_LoadScripts
 GScr_MakeCvarServerInfo
+GScr_MapRestart
 GScr_NewClientHudElem
 GScr_NewHudElem
 GScr_NewTeamHudElem
@@ -295,14 +300,17 @@ GScr_SetHintString
 GScr_SetPlayerIgnoreRadiusDamage
 GScr_SetTeamScore
 GScr_SetWinningTeam
+GScr_ShellShock
 GScr_Spawn
 GScr_StopShellShock
 GScr_UpdateClientNames
 GScr_ViewKick
+GScr_WorldEntNumber
 GScr_acos
 GScr_asin
 GScr_atan
 GScr_cos
+GScr_getStartTime
 GScr_line
 GScr_positionWouldTelefrag
 GScr_print3d
@@ -563,6 +571,7 @@ PitchForYawOnNormal
 PitchToQuaternion
 PlaneFromPoints
 PlayerCmd_CloseMenu
+PlayerCmd_FreezeControls
 PlayerCmd_OpenMenu
 PlayerCmd_OpenMenuNoMouse
 PlayerCmd_SayAll
@@ -583,6 +592,7 @@ PlayerCmd_isOnGround
 PlayerCmd_meleeButtonPressed
 PlayerCmd_pingPlayer
 PlayerCmd_setAngles
+PlayerCmd_setEnterTime
 PlayerCmd_setOrigin
 PlayerCmd_showScoreboard
 PlayerCmd_spawn
@@ -830,6 +840,7 @@ Scr_ParamError
 Scr_ParseGameTypeList
 Scr_PlayFX
 Scr_PlayFXOnTag
+Scr_PlayLoopedFX
 Scr_PlayerConnect
 Scr_PlayerDamage
 Scr_PlayerDisconnect
@@ -844,6 +855,7 @@ Scr_RandomFloat
 Scr_RandomFloatRange
 Scr_RandomInt
 Scr_RandomIntRange
+Scr_ReadOnlyField
 Scr_RemoveClassMap
 Scr_ResetTimeout
 Scr_RunCurrentThreads

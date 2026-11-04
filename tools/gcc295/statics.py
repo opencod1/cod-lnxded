@@ -1,8 +1,8 @@
 """Compare the static functions, which match.py cannot see.
 
 Retail's .dynsym names only exported functions, so a static function has no symbol to compare by.
-This finds them in the gaps between exported functions (each starts with push %ebp; mov %esp,%ebp
-on a 4-byte boundary) and looks for a byte match among the same file's statics, with relocated
+This finds them in the gaps between exported functions (each starts with push %ebp on a 4-byte
+boundary after the previous one's ret) and looks for a byte match among the same file's statics, with relocated
 fields masked. Each static is placed at the mod 16 of every candidate, because padding depends on
 the address.
 
@@ -34,6 +34,16 @@ def is_padding(b):
     return True
 
 
+def starts_function(data, p, lo):
+    """push %ebp with the frame set up close behind (scheduling can move a load ahead of it),
+    at the start of a gap or after a ret and its padding."""
+    if data[p] != 0x55 or b"\x89\xe5" not in data[p + 1:p + 10]:
+        return False
+    if p == lo or is_padding(data[lo:p]):
+        return True
+    return any(data[q] == 0xc3 and is_padding(data[q + 1:p]) for q in range(max(lo, p - 8), p))
+
+
 def retail_unnamed(R):
     """[(address, bytes)] for the functions between exported ones, padding included."""
     e = M.Elf(M.RETAIL)
@@ -44,8 +54,7 @@ def retail_unnamed(R):
     out = []
     for (a, n), (b, _) in zip(named, named[1:] + [(base + size, 0)]):
         lo, hi = a + n - base, b - base
-        starts = [m.start() for m in re.finditer(b"\x55\x89\xe5", data[lo:hi])]
-        starts = [lo + s for s in starts if (base + lo + s) % 4 == 0]
+        starts = [p for p in range(lo + (-(base + lo) % 4), hi, 4) if starts_function(data, p, lo)]
         for s, t in zip(starts, starts[1:] + [hi]):
             out.append((base + s, data[s:t]))
     return out

@@ -1,8 +1,9 @@
 """Work out which retail address each of our static functions lives at, and record it.
 
 Retail has no symbols for static functions, so match.py cannot compare them by name. This names
-them in two ways: a call from a function we can already align tells us where its callee is, and
-the rest go to the retail static in the same file whose instructions are most alike. The result,
+them in three ways, most reliable first: a script table in retail's data pairs each script name
+with a function, a call from a function we can already align tells us where its callee is, and the
+rest go to the retail static in the same file whose instructions are most alike. The result,
 tools/gcc295/statics_map.txt, is what match.py reads to treat them like exported functions.
 
 usage:
@@ -12,6 +13,7 @@ import bisect
 import difflib
 import os
 import re
+import struct
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -46,6 +48,40 @@ def calls(code):
     return out
 
 
+def retail_tables(R):
+    """{script name: set of function addresses} from { "name", function } pairs in retail's data."""
+    d = open(M.RETAIL, "rb").read()
+    ph, pn = struct.unpack_from("<I", d, 28)[0], struct.unpack_from("<H", d, 44)[0]
+    loads = [s for s in (struct.unpack_from("<IIIIII", d, ph + i * 32) for i in range(pn)) if s[0] == 1]
+    lo = min(v[0] for v in R.values())
+    hi = max(v[0] + len(v[1]) for v in R.values())
+
+    def name_at(va):
+        for t, off, v, p, fs, ms in loads:
+            if v <= va < v + fs:
+                o = off + va - v
+                b = d[o:d.index(b"\0", o)]
+                return b.decode() if 0 < len(b) < 64 and all(32 < c < 127 for c in b) else None
+        return None
+
+    out = {}
+    for t, off, v, p, fs, ms in loads:
+        for k in range(max(0, hi - v) & ~3, fs - 8, 4):
+            a, f = struct.unpack_from("<II", d, off + k)
+            if lo <= f < hi and a >= hi:
+                name = name_at(a)
+                if name:
+                    out.setdefault(name.lower(), set()).add(f)
+    return out
+
+
+def source_tables(src):
+    """[(script name, function)] for { "name", function } entries in a source file."""
+    text = open(src, encoding="latin1").read()
+    return [(m.group(1).lower(), m.group(2)) for m in
+            re.finditer(r'\{\s*"([^"]+)"\s*,\s*([A-Za-z_]\w*)\s*[,}]', text)]
+
+
 def main():
     R = M.retail_funcs(True)
     unnamed = S.retail_unnamed(R)
@@ -56,6 +92,22 @@ def main():
         obj = M.compile_one(src, M.DEFAULT_FLAGS, False, None, ".whole")
         if obj:
             objs.append((src, obj))
+    # by script table: within the file's retail range, as names repeat across tables
+    tables = retail_tables(R)
+    for src, obj in objs:
+        layout = [n for o, n, s, g in O.object_layout(obj) if g and n in R]
+        if not layout:
+            continue
+        lo = min(R[n][0] for n in layout) - 0x3000
+        hi = max(R[n][0] + len(R[n][1]) for n in layout) + 0x3000
+        local = S.static_funcs(obj)
+        for name, fn in source_tables(src):
+            if fn not in local:
+                continue
+            at = [a for a in tables.get(name, ()) if lo <= a <= hi and a in unnamed_at]
+            if len(at) == 1:
+                claimed[(os.path.basename(src), fn)] = at[0]
+    print("named by script tables: %d" % len(claimed))
     # by call: the function must be aligned instruction for instruction with retail
     for src, obj in objs:
         e = M.Elf(obj)
@@ -72,9 +124,9 @@ def main():
             for (oo, ot), (ro, rt) in zip(ours, theirs):
                 callee = locals_at.get(v + ot)
                 target = R[n][0] + rt
-                if callee and target in unnamed_at:
+                if callee and target in unnamed_at and target not in claimed.values():
                     claimed.setdefault((os.path.basename(src), callee), target)
-    print("named by calls: %d" % len(claimed))
+    print("named with calls: %d" % len(claimed))
     # by likeness, within each file's retail range
     used = set(claimed.values())
     for src, obj in objs:
