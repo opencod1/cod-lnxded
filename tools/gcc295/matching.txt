@@ -568,6 +568,7 @@ PM_AdjustAimSpreadScale
 PM_AirMove
 PM_BeginWeaponChange
 PM_BeginWeaponReload
+PM_CheckDuck
 PM_CheckJump
 PM_CheckLadderMove
 PM_ClearAimDownSightFlag

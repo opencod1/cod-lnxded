@@ -1745,7 +1745,6 @@ Sets mins, maxs and viewHeightTarget
 ==============
 */
 static void PM_CheckDuck( void ) {
-	playerState_t *ps;
 	trace_t trace;
 	int wasProne;
 	int wasStanding;
@@ -1782,13 +1781,17 @@ static void PM_CheckDuck( void ) {
 	if ( pm->ps->pm_type >= PM_DEAD ) {
 		pm->maxs[2] = pm->ps->maxs[2];
 		pm->ps->viewHeightTarget = pm->ps->deadViewHeight;
-		ps = pm->ps;
-		if ( ps->pm_flags & PMF_PRONE ) {
-			pm->trace = pm->trace2;
-		} else {
-			pm->trace = pm->trace3;
+		{
+			playerState_t *ps;
+
+			ps = pm->ps;
+			if ( ps->pm_flags & PMF_PRONE ) {
+				pm->trace = pm->trace2;
+			} else {
+				pm->trace = pm->trace3;
+			}
+			ps->eFlags |= EF_CAPSULE;
 		}
-		ps->eFlags |= EF_CAPSULE;
 		PM_ViewHeightAdjust();
 		return;
 	}
@@ -1967,13 +1970,17 @@ static void PM_CheckDuck( void ) {
 		pm->ps->viewHeightTarget = pm->ps->standViewHeight;
 	}
 
-	ps = pm->ps;
-	if ( ps->pm_flags & PMF_PRONE ) {
-		pm->trace = pm->trace2;
-	} else {
-		pm->trace = pm->trace3;
+	{
+		playerState_t *ps;
+
+		ps = pm->ps;
+		if ( ps->pm_flags & PMF_PRONE ) {
+			pm->trace = pm->trace2;
+		} else {
+			pm->trace = pm->trace3;
+		}
+		ps->eFlags |= EF_CAPSULE;
 	}
-	ps->eFlags |= EF_CAPSULE;
 
 	PM_ViewHeightAdjust();
 }
