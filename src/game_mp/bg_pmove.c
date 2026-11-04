@@ -2912,12 +2912,14 @@ void PM_LadderMove( void ) {
 	}
 
 	if ( !pml.walking ) {
+		float n;
+
 		// hold on to the ladder
 		dot = pm->ps->vLadderVec[0] * pm->ps->velocity[0]
 			  + pm->ps->vLadderVec[1] * pm->ps->velocity[1];
-		negDot = -dot;
-		pm->ps->velocity[0] += pm->ps->vLadderVec[0] * negDot;
-		pm->ps->velocity[1] = negDot * pm->ps->vLadderVec[1] + pm->ps->velocity[1];
+		n = -dot;
+		pm->ps->velocity[0] += pm->ps->vLadderVec[0] * n;
+		pm->ps->velocity[1] = n * pm->ps->vLadderVec[1] + pm->ps->velocity[1];
 
 		if ( wishvel[2] > 0 ) {
 			dot = -500.0f;

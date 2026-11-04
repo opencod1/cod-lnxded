@@ -603,6 +603,7 @@ PM_GetViewHeightLerpTime
 PM_GroundTrace
 PM_GroundTraceMissed
 PM_InteruptWeaponWithProneMove
+PM_LadderMove
 PM_NoclipMove
 PM_SetProneMovementOverride
 PM_SetReloadDelay
