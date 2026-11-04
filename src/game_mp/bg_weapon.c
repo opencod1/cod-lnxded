@@ -3033,7 +3033,7 @@ static float BG_GetVerticalBobFactor( const playerState_t *ps, float phase, floa
 	if ( scaled > maxAmplitude ) {
 		scaled = maxAmplitude;
 	}
-	return scaled * ( ( FCAST( sin( phase + phase ) ) + FCAST( sin( phase * 4.0f + M_PI / 2 ) ) * 0.2f ) * 0.75f );
+	return ( ( FCAST( sin( phase + phase ) ) + FCAST( sin( phase * 4.0f + M_PI / 2 ) ) * 0.2f ) * 0.75f ) * scaled;
 }
 
 /*

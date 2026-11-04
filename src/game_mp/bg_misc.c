@@ -503,8 +503,7 @@ void BG_EvaluateTrajectoryDelta( const trajectory_t *tr, int atTime, vec3_t resu
 		VectorCopy( tr->trDelta, result );
 		break;
 	case TR_SINE:
-		deltaTime = ( atTime - tr->trTime ) / (float)tr->trDuration;
-		phase = cos( deltaTime * M_PI * 2 );    // derivative of sin = cos
+		phase = cos( ( atTime - tr->trTime ) / (float)tr->trDuration * M_PI * 2 );    // derivative of sin = cos
 		phase *= 0.5f;
 		VectorScale( tr->trDelta, phase, result );
 		break;
@@ -535,9 +534,9 @@ void BG_EvaluateTrajectoryDelta( const trajectory_t *tr, int atTime, vec3_t resu
 			VectorClear( result );
 			return;
 		}
-		seconds = (rfloat)( atTime - tr->trTime ) * 0.001f;    // milliseconds to seconds
-		seconds = seconds * seconds;
-		VectorScale( tr->trDelta, seconds, result );
+		deltaTime = (rfloat)( atTime - tr->trTime ) * 0.001f;    // milliseconds to seconds
+		deltaTime = deltaTime * deltaTime;
+		VectorScale( tr->trDelta, deltaTime, result );
 		break;
 	case TR_DECCELERATE:
 		if ( atTime > tr->trTime + tr->trDuration ) {

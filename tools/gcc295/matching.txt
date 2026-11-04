@@ -32,6 +32,7 @@ BG_AnimationForString
 BG_AnimationIndexForString
 BG_CalculateViewAngles
 BG_CalculateView_DamageKick
+BG_CalculateView_Velocity
 BG_CalculateWeaponAngles
 BG_CalculateWeaponPosition_BasePosition_angles
 BG_CalculateWeaponPosition_BobOffset
@@ -43,6 +44,7 @@ BG_CheckProneValid
 BG_ClipForWeapon
 BG_CopyStringIntoBuffer
 BG_EvaluateTrajectory
+BG_EvaluateTrajectoryDelta
 BG_ExecuteCommand
 BG_FillInWeaponItems
 BG_FindAnimTrees
