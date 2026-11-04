@@ -71,6 +71,14 @@ void trap_SafeDObjFree( int handle, unsigned int releaseTree );
 qboolean trap_DObjExists( gentity_t *ent );
 void *trap_XAnimCreateTree( void *anims );
 
+#define BG_DEAD_STATEMENTS() \
+	{ \
+		int dead; \
+		dead = bg_debugAnim.integer; \
+		dead = bg_debugAnim.integer + 7; \
+		dead = bg_debugAnim.integer + 14; \
+	}
+
 #define BG_ANIM_HANDLE(anim) (anim)
 #define BG_ANIM_KNOB_HANDLE(anim) (anim)
 void trap_XAnimSetCompleteGoalWeight( void *tree, scr_anim_t anim, float goalWeight,
@@ -363,6 +371,7 @@ int BG_AnimationIndexForString( char *string ) {
 	animation_t *anim;
 	animScriptAnim_t *newAnim;
 
+	BG_DEAD_STATEMENTS();
 	if ( !globalAnims ) {
 		hash = BG_StringHashValue( string );
 		for ( i = 0, anim = globalScriptData->animations; i < globalScriptData->numAnimations; i++, anim++ ) {
@@ -1702,7 +1711,7 @@ static int BG_GetConditionValue( clientInfo_t *ci, int condition, qboolean check
 		// we may need to convert to a value
 		if ( animConditionsTable[condition].type == ANIM_CONDTYPE_BITFLAGS ) {
 			for ( i = 0; i < 8 * sizeof( ci->conditions[0] ); i++ ) {
-				if ( ci->conditions[condition][i >> 5] & ( 1 << ( i & 31 ) ) ) {
+				if ( Com_BitCheck( ci->conditions[condition], i ) ) {
 					return i;
 				}
 			}
@@ -2178,45 +2187,44 @@ BG_PlayerAngles
 ==================
 */
 static void BG_PlayerAngles( entityState_t *es, clientInfo_t *ci ) {
+	vec3_t legsAngles;
 	vec3_t torsoAngles;
 	vec3_t headAngles;
 	float lean;
-	float legsYaw;
-	float dest;
 	float clampTolerance;
+	float dest;
 	animation_t *animation;
 
+	BG_DEAD_STATEMENTS();
+	GetLeanFraction( ci->leanFraction );
 	lean = ci->leanAmount;
 	headAngles[PITCH] = ci->viewPitch;
 	headAngles[YAW] = ci->viewYaw;
+	headAngles[ROLL] = ci->viewRoll;
 	headAngles[YAW] = AngleMod( headAngles[YAW] );
+	VectorClear( legsAngles );
+	VectorClear( torsoAngles );
 
-	if ( es->eFlags & EF_TURRET_ACTIVE ) {
-		// always centred
-		ci->legs.yawing = qtrue;
+	if ( ( es->eFlags & EF_TURRET_ACTIVE )
+		 || ( ci->conditions[ANIM_COND_MOVETYPE][0] & ANIM_MT_CLIMBING_MASK )
+		 || !( ci->conditions[ANIM_COND_MOVETYPE][0] & ( ( 1 << ANIM_MT_IDLE ) | ( 1 << ANIM_MT_IDLECR ) ) ) ) {
 		ci->torso.yawing = qtrue;
 		ci->torso.pitching = qtrue;
-	} else if ( ci->conditions[ANIM_COND_MOVETYPE][0] & ANIM_MT_CLIMBING_MASK ) {
 		ci->legs.yawing = qtrue;
-		ci->torso.yawing = qtrue;
-		ci->torso.pitching = qtrue;
-	} else if ( !( ci->conditions[ANIM_COND_MOVETYPE][0] & ( ( 1 << ANIM_MT_IDLE ) | ( 1 << ANIM_MT_IDLECR ) ) ) ) {
-		ci->legs.yawing = qtrue;
-		ci->torso.yawing = qtrue;
-		ci->torso.pitching = qtrue;
 	} else if ( BG_GetConditionValue( ci, ANIM_COND_FIRING, qtrue ) ) {
 		ci->torso.yawing = qtrue;
 		ci->torso.pitching = qtrue;
 	}
 
-	legsYaw = headAngles[YAW] + lean;
+	// --------- yaw -------------
+	legsAngles[YAW] = headAngles[YAW] + lean;
 
 	if ( es->eFlags & EF_DEAD ) {
+		legsAngles[YAW] = headAngles[YAW];
 		torsoAngles[YAW] = headAngles[YAW];
-		legsYaw = headAngles[YAW];
 		clampTolerance = 90;
 	} else if ( ci->conditions[ANIM_COND_MOVETYPE][0] & ANIM_MT_CLIMBING_MASK ) {
-		torsoAngles[YAW] = legsYaw;
+		torsoAngles[YAW] = legsAngles[YAW];
 		clampTolerance = 0;
 	} else if ( es->eFlags & EF_PRONE ) {
 		torsoAngles[YAW] = headAngles[YAW];
@@ -2225,35 +2233,37 @@ static void BG_PlayerAngles( entityState_t *es, clientInfo_t *ci ) {
 		if ( es->eFlags & EF_AIMING_DOWN_SIGHT ) {
 			torsoAngles[YAW] = headAngles[YAW];
 		} else {
-			torsoAngles[YAW] = lean * 0.3f + headAngles[YAW];
+			torsoAngles[YAW] = headAngles[YAW] + lean * 0.3f;
 		}
 		clampTolerance = 90;
 	} else {
-		clampTolerance = 45;
 		torsoAngles[YAW] = headAngles[YAW];
+		clampTolerance = 45;
 	}
 	BG_SwingAngles( torsoAngles[YAW], 0, clampTolerance, bg_swingSpeed.value,
 					&ci->torso.yawAngle, &ci->torso.yawing );
 
+	clampTolerance = 150;
 	if ( es->eFlags & EF_DEAD ) {
-		BG_SwingAngles( legsYaw, 0, 150, bg_swingSpeed.value,
+		BG_SwingAngles( legsAngles[YAW], 0, clampTolerance, bg_swingSpeed.value,
 						&ci->legs.yawAngle, &ci->legs.yawing );
 	} else if ( es->eFlags & EF_PRONE ) {
 		// prone legs are pinned; the body already points where it lies
 		ci->legs.yawing = qfalse;
-		ci->legs.yawAngle = headAngles[YAW] + lean;
+		ci->legs.yawAngle = lean + headAngles[YAW];
 	} else {
 		animation = &bgs_animScriptData.animations[es->legsAnim & ~ANIM_TOGGLEBIT];
 		if ( animation->flags & ( ANIMFL_STRAFELEFT | ANIMFL_STRAFERIGHT ) ) {
 			// a strafe animation already carries the offset in the model
 			ci->legs.yawing = qfalse;
-			BG_SwingAngles( headAngles[YAW], 0, 150, bg_swingSpeed.value,
+			legsAngles[YAW] = headAngles[YAW];
+			BG_SwingAngles( legsAngles[YAW], 0, clampTolerance, bg_swingSpeed.value,
 							&ci->legs.yawAngle, &ci->legs.yawing );
 		} else if ( ci->legs.yawing ) {
-			BG_SwingAngles( legsYaw, 0, 150, bg_swingSpeed.value,
+			BG_SwingAngles( legsAngles[YAW], 0, clampTolerance, bg_swingSpeed.value,
 							&ci->legs.yawAngle, &ci->legs.yawing );
 		} else {
-			BG_SwingAngles( legsYaw, 40, 150, bg_swingSpeed.value,
+			BG_SwingAngles( legsAngles[YAW], 40, clampTolerance, bg_swingSpeed.value,
 							&ci->legs.yawAngle, &ci->legs.yawing );
 		}
 	}
@@ -2262,21 +2272,23 @@ static void BG_PlayerAngles( entityState_t *es, clientInfo_t *ci ) {
 		ci->torso.yawAngle = headAngles[YAW];
 		ci->legs.yawAngle = headAngles[YAW];
 	} else if ( ci->conditions[ANIM_COND_MOVETYPE][0] & ANIM_MT_CLIMBING_MASK ) {
-		ci->torso.yawAngle = headAngles[YAW] + lean;
-		ci->legs.yawAngle = headAngles[YAW] + lean;
+		ci->torso.yawAngle = lean + headAngles[YAW];
+		ci->legs.yawAngle = lean + headAngles[YAW];
 	}
 
+	// --------- pitch -------------
 	if ( es->eFlags & EF_DEAD ) {
 		dest = 0;
-	} else if ( es->eFlags & EF_TURRET_ACTIVE ) {
+	} else if ( ( es->eFlags & EF_TURRET_ACTIVE )
+				|| ( ci->conditions[ANIM_COND_MOVETYPE][0] & ANIM_MT_CLIMBING_MASK ) ) {
 		dest = 0;
-	} else if ( ci->conditions[ANIM_COND_MOVETYPE][0] & ANIM_MT_CLIMBING_MASK ) {
-		dest = 0;
-	} else if ( headAngles[PITCH] > 180 ) {
-		// only show a fraction of the pitch angle in the torso
-		dest = ( headAngles[PITCH] - 360 ) * 0.6f;
 	} else {
-		dest = headAngles[PITCH] * 0.6f;
+		// only show a fraction of the pitch angle in the torso
+		dest = headAngles[PITCH];
+		if ( dest > 180 ) {
+			dest += -360;
+		}
+		dest = dest * 0.6f;
 	}
 	BG_SwingAngles( dest, 0, 45, 0.15f, &ci->torso.pitchAngle, &ci->torso.pitching );
 }
@@ -2557,6 +2569,7 @@ void BG_UpdatePlayerDObj( BG_DOBJ_PARM, entityState_t *es, clientInfo_t *ci ) {
 	qboolean dobjExists;
 	int modelCount;
 
+	BG_DEAD_STATEMENTS();
 	dobjExists = trap_DObjExists( BG_DOBJ );
 
 	weapon = es->weapon;

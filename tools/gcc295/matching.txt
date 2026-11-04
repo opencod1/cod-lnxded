@@ -29,6 +29,7 @@ BG_AnimScriptEvent
 BG_AnimScriptStateChange
 BG_AnimUpdatePlayerStateConditions
 BG_AnimationForString
+BG_AnimationIndexForString
 BG_CalculateViewAngles
 BG_CalculateView_DamageKick
 BG_CalculateWeaponAngles
@@ -90,6 +91,7 @@ BG_ParseConditions
 BG_ParseWeaponInfoSpecificFieldType
 BG_PlayAnim
 BG_PlayAnimName
+BG_PlayerAngles
 BG_PlayerAnimation
 BG_PlayerStateToEntityState
 BG_PlayerStateToEntityStateExtrapolate
@@ -106,6 +108,7 @@ BG_SetupWeaponInfo
 BG_SwingAngles
 BG_TakePlayerWeapon
 BG_UpdateConditionValue
+BG_UpdatePlayerDObj
 BG_WeaponAmmo
 BG_WeaponIsClipOnly
 BigFloat
