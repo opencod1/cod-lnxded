@@ -55,6 +55,8 @@ byte        DirToByte( const vec3_t dir );
 float       RotationToYaw( const float *quat );
 float       Com_RandFloatRange( float lo, float hi );
 float       Distance( const vec3_t p1, const vec3_t p2 );
+void        AnglesToAxis( const vec3_t angles, vec3_t axis[3] );
+void        MatrixTransformVector( const vec3_t in, const vec3_t matrix[3], vec3_t out );
 vec_t       DistanceSquared( const vec3_t p1, const vec3_t p2 );
 void        _VectorAdd( const vec3_t veca, const vec3_t vecb, vec3_t out );
 
@@ -932,7 +934,10 @@ Returns a cvar's value as a float.
 =============
 */
 static void GScr_GetCvarFloat( void ) {
-	Scr_AddFloat( trap_Cvar_VariableValue( Scr_GetString( 0 ) ) );
+	const char *name;
+
+	name = Scr_GetString( 0 );
+	Scr_AddFloat( trap_Cvar_VariableValue( name ) );
 }
 
 /*
@@ -1110,16 +1115,8 @@ Returns the center of an entity's absolute bounds.
 static void GScr_GetBrushModelCenter( void ) {
 	gentity_t   *ent;
 	vec3_t center;
-	int classnum;
-	unsigned int entnum;
 
-	entnum = Scr_GetEntityNum( 0, &classnum );
-	if ( classnum != SCR_CLASS_ENTITY || entnum >= MAX_GENTITIES ) {
-		Scr_ParamError( 0, "not an entity" );
-		ent = NULL;
-	} else {
-		ent = &g_entities[entnum];
-	}
+	ent = Scr_GetEntity( 0 );
 
 	VectorAdd( ent->r.absmin, ent->r.absmax, center );
 	VectorScale( center, 0.5f, center );
@@ -1483,11 +1480,13 @@ Returns true if the entity's bounds touch the other entity.
 static void ScrCmd_IsTouching( unsigned int entnum ) {
 	gentity_t   *self;
 	gentity_t   *other;
+	qboolean touching;
 	vec3_t mins;
 	vec3_t maxs;
 	vec3_t otherMins;
 	vec3_t otherMaxs;
 
+	touching = qfalse;
 	self = GetEntity( entnum );
 
 	/*
@@ -1501,41 +1500,42 @@ static void ScrCmd_IsTouching( unsigned int entnum ) {
 		other = Scr_GetEntity( 0 );
 	}
 
-	mins[0] = self->r.mins[0] + self->r.currentOrigin[0];
-	mins[1] = self->r.mins[1] + self->r.currentOrigin[1];
-	mins[2] = self->r.mins[2] + self->r.currentOrigin[2];
-	maxs[0] = self->r.maxs[0] + self->r.currentOrigin[0];
-	maxs[1] = self->r.maxs[1] + self->r.currentOrigin[1];
-	maxs[2] = self->r.maxs[2] + self->r.currentOrigin[2];
+	mins[0] = self->r.currentOrigin[0] + self->r.mins[0];
+	mins[1] = self->r.currentOrigin[1] + self->r.mins[1];
+	mins[2] = self->r.currentOrigin[2] + self->r.mins[2];
+	maxs[0] = self->r.currentOrigin[0] + self->r.maxs[0];
+	maxs[1] = self->r.currentOrigin[1] + self->r.maxs[1];
+	maxs[2] = self->r.currentOrigin[2] + self->r.maxs[2];
 
 	if ( self->r.bmodel && other->r.bmodel ) {
-		otherMins[0] = other->r.mins[0] + other->r.currentOrigin[0];
-		otherMins[1] = other->r.mins[1] + other->r.currentOrigin[1];
-		otherMins[2] = other->r.mins[2] + other->r.currentOrigin[2];
-		otherMaxs[0] = other->r.maxs[0] + other->r.currentOrigin[0];
-		otherMaxs[1] = other->r.maxs[1] + other->r.currentOrigin[1];
-		otherMaxs[2] = other->r.maxs[2] + other->r.currentOrigin[2];
+		otherMins[0] = other->r.currentOrigin[0] + other->r.mins[0];
+		otherMins[1] = other->r.currentOrigin[1] + other->r.mins[1];
+		otherMins[2] = other->r.currentOrigin[2] + other->r.mins[2];
+		otherMaxs[0] = other->r.currentOrigin[0] + other->r.maxs[0];
+		otherMaxs[1] = other->r.currentOrigin[1] + other->r.maxs[1];
+		otherMaxs[2] = other->r.currentOrigin[2] + other->r.maxs[2];
 
-		if ( !( mins[0] < otherMaxs[0] ) && !( mins[1] < otherMaxs[1] ) && !( mins[2] < otherMaxs[2] )
-			 && !( otherMins[0] < maxs[0] ) && !( otherMins[1] < maxs[1] ) && !( otherMins[2] < maxs[2] ) ) {
-			Scr_AddInt( 0 );
-			return;
+		if ( mins[0] < otherMaxs[0] || mins[1] < otherMaxs[1] || mins[2] < otherMaxs[2]
+			 || otherMins[0] < maxs[0] || otherMins[1] < maxs[1] || otherMins[2] < maxs[2] ) {
+			touching = qtrue;
 		}
 	} else {
 		if ( self->r.svFlags & SVF_CAPSULE ) {
-			if ( !trap_EntityContactCapsule( mins, maxs, other ) ) {
-				Scr_AddInt( 0 );
-				return;
+			if ( trap_EntityContactCapsule( mins, maxs, other ) ) {
+				touching = qtrue;
 			}
 		} else {
-			if ( !trap_EntityContact( mins, maxs, other ) ) {
-				Scr_AddInt( 0 );
-				return;
+			if ( trap_EntityContact( mins, maxs, other ) ) {
+				touching = qtrue;
 			}
 		}
 	}
 
-	Scr_AddInt( 1 );
+	if ( touching ) {
+		Scr_AddInt( 1 );
+	} else {
+		Scr_AddInt( 0 );
+	}
 }
 
 /*
@@ -2236,8 +2236,6 @@ static void Scr_Objective_OnEntity( void ) {
 	int index;
 	objective_t *objective;
 	gentity_t   *ent;
-	int classnum;
-	unsigned int entnum;
 
 	index = Scr_GetInt( 0 );
 	if ( index < 0 || index >= MAX_OBJECTIVES ) {
@@ -2248,13 +2246,7 @@ static void Scr_Objective_OnEntity( void ) {
 
 	ClearObjective_OnEntity( objective );
 
-	entnum = Scr_GetEntityNum( 1, &classnum );
-	if ( classnum != SCR_CLASS_ENTITY || entnum >= MAX_GENTITIES ) {
-		Scr_ParamError( 1, "not an entity" );
-		ent = NULL;
-	} else {
-		ent = &g_entities[entnum];
-	}
+	ent = Scr_GetEntity( 1 );
 
 	ent->r.svFlags |= SVF_OBJECTIVE;
 	objective->entNum = ent->s.number;
@@ -3765,28 +3757,17 @@ one-based so that 0 can mean "nobody".
 */
 static void GScr_SetWinningPlayer( void ) {
 	gentity_t   *ent;
-	int classnum;
-	unsigned int entnum;
 	int winner;
 	char cs[MAX_STRING_CHARS];
 	const char  *value;
-	const char  *old;
 
-	entnum = Scr_GetEntityNum( 0, &classnum );
-	if ( classnum != SCR_CLASS_ENTITY || entnum >= MAX_GENTITIES ) {
-		Scr_ParamError( 0, "not an entity" );
-		ent = NULL;
-	} else {
-		ent = &g_entities[entnum];
-	}
-
+	ent = Scr_GetEntity( 0 );
 	winner = ent->s.number + 1;
 
 	trap_GetConfigstring( CS_SCORES, cs, sizeof( cs ) );
 	value = va( "%i", winner );
-	old = Info_ValueForKey( cs, "winner" );
 
-	if ( !old || !value || Q_stricmp( old, value ) ) {
+	if ( Q_stricmp( Info_ValueForKey( cs, "winner" ), value ) ) {
 		Info_SetValueForKey( cs, "winner", value );
 		trap_SetConfigstring( CS_SCORES, cs );
 	}
@@ -3853,18 +3834,9 @@ Prints an announcement on one client.
 */
 static void GScr_ClientAnnouncement( void ) {
 	gentity_t   *ent;
-	int classnum;
-	unsigned int entnum;
 	char string[MAX_STRING_CHARS];
 
-	entnum = Scr_GetEntityNum( 0, &classnum );
-	if ( classnum != SCR_CLASS_ENTITY || entnum >= MAX_GENTITIES ) {
-		Scr_ParamError( 0, "not an entity" );
-		ent = NULL;
-	} else {
-		ent = &g_entities[entnum];
-	}
-
+	ent = Scr_GetEntity( 0 );
 	Scr_ConstructMessageString( 1, string, sizeof( string ), MESSAGE_ANNOUNCEMENT );
 	trap_SendServerCommand( ent->s.number, 0, va( "c \"%s\" 2", string ) );
 }
@@ -4171,21 +4143,17 @@ static void GScr_LocalToWorldCoords( unsigned int entnum ) {
 	gentity_t   *ent;
 	vec3_t local;
 	vec3_t world;
-	vec3_t right;
-	vec3_t axis[3];     /* forward, left, up */
+	vec3_t axis[3];
 
 	ent = GetEntity( entnum );
 
 	Scr_GetVector( 0, local );
-	AngleVectors( ent->r.currentAngles, axis[0], right, axis[2] );
+	AnglesToAxis( ent->r.currentAngles, axis );
+	MatrixTransformVector( local, axis, world );
 
-	VectorSubtract( vec3_origin, right, axis[1] );
-
-	world[0] = axis[1][0] * local[1] + local[0] * axis[0][0] + local[2] * axis[2][0];
-	world[1] = axis[1][1] * local[1] + local[0] * axis[0][1] + local[2] * axis[2][1];
-	world[2] = axis[1][2] * local[1] + local[0] * axis[0][2] + local[2] * axis[2][2];
-
-	_VectorAdd( world, ent->r.currentOrigin, world );
+	world[0] += ent->r.currentOrigin[0];
+	world[1] += ent->r.currentOrigin[1];
+	world[2] += ent->r.currentOrigin[2];
 
 	Scr_AddVector( world );
 }

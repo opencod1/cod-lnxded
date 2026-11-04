@@ -251,6 +251,7 @@ GScr_AllocString
 GScr_AnimHasNotetrack
 GScr_Announcement
 GScr_Assert
+GScr_ClientAnnouncement
 GScr_DisableGrenadeBounce
 GScr_DisableGrenadeTouchDamage
 GScr_Earthquake
@@ -260,7 +261,9 @@ GScr_ExitLevel
 GScr_FreeScripts
 GScr_GetAngleDelta
 GScr_GetAnimLength
+GScr_GetBrushModelCenter
 GScr_GetCvar
+GScr_GetCvarFloat
 GScr_GetCvarInt
 GScr_GetEntityNumber
 GScr_GetHeadIconIndex
@@ -279,6 +282,7 @@ GScr_IsPlayerNumber
 GScr_LoadConsts
 GScr_LoadGameTypeScript
 GScr_LoadScripts
+GScr_LocalToWorldCoords
 GScr_MakeCvarServerInfo
 GScr_MapRestart
 GScr_NewClientHudElem
@@ -299,6 +303,7 @@ GScr_SetDynamicEntityField
 GScr_SetHintString
 GScr_SetPlayerIgnoreRadiusDamage
 GScr_SetTeamScore
+GScr_SetWinningPlayer
 GScr_SetWinningTeam
 GScr_ShellShock
 GScr_Spawn
@@ -719,6 +724,7 @@ ScrCmd_GetOrigin
 ScrCmd_Hide
 ScrCmd_IsDoorLocked
 ScrCmd_IsLookingAt
+ScrCmd_IsTouching
 ScrCmd_LinkTo
 ScrCmd_LockDoor
 ScrCmd_PlayLocalSound
@@ -861,6 +867,7 @@ Scr_Objective_Add
 Scr_Objective_Current
 Scr_Objective_Delete
 Scr_Objective_Icon
+Scr_Objective_OnEntity
 Scr_Objective_Position
 Scr_Objective_State
 Scr_ParamError
