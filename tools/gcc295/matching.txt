@@ -507,6 +507,7 @@ ReturnToPos2
 RollToQuaternion
 RotateAroundDirection
 RotatePointAroundVector
+RotationToYaw
 RoundFloat
 SL_ConvertToString
 SL_FindLowercaseString
@@ -700,6 +701,7 @@ SnapVectorTowards
 SpectatorThink
 Static_Pain
 StopFollowing
+StuckInClient
 Svcmd_AddIP_f
 Svcmd_EntityList_f
 Svcmd_RemoveIP_f

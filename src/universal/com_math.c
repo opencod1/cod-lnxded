@@ -1109,10 +1109,9 @@ float RotationToYaw( const float v[2] ) {
 	float xx, scale;
 
 	xx = v[0] * v[0];
-	scale = xx + v[1] * v[1];
-	scale = 2.0f / scale;
+	scale = 2.0f / ( xx + v[1] * v[1] );
 
-	return (float)( atan2( (double)v[0] * v[1] * scale, 1.0f - xx * scale ) * 57.2957763671875 );
+	return (float)( atan2( ( v[0] * v[1] ) * scale, 1.0f - xx * scale ) * ( 180.0 / M_PI ) );
 }
 
 /*

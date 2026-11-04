@@ -775,6 +775,7 @@ void SpectatorClientEndFrame( gentity_t *ent ) {
 	gclient_t   *client;
 	playerState_t archived;
 	int savedEFlags;
+	int spectated;
 
 	client = ent->client;
 
@@ -796,40 +797,40 @@ void SpectatorClientEndFrame( gentity_t *ent ) {
 			}
 			if ( trap_GetArchivedPlayerState( ent->client->sess.forceSpectatorClient,
 											  &ent->client->sess.archiveTime, &archived ) ) {
-				break;
+				goto archivedOk;
 			}
 			if ( !ent->client->sess.archiveTime ) {
-				ent->client->sess.forceSpectatorClient = -1;
-				ent->client->spectatorClient = -1;
-				goto follow;
+				break;
 			}
 			ent->client->sess.archiveTime -= 50;
 		}
-	} else {
-follow:
-		if ( ent->client->spectatorClient < 0
-			 || !trap_GetArchivedPlayerState( ent->client->spectatorClient,
-											  &ent->client->sess.archiveTime, &archived ) ) {
-			StopFollowing( ent );
-			return;
+		ent->client->sess.forceSpectatorClient = -1;
+		ent->client->spectatorClient = -1;
+	}
+
+	spectated = ent->client->spectatorClient;
+	if ( spectated >= 0
+		 && trap_GetArchivedPlayerState( spectated, &ent->client->sess.archiveTime, &archived ) ) {
+archivedOk:
+		savedEFlags = ( archived.eFlags & ~EF_VOTED ) | ( ent->client->ps.eFlags & EF_VOTED );
+
+		ent->client->ps = archived;
+
+		HudElem_UpdateClient( ent->client, ent->s.number, HE_UPDATE_CURRENT );
+
+		ent->client->ps.pm_flags &= ~PMF_INWORLD;
+		ent->client->ps.pm_flags |= PMF_FOLLOW;
+		if ( ent->client->sess.forceSpectatorClient < 0 ) {
+			ent->client->ps.pm_flags &= ~PMF_FOLLOWLOCKED;
+		} else {
+			ent->client->ps.pm_flags |= PMF_FOLLOWLOCKED;
 		}
+
+		ent->client->ps.eFlags = savedEFlags;
+		return;
 	}
 
-	savedEFlags = archived.eFlags ^ ( ( archived.eFlags ^ ent->client->ps.eFlags ) & EF_VOTED );
-
-	ent->client->ps = archived;
-
-	HudElem_UpdateClient( ent->client, ent->s.number, HE_UPDATE_CURRENT );
-
-	ent->client->ps.pm_flags &= ~PMF_INWORLD;
-	ent->client->ps.pm_flags |= PMF_FOLLOW;
-	if ( ent->client->sess.forceSpectatorClient < 0 ) {
-		ent->client->ps.pm_flags &= ~PMF_FOLLOWLOCKED;
-	} else {
-		ent->client->ps.pm_flags |= PMF_FOLLOWLOCKED;
-	}
-
-	ent->client->ps.eFlags = savedEFlags;
+	StopFollowing( ent );
 }
 
 /*
@@ -870,12 +871,10 @@ qboolean StuckInClient( gentity_t *ent ) {
 	gentity_t   *other;
 	vec3_t hitmin, hitmax;
 	vec3_t selfmin, selfmax;
-	vec3_t dir;
-	float normal[2];
-	rfloat radius;
-	float angle;
-	float *sinOut, *cosOut;
 	float speed, otherSpeed;
+	float radius;
+	float dir[2];
+	float normal[2];
 
 	if ( !( ent->client->ps.pm_flags & PMF_INWORLD ) ) {
 		return qfalse;
@@ -912,14 +911,14 @@ qboolean StuckInClient( gentity_t *ent ) {
 			continue;
 		}
 
-		VectorAdd( other->r.mins, other->r.currentOrigin, hitmin );
-		VectorAdd( other->r.maxs, other->r.currentOrigin, hitmax );
-		VectorAdd( ent->r.mins, ent->r.currentOrigin, selfmin );
-		VectorAdd( ent->r.maxs, ent->r.currentOrigin, selfmax );
+		VectorAdd( other->r.currentOrigin, other->r.mins, hitmin );
+		VectorAdd( other->r.currentOrigin, other->r.maxs, hitmax );
+		VectorAdd( ent->r.currentOrigin, ent->r.mins, selfmin );
+		VectorAdd( ent->r.currentOrigin, ent->r.maxs, selfmax );
 
-		if ( hitmin[0] > selfmax[0] || hitmax[0] < selfmin[0]
-			 || hitmin[1] > selfmax[1] || hitmax[1] < selfmin[1]
-			 || hitmin[2] > selfmax[2] || hitmax[2] < selfmin[2] ) {
+		if ( selfmax[0] < hitmin[0] || selfmin[0] > hitmax[0]
+			 || selfmax[1] < hitmin[1] || selfmin[1] > hitmax[1]
+			 || selfmax[2] < hitmin[2] || selfmin[2] > hitmax[2] ) {
 			continue;
 		}
 
@@ -927,9 +926,8 @@ qboolean StuckInClient( gentity_t *ent ) {
 			if ( other->r.svFlags & SVF_CAPSULE ) {
 				dir[0] = other->r.currentOrigin[0] - ent->r.currentOrigin[0];
 				dir[1] = other->r.currentOrigin[1] - ent->r.currentOrigin[1];
-				radius = other->r.maxs[0];
-				radius += ent->r.maxs[0];
-				if ( dir[1] * dir[1] + dir[0] * dir[0] > radius * radius ) {
+				radius = ent->r.maxs[0] + other->r.maxs[0];
+				if ( dir[0] * dir[0] + dir[1] * dir[1] > radius * radius ) {
 					continue;
 				}
 			} else {
@@ -959,26 +957,18 @@ qboolean StuckInClient( gentity_t *ent ) {
 
 		dir[0] = other->r.currentOrigin[0] - ent->r.currentOrigin[0];
 		dir[1] = other->r.currentOrigin[1] - ent->r.currentOrigin[1];
-		if ( fabs( dir[0] ) < 0.01f && fabs( dir[1] ) < 0.01f ) {
-			// exactly on top of each other: pick a direction off the entity
-			// number so the two ends disagree
-			angle = (float)ent->s.number * 0.1f;
-			cosOut = &dir[1];
-			sinOut = &dir[0];
-			Q_FSINCOS( angle, sinOut, cosOut );
-		}
+		dir[0] += ( 2.0f * ( (float)rand() / 2147483648.0f ) - 1.0f );
+		dir[1] += ( 2.0f * ( (float)rand() / 2147483648.0f ) - 1.0f );
 		VectorNormalize2D( dir );
 
 		if ( FCAST( sqrt( other->client->ps.velocity[0] * other->client->ps.velocity[0]
-						  + other->client->ps.velocity[1] * other->client->ps.velocity[1]
-						  + other->client->ps.velocity[2] * other->client->ps.velocity[2] ) ) > 0.0f ) {
+						  + other->client->ps.velocity[1] * other->client->ps.velocity[1] ) ) > 0.0f ) {
 			otherSpeed = (float)other->client->ps.speed;
 		} else {
 			otherSpeed = 0.0f;
 		}
 		if ( FCAST( sqrt( ent->client->ps.velocity[0] * ent->client->ps.velocity[0]
-						  + ent->client->ps.velocity[1] * ent->client->ps.velocity[1]
-						  + ent->client->ps.velocity[2] * ent->client->ps.velocity[2] ) ) > 0.0f ) {
+						  + ent->client->ps.velocity[1] * ent->client->ps.velocity[1] ) ) > 0.0f ) {
 			speed = (float)ent->client->ps.speed;
 		} else {
 			speed = 0.0f;
@@ -988,12 +978,13 @@ qboolean StuckInClient( gentity_t *ent ) {
 			speed = (float)ent->client->ps.speed;
 		}
 
-		// note: dir[2] is never set, so the vertical push is undefined
-		VectorScale( dir, otherSpeed, other->client->ps.velocity );
+		other->client->ps.velocity[0] = dir[0] * otherSpeed;
+		other->client->ps.velocity[1] = dir[1] * otherSpeed;
 		other->client->ps.pm_time = 300;
 		other->client->ps.pm_flags |= PMF_TIME_LAND;
 
-		VectorScale( dir, -speed, ent->client->ps.velocity );
+		ent->client->ps.velocity[0] = dir[0] * -speed;
+		ent->client->ps.velocity[1] = dir[1] * -speed;
 		ent->client->ps.pm_time = 300;
 		ent->client->ps.pm_flags |= PMF_TIME_LAND;
 
