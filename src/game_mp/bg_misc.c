@@ -367,7 +367,13 @@ qboolean BG_CanItemBeGrabbed( const entityState_t *ent, const playerState_t *ps,
 		return qtrue;
 
 	case IT_AMMO:
-		if ( !Com_BitCheck( (const int *)ps->weapons, item->giTag ) && !BG_WeaponIsClipOnly( item->giTag ) ) {
+		if ( Com_BitCheck( (const int *)ps->weapons, item->giTag ) ) {
+			if ( BG_GetMaxPickupableAmmo( ps, item->giTag ) <= 0 ) {
+				return qfalse;
+			}
+			return qtrue;
+		}
+		if ( !BG_WeaponIsClipOnly( item->giTag ) ) {
 			return qfalse;
 		}
 		if ( BG_GetMaxPickupableAmmo( ps, item->giTag ) <= 0 ) {

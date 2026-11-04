@@ -34,7 +34,9 @@ BG_CalculateView_DamageKick
 BG_CalculateWeaponAngles
 BG_CalculateWeaponPosition_BobOffset
 BG_CalculateWeaponPosition_Sway
+BG_CanItemBeGrabbed
 BG_CheckProne
+BG_CheckProneValid
 BG_ClipForWeapon
 BG_CopyStringIntoBuffer
 BG_EvaluateTrajectory
@@ -968,6 +970,9 @@ ScriptEntCmd_Solid
 ScriptEnt_GetMethod
 ScriptEnt_MoveAxis
 ScriptEnt_RotateAxis
+ScriptMover_SetupMove
+ScriptMover_SetupMoveSpeed
+ScriptMover_Updatemove
 SendScoreboardMessageToAllIntermissionClients
 SetClientViewAngle
 SetConfigString
@@ -1213,6 +1218,7 @@ turret_controller
 turret_think
 turret_think_client
 turret_think_init
+turret_track
 turret_use
 tv
 use_corona
