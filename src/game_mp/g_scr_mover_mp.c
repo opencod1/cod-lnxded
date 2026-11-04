@@ -638,15 +638,6 @@ void ScriptEntCmd_RotateTo( int entnum ) {
 }
 
 /*
-#else
-	ScriptMover_SetupMove( &ent->s.apos, dest, time, accelTime, decelTime, ent->r.currentAngles,
-						   &ent->closespeed, &ent->angle, &ent->random, ent->movedir, ent->rotate,
-						   ent->TargetAngles );
-	trap_LinkEntity( ent );
-}
-
-/*
-#endif
 ================
 ScriptEnt_RotateAxis
 
