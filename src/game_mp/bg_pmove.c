@@ -2883,14 +2883,17 @@ void PM_LadderMove( void ) {
 	VectorClear( wishvel );
 
 	if ( pm->cmd.forwardmove ) {
-		upscale = upscale * pm_ladderScale * scale;
+		upscale *= pm_ladderScale;
+		upscale *= scale;
 		wishvel[2] = upscale * (float)pm->cmd.forwardmove;
 	}
 
 	if ( pm->cmd.rightmove ) {
 		// strafe, so we can jump off the ladder
 		scale = scale * 0.2f;
-		VectorMA( wishvel, scale * (float)pm->cmd.rightmove, pml.right, wishvel );
+		wishvel[0] = wishvel[0] + pml.right[0] * ( scale * (float)pm->cmd.rightmove );
+		wishvel[1] = wishvel[1] + pml.right[1] * ( scale * (float)pm->cmd.rightmove );
+		wishvel[2] = scale * (float)pm->cmd.rightmove * pml.right[2] + wishvel[2];
 	}
 
 	wishspeed = VectorNormalize2( wishvel, wishdir );
@@ -2912,7 +2915,7 @@ void PM_LadderMove( void ) {
 	}
 
 	if ( !pm->cmd.rightmove ) {
-		vec3_t flatRight;
+		float flatRight[2];
 		float *p = flatRight;
 
 		// sideways friction along the ladder
@@ -2923,7 +2926,7 @@ void PM_LadderMove( void ) {
 		if ( dot != 0 ) {
 			negDot = -dot;
 			pm->ps->velocity[0] += p[0] * negDot;
-			pm->ps->velocity[1] += negDot * p[1];
+			pm->ps->velocity[1] = negDot * p[1] + pm->ps->velocity[1];
 			drop = dot * pml.frametime * pm_ladderfriction;
 			if ( fabs( dot ) > fabs( drop ) ) {
 				if ( fabs( drop ) < 1.0 ) {
@@ -2942,11 +2945,15 @@ void PM_LadderMove( void ) {
 			  + pm->ps->vLadderVec[1] * pm->ps->velocity[1];
 		negDot = -dot;
 		pm->ps->velocity[0] += pm->ps->vLadderVec[0] * negDot;
-		pm->ps->velocity[1] += pm->ps->vLadderVec[1] * negDot;
+		pm->ps->velocity[1] = negDot * pm->ps->vLadderVec[1] + pm->ps->velocity[1];
 
-		dot = wishvel[2] > 0 ? -500.0f : -250.0f;
+		if ( wishvel[2] > 0 ) {
+			dot = -500.0f;
+		} else {
+			dot = -250.0f;
+		}
 		pm->ps->velocity[0] += pm->ps->vLadderVec[0] * dot;
-		pm->ps->velocity[1] += dot * pm->ps->vLadderVec[1];
+		pm->ps->velocity[1] = pm->ps->vLadderVec[1] * dot + pm->ps->velocity[1];
 	}
 
 	PM_StepSlideMove( qfalse );     // no gravity while going up ladder
