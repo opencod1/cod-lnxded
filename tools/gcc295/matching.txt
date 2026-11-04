@@ -96,6 +96,7 @@ BG_PlayerStateToEntityStateExtrapolate
 BG_PlayerTouchesItem
 BG_Player_DoControllers
 BG_RunLerpFrameRate
+BG_SetNewAnimation
 BG_SetPlayerWeaponForSlot
 BG_SetupAmmoIndexes
 BG_SetupClipIndexes

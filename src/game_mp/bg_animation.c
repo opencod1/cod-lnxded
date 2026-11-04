@@ -59,8 +59,8 @@ void trap_XAnimGetRelDelta( scr_anim_t anim, float *deltaRot, float *deltaMove,
 float trap_XAnimGetTime( void *tree, scr_anim_t anim );
 float trap_XAnimGetWeight( void *tree, scr_anim_t anim );
 void trap_XAnimSetAnimRate( void *tree, scr_anim_t anim, float rate );
-void trap_XAnimClearGoalWeight( void *tree, int animIndex, float goalTime );
-void trap_XAnimSetTime( void *tree, int animIndex, float time );
+void trap_XAnimClearGoalWeight( void *tree, scr_anim_t anim, float goalWeight );
+void trap_XAnimSetTime( void *tree, scr_anim_t anim, float time );
 
 // XModelGet doesn't exist on the client, and the client's DObjCreate takes no
 // scrNotifyId; qhandle_t is cg_public.h's, so trap_R_RegisterModel returns int here
@@ -1847,25 +1847,22 @@ BG_SetNewAnimation
 ==================
 */
 static void BG_SetNewAnimation( clientInfo_t *ci, lerpFrame_t *lf, int newAnimation, qboolean corpse ) {
-	int oldAnimation;
-	animation_t *oldAnim;
-	animation_t *anim;
-	qboolean isLegs;
-	int blendTime;
 	scr_anim_t sa;
-	void *tree;
+	animation_t *anim;
+	animation_t *oldAnim;
+	int oldAnimation;
 	float startTime;
+	qboolean isLegs;
+	void *tree;
+	int blendTime;
 	qboolean firstAnim;
 	int treeIndex;
 
-	firstAnim = qfalse;
 	startTime = 0;
 	oldAnim = lf->animation;
 	oldAnimation = lf->animationNumber;
 	isLegs = ( lf == &ci->legs );
-	if ( !oldAnim ) {
-		firstAnim = qtrue;
-	}
+	firstAnim = !oldAnim;
 
 	lf->animationNumber = newAnimation;
 	newAnimation &= ~ANIM_TOGGLEBIT;
@@ -1929,7 +1926,7 @@ static void BG_SetNewAnimation( clientInfo_t *ci, lerpFrame_t *lf, int newAnimat
 
 	if ( oldAnim ) {
 		sa.index = (unsigned short)( oldAnimation & ~ANIM_TOGGLEBIT );
-		trap_XAnimClearGoalWeight( tree, sa.index,
+		trap_XAnimClearGoalWeight( tree, BG_ANIM_HANDLE(sa),
 								   lf->animationTime * 0.001f );
 	}
 
@@ -1952,13 +1949,13 @@ static void BG_SetNewAnimation( clientInfo_t *ci, lerpFrame_t *lf, int newAnimat
 			} else {
 				trap_XAnimSetCompleteGoalWeightKnobAll( tree, BG_ANIM_KNOB_HANDLE(sa), BG_ANIM_KNOB_HANDLE(bgs_rootAnim),
 														1.0f, 0, 1.0f, 0, 0 );
-				trap_XAnimSetTime( tree, sa.index, 1.0f );
+				trap_XAnimSetTime( tree, BG_ANIM_HANDLE(sa), 1.0f );
 			}
 		} else {
 			trap_XAnimSetCompleteGoalWeight( tree, BG_ANIM_HANDLE(sa), 1.0f, lf->animationTime * 0.001f,
 											 1.0f, (unsigned short)anim->noteType, 1 );
 			if ( anim->moveSpeed ) {
-				trap_XAnimSetTime( tree, sa.index, startTime );
+				trap_XAnimSetTime( tree, BG_ANIM_HANDLE(sa), startTime );
 			}
 		}
 
@@ -1980,7 +1977,9 @@ static void BG_SetNewAnimation( clientInfo_t *ci, lerpFrame_t *lf, int newAnimat
 	}
 
 	if ( bg_debugAnim.integer == 1 ) {
-		Com_Printf( "Anim-%s: %i, %s\n", isLegs ? "legs " : "torso", newAnimation,
+		const char *part = isLegs ? "legs " : "torso";
+
+		Com_Printf( "Anim-%s: %i, %s\n", part, newAnimation,
 					bgs_animScriptData.animations[newAnimation].name );
 	}
 }
