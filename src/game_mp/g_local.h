@@ -407,7 +407,7 @@ struct gclient_s {
 	float recoilRoll;
 	float recoilPitchSpeed;
 	float recoilYawSpeed;
-	int recoilState;
+	float recoilState;
 };
 
 // a trigger touch queued by G_TouchTriggers and notified in G_RunFrame;

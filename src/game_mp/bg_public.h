@@ -1059,7 +1059,7 @@ typedef struct pmWeaponAngleState_t
 	float recoilRoll;
 	float recoilPitchSpeed;
 	float recoilYawSpeed;
-	int recoilState;
+	float recoilState;
 	vec3_t baseAngles;
 } pmWeaponAngleState_t;
 

@@ -471,8 +471,8 @@ void ClientThink_real( gentity_t *ent, usercmd_t *ucmd ) {
 	int msec;
 	bgViewAngleState_t viewState;
 	pmWeaponAngleState_t weaponState;
-	vec3_t angles;
 	vec3_t aimAngles;
+	vec3_t angles;
 	vec3_t weaponAxis[3], aimAxis[3], axis[3];
 
 	client = ent->client;
@@ -537,11 +537,7 @@ void ClientThink_real( gentity_t *ent, usercmd_t *ucmd ) {
 	pm.ps = &client->ps;
 	pm.cmd = *ucmd;
 	pm.oldcmd = client->sess.oldcmd;
-	if ( client->ps.pm_type >= PM_DEAD ) {
-		pm.tracemask = MASK_DEADSOLID;
-	} else {
-		pm.tracemask = MASK_CLIENTSOLID;
-	}
+	pm.tracemask = pm.ps->pm_type >= PM_DEAD ? MASK_DEADSOLID : MASK_CLIENTSOLID;
 	pm.pointcontents = trap_PointContents;
 	pm.trace = trap_TraceCapsule;
 	pm.trace2 = trap_TraceCapsule;
@@ -571,9 +567,11 @@ void ClientThink_real( gentity_t *ent, usercmd_t *ucmd ) {
 
 	BG_CalculateViewAngles( &viewState, angles );
 
-	aimAngles[PITCH] = angles[PITCH] + client->ps.viewangles[PITCH];
-	aimAngles[YAW] = angles[YAW] + client->ps.viewangles[YAW];
-	aimAngles[ROLL] = angles[ROLL] + client->ps.viewangles[ROLL];
+	aimAngles[PITCH] = client->ps.viewangles[PITCH] + angles[PITCH];
+	aimAngles[YAW] = client->ps.viewangles[YAW] + angles[YAW];
+	aimAngles[ROLL] = client->ps.viewangles[ROLL] + angles[ROLL];
+
+	BG_GetInfoForWeapon( client->ps.weapon );
 
 #if defined(GAMEDLL)
 	BG_CalculateWeaponPosition_Sway( &client->ps, client->previousViewAngles, client->swayOffsets,
@@ -583,7 +581,7 @@ void ClientThink_real( gentity_t *ent, usercmd_t *ucmd ) {
 									 client->previousViewAngles, 1.0f, msec );
 #endif
 
-	weaponState.ps = &client->ps;
+	weaponState.ps = viewState.ps;
 	weaponState.speed = viewState.speed;
 	weaponState.frametime = (float)msec * 0.001f;
 	VectorCopy( client->moveOffset, weaponState.moveOffset );
@@ -605,7 +603,7 @@ void ClientThink_real( gentity_t *ent, usercmd_t *ucmd ) {
 	BG_CalculateWeaponAngles( &weaponState, angles );
 
 	// an aim-down-sight weapon aims along the gun, not along the view
-	if ( BG_GetInfoForWeapon( weaponState.ps->weapon )->aimDownSight && weaponState.ps->fWeaponPosFrac != 0.0f ) {
+	if ( BG_IsAimDownSightWeapon( weaponState.ps->weapon ) && weaponState.ps->fWeaponPosFrac != 0.0f ) {
 		AnglesToAxis( angles, weaponAxis );
 		AnglesToAxis( aimAngles, aimAxis );
 		// weapon offset first, then the view: the other order would aim every
@@ -680,7 +678,7 @@ void ClientThink_real( gentity_t *ent, usercmd_t *ucmd ) {
 	}
 
 	// activate is a latched event (occurs on keydown only)
-	if ( client->latched_buttons & BUTTON_ACTIVATE ) {
+	if ( ent->client->latched_buttons & BUTTON_ACTIVATE ) {
 		Cmd_Activate_f( ent );
 	}
 }
