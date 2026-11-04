@@ -190,7 +190,6 @@ declared; set it on the entity's script object if the VM knows it.
 static void G_SetEntityScriptVariable( const char *key, const char *value, gentity_t *ent ) {
 	unsigned short fieldnum;
 	int type;
-	float f;
 
 	fieldnum = Scr_FindField( key, &type );
 	if ( !fieldnum ) {
@@ -202,8 +201,7 @@ static void G_SetEntityScriptVariable( const char *key, const char *value, genti
 		Scr_AddString( value );
 		break;
 	case VAR_FLOAT:
-		f = (float)atof( value );
-		Scr_AddFloat( f );
+		Scr_AddFloat( (float)atof( value ) );
 		break;
 	case VAR_INTEGER:
 		Scr_AddInt( atoi( value ) );
@@ -212,7 +210,7 @@ static void G_SetEntityScriptVariable( const char *key, const char *value, genti
 		return;
 	}
 
-	Scr_SetDynamicEntityField( ent->s.number, SCR_CLASS_ENTITY, fieldnum );
+	GScr_SetDynamicEntityField( ent, fieldnum );
 }
 
 /*

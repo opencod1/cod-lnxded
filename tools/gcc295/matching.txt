@@ -407,6 +407,7 @@ G_ModelName
 G_MoverPush
 G_MoverTeam
 G_NewString
+G_ParseEntityField
 G_ParseSpawnVars
 G_PickTarget
 G_PlaySoundAlias

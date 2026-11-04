@@ -1011,7 +1011,6 @@ int BG_CheckProneValid( int clientNum, const vec3_t origin, const float radius, 
 	}
 
 	{
-	float groundTraceDepth;
 	float slopeDrop;
 	float pitchDelta;
 
@@ -1020,8 +1019,8 @@ int BG_CheckProneValid( int clientNum, const vec3_t origin, const float radius, 
 	start[2] += bodyHeight;
 	end[0] = start[0];
 	end[1] = start[1];
-	groundTraceDepth = radius * 2.5f + bodyHeight - 6;
-	end[2] = start[2] - groundTraceDepth;
+	slopeDrop = radius * 2.5f + bodyHeight - 6;
+	end[2] = start[2] - slopeDrop;
 	traceFunc( &trace, start, mins, maxs, end, clientNum, contentMask );
 	if ( trace.fraction == 1.0f ) {
 		if ( g_debugProneCheck.integer ) {
@@ -1033,7 +1032,7 @@ int BG_CheckProneValid( int clientNum, const vec3_t origin, const float radius, 
 		G_DebugLine( start, trace.endpos, colorGreen, g_debugProneCheckDepthCheck.integer, 1 );
 	}
 	VectorCopy( trace.endpos, middleHit );
-	slopeDrop = groundTraceDepth * trace.fraction + 6;
+	slopeDrop = slopeDrop * trace.fraction + 6;
 
 	if ( blockedForward ) {
 		// the forward trace was cut short, so the front of the body is resting
