@@ -595,6 +595,7 @@ PM_SetWaterLevel
 PM_SlideMove
 PM_StepSlideMove
 PM_UpdateAimDownSightFlag
+PM_UpdateAimDownSightLerp
 PM_UpdateLean
 PM_UpdatePlayerWalkingFlag
 PM_UpdatePronePitch
@@ -607,6 +608,7 @@ PM_WeaponClipEmpty
 PM_WeaponUseAmmo
 PM_Weapon_CheckFiringAmmo
 PM_Weapon_CheckForChangeWeapon
+PM_Weapon_CheckForMelee
 PM_Weapon_FinishMelee
 PM_Weapon_FinishReload
 PM_Weapon_FireWeapon

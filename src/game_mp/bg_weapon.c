@@ -1692,31 +1692,29 @@ PM_UpdateAimDownSightLerp
 ==============
 */
 void PM_UpdateAimDownSightLerp( void ) {
-	const weaponInfo_t *weaponInfo;
 	qboolean bAds;
 
-	weaponInfo = pml.weaponInfo;
 	bAds = qfalse;
-	if ( !weaponInfo->aimDownSight ) {
+	if ( !pml.weaponInfo->aimDownSight ) {
 		pm->ps->fWeaponPosFrac = 0.0f;
 		return;
 	}
 
-	if ( ( !weaponInfo->segmentedReload && pm->ps->weaponstate == WEAPON_RELOADING
-		   && pm->ps->weaponTime - weaponInfo->adsReloadTransTime > 0 )
-		 || ( weaponInfo->segmentedReload
+	if ( ( !pml.weaponInfo->segmentedReload && pm->ps->weaponstate == WEAPON_RELOADING
+		   && pm->ps->weaponTime - pml.weaponInfo->adsReloadTransTime > 0 )
+		 || ( pml.weaponInfo->segmentedReload
 			  && ( pm->ps->weaponstate == WEAPON_RELOADING
 				   || pm->ps->weaponstate == WEAPON_RELOADING_INTERUPT
 				   || pm->ps->weaponstate == WEAPON_RELOAD_START
 				   || pm->ps->weaponstate == WEAPON_RELOAD_START_INTERUPT
 				   || ( pm->ps->weaponstate == WEAPON_RELOAD_END
-						&& pm->ps->weaponTime - weaponInfo->adsReloadTransTime > 0 ) ) ) ) {
+						&& pm->ps->weaponTime - pml.weaponInfo->adsReloadTransTime > 0 ) ) ) ) {
 		bAds = qfalse;
 	} else if ( pm->ps->pm_flags & PMF_ADS ) {
 		bAds = qtrue;
 	}
 
-	if ( weaponInfo->adsFire && pm->ps->weaponDelay && pm->ps->weaponstate == WEAPON_FIRING ) {
+	if ( pml.weaponInfo->adsFire && pm->ps->weaponDelay && pm->ps->weaponstate == WEAPON_FIRING ) {
 		bAds = qtrue;
 	}
 
@@ -2156,12 +2154,14 @@ static qboolean PM_Weapon_FinishWeaponChange( void ) {
 	if ( oldWeapon == newWeapon ) {
 		pm->ps->weaponstate = WEAPON_READY;
 		PM_StartWeaponAnim( WEAP_IDLE );
+		return qtrue;
 	} else if ( !oldWeapon ) {
 		pm->ps->weaponstate = WEAPON_RAISING;
 		pm->ps->weaponTime = bg_weaponInfo[newWeapon]->raiseTime;
 		pm->ps->aimSpreadScale = 255.0f;
 		PM_StartWeaponAnim( WEAP_RAISE );
 		PM_SetProneMovementOverride();
+		return qtrue;
 	} else {
 		pm->ps->weaponstate = WEAPON_RAISING;
 		PM_SetProneMovementOverride();
@@ -2773,11 +2773,8 @@ static void PM_Weapon_FireWeapon( qboolean weaponDelayExpired ) {
 */
 
 static void PM_Weapon_FireMelee( void ) {
-	int time;
-
-	time = pml.weaponInfo->meleeTime - pml.weaponInfo->meleeDelay;
-	if ( pm->ps->weaponTime < time ) {
-		pm->ps->weaponTime = time;
+	if ( pm->ps->weaponTime < pml.weaponInfo->meleeTime - pml.weaponInfo->meleeDelay ) {
+		pm->ps->weaponTime = pml.weaponInfo->meleeTime - pml.weaponInfo->meleeDelay;
 	}
 	PM_AddEvent( EV_FIRE_MELEE );
 	pm->ps->weaponstate = WEAPON_MELEE_FIRE;
@@ -3555,10 +3552,10 @@ static void BG_CalculateView_Velocity( bgViewAngleState_t *state, vec3_t angles 
 	}
 
 	phase = ( ps->bobCycle & 0xFF ) / 255.0f * M_PI * 2 + M_PI * 2;
-	angles[0] = angles[0] - BG_GetVerticalBobFactor( ps, phase, state->speed, 45.0f )
-				* ( ps->fWeaponPosFrac * weaponInfo->adsViewBobMult );
-	angles[1] = angles[1] - BG_GetHorizontalBobFactor( ps, phase, state->speed, 45.0f )
-				* ( ps->fWeaponPosFrac * weaponInfo->adsViewBobMult );
+	angles[0] -= ps->fWeaponPosFrac * weaponInfo->adsViewBobMult
+				* BG_GetVerticalBobFactor( ps, phase, state->speed, 45.0f );
+	angles[1] -= ps->fWeaponPosFrac * weaponInfo->adsViewBobMult
+				* BG_GetHorizontalBobFactor( ps, phase, state->speed, 45.0f );
 }
 
 /*
