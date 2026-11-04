@@ -1020,13 +1020,13 @@ while a slow client may have multiple ClientEndFrame between ClientThink.
 ==============
 */
 void ClientEndFrame( gentity_t *ent ) {
-	gclient_t   *client;
-	clientInfo_t *ci;
-	const char  *name;
-	const char  *tagName;
+	int info;
+	clientInfo_t * ci;
+	const char  * name;
+	const char  * tagName;
 	int i;
 	qboolean dobjChanged;
-	int info;
+	gclient_t   * client;
 	vec3_t origin;
 
 	client = ent->client;
