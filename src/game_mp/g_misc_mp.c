@@ -521,7 +521,7 @@ slew, store the result as the barrel's aim (s.angles2), and snap his view back
 whenever the clamp actually bit.
 ==============
 */
-static void turret_clientaim( gentity_t *player, gentity_t *turret ) {
+static void turret_clientaim( gentity_t *turret, gentity_t *player ) {
 	turret_t *t;
 	vec3_t angles;
 	float aim[2];
@@ -569,9 +569,9 @@ static void turret_clientaim( gentity_t *player, gentity_t *turret ) {
 	}
 
 	if ( clamped ) {
-		angles[2] = 0;
 		angles[0] = aim[0] + turret->r.currentAngles[0];
 		angles[1] = aim[1] + turret->r.currentAngles[1];
+		angles[2] = 0;
 		SetClientViewAngle( player, angles );
 	}
 }
@@ -592,7 +592,7 @@ static void turret_track( gentity_t *turret, gentity_t *player ) {
 
 	t = turret->turret;
 
-	turret_clientaim( player, turret );
+	turret_clientaim( turret, player );
 	G_PlayerTurretPositionAndBlend( player, turret );
 
 	weapon = BG_GetInfoForWeapon( turret->s.weapon );
@@ -692,20 +692,18 @@ restPitchClamp after the step.  Returns true once nothing had to be limited.
 static qboolean turret_UpdateTargetAngles( gentity_t *ent, const float *targetAngles,
 										   int useWeaponRates ) {
 	turret_t *turret;
-	float savePitch;
 	float maxStep[2];
+	float savePitch;
 	float target;
 	float diff;
-	double newPitch;
 	qboolean atRest;
 	int i;
 
 	turret = ent->turret;
 
+	atRest = qtrue;
 	savePitch = ent->s.angles2[0];
 	ent->s.angles2[0] = ent->s.angles2[0] + ent->s.angles2[2];
-
-	atRest = qtrue;
 
 	if ( useWeaponRates ) {
 		maxStep[0] = BG_GetInfoForWeapon( ent->s.weapon )->vertTurnSpeed;
@@ -715,7 +713,7 @@ static qboolean turret_UpdateTargetAngles( gentity_t *ent, const float *targetAn
 		maxStep[1] = 200.0f;
 	}
 
-	if ( ( turret->flags & 0x200 ) && ( turret->flags & 0x100 ) && maxStep[0] < 360.0f ) {
+	if ( ( turret->flags & 0x300 ) == 0x300 && maxStep[0] < 360.0f ) {
 		maxStep[0] = 360.0f;
 	}
 
@@ -731,20 +729,21 @@ static qboolean turret_UpdateTargetAngles( gentity_t *ent, const float *targetAn
 			atRest = qfalse;
 		}
 
-		ent->s.angles2[i] = ent->s.angles2[i] + diff;
+		ent->s.angles2[i] = diff + ent->s.angles2[i];
 	}
 
-	ent->s.angles2[2] = target = ent->s.angles2[0];
+	target = ent->s.angles2[0];
+	ent->s.angles2[2] = target;
 
 	if ( turret->flags & 0x200 ) {
-		if ( !( turret->flags & 0x400 ) ) {
-			if ( ent->s.angles2[0] > turret->restPitchClamp ) {
+		if ( turret->flags & 0x400 ) {
+			if ( target < turret->restPitchClamp ) {
 				target = turret->restPitchClamp;
 			} else {
 				turret->flags &= ~0x100;
 			}
 		} else {
-			if ( ent->s.angles2[0] < turret->restPitchClamp ) {
+			if ( target > turret->restPitchClamp ) {
 				target = turret->restPitchClamp;
 			} else {
 				turret->flags &= ~0x100;
@@ -761,9 +760,8 @@ static qboolean turret_UpdateTargetAngles( gentity_t *ent, const float *targetAn
 		atRest = qfalse;
 	}
 
-	newPitch = (double)savePitch + diff;
-	ent->s.angles2[0] = (float)newPitch;
-	ent->s.angles2[2] = (float)( ent->s.angles2[2] - newPitch );
+	ent->s.angles2[0] = diff + savePitch;
+	ent->s.angles2[2] = ent->s.angles2[2] - ent->s.angles2[0];
 
 	return atRest;
 }
@@ -822,6 +820,7 @@ void turret_think_init( gentity_t *self ) {
 	trace_t trace;
 	int aimBone, buttBone;
 	int i;
+	float step;
 
 	turret = self->turret;
 
@@ -846,8 +845,9 @@ void turret_think_init( gentity_t *self ) {
 
 	MatrixTransformVector43( aimMat + 12, &entMat, start );
 
+	step = -3.0f;
 	for ( i = 0; i <= 30; i++ ) {
-		angles[0] = (float)i * -3.0f;
+		angles[0] = i * step;
 		angles[1] = 0;
 		angles[2] = 0;
 
@@ -894,6 +894,10 @@ void turret_controller( gentity_t *self, unsigned int *partBits ) {
 /* forward: bg_pmove.c */
 float PM_FloatAbs( float value );
 
+static __inline__ float G_FloatAbs( float f ) {
+	return fabs( f );
+}
+
 static qboolean turret_behind( gentity_t *turret, gentity_t *player ) {
 	turret_t *t;
 	float yaw;
@@ -905,7 +909,7 @@ static qboolean turret_behind( gentity_t *turret, gentity_t *player ) {
 	t = turret->turret;
 
 	yaw = turret->r.currentAngles[1] + t->minArc[1];
-	halfArc = ( fabs( t->minArc[1] ) + fabs( t->maxArc[1] ) ) * 0.5f;
+	halfArc = ( G_FloatAbs( t->minArc[1] ) + G_FloatAbs( t->maxArc[1] ) ) * 0.5f;
 	YawVectors( AngleNormalize180( yaw + halfArc ), dir, NULL );
 	VectorNormalize( dir );
 

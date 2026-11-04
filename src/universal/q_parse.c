@@ -193,8 +193,9 @@ char *Com_GetLastTokenPos( void ) {
 	return lastTokenPos;
 }
 
-static char *Com_ParseCSV( qboolean allowLineBreaks, char **data_p ) {
+static char *Com_ParseCSV( char **data_p, qboolean allowLineBreaks ) {
 	char    *data;
+	char c, e;
 	int len;
 
 	len = 0;
@@ -214,16 +215,22 @@ static char *Com_ParseCSV( qboolean allowLineBreaks, char **data_p ) {
 	prevTokenPos = lastTokenPos;
 	lastTokenPos = data;
 
-	while ( *data && *data != ',' && *data != '\n' ) {
-		if ( *data == '\r' ) {
-		} else if ( *data != '"' ) {
-			if ( len < MAX_TOKEN_CHARS - 1 ) {
-				parseInfo->token[len++] = *data;
-			}
-		} else {
-			data++;
-			while ( 1 ) {
-				if ( *data == '"' ) {
+	while ( ( e = *data ) && e != ',' && e != '\n' ) {
+		c = *data;
+		if ( c != '\r' ) {
+			if ( c != '"' ) {
+				if ( len < MAX_TOKEN_CHARS - 1 ) {
+					parseInfo->token[len++] = c;
+				}
+			} else {
+				data++;
+				while ( 1 ) {
+					while ( ( c = *data ) != '"' ) {
+						if ( len < MAX_TOKEN_CHARS - 1 ) {
+							parseInfo->token[len++] = c;
+						}
+						data++;
+					}
 					if ( data[1] != '"' ) {
 						break;
 					}
@@ -231,19 +238,14 @@ static char *Com_ParseCSV( qboolean allowLineBreaks, char **data_p ) {
 						parseInfo->token[len++] = '"';
 					}
 					data += 2;
-				} else {
-					if ( len < MAX_TOKEN_CHARS - 1 ) {
-						parseInfo->token[len++] = *data;
-					}
-					data++;
 				}
 			}
 		}
 		data++;
 	}
 
-	if ( *data ) {
-		if ( *data != '\n' ) {
+	if ( e ) {
+		if ( e != '\n' ) {
 			data++;
 		}
 		*data_p = data;
@@ -291,7 +293,7 @@ LNXDED_GAME_LOCAL char *Com_ParseExt( char **data_p, qboolean allowLineBreaks ) 
 	parseInfo->ungetTokenSave = *data_p;
 
 	if ( parseInfo->csv ) {
-		return Com_ParseCSV( allowLineBreaks, data_p );
+		return Com_ParseCSV( data_p, allowLineBreaks );
 	}
 
 	while ( 1 )

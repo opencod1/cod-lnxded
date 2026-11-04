@@ -192,6 +192,8 @@ Com_Parse
 Com_Parse1DMatrix
 Com_Parse2DMatrix
 Com_Parse3DMatrix
+Com_ParseCSV
+Com_ParseExt
 Com_ParseFloat
 Com_ParseInt
 Com_ParseOnLine

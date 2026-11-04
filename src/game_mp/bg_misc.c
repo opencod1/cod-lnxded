@@ -335,7 +335,6 @@ This needs to be the same for client side prediction and server use.
 */
 qboolean BG_CanItemBeGrabbed( const entityState_t *ent, const playerState_t *ps, qboolean onlyIfHave ) {
 	gitem_t *item;
-	int weaponIndex;
 
 	if ( ent->index < 1 || ent->index >= bg_numItems ) {
 		Com_Error( ERR_DROP, "\x15" "BG_CanItemBeGrabbed: index out of range" );
@@ -349,38 +348,39 @@ qboolean BG_CanItemBeGrabbed( const entityState_t *ent, const playerState_t *ps,
 
 	switch ( item->giType ) {
 	case IT_WEAPON:
-		weaponIndex = item->giTag;
-		if ( Com_BitCheck( (const int *)ps->weapons, weaponIndex ) ) {
+		if ( Com_BitCheck( (const int *)ps->weapons, item->giTag ) ) {
 			// already carried: only worth taking if there is room for its ammo
-			if ( BG_GetMaxPickupableAmmo( ps, weaponIndex ) <= 0 ) {
+			if ( BG_GetMaxPickupableAmmo( ps, item->giTag ) <= 0 ) {
 				return qfalse;
 			}
-		} else if ( onlyIfHave ) {
+			return qtrue;
+		}
+		if ( onlyIfHave ) {
 			return qfalse;
 		}
 		return qtrue;
 
 	case IT_HEALTH:
-		return ps->stats[STAT_HEALTH] < ps->stats[STAT_MAX_HEALTH];
+		if ( ps->stats[STAT_HEALTH] >= ps->stats[STAT_MAX_HEALTH] ) {
+			return qfalse;
+		}
+		return qtrue;
 
 	case IT_AMMO:
-		weaponIndex = item->giTag;
-		if ( Com_BitCheck( (const int *)ps->weapons, weaponIndex ) ) {
-			if ( BG_GetMaxPickupableAmmo( ps, weaponIndex ) <= 0 ) {
-				return qfalse;
-			}
-		} else if ( !BG_WeaponIsClipOnly( weaponIndex ) || BG_GetMaxPickupableAmmo( ps, weaponIndex ) <= 0 ) {
+		if ( !Com_BitCheck( (const int *)ps->weapons, item->giTag ) && !BG_WeaponIsClipOnly( item->giTag ) ) {
+			return qfalse;
+		}
+		if ( BG_GetMaxPickupableAmmo( ps, item->giTag ) <= 0 ) {
 			return qfalse;
 		}
 		return qtrue;
 
 	case IT_BAD:
 		Com_Error( ERR_DROP, "\x15" "BG_CanItemBeGrabbed: IT_BAD" );
-		return qfalse;
-
-	default:
-		return qfalse;
+		break;
 	}
+
+	return qfalse;
 }
 
 /*
