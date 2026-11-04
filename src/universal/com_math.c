@@ -131,7 +131,7 @@ LerpAngle
 
 ===============
 */
-float LerpAngle( float from, float to, float frac ) {
+float LerpAngle( const float from, const float to, const float frac ) {
 	float a, t;
 
 	t = to;

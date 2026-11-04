@@ -11,6 +11,10 @@ usage:
     files default to the game module's sources (CMakeLists.txt's game target).
     tools/gcc295/matching.txt lists the functions that match; a run reports any it lost
     (and exits 1), and --save after a full run records the new set.
+
+Each function is compared at its retail address mod 16 (place_like_retail). That placement
+can change how gas relaxes a jump near the short range, so a file with mismatches is also
+assembled as the compiler laid it out, and a function matching there counts too.
 """
 import argparse
 import os
@@ -132,8 +136,8 @@ def place_like_retail(asm, retail):
     open(asm, "w", encoding="latin1", newline="\n").write("\n".join(out) + "\n")
 
 
-def compile_one(src, flags, verbose, retail=None):
-    base = os.path.splitext(os.path.basename(src))[0]
+def compile_one(src, flags, verbose, retail=None, tag=""):
+    base = os.path.splitext(os.path.basename(src))[0] + tag
     os.makedirs(OUT, exist_ok=True)
     asm = os.path.join(OUT, base + ".s")
     obj = os.path.join(OUT, base + ".o")
@@ -211,11 +215,17 @@ def main():
         if not obj:
             continue
         O = object_funcs(obj)
-        res = {}
+        res = {n: compare(f, R[n]) for n, f in O.items() if n in R}
+        if not a.as_is and any(v != "match" for v in res.values()):
+            whole = compile_one(src, a.flags, a.v, None, ".whole")
+            if whole:
+                for n, f in object_funcs(whole).items():
+                    if res.get(n, "match") != "match" and compare(f, R[n]) == "match":
+                        res[n] = "match"
+                        O[n] = f
         for n, f in O.items():
             if n not in R:
                 continue
-            res[n] = compare(f, R[n])
             totals[res[n]] += 1
             nbytes[1] += len(R[n][1])
             if res[n] == "match":

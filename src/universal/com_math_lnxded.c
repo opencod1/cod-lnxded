@@ -521,7 +521,7 @@ void MatrixTransposeTransformVector43( const vec3_t in, const float m[12], vec3_
 	out[2] = m[6] * d[0] + m[7] * d[1] + m[8] * d[2];
 }
 
-float Q_rsqrt( float number ) {
+float Q_rsqrt( const float number ) {
 	long i;
 	float x2, y;
 	const float threehalfs = 1.5F;

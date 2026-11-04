@@ -226,6 +226,7 @@ G_AddPredictableEvent
 G_AddSpawnVarToken
 G_AnimScriptSound
 G_BounceItem
+G_BounceMissile
 G_CalcTagAxis
 G_CalcTagParentAxis
 G_CalcTagParentRelAxis
@@ -379,6 +380,7 @@ InitTrigger
 IntermissionClientEndFrame
 IsItemRegistered
 LaunchItem
+LerpAngle
 LittleLong64
 LogAccuracyHit
 Long64NoSwap
@@ -473,6 +475,7 @@ Q_log2
 Q_rand
 Q_random
 Q_rint
+Q_rsqrt
 Q_strcasecmp
 Q_strcat
 Q_stricmp
