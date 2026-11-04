@@ -26,6 +26,7 @@ bg_weapon.c SetConfigString 0x35a54 136
 bg_weapon.c BG_ParseWeaponInfoFiles 0x35adc 920
 bg_weapon.c BG_SetupWeaponAlts 0x3650c 360
 bg_weapon.c PM_Weapon_CheckForRechamber 0x375d0 488
+bg_weapon.c PM_SetReloadDelay 0x377b8 260
 bg_weapon.c PM_BeginWeaponChange 0x37a9c 744
 bg_weapon.c PM_Weapon_FinishWeaponChange 0x37d84 696
 bg_weapon.c PM_Weapon_ReloadDelayedAction 0x380c0 332
@@ -111,6 +112,7 @@ g_hud_mp.c HECmd_SetTenthsTimer 0x4baf4 288
 g_hud_mp.c HECmd_SetTenthsTimerUp 0x4bc14 288
 g_hud_mp.c HECmd_ScaleOverTime 0x4bd34 260
 g_hud_mp.c HudElem_GetColor 0x4c1ac 80
+g_hud_mp.c HudElem_SetAlpha 0x4c1fc 128
 g_hud_mp.c HudElem_GetAlpha 0x4c27c 44
 g_hud_mp.c HudElem_SetFontScale 0x4c2a8 80
 g_hud_mp.c HudElem_SetAlignX 0x4c2f8 40

@@ -581,6 +581,7 @@ PM_WeaponClipEmpty
 PM_WeaponUseAmmo
 PM_Weapon_PrintWeaponAnim
 PM_Weapon_PrintWeaponState
+PM_Weapon_StartFiring
 P_DamageFeedback
 Pain_trigger_damage
 ParseConfigStringToStruct
