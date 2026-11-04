@@ -262,7 +262,7 @@ static qboolean G_MoverPush( gentity_t *pusher, vec3_t move, vec3_t amove, genti
 		radius = RadiusFromBounds( pusher->r.mins, pusher->r.maxs );
 		for ( i = 0; i < 3; i++ ) {
 			mins[i] = pusher->r.currentOrigin[i] - radius + move[i];
-			maxs[i] = pusher->r.currentOrigin[i] + move[i] + radius;
+			maxs[i] = pusher->r.currentOrigin[i] + radius + move[i];
 			totalMins[i] = pusher->r.currentOrigin[i] - radius;
 			totalMaxs[i] = pusher->r.currentOrigin[i] + radius;
 		}

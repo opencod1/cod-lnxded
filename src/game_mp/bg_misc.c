@@ -1131,14 +1131,14 @@ int BG_CheckProneValid( int clientNum, const vec3_t origin, const float radius, 
 	}
 
 	// point traces along the body, five units above the ground it found
+	VectorSet( mins, -0.0f, -0.0f, -0.0f );
+	VectorSet( maxs, 0, 0, 0 );
 	start[0] = rearHit[0];
 	start[1] = rearHit[1];
 	start[2] = rearHit[2] + 5;
 	end[0] = middleHit[0];
 	end[1] = middleHit[1];
 	end[2] = middleHit[2] + 5;
-	VectorSet( mins, -0.0f, -0.0f, -0.0f );
-	VectorSet( maxs, 0, 0, 0 );
 	traceFunc( &trace, start, mins, maxs, end, clientNum, contentMask );
 	if ( trace.fraction < 1.0f ) {
 		if ( g_debugProneCheck.integer ) {

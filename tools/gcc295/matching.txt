@@ -404,6 +404,7 @@ G_MissileImpact
 G_MissileLandAngles
 G_ModelIndex
 G_ModelName
+G_MoverPush
 G_MoverTeam
 G_NewString
 G_ParseSpawnVars
