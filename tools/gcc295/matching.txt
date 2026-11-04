@@ -201,6 +201,7 @@ DirToByte
 DoorSetSounds
 Door_reverse_sounds
 Drop_Item
+Drop_Weapon
 DroppedItemClearOwner
 DynaSink
 ExitLevel
@@ -440,6 +441,7 @@ PM_GetViewHeightLerpTime
 PM_InteruptWeaponWithProneMove
 PM_SetProneMovementOverride
 PM_SlideMove
+PM_StepSlideMove
 PM_UpdateLean
 PM_UpdatePlayerWalkingFlag
 PM_UpdatePronePitch

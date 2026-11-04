@@ -263,30 +263,33 @@ PM_StepSlideMove
 
 ==================
 */
+static __inline__ int PM_InlineFtol( float f ) {
+	return (int)( f + 0.5f );
+}
+
 void PM_StepSlideMove( qboolean gravity ) {
 	vec3_t start_o, start_v;
 	vec3_t down_o, down_v;
+	trace_t trace;
 	vec3_t up, down;
 	float delta[2];
-	trace_t trace;
+	float moved[2];
 	float stepSize;
 	float stepUp;
+	float jumpVel;
 	qboolean jumpStep;
 	qboolean stepDown;
 	qboolean slid;
 	int step;
-	int magnitude;
-	int bobAdd;
 	int old;
 	rfloat frac;
 	rfloat remaining;
-	rfloat moved[2];
-	float jumpVel;
 	float stepDelta;
+	float bobAdd;
 
 	stepUp = 0;
-	stepDown = qfalse;
 	jumpStep = qfalse;
+	stepDown = qfalse;
 
 	if ( pml.groundPlane && !( pm->ps->pm_flags & PMF_LADDER ) ) {
 		stepDown = qtrue;
@@ -332,7 +335,7 @@ void PM_StepSlideMove( qboolean gravity ) {
 		// how much headroom is there really?
 		up[0] = start_o[0];
 		up[1] = start_o[1];
-		up[2] = stepSize + start_o[2] + 1.0f;
+		up[2] = start_o[2] + ( stepSize + 1.0f );
 		pm->trace( &trace, start_o, pm->mins, pm->maxs, up,
 				   pm->ps->clientNum, pm->tracemask );
 		if ( ( stepUp = ( (rfloat)stepSize + 1.0f ) * trace.fraction - 1.0f ) < 1.0f ) {
@@ -423,7 +426,7 @@ void PM_StepSlideMove( qboolean gravity ) {
 			if ( remaining < 0.1f ) {
 				pm->ps->velocity[2] = 0;
 			} else {
-				jumpVel = (float)sqrt( pm->ps->gravity * ( remaining + remaining ) );
+				jumpVel = (float)sqrt( ( remaining + remaining ) * pm->ps->gravity );
 				if ( pm->ps->velocity[2] > jumpVel ) {
 					if ( pm->debugLevel ) {
 						Com_Printf( "%i:adjusted jump vel: %.1f -> %.1f\n", c_pmove,
@@ -447,7 +450,7 @@ void PM_StepSlideMove( qboolean gravity ) {
 		return;
 	}
 
-	step = Q_ftol( pm->ps->origin[2] - down_o[2] );
+	step = PM_InlineFtol( pm->ps->origin[2] - down_o[2] );
 	if ( !step ) {
 		return;
 	}
@@ -468,17 +471,16 @@ void PM_StepSlideMove( qboolean gravity ) {
 
 	step += 128;
 	BG_AddPredictableEventToPlayerstate( EV_STEP_VIEW, step, pm->ps );
-	step -= 128;
 
 	// bleed off speed in proportion to how much of the step budget was used
 	stepDelta = pm->ps->origin[2] - start_o[2];
 	frac = ( 1.0f - (rfloat)PM_FloatAbs( stepDelta ) / stepSize ) * 0.80000001f + 0.19999999f;
-	pm->ps->velocity[0] = frac * pm->ps->velocity[0];
-	pm->ps->velocity[1] = frac * pm->ps->velocity[1];
-	pm->ps->velocity[2] = frac * pm->ps->velocity[2];
+	pm->ps->velocity[0] = pm->ps->velocity[0] * frac;
+	pm->ps->velocity[1] = pm->ps->velocity[1] * frac;
+	pm->ps->velocity[2] = pm->ps->velocity[2] * frac;
 
-	magnitude = abs( step );
-	if ( magnitude <= 3 ) {
+	step -= 128;
+	if ( abs( step ) <= 3 ) {
 		return;
 	}
 	if ( pm->ps->groundEntityNum == ENTITYNUM_NONE ) {
@@ -489,11 +491,12 @@ void PM_StepSlideMove( qboolean gravity ) {
 	}
 
 	// push the bob cycle forward so a tall step lands a footstep
-	bobAdd = abs( step ) / 2;
-	if ( bobAdd > 4 ) {
-		bobAdd = 4;
+	step = abs( step ) / 2;
+	if ( step > 4 ) {
+		step = 4;
 	}
+	bobAdd = (float)step * 1.25f + 7.0f;
 	old = pm->ps->bobCycle;
-	pm->ps->bobCycle = (int)( FCAST( (float)bobAdd * 1.25f + 7.0f ) + (float)old ) & 255;
+	pm->ps->bobCycle = (int)( bobAdd + (float)old ) & 255;
 	PM_FootstepEvent( old, pm->ps->bobCycle, qtrue );
 }

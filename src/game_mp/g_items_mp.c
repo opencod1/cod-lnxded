@@ -822,6 +822,10 @@ When ent has no client the ammo the drop carries is rolled from the weapon's
 dropAmmoMin/dropAmmoMax; otherwise the player's own pools are emptied into it.
 ================
 */
+static __inline__ int G_InlineFtol( float f ) {
+	return (int)f;
+}
+
 gentity_t *Drop_Weapon( gentity_t *ent, int weapon, const char *tagName ) {
 	gitem_t *item;
 	gentity_t *dropped;
@@ -864,8 +868,8 @@ gentity_t *Drop_Weapon( gentity_t *ent, int weapon, const char *tagName ) {
 			min = BG_GetInfoForWeapon( weapon )->dropAmmoMax;
 		}
 		if ( !max && !min ) {
-			ammoCount = (int)( ( random() + 1.0f ) * 0.5f * ( BG_GetAmmoClipSize( clipIndex ) - 1 ) + 0.5f ) + 1;
-			clipCount = (int)( ( random() * 0.5f + 0.25f ) * ammoCount + 0.5f );
+			ammoCount = G_InlineFtol( ( random() + 1.0f ) * 0.5f * ( BG_GetAmmoClipSize( clipIndex ) - 1 ) + 0.5f ) + 1;
+			clipCount = G_InlineFtol( ( random() * 0.5f + 0.25f ) * ammoCount + 0.5f );
 			ammoCount -= clipCount;
 		} else if ( max < 0 ) {
 			ammoCount = 0;
