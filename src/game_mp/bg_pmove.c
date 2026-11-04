@@ -14,12 +14,13 @@ float PM_FloatAbs( float value ) {
 	return *(float *)&bits;
 }
 
-int PM_FloatIsNegative( float value ) {
-	return *(int *)&value < 0;
+#define PM_FloatSign( value ) PM_InlineSign( value )
+static __inline__ int PM_InlineNegative( float value ) {
+	return value < 0;
 }
 
-int PM_FloatSign( float value ) {
-	return 1 - PM_FloatIsNegative( value ) * 2;
+static __inline__ int PM_InlineSign( float value ) {
+	return PM_InlineNegative( value ) * -2 + 1;
 }
 
 float VectorNormalize2( const vec3_t v, vec3_t out );
@@ -275,6 +276,7 @@ Handles user intended acceleration
 ==============
 */
 static void PM_Accelerate( const vec3_t wishdir, float wishspeed, float accel ) {
+	int i;
 	float addspeed, accelspeed, currentspeed, control;
 
 	currentspeed = DotProduct( pm->ps->velocity, wishdir );
@@ -283,7 +285,7 @@ static void PM_Accelerate( const vec3_t wishdir, float wishspeed, float accel ) 
 		return;
 	}
 	control = wishspeed < pm_stopspeed ? pm_stopspeed : wishspeed;
-	accelspeed = control * pml.frametime * accel;
+	accelspeed = accel * pml.frametime * control;
 	if ( accelspeed > addspeed ) {
 		accelspeed = addspeed;
 	}
@@ -297,9 +299,9 @@ static void PM_Accelerate( const vec3_t wishdir, float wishspeed, float accel ) 
 		accelspeed = addspeed;
 	}
 
-	pm->ps->velocity[0] += accelspeed * wishdir[0];
-	pm->ps->velocity[1] += accelspeed * wishdir[1];
-	pm->ps->velocity[2] += accelspeed * wishdir[2];
+	for ( i = 0; i < 3; i++ ) {
+		pm->ps->velocity[i] += accelspeed * wishdir[i];
+	}
 }
 
 /*
@@ -2404,11 +2406,12 @@ void PM_UpdateLean( playerState_t *ps, const usercmd_t *cmd,
 					void ( *trace )( trace_t *results, const vec3_t start, const vec3_t mins,
 									 const vec3_t maxs, const vec3_t end, int passEntityNum,
 									 int contentMask ) ) {
-	trace_t leanTrace;
 	vec3_t start, end;
 	vec3_t mins, maxs;
+	trace_t leanTrace;
 	int leaning;
 	float maxLean;
+	float leanSign;
 	float leanFrac;
 	float blockedFrac;
 	int effectiveStance;
@@ -2443,26 +2446,26 @@ void PM_UpdateLean( playerState_t *ps, const usercmd_t *cmd,
 
 	if ( !leaning ) {
 		if ( leanFrac > 0 ) {
-			leanFrac = leanFrac - FCAST( (float)pml.msec * 0.0035714286f ) * maxLean;
+			leanFrac = leanFrac - FCAST( (float)pml.msec / 280.0f ) * maxLean;
 			if ( leanFrac < 0 ) {
 				leanFrac = 0;
 			}
 		} else if ( leanFrac < 0 ) {
-			leanFrac = leanFrac + FCAST( (float)pml.msec * 0.0035714286f ) * maxLean;
+			leanFrac = leanFrac + FCAST( (float)pml.msec / 280.0f ) * maxLean;
 			if ( leanFrac > 0 ) {
 				leanFrac = 0;
 			}
 		}
 	} else if ( leaning > 0 ) {
 		if ( leanFrac < maxLean ) {
-			leanFrac = leanFrac + FCAST( (float)pml.msec * 0.0028571428f ) * maxLean;
+			leanFrac = leanFrac + FCAST( (float)pml.msec / 350.0f ) * maxLean;
 		}
 		if ( leanFrac > maxLean ) {
 			leanFrac = maxLean;
 		}
 	} else {
 		if ( leanFrac > -maxLean ) {
-			leanFrac = leanFrac - FCAST( (float)pml.msec * 0.0028571428f ) * maxLean;
+			leanFrac = leanFrac - FCAST( (float)pml.msec / 350.0f ) * maxLean;
 		}
 		if ( leanFrac < -maxLean ) {
 			leanFrac = -maxLean;
@@ -2474,12 +2477,12 @@ void PM_UpdateLean( playerState_t *ps, const usercmd_t *cmd,
 	if ( ps->leanf != 0 && ps->pm_type != PM_NORMAL_LINKED ) {
 		// trace out to the fully leaned position and give back however much
 		// clearance there was
-		leaning = PM_FloatSign( ps->leanf );
+		leanSign = PM_FloatSign( ps->leanf );
 		VectorCopy( ps->origin, start );
 		start[2] += ps->viewHeightCurrent;
 		VectorCopy( start, end );
 
-		AddLeanToPosition( end, ps->viewangles[YAW], (float)leaning, 16.0f, 20.0f );
+		AddLeanToPosition( end, ps->viewangles[YAW], leanSign, 16.0f, 20.0f );
 
 		mins[0] = -8;
 		mins[1] = -8;
@@ -2854,13 +2857,13 @@ PM_LadderMove
 ============
 */
 void PM_LadderMove( void ) {
-	float wishspeed, scale;
 	vec3_t wishdir, wishvel;
 	vec3_t ladder_right;
-	float upscale;
+	float wishspeed, scale;
 	float dot, drop;
 	float negDot;
 	int movementDir;
+	float upscale;
 
 	if ( PM_CheckJump() ) {
 		PM_AirMove();
@@ -2889,12 +2892,14 @@ void PM_LadderMove( void ) {
 	VectorClear( wishvel );
 
 	if ( pm->cmd.forwardmove ) {
-		wishvel[2] = (float)pm->cmd.forwardmove * pm_ladderScale * scale * upscale;
+		upscale = upscale * pm_ladderScale * scale;
+		wishvel[2] = upscale * (float)pm->cmd.forwardmove;
 	}
 
 	if ( pm->cmd.rightmove ) {
 		// strafe, so we can jump off the ladder
-		VectorMA( wishvel, (float)pm->cmd.rightmove * scale * 0.2f, pml.right, wishvel );
+		scale = scale * 0.2f;
+		VectorMA( wishvel, scale * (float)pm->cmd.rightmove, pml.right, wishvel );
 	}
 
 	wishspeed = VectorNormalize2( wishvel, wishdir );
@@ -2916,22 +2921,26 @@ void PM_LadderMove( void ) {
 	}
 
 	if ( !pm->cmd.rightmove ) {
-		wishdir[0] = pml.right[0];
-		wishdir[1] = pml.right[1];
-		VectorNormalize2D( wishdir );
-		dot = wishdir[0] * pm->ps->velocity[0] + wishdir[1] * pm->ps->velocity[1];
+		vec3_t flatRight;
+		float *p = flatRight;
+
+		// sideways friction along the ladder
+		p[0] = pml.right[0];
+		p[1] = pml.right[1];
+		VectorNormalize2D( p );
+		dot = p[0] * pm->ps->velocity[0] + p[1] * pm->ps->velocity[1];
 		if ( dot != 0 ) {
 			negDot = -dot;
-			pm->ps->velocity[0] += negDot * wishdir[0];
-			pm->ps->velocity[1] += negDot * wishdir[1];
-			drop = pm_ladderfriction * pml.frametime * dot;
+			pm->ps->velocity[0] += negDot * p[0];
+			pm->ps->velocity[1] += negDot * p[1];
+			drop = dot * pml.frametime * pm_ladderfriction;
 			if ( fabs( dot ) > fabs( drop ) ) {
 				if ( fabs( drop ) < 1.0 ) {
 					drop = (float)PM_FloatSign( drop );
 				}
 				dot = dot - drop;
-				pm->ps->velocity[0] += dot * wishdir[0];
-				pm->ps->velocity[1] += dot * wishdir[1];
+				pm->ps->velocity[0] += dot * p[0];
+				pm->ps->velocity[1] += dot * p[1];
 			}
 		}
 	}
@@ -2951,10 +2960,14 @@ void PM_LadderMove( void ) {
 
 	PM_StepSlideMove( qfalse );     // no gravity while going up ladder
 
-	scale = vectoyaw( pm->ps->vLadderVec ) + 180.0f;
-	movementDir = (int)AngleDelta( scale, pm->ps->viewangles[YAW] );
+	// always point the legs at the ladder
+	movementDir = (int)AngleDelta( vectoyaw( pm->ps->vLadderVec ) + 180.0f, pm->ps->viewangles[YAW] );
 	if ( abs( movementDir ) > 75 ) {
-		movementDir = movementDir > 0 ? 75 : -75;
+		if ( movementDir > 0 ) {
+			movementDir = 75;
+		} else {
+			movementDir = -75;
+		}
 	}
 	pm->ps->movementDir = (signed char)movementDir;
 }

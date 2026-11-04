@@ -1863,7 +1863,7 @@ static void PM_StartWeaponAnim( int anim ) {
 	if ( !pm->cmd.weapon ) {
 		return;
 	}
-	pm->ps->weapAnim = ( ( ~pm->ps->weapAnim ) & ANIM_TOGGLEBIT ) | anim;
+	pm->ps->weapAnim = ( ( pm->ps->weapAnim & ANIM_TOGGLEBIT ) ^ ANIM_TOGGLEBIT ) | anim;
 }
 
 static void PM_ContinueWeaponAnim( int anim ) {
@@ -2925,15 +2925,14 @@ void PM_Weapon( void ) {
 	playerState_t *ps;
 	qboolean weaponDelayExpired;
 
-	ps = pm->ps;
-	if ( ps->pm_flags & PMF_RESPAWNED ) {
+	if ( pm->ps->pm_flags & PMF_RESPAWNED ) {
 		return;
 	}
-	if ( ps->pm_type >= PM_DEAD ) {
-		ps->weapon = 0;
+	if ( pm->ps->pm_type >= PM_DEAD ) {
+		pm->ps->weapon = 0;
 		return;
 	}
-	if ( ps->eFlags & EF_TURRET_ACTIVE ) {
+	if ( pm->ps->eFlags & EF_TURRET_ACTIVE ) {
 		return;
 	}
 
@@ -2973,11 +2972,9 @@ void PM_Weapon( void ) {
 		return;
 	}
 
-	ps = pm->ps;
-	if ( ( ( ps->pm_flags & PMF_PRONE ) && ( pm->cmd.forwardmove || pm->cmd.rightmove ) )
-		 || ps->weaponstate == WEAPON_MELEE_INIT
-		 || ps->weaponstate == WEAPON_MELEE_FIRE ) {
-		ps->aimSpreadScale = 255.0f;
+	if ( ( ( pm->ps->pm_flags & PMF_PRONE ) && ( pm->cmd.forwardmove || pm->cmd.rightmove ) )
+		 || (unsigned)( pm->ps->weaponstate - WEAPON_MELEE_INIT ) <= 1 ) {
+		pm->ps->aimSpreadScale = 255.0f;
 	}
 
 	if ( !weaponDelayExpired && ( pm->ps->weaponTime || pm->ps->weaponDelay ) ) {
