@@ -288,6 +288,7 @@ G_LocalizedStringIndex
 G_LogPrintf
 G_MissileDie
 G_MissileImpact
+G_MissileLandAngles
 G_ModelIndex
 G_ModelName
 G_MoverTeam
@@ -303,6 +304,7 @@ G_RegisterCvars
 G_RotatePoint
 G_RunClient
 G_RunItem
+G_RunMissile
 G_RunMover
 G_RunThink
 G_SafeDObjFree
@@ -340,6 +342,7 @@ G_Trigger
 G_TryPushingEntity
 G_UpdateCvars
 G_UpdateHudElemsToClients
+G_UpdateObjectiveToClients
 G_UpdateTagInfo
 G_UpdateTagInfoOfChildren
 G_Voice
@@ -672,6 +675,7 @@ ScriptEnt_GetMethod
 ScriptEnt_MoveAxis
 ScriptEnt_RotateAxis
 SendScoreboardMessageToAllIntermissionClients
+SetClientViewAngle
 SetMoverState
 SetPlaneSignbits
 ShortNoSwap

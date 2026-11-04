@@ -349,15 +349,17 @@ rather than dropped, so the caller can still see them in the list.
 ==============
 */
 int G_GetActivateEnt( gentity_t *ent, activateEnt_t *activateEnts ) {
+	trace_t trace;
+	vec3_t forward;
+	int entityList[MAX_GENTITIES];
+	vec3_t mins, maxs, muzzle, center, dir;
+	float tagMatrix[4][4];
 	gclient_t   *client;
 	gentity_t   *other;
-	vec3_t forward, muzzle, mins, maxs, dir, center;
-	int entityList[MAX_GENTITIES];
 	int numListedEntities;
+	int entNum;
 	int i, count, numHidden, numBlocked;
-	float dist, dot, frac;
-	trace_t trace;
-	float tagMatrix[4][4];
+	float dist, dot;
 
 	count = 0;
 	numHidden = 0;
@@ -373,16 +375,17 @@ int G_GetActivateEnt( gentity_t *ent, activateEnt_t *activateEnts ) {
 	numListedEntities = trap_EntitiesInBox( mins, maxs, entityList, MAX_GENTITIES, 0x200000 );
 
 	for ( i = 0; i < numListedEntities; i++ ) {
-		other = &g_entities[entityList[i]];
+		entNum = entityList[i];
+		other = &g_entities[entNum];
 		if ( ent == other ) {
 			continue;
 		}
 		/* items, or anything the map marked with the activate contents bit */
-		if ( other->s.eType != ET_ITEM && !( other->r.contents & 0x200000 ) ) {
+		if ( g_entities[entNum].s.eType != ET_ITEM && !( other->r.contents & 0x200000 ) ) {
 			continue;
 		}
 
-		VectorAdd( other->r.absmax, other->r.absmin, center );
+		VectorAdd( other->r.absmin, other->r.absmax, center );
 		VectorScale( center, 0.5f, center );
 		VectorSubtract( center, muzzle, dir );
 		dist = VectorNormalize( dir );
@@ -390,7 +393,7 @@ int G_GetActivateEnt( gentity_t *ent, activateEnt_t *activateEnts ) {
 			continue;
 		}
 
-		dot = forward[2] * dir[2] + forward[1] * dir[1] + forward[0] * dir[0];
+		dot = DotProduct( dir, forward );
 		if ( dot <= 0.0f ) {
 			continue;
 		}
@@ -398,9 +401,8 @@ int G_GetActivateEnt( gentity_t *ent, activateEnt_t *activateEnts ) {
 			continue;
 		}
 
-		frac = 1.0f - ( dot - 0.76f ) / 0.24000001f;
-		activateEnts[count].score = frac * 256.0f;
-		if ( other->s.eType == ET_ITEM && !BG_CanItemBeGrabbed( &other->s, &ent->client->ps, 0 ) ) {
+		activateEnts[count].score = ( 1.0f - ( dot - 0.76f ) / 0.24000001f ) * 256.0f;
+		if ( g_entities[entNum].s.eType == ET_ITEM && !BG_CanItemBeGrabbed( &other->s, &ent->client->ps, 0 ) ) {
 			activateEnts[count].score += 10000.0f;
 			numHidden++;
 		}
@@ -413,10 +415,11 @@ int G_GetActivateEnt( gentity_t *ent, activateEnt_t *activateEnts ) {
 
 	count -= numHidden;
 
-	for ( numBlocked = 0; numBlocked < count; numBlocked++ ) {
-		other = activateEnts[numBlocked].ent;
+	numBlocked = 0;
+	for ( i = 0; i < count; i++ ) {
+		other = activateEnts[i].ent;
 
-		VectorAdd( other->r.absmax, other->r.absmin, center );
+		VectorAdd( other->r.absmin, other->r.absmax, center );
 		VectorScale( center, 0.5f, center );
 		if ( other->s.eType == ET_TURRET && G_DObjGetWorldTagMatrix( other, "tag_aim", tagMatrix ) ) {
 			center[0] = tagMatrix[3][0];
@@ -429,7 +432,8 @@ int G_GetActivateEnt( gentity_t *ent, activateEnt_t *activateEnts ) {
 		if ( trace.entityNum != ENTITYNUM_WORLD ) {
 			break;
 		}
-		activateEnts[numBlocked].score += 100000.0f;
+		numBlocked++;
+		activateEnts[i].score += 100000.0f;
 	}
 
 	qsort( activateEnts, count, sizeof( activateEnts[0] ), G_CompareActivateEntScores );
@@ -1197,6 +1201,7 @@ void G_UpdateObjectiveToClients( void ) {
 	gentity_t   *ent;
 	gclient_t   *client;
 	int team;
+	objective_t *obj;
 
 	for ( i = 0 ; i < level.maxclients ; i++ ) {
 		ent = &level.gentities[i];
@@ -1207,11 +1212,11 @@ void G_UpdateObjectiveToClients( void ) {
 		team = client->sess.sessionTeam;
 
 		for ( j = 0 ; j < MAX_OBJECTIVES ; j++ ) {
-			if ( level.objectives[j].state
-				 && ( !level.objectives[j].teamNum || level.objectives[j].teamNum == team ) ) {
-				client->ps.objective[j] = level.objectives[j];
-			} else {
+			obj = &level.objectives[j];
+			if ( !obj->state || ( obj->teamNum && obj->teamNum != team ) ) {
 				client->ps.objective[j].state = OBJST_EMPTY;
+			} else {
+				client->ps.objective[j] = *obj;
 			}
 		}
 	}
@@ -1409,8 +1414,8 @@ void G_RunFrame( int levelTime ) {
 	gentity_t   *trigger, *other;
 	notifyWatch_t *nw;
 	byte notified[MAX_GENTITIES];
-	byte pass;
 	qboolean again;
+	byte pass;
 
 	level.framenum++;
 	level.previousTime = level.time;

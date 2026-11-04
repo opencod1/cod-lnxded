@@ -51,6 +51,7 @@ the final orientation matters -- kicks the pitch spin for the next bounce.
 ================
 */
 void G_MissileLandAngles( gentity_t *ent, trace_t *trace, vec3_t angles, qboolean forceAngles ) {
+	vec3_t lerped;
 	int impactTime;
 	float landPitch;
 	float pitchDelta;
@@ -59,9 +60,10 @@ void G_MissileLandAngles( gentity_t *ent, trace_t *trace, vec3_t angles, qboolea
 	impactTime = level.previousTime
 				 + (int)( (float)( level.time - level.previousTime ) * trace->fraction );
 	BG_EvaluateTrajectory( &ent->s.apos, impactTime, angles );
+	VectorCopy( angles, lerped );
 
 	if ( trace->normal[2] > 0.1f ) {
-		landPitch = PitchOfVectorAlongYaw( angles[1], trace->normal );
+		landPitch = PitchOfVectorAlongYaw( lerped[1], trace->normal );
 		pitchDelta = AngleSubtract( landPitch, angles[0] );
 		pitchDeltaAbs = fabs( pitchDelta );
 
@@ -69,7 +71,7 @@ void G_MissileLandAngles( gentity_t *ent, trace_t *trace, vec3_t angles, qboolea
 			VectorCopy( angles, ent->s.apos.trBase );
 			ent->s.apos.trTime = impactTime;
 			if ( pitchDeltaAbs < 80.0f ) {
-				ent->s.apos.trDelta[0] = ent->s.apos.trDelta[0] * ( rand() / 32768.0f * 0.3f + 0.85f ) * -1.0f;
+				ent->s.apos.trDelta[0] = -( ( rand() / 32768.0f * 0.3f + 0.85f ) * ent->s.apos.trDelta[0] );
 			} else {
 				ent->s.apos.trDelta[0] *= rand() / 32768.0f * 0.3f + 0.85f;
 			}
@@ -78,11 +80,9 @@ void G_MissileLandAngles( gentity_t *ent, trace_t *trace, vec3_t angles, qboolea
 		angles[0] = AngleNormalize180( angles[0] );
 		if ( forceAngles || pitchDeltaAbs < 45.0f ) {
 			if ( fabs( angles[0] ) > 90.0 ) {
-				angles[0] = ( 360.0f / 65536.0f )
-							* ( (int)( landPitch * ( 65536.0f / 360.0f ) + 32768.0f ) & 65535 );
+				angles[0] = AngleNormalize360( landPitch + 180.0f );
 			} else {
-				angles[0] = ( 360.0f / 65536.0f )
-							* ( (int)( landPitch * ( 65536.0f / 360.0f ) ) & 65535 );
+				angles[0] = AngleNormalize360( landPitch );
 			}
 		} else if ( pitchDeltaAbs < 80.0f ) {
 			angles[0] = AngleNormalize360( angles[0] + pitchDelta * 0.25f );
@@ -369,12 +369,11 @@ G_RunMissile
 ================
 */
 void G_RunMissile( gentity_t *ent ) {
-	vec3_t origin;
 	vec3_t end;
 	vec3_t dir;
 	trace_t tr;
-	gentity_t   *tent;
-	int hitNum;
+	vec3_t origin;
+	gentity_t *hit;
 	int contents;
 
 	VectorCopy( ent->r.currentOrigin, origin );
@@ -401,14 +400,17 @@ void G_RunMissile( gentity_t *ent ) {
 
 	if ( ( tr.surfaceFlags & ( SURF_TYPE_MASK << SURF_TYPE_SHIFT ) )
 		 == ( SURF_TYPE_WATER << SURF_TYPE_SHIFT ) ) {
-		VectorNormalize2( ent->s.pos.trDelta, dir );
-		if ( dir[2] < 0 ) {
-			dir[2] *= -1.0f;
+		vec3_t reflect;
+		gentity_t *tent;
+
+		VectorNormalize2( ent->s.pos.trDelta, reflect );
+		if ( reflect[2] < 0 ) {
+			reflect[2] = -reflect[2];
 		}
 
 		tent = G_TempEntity( ent->r.currentOrigin, EV_BULLET_HIT_SMALL );
 		tent->s.eventParm = DirToByte( tr.normal );
-		tent->s.scale = DirToByte( dir );
+		tent->s.scale = DirToByte( reflect );
 		tent->s.surfType = SURF_TYPE( tr.surfaceFlags );
 		tent->s.otherEntityNum = ent->s.number;
 
@@ -419,13 +421,13 @@ void G_RunMissile( gentity_t *ent ) {
 
 	// a grenade is allowed through anything flagged for it
 	if ( ent->methodOfDeath == MOD_GRENADE ) {
-		hitNum = tr.entityNum;
-		if ( g_entities[hitNum].flags & FL_NO_GRENADE_BOUNCE ) {
-			contents = g_entities[hitNum].r.contents;
-			g_entities[hitNum].r.contents = 0;
+		if ( g_entities[tr.entityNum].flags & FL_NO_GRENADE_BOUNCE ) {
+			hit = &g_entities[tr.entityNum];
+			contents = hit->r.contents;
+			hit->r.contents = 0;
 			trap_LocationalTrace( &tr, ent->r.currentOrigin, end, ent->r.ownerNum,
 								  ent->clipmask, bulletPriorityMap );
-			g_entities[hitNum].r.contents = contents;
+			hit->r.contents = contents;
 		}
 	}
 

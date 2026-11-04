@@ -55,6 +55,7 @@ the overshoot folded into ps.delta_angles so the client's prediction agrees.
 ==================
 */
 void SetClientViewAngle( gentity_t *ent, const vec3_t angle ) {
+	int i;
 	int cmdAngle;
 	float diff;
 	vec3_t newAngle;
@@ -90,7 +91,7 @@ void SetClientViewAngle( gentity_t *ent, const vec3_t angle ) {
 			}
 			ent->client->ps.delta_angles[PITCH] += ANGLE2SHORT( diff );
 			if ( diff > 0.0f ) {
-				newAngle[PITCH] = AngleDelta( ent->client->ps.proneTorsoPitch, 45.0f );
+				newAngle[PITCH] = AngleNormalize180( ent->client->ps.proneTorsoPitch - 45.0f );
 			} else {
 				newAngle[PITCH] = AngleNormalize180( ent->client->ps.proneTorsoPitch + 15.0f );
 			}
@@ -98,12 +99,10 @@ void SetClientViewAngle( gentity_t *ent, const vec3_t angle ) {
 	}
 
 	// set the delta angle
-	cmdAngle = ANGLE2SHORT( newAngle[PITCH] );
-	ent->client->ps.delta_angles[PITCH] = cmdAngle - ent->client->sess.cmd.angles[PITCH];
-	cmdAngle = ANGLE2SHORT( newAngle[YAW] );
-	ent->client->ps.delta_angles[YAW] = cmdAngle - ent->client->sess.cmd.angles[YAW];
-	cmdAngle = ANGLE2SHORT( newAngle[ROLL] );
-	ent->client->ps.delta_angles[ROLL] = cmdAngle - ent->client->sess.cmd.angles[ROLL];
+	for ( i = 0; i < 3; i++ ) {
+		cmdAngle = ANGLE2SHORT( newAngle[i] );
+		ent->client->ps.delta_angles[i] = cmdAngle - ent->client->sess.cmd.angles[i];
+	}
 
 	VectorCopy( newAngle, ent->r.currentAngles );
 	VectorCopy( ent->r.currentAngles, ent->client->ps.viewangles );
