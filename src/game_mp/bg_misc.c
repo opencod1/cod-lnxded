@@ -445,14 +445,13 @@ void BG_EvaluateTrajectory( const trajectory_t *tr, int atTime, vec3_t result ) 
 		}
 		deltaTime = (rfloat)( atTime - tr->trTime ) * 0.001f;    // milliseconds to seconds
 		// phase is the acceleration constant
-		length = sqrt( (rfloat)tr->trDelta[2] * tr->trDelta[2] + (rfloat)tr->trDelta[1] * tr->trDelta[1]
-					   + (rfloat)tr->trDelta[0] * tr->trDelta[0] );
+		length = sqrt( tr->trDelta[0] * tr->trDelta[0] + tr->trDelta[1] * tr->trDelta[1]
+					   + tr->trDelta[2] * tr->trDelta[2] );
 		phase = length / ( (rfloat)tr->trDuration * 0.001f );
 		// trDelta at least gives us the acceleration direction
 		VectorNormalize2( tr->trDelta, result );
 		// get distance travelled at current time
-		seconds = (rfloat)phase * 0.5f * deltaTime * deltaTime;
-		VectorMA( tr->trBase, seconds, result, result );
+		VectorMA( tr->trBase, phase * 0.5f * deltaTime * deltaTime, result, result );
 		break;
 	case TR_DECCELERATE:    // trDelta is the starting speed
 		if ( atTime > tr->trTime + tr->trDuration ) {
@@ -460,8 +459,8 @@ void BG_EvaluateTrajectory( const trajectory_t *tr, int atTime, vec3_t result ) 
 		}
 		deltaTime = (rfloat)( atTime - tr->trTime ) * 0.001f;    // milliseconds to seconds
 		// phase is the breaking constant
-		length = sqrt( (rfloat)tr->trDelta[2] * tr->trDelta[2] + (rfloat)tr->trDelta[1] * tr->trDelta[1]
-					   + (rfloat)tr->trDelta[0] * tr->trDelta[0] );
+		length = sqrt( tr->trDelta[0] * tr->trDelta[0] + tr->trDelta[1] * tr->trDelta[1]
+					   + tr->trDelta[2] * tr->trDelta[2] );
 		phase = length / ( (rfloat)tr->trDuration * 0.001f );
 		// trDelta at least gives us the acceleration direction
 		VectorNormalize2( tr->trDelta, result );
