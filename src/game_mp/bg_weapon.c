@@ -908,7 +908,8 @@ static void BG_SetupWeaponAlts( void ) {
 	int i, j;
 
 	for ( i = 1; i <= bg_numWeapons; i++ ) {
-		bg_weaponInfo[i]->altWeaponIndex = 0;
+		weaponInfo = bg_weaponInfo[i];
+		weaponInfo->altWeaponIndex = 0;
 	}
 
 	for ( i = 1; i <= bg_numWeapons; i++ ) {
@@ -1894,48 +1895,46 @@ PM_Weapon_CheckForRechamber
 static qboolean PM_Weapon_CheckForRechamber( qboolean weaponTimeExpired ) {
 	playerState_t *ps;
 
-	if ( pml.weaponInfo->boltAction ) {
+	if ( pml.weaponInfo->boltAction && Com_BitCheck( (const int *)pm->ps->weaponrechamber, pm->ps->weapon ) ) {
+		if ( pm->ps->weaponstate == WEAPON_RECHAMBERING && weaponTimeExpired ) {
+			Com_BitClear( (int *)pm->ps->weaponrechamber, pm->ps->weapon );
+			PM_AddEvent( EV_EJECT_BRASS );
+			if ( pm->ps->weaponTime ) {
+				return qtrue;
+			}
+		}
+
 		ps = pm->ps;
-		if ( Com_BitCheck( (const int *)ps->weaponrechamber, ps->weapon ) ) {
-			if ( ps->weaponstate == WEAPON_RECHAMBERING && weaponTimeExpired ) {
-				Com_BitClear( (int *)ps->weaponrechamber, ps->weapon );
-				PM_AddEvent( EV_EJECT_BRASS );
-				ps = pm->ps;
-				if ( ps->weaponTime ) {
-					return qtrue;
-				}
-			} else if ( ps->weaponTime ) {
-				ps = pm->ps;
-				if ( ps->weaponstate == WEAPON_FIRING
-					 || ps->weaponstate == WEAPON_RECHAMBERING
-					 || ps->weaponstate == WEAPON_MELEE_INIT
-					 || ps->weaponstate == WEAPON_MELEE_FIRE
-					 || ps->weaponDelay ) {
-					return qfalse;
-				}
-			}
+		if ( ps->weaponTime
+			 && ( ps->weaponstate == WEAPON_FIRING
+				  || ps->weaponstate == WEAPON_RECHAMBERING
+				  || ps->weaponstate == WEAPON_MELEE_INIT
+				  || ps->weaponstate == WEAPON_MELEE_FIRE
+				  || ps->weaponDelay ) ) {
+			return qfalse;
+		}
 
-			if ( ps->weaponstate == WEAPON_RECHAMBERING ) {
-				PM_Weapon_FinishRechamber();
-				return qfalse;
-			}
+		if ( ps->weaponstate == WEAPON_RECHAMBERING ) {
+			PM_Weapon_FinishRechamber();
+			return qfalse;
+		}
 
-			if ( ps->weaponstate == WEAPON_READY ) {
-				if ( ps->fWeaponPosFrac > 0.75f ) {
-					PM_StartWeaponAnim( WEAP_ADS_RECHAMBER );
-				} else {
-					PM_StartWeaponAnim( WEAP_RECHAMBER );
-				}
-				pm->ps->weaponstate = WEAPON_RECHAMBERING;
-				pm->ps->weaponTime = pml.weaponInfo->rechamberTime;
-				if ( pml.weaponInfo->rechamberBoltTime
-					 && pml.weaponInfo->rechamberBoltTime < pml.weaponInfo->rechamberTime ) {
-					pm->ps->weaponDelay = pml.weaponInfo->rechamberBoltTime;
-				} else {
-					pm->ps->weaponDelay = 1;
-				}
-				PM_AddEvent( EV_RECHAMBER_WEAPON );
+		if ( ps->weaponstate == WEAPON_READY ) {
+			if ( ps->fWeaponPosFrac > 0.75f ) {
+				PM_StartWeaponAnim( WEAP_ADS_RECHAMBER );
+			} else {
+				PM_StartWeaponAnim( WEAP_RECHAMBER );
 			}
+			pm->ps->weaponstate = WEAPON_RECHAMBERING;
+			pm->ps->weaponTime = pml.weaponInfo->rechamberTime;
+			if ( pml.weaponInfo->rechamberBoltTime
+				 && pml.weaponInfo->rechamberBoltTime < pml.weaponInfo->rechamberTime ) {
+				pm->ps->weaponDelay = pml.weaponInfo->rechamberBoltTime;
+			} else {
+				pm->ps->weaponDelay = 1;
+			}
+			PM_AddEvent( EV_RECHAMBER_WEAPON );
+			return qfalse;
 		}
 	}
 	return qfalse;
@@ -1956,7 +1955,7 @@ PM_SetReloadDelay
 Arms the reload delay and returns it.
 ==============
 */
-static int PM_SetReloadDelay( void ) {
+static void PM_SetReloadDelay( void ) {
 	int delay;
 
 	if ( pm->ps->weaponstate == WEAPON_RELOAD_START || pm->ps->weaponstate == WEAPON_RELOAD_START_INTERUPT ) {
@@ -1969,10 +1968,10 @@ static int PM_SetReloadDelay( void ) {
 			delay = 0;
 		}
 	} else {
-		if ( PM_WeaponAmmoAvailable( pm->ps->weapon ) || pml.weaponInfo->weaponType != WEAPTYPE_BULLET ) {
-			delay = pml.weaponInfo->reloadTime;
-		} else {
+		if ( !PM_WeaponAmmoAvailable( pm->ps->weapon ) && pml.weaponInfo->weaponType == WEAPTYPE_BULLET ) {
 			delay = pml.weaponInfo->reloadEmptyTime;
+		} else {
+			delay = pml.weaponInfo->reloadTime;
 		}
 		if ( pml.weaponInfo->reloadAddTime && pml.weaponInfo->reloadAddTime < delay ) {
 			delay = pml.weaponInfo->reloadAddTime;
@@ -1995,7 +1994,6 @@ static int PM_SetReloadDelay( void ) {
 	} else if ( delay ) {
 		pm->ps->weaponDelay = delay;
 	}
-	return delay;
 }
 
 /*
@@ -2114,13 +2112,17 @@ static void PM_BeginWeaponChange( int oldWeapon, int newWeapon ) {
 	pm->ps->weaponstate = WEAPON_DROPPING;
 	PM_SetProneMovementOverride();
 
-	pm->ps->weaponTime = isAltSwitch ? weaponInfo->altDropTime : weaponInfo->dropTime;
+	if ( isAltSwitch ) {
+		pm->ps->weaponTime = weaponInfo->altDropTime;
+	} else {
+		pm->ps->weaponTime = weaponInfo->dropTime;
+	}
 
 	if ( isAltSwitch ) {
 		ps = pm->ps;
 		slot = BG_IsPlayerWeaponInSlot( ps, oldWeapon, qtrue );
 		if ( slot ) {
-			BG_SetPlayerWeaponForSlot( ps, slot, newWeapon );
+			BG_SetPlayerWeaponForSlot( pm->ps, slot, newWeapon );
 		}
 	}
 }
@@ -2131,18 +2133,15 @@ PM_Weapon_FinishWeaponChange
 ==============
 */
 static qboolean PM_Weapon_FinishWeaponChange( void ) {
-	playerState_t *ps;
+	const weaponInfo_t *weaponInfo;
 	int oldWeapon;
 	int newWeapon;
 	qboolean isAltSwitch;
 
-	if ( pm->ps->weaponstate != WEAPON_DROPPING ) {
-		return qfalse;
-	}
-
+	if ( pm->ps->weaponstate == WEAPON_DROPPING ) {
 	if ( ( pm->ps->pm_flags & PMF_LADDER )
 		 || !Com_BitCheck( (const int *)pm->ps->weapons, pm->cmd.weapon )
-		 || ( newWeapon = pm->cmd.weapon ) > bg_numWeapons ) {
+		 || ( newWeapon = pm->cmd.weapon ) < 0 || newWeapon > bg_numWeapons ) {
 		newWeapon = 0;
 	}
 	if ( !Com_BitCheck( (const int *)pm->ps->weapons, newWeapon ) ) {
@@ -2156,7 +2155,13 @@ static qboolean PM_Weapon_FinishWeaponChange( void ) {
 	if ( oldWeapon == newWeapon ) {
 		pm->ps->weaponstate = WEAPON_READY;
 		PM_StartWeaponAnim( WEAP_IDLE );
-	} else if ( oldWeapon ) {
+	} else if ( !oldWeapon ) {
+		pm->ps->weaponstate = WEAPON_RAISING;
+		pm->ps->weaponTime = bg_weaponInfo[newWeapon]->raiseTime;
+		pm->ps->aimSpreadScale = 255.0f;
+		PM_StartWeaponAnim( WEAP_RAISE );
+		PM_SetProneMovementOverride();
+	} else {
 		pm->ps->weaponstate = WEAPON_RAISING;
 		PM_SetProneMovementOverride();
 
@@ -2165,10 +2170,12 @@ static qboolean PM_Weapon_FinishWeaponChange( void ) {
 			isAltSwitch = newWeapon == bg_weaponInfo[oldWeapon]->altWeaponIndex;
 		}
 		if ( isAltSwitch ) {
-			pm->ps->weaponTime = bg_weaponInfo[newWeapon]->altRaiseTime;
+			weaponInfo = bg_weaponInfo[newWeapon];
+			pm->ps->weaponTime = weaponInfo->altRaiseTime;
 		} else {
 			PM_AddEvent( EV_RAISE_WEAPON );
-			pm->ps->weaponTime = bg_weaponInfo[newWeapon]->raiseTime;
+			weaponInfo = bg_weaponInfo[newWeapon];
+			pm->ps->weaponTime = weaponInfo->raiseTime;
 		}
 
 		BG_UpdateConditionValue( pm->ps->clientNum, ANIM_COND_WEAPONS, newWeapon, qtrue );
@@ -2184,14 +2191,10 @@ static qboolean PM_Weapon_FinishWeaponChange( void ) {
 			pm->ps->aimSpreadScale = 255.0f;
 			PM_StartWeaponAnim( WEAP_RAISE );
 		}
-	} else {
-		pm->ps->weaponstate = WEAPON_RAISING;
-		pm->ps->weaponTime = bg_weaponInfo[newWeapon]->raiseTime;
-		pm->ps->aimSpreadScale = 255.0f;
-		PM_StartWeaponAnim( WEAP_RAISE );
-		PM_SetProneMovementOverride();
 	}
 	return qtrue;
+	}
+	return qfalse;
 }
 
 /*
@@ -2248,40 +2251,46 @@ static void PM_Weapon_ReloadDelayedAction( void ) {
 	int delay;
 
 	if ( pml.weaponInfo->boltAction && Com_BitCheck( (const int *)pm->ps->weaponrechamber, pm->ps->weapon ) ) {
-		Com_BitClear( (int *)pm->ps->weaponrechamber, pm->ps->weapon );
-		PM_AddEvent( EV_EJECT_BRASS );
+	Com_BitClear( (int *)pm->ps->weaponrechamber, pm->ps->weapon );
+	PM_AddEvent( EV_EJECT_BRASS );
 
-		ps = pm->ps;
-		if ( ( ps->weaponstate == WEAPON_RELOAD_START || ps->weaponstate == WEAPON_RELOAD_START_INTERUPT )
-			 && !pml.weaponInfo->reloadStartAddTime ) {
-			return;
-		}
-		if ( ps->weaponTime ) {
-			if ( ps->weaponstate == WEAPON_RELOAD_START || ps->weaponstate == WEAPON_RELOAD_START_INTERUPT ) {
+	ps = pm->ps;
+	if ( ( ps->weaponstate == WEAPON_RELOAD_START || ps->weaponstate == WEAPON_RELOAD_START_INTERUPT )
+		 && !pml.weaponInfo->reloadStartAddTime ) {
+		return;
+	}
+	if ( ps->weaponTime ) {
+		if ( ps->weaponstate == WEAPON_RELOAD_START || ps->weaponstate == WEAPON_RELOAD_START_INTERUPT ) {
+			{
+				int addTime;
+				addTime = pml.weaponInfo->reloadStartAddTime;
 				delay = pml.weaponInfo->reloadStartTime;
-				if ( pml.weaponInfo->reloadStartAddTime < delay ) {
-					delay = pml.weaponInfo->reloadStartAddTime;
+				if ( addTime < delay ) {
+					delay = addTime;
 				}
+			}
+		} else {
+			if ( !PM_WeaponAmmoAvailable( ps->weapon ) && pml.weaponInfo->weaponType == WEAPTYPE_BULLET ) {
+				delay = pml.weaponInfo->reloadEmptyTime;
 			} else {
-				if ( PM_WeaponAmmoAvailable( ps->weapon ) || pml.weaponInfo->weaponType != WEAPTYPE_BULLET ) {
-					delay = pml.weaponInfo->reloadTime;
-				} else {
-					delay = pml.weaponInfo->reloadEmptyTime;
-				}
-				if ( pml.weaponInfo->reloadAddTime && pml.weaponInfo->reloadAddTime < delay ) {
-					delay = pml.weaponInfo->reloadAddTime;
-				}
+				delay = pml.weaponInfo->reloadTime;
 			}
-			cap = 1;
-			if ( pml.weaponInfo->rechamberBoltTime < delay ) {
-				cap = pml.weaponInfo->rechamberBoltTime;
-			}
-			delay -= cap;
-			if ( delay > 0 ) {
-				pm->ps->weaponDelay = delay;
-				return;
+			if ( pml.weaponInfo->reloadAddTime && pml.weaponInfo->reloadAddTime < delay ) {
+				delay = pml.weaponInfo->reloadAddTime;
 			}
 		}
+		cap = 1;
+		if ( pml.weaponInfo->rechamberBoltTime < delay ) {
+			cap = pml.weaponInfo->rechamberBoltTime;
+		}
+		delay -= cap;
+		if ( delay <= 0 ) {
+			PM_Weapon_ReloadClipAmmo();
+		} else {
+			pm->ps->weaponDelay = delay;
+		}
+		return;
+	}
 	}
 
 	PM_Weapon_ReloadClipAmmo();
@@ -2297,57 +2306,57 @@ static qboolean PM_Weapon_FinishReload( qboolean weaponTimeExpired ) {
 		if ( weaponTimeExpired ) {
 			PM_Weapon_ReloadDelayedAction();
 		}
-		if ( pm->ps->weaponTime ) {
-			return qtrue;
+		if ( !pm->ps->weaponTime ) {
+			if ( ( pm->ps->weaponstate != WEAPON_RELOAD_START_INTERUPT || !PM_WeaponAmmoAvailable( pm->ps->weapon ) )
+				 && PM_Weapon_AllowReload() ) {
+				PM_SetReloadingState();
+			} else {
+				Com_BitClear( (int *)pm->ps->weaponrechamber, pm->ps->weapon );
+				if ( pml.weaponInfo->reloadEndTime ) {
+					pm->ps->weaponstate = WEAPON_RELOAD_END;
+					PM_StartWeaponAnim( WEAP_RELOAD_END );
+					pm->ps->weaponTime = pml.weaponInfo->reloadEndTime;
+					PM_AddEvent( EV_RELOAD_END );
+				} else {
+					pm->ps->weaponstate = WEAPON_READY;
+					PM_StartWeaponAnim( WEAP_IDLE );
+					return qfalse;
+				}
+			}
 		}
-		if ( ( pm->ps->weaponstate != WEAPON_RELOAD_START_INTERUPT || !PM_WeaponAmmoAvailable( pm->ps->weapon ) )
-			 && PM_Weapon_AllowReload() ) {
-			PM_SetReloadingState();
-			return qtrue;
-		}
-		Com_BitClear( (int *)pm->ps->weaponrechamber, pm->ps->weapon );
-		if ( pml.weaponInfo->reloadEndTime ) {
-			pm->ps->weaponstate = WEAPON_RELOAD_END;
-			PM_StartWeaponAnim( WEAP_RELOAD_END );
-			pm->ps->weaponTime = pml.weaponInfo->reloadEndTime;
-			PM_AddEvent( EV_RELOAD_END );
-			return qtrue;
-		}
-		pm->ps->weaponstate = WEAPON_READY;
-		PM_StartWeaponAnim( WEAP_IDLE );
-		return qfalse;
+		return qtrue;
 	}
 	if ( pm->ps->weaponstate == WEAPON_RELOAD_END ) {
 		pm->ps->weaponstate = WEAPON_READY;
 		PM_StartWeaponAnim( WEAP_IDLE );
-		return qfalse;
-	}
-	if ( pm->ps->weaponstate == WEAPON_RELOADING || pm->ps->weaponstate == WEAPON_RELOADING_INTERUPT ) {
+	} else if ( pm->ps->weaponstate == WEAPON_RELOADING || pm->ps->weaponstate == WEAPON_RELOADING_INTERUPT ) {
 		if ( weaponTimeExpired ) {
 			PM_Weapon_ReloadDelayedAction();
 			if ( pm->ps->weaponTime ) {
 				return qtrue;
 			}
-		} else if ( pm->ps->weaponTime ) {
-			return weaponTimeExpired != 0;
 		}
-		Com_BitClear( (int *)pm->ps->weaponrechamber, pm->ps->weapon );
-		if ( pml.weaponInfo->segmentedReload ) {
-			if ( pm->ps->weaponstate != WEAPON_RELOADING_INTERUPT && PM_Weapon_AllowReload() ) {
-				PM_SetReloadingState();
-				return qtrue;
+		if ( !pm->ps->weaponTime ) {
+			Com_BitClear( (int *)pm->ps->weaponrechamber, pm->ps->weapon );
+			if ( pml.weaponInfo->segmentedReload ) {
+				if ( pm->ps->weaponstate != WEAPON_RELOADING_INTERUPT && PM_Weapon_AllowReload() ) {
+					PM_SetReloadingState();
+					return qtrue;
+				}
+				if ( pml.weaponInfo->reloadEndTime ) {
+					pm->ps->weaponstate = WEAPON_RELOAD_END;
+					PM_StartWeaponAnim( WEAP_RELOAD_END );
+					pm->ps->weaponTime = pml.weaponInfo->reloadEndTime;
+					PM_AddEvent( EV_RELOAD_END );
+					return qtrue;
+				}
 			}
-			if ( pml.weaponInfo->reloadEndTime ) {
-				pm->ps->weaponstate = WEAPON_RELOAD_END;
-				PM_StartWeaponAnim( WEAP_RELOAD_END );
-				pm->ps->weaponTime = pml.weaponInfo->reloadEndTime;
-				PM_AddEvent( EV_RELOAD_END );
-				return qtrue;
-			}
+			pm->ps->weaponstate = WEAPON_READY;
+			PM_StartWeaponAnim( WEAP_IDLE );
 		}
-		pm->ps->weaponstate = WEAPON_READY;
-		PM_StartWeaponAnim( WEAP_IDLE );
-		return weaponTimeExpired != 0;
+		if ( weaponTimeExpired ) {
+			return qtrue;
+		}
 	}
 	return qfalse;
 }
@@ -2374,13 +2383,13 @@ static void PM_Weapon_CheckForReload( void ) {
 			 && ( pm->cmd.buttons & BUTTON_ATTACK ) && !( pm->oldcmd.buttons & BUTTON_ATTACK ) ) {
 			if ( ps->weaponstate == WEAPON_RELOAD_START ) {
 				ps->weaponstate = WEAPON_RELOAD_START_INTERUPT;
-			} else {
+			} else if ( ps->weaponstate == WEAPON_RELOADING ) {
 				ps->weaponstate = WEAPON_RELOADING_INTERUPT;
 			}
 		}
 	}
 
-	switch ( pm->ps->weaponstate ) {
+	switch ( (int)pm->ps->weaponstate ) {
 	case WEAPON_RAISING:
 	case WEAPON_DROPPING:
 	case WEAPON_RELOADING:
@@ -2425,7 +2434,7 @@ static void PM_Weapon_CheckEmptyWeapon( void ) {
 	ps = pm->ps;
 	weaponInfo = bg_weaponInfo[ps->weapon];
 	if ( weaponInfo->clipOnly && !ps->ammoclip[weaponInfo->clipIndex] && !ps->ammo[weaponInfo->ammoIndex] ) {
-		BG_TakePlayerWeapon( ps, ps->weapon );
+		BG_TakePlayerWeapon( pm->ps, pm->ps->weapon );
 		PM_AddEvent( EV_NOAMMO );
 	}
 }
@@ -2516,21 +2525,22 @@ static qboolean PM_Weapon_WeaponTimeAdjust( void ) {
 		pm->ps->weaponTime -= pml.msec;
 		ps = pm->ps;
 		if ( ps->weaponTime <= 0 ) {
-			if ( !pml.weaponInfo->semiAuto
-				 || !( pm->cmd.buttons & BUTTON_ATTACK )
-				 || ps->weapon != (unsigned int)pm->cmd.weapon
-				 || !PM_WeaponAmmoAvailable( ps->weapon ) ) {
-				pm->ps->weaponTime = 0;
-			} else {
+			if ( pml.weaponInfo->semiAuto
+				 && ( pm->cmd.buttons & BUTTON_ATTACK )
+				 && ps->weapon == (unsigned int)pm->cmd.weapon
+				 && PM_WeaponAmmoAvailable( ps->weapon ) ) {
 				ps->weaponTime = 1;
 				if ( pm->ps->weaponstate == WEAPON_RECHAMBERING ) {
 					PM_Weapon_FinishRechamber();
 				} else if ( pm->ps->weaponstate == WEAPON_FIRING
+							|| pm->ps->weaponstate == WEAPON_RECHAMBERING
 							|| pm->ps->weaponstate == WEAPON_MELEE_INIT
 							|| pm->ps->weaponstate == WEAPON_MELEE_FIRE ) {
 					PM_ContinueWeaponAnim( WEAP_IDLE );
 					pm->ps->weaponstate = WEAPON_READY;
 				}
+			} else {
+				pm->ps->weaponTime = 0;
 			}
 		}
 	}
@@ -2551,12 +2561,16 @@ PM_Weapon_CheckForChangeWeapon
 ==============
 */
 static void PM_Weapon_CheckForChangeWeapon( void ) {
-	if ( pm->ps->weaponTime
-		 && pm->ps->weaponstate != WEAPON_RELOADING && pm->ps->weaponstate != WEAPON_RELOAD_START
-		 && pm->ps->weaponstate != WEAPON_RELOAD_END && pm->ps->weaponstate != WEAPON_RELOAD_START_INTERUPT
-		 && pm->ps->weaponstate != WEAPON_RELOADING_INTERUPT && pm->ps->weaponstate != WEAPON_RECHAMBERING ) {
-		if ( pm->ps->weaponstate == WEAPON_FIRING || pm->ps->weaponstate == WEAPON_MELEE_INIT
-			 || pm->ps->weaponstate == WEAPON_MELEE_FIRE || pm->ps->weaponDelay ) {
+	playerState_t *ps;
+
+	ps = pm->ps;
+	if ( ps->weaponTime
+		 && ps->weaponstate != WEAPON_RELOADING && ps->weaponstate != WEAPON_RELOAD_START
+		 && ps->weaponstate != WEAPON_RELOAD_END && ps->weaponstate != WEAPON_RELOAD_START_INTERUPT
+		 && ps->weaponstate != WEAPON_RELOADING_INTERUPT && ps->weaponstate != WEAPON_RECHAMBERING ) {
+		if ( ps->weaponstate == WEAPON_FIRING || ps->weaponstate == WEAPON_RECHAMBERING
+			 || ps->weaponstate == WEAPON_MELEE_INIT
+			 || ps->weaponstate == WEAPON_MELEE_FIRE || ps->weaponDelay ) {
 			return;
 		}
 	}
@@ -2704,13 +2718,12 @@ static void PM_Weapon_AddFiringAimSpreadScale( void ) {
 	playerState_t *ps;
 
 	ps = pm->ps;
-	if ( ps->fWeaponPosFrac == 1.0f ) {
-		return;
-	}
-	ps->aimSpreadScale = pml.weaponInfo->hipSpreadFireAdd * 255.0f + ps->aimSpreadScale;
-	ps = pm->ps;
-	if ( ps->aimSpreadScale > 255.0f ) {
-		ps->aimSpreadScale = 255.0f;
+	if ( ps->fWeaponPosFrac != 1.0f ) {
+		ps->aimSpreadScale += pml.weaponInfo->hipSpreadFireAdd * 255.0f;
+		ps = pm->ps;
+		if ( ps->aimSpreadScale > 255.0f ) {
+			ps->aimSpreadScale = 255.0f;
+		}
 	}
 }
 
@@ -2793,6 +2806,8 @@ PM_Weapon_CheckForMelee
 ==============
 */
 static void PM_Weapon_CheckForMelee( qboolean weaponDelayExpired ) {
+	const weaponInfo_t *weaponInfo;
+
 	if ( !pml.weaponInfo->meleeDamage || weaponDelayExpired ) {
 		return;
 	}
@@ -2813,7 +2828,7 @@ static void PM_Weapon_CheckForMelee( qboolean weaponDelayExpired ) {
 	}
 	pm->ps->pm_flags |= PMF_MELEE_LATCH;
 
-	switch ( pm->ps->weaponstate ) {
+	switch ( (int)pm->ps->weaponstate ) {
 	case WEAPON_RAISING:
 	case WEAPON_DROPPING:
 	case WEAPON_MELEE_INIT:
@@ -2827,8 +2842,9 @@ static void PM_Weapon_CheckForMelee( qboolean weaponDelayExpired ) {
 	PM_StartWeaponAnim( WEAP_MELEE_ATTACK );
 	PM_AddEvent( EV_MELEE_SWIPE );
 
-	if ( pml.weaponInfo->meleeDelay ) {
-		pm->ps->weaponTime = pml.weaponInfo->meleeTime;
+	weaponInfo = pml.weaponInfo;
+	if ( weaponInfo->meleeDelay ) {
+		pm->ps->weaponTime = weaponInfo->meleeTime;
 		pm->ps->weaponDelay = pml.weaponInfo->meleeDelay;
 		pm->ps->weaponstate = WEAPON_MELEE_INIT;
 		PM_SetProneMovementOverride();

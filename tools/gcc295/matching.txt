@@ -94,6 +94,7 @@ BG_SetPlayerWeaponForSlot
 BG_SetupAmmoIndexes
 BG_SetupClipIndexes
 BG_SetupSharedAmmoIndexes
+BG_SetupWeaponAlts
 BG_SetupWeaponInfo
 BG_TakePlayerWeapon
 BG_UpdateConditionValue
@@ -578,6 +579,7 @@ PM_GroundTrace
 PM_InteruptWeaponWithProneMove
 PM_NoclipMove
 PM_SetProneMovementOverride
+PM_SetReloadDelay
 PM_SetWaterLevel
 PM_SlideMove
 PM_StepSlideMove
@@ -593,9 +595,12 @@ PM_WeaponAmmoAvailable
 PM_WeaponClipEmpty
 PM_WeaponUseAmmo
 PM_Weapon_CheckFiringAmmo
+PM_Weapon_CheckForChangeWeapon
+PM_Weapon_FinishReload
 PM_Weapon_PrintWeaponAnim
 PM_Weapon_PrintWeaponState
 PM_Weapon_StartFiring
+PM_Weapon_WeaponTimeAdjust
 P_DamageFeedback
 Pain_trigger_damage
 ParseConfigStringToStruct
