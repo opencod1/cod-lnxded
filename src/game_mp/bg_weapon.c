@@ -1247,15 +1247,11 @@ BG_TakePlayerWeapon
 */
 int BG_TakePlayerWeapon( playerState_t *ps, int weapon ) {
 	const weaponInfo_t *weaponInfo;
-	unsigned int bit;
-	int word;
 	int slot;
 	int i;
 	int alt;
 
-	bit = 1 << ( weapon & 31 );
-	word = weapon >> 5;
-	if ( !( ps->weapons[word] & bit ) ) {
+	if ( !Com_BitCheck( (const int *)ps->weapons, weapon ) ) {
 		return 0;
 	}
 
@@ -1289,10 +1285,9 @@ int BG_TakePlayerWeapon( playerState_t *ps, int weapon ) {
 
 	Com_BitClear( (int *)ps->weapons, weapon );
 
-	for ( alt = weaponInfo->altWeaponIndex; alt; alt = bg_weaponInfo[alt]->altWeaponIndex ) {
-		if ( !Com_BitCheck( (const int *)ps->weapons, alt ) ) {
-			break;
-		}
+	for ( alt = weaponInfo->altWeaponIndex;
+		  alt && Com_BitCheck( (const int *)ps->weapons, alt );
+		  alt = bg_weaponInfo[alt]->altWeaponIndex ) {
 		Com_BitClear( (int *)ps->weapons, alt );
 	}
 	return 1;
@@ -1648,24 +1643,28 @@ PM_UpdateAimDownSightFlag
 */
 void PM_UpdateAimDownSightFlag( void ) {
 	playerState_t *ps;
+	int pmType;
 
 	ps = pm->ps;
-	if ( ps->pm_type >= PM_DEAD
-		 || !( pm->cmd.buttons & BUTTON_ADS )
-		 || !pml.weaponInfo->aimDownSight
-		 || ps->weaponstate == WEAPON_DROPPING
-		 || ps->weaponstate == WEAPON_RAISING
-		 || ps->weaponstate == WEAPON_MELEE_INIT
-		 || ps->weaponstate == WEAPON_MELEE_FIRE
-		 || ( !pml.groundPlane && ps->pm_type != PM_NORMAL_LINKED ) ) {
-		ps->pm_flags &= ~PMF_ADS;
-	} else if ( ps->pm_flags & PMF_PRONE ) {
-		if ( !( pm->oldcmd.buttons & BUTTON_ADS ) || ( !pm->cmd.forwardmove && !pm->cmd.rightmove ) ) {
+	pmType = ps->pm_type;
+	if ( pmType <= PM_DEAD - 1
+		 && ( pm->cmd.buttons & BUTTON_ADS )
+		 && pml.weaponInfo->aimDownSight
+		 && ps->weaponstate != WEAPON_DROPPING
+		 && ps->weaponstate != WEAPON_RAISING
+		 && ps->weaponstate != WEAPON_MELEE_INIT
+		 && ps->weaponstate != WEAPON_MELEE_FIRE
+		 && ( pml.groundPlane || pmType == PM_NORMAL_LINKED ) ) {
+		if ( ps->pm_flags & PMF_PRONE ) {
+			if ( !( pm->oldcmd.buttons & BUTTON_ADS ) || ( !pm->cmd.forwardmove && !pm->cmd.rightmove ) ) {
+				ps->pm_flags |= PMF_ADS;
+				pm->ps->pm_flags |= PMF_PRONE_MOVEOVERRIDE;
+			}
+		} else {
 			ps->pm_flags |= PMF_ADS;
-			pm->ps->pm_flags |= PMF_PRONE_MOVEOVERRIDE;
 		}
 	} else {
-		ps->pm_flags |= PMF_ADS;
+		pm->ps->pm_flags &= ~PMF_ADS;
 	}
 
 	if ( pm->ps->pm_flags & PMF_ADS ) {
@@ -1691,7 +1690,6 @@ PM_UpdateAimDownSightLerp
 */
 void PM_UpdateAimDownSightLerp( void ) {
 	const weaponInfo_t *weaponInfo;
-	playerState_t *ps;
 	qboolean bAds;
 
 	weaponInfo = pml.weaponInfo;
@@ -1715,23 +1713,21 @@ void PM_UpdateAimDownSightLerp( void ) {
 		bAds = qtrue;
 	}
 
-	ps = pm->ps;
-	if ( weaponInfo->adsFire && ps->weaponDelay && ps->weaponstate == WEAPON_FIRING ) {
+	if ( weaponInfo->adsFire && pm->ps->weaponDelay && pm->ps->weaponstate == WEAPON_FIRING ) {
 		bAds = qtrue;
 	}
 
-	if ( ( bAds && ps->fWeaponPosFrac != 1.0f ) || ( !bAds && ps->fWeaponPosFrac != 0.0f ) ) {
+	if ( ( bAds && pm->ps->fWeaponPosFrac != 1.0f ) || ( !bAds && pm->ps->fWeaponPosFrac != 0.0f ) ) {
 		if ( bAds ) {
-			ps->fWeaponPosFrac = ps->fWeaponPosFrac + (rfloat)pml.msec * weaponInfo->adsTransInRate;
+			pm->ps->fWeaponPosFrac += (rfloat)pml.msec * pml.weaponInfo->adsTransInRate;
 		} else {
-			ps->fWeaponPosFrac = ps->fWeaponPosFrac - (rfloat)pml.msec * weaponInfo->adsTransOutRate;
+			pm->ps->fWeaponPosFrac -= (rfloat)pml.msec * pml.weaponInfo->adsTransOutRate;
 		}
 
-		ps = pm->ps;
-		if ( ps->fWeaponPosFrac >= 1.0f ) {
-			ps->fWeaponPosFrac = 1.0f;
-		} else if ( ps->fWeaponPosFrac <= 0.0f ) {
-			ps->fWeaponPosFrac = 0.0f;
+		if ( pm->ps->fWeaponPosFrac >= 1.0f ) {
+			pm->ps->fWeaponPosFrac = 1.0f;
+		} else if ( pm->ps->fWeaponPosFrac <= 0.0f ) {
+			pm->ps->fWeaponPosFrac = 0.0f;
 		}
 	}
 }

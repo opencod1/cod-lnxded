@@ -1531,32 +1531,4 @@ void Axis4ToAngles( const float matrix[3][4], vec3_t angles ) {
 	}
 }
 
-void AxisToSignedAngles( const vec3_t axis[3], vec3_t angles ) {
-	vec3_t right;
-	float s, c, t, roll, angle;
-
-	// first get the pitch and yaw from the forward vector
-	vectoanglessigned( axis[0], angles );
-
-	// now get the roll from the right vector, reverse-rotated by yaw then pitch
-	VectorCopy( axis[1], right );
-
-	angle = ( -angles[1] ) * (float)M_PI / 180.0f;
-	SinCos( angle, &s, &c );
-	t        = c * right[0] - s * right[1];
-	right[1] = c * right[1] + s * right[0];
-
-	angle = ( -angles[0] ) * (float)M_PI / 180.0f;
-	SinCos( angle, &s, &c );
-	right[0] = t * c + s * right[2];
-	right[2] = c * right[2] - t * s;
-
-	roll = vectosignedpitch( right );
-	if ( right[1] < 0.0f ) {
-		angles[2] = ( roll < 0.0f ? 180.0f : -180.0f ) + roll;
-	} else {
-		angles[2] = -roll;
-	}
-}
-
 #include "com_math_lnxded.c"
