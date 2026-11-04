@@ -47,44 +47,37 @@ static qboolean ScriptMover_Updatemove( trajectory_t *tr, vec3_t current, float 
 	vec3_t delta;
 	float f;
 
-	if ( tr->trType == TR_ACCELERATE ) {
-		if ( linearTime > 0 ) {
-			tr->trTime = level.time;
-			tr->trDuration = linearTime * 1000;
-			VectorCopy( accelEnd, tr->trBase );
-			VectorSubtract( decelStart, accelEnd, delta );
-			tr->trType = TR_LINEAR_STOP;
-			f = 1000.0f / tr->trDuration;
-			VectorScale( delta, f, tr->trDelta );
-			return qfalse;
-		}
-	} else if ( tr->trType != TR_LINEAR_STOP ) {
-		goto stopped;
-	}
-
-	if ( decelTime > 0 ) {
+	if ( tr->trType == TR_ACCELERATE && linearTime > 0 ) {
+		tr->trTime = level.time;
+		tr->trDuration = linearTime * 1000;
+		VectorCopy( accelEnd, tr->trBase );
+		VectorSubtract( decelStart, accelEnd, delta );
+		f = 1000.0f / tr->trDuration;
+		VectorScale( delta, f, tr->trDelta );
+		tr->trType = TR_LINEAR_STOP;
+	} else if ( ( ( tr->trType == TR_ACCELERATE && linearTime <= 0 ) || tr->trType == TR_LINEAR_STOP ) && decelTime > 0 ) {
 		tr->trTime = level.time;
 		tr->trDuration = decelTime * 1000;
 		VectorCopy( decelStart, tr->trBase );
 		VectorSubtract( target, decelStart, delta );
 		VectorNormalize( delta );
-		tr->trType = TR_DECCELERATE;
 		VectorScale( delta, speed, delta );
 		VectorCopy( delta, tr->trDelta );
-		return qfalse;
-	}
-
-stopped:
-	// a gravity move has no destination to snap to; freeze it where it fell
-	if ( tr->trType == TR_GRAVITY ) {
-		BG_EvaluateTrajectory( tr, level.time, tr->trBase );
+		tr->trType = TR_DECCELERATE;
 	} else {
-		VectorCopy( target, tr->trBase );
+		// a gravity move has no destination to snap to; freeze it where it fell
+		if ( tr->trType == TR_GRAVITY ) {
+			BG_EvaluateTrajectory( tr, level.time, tr->trBase );
+		} else {
+			VectorCopy( target, tr->trBase );
+		}
+
+		tr->trTime = level.time;
+		tr->trType = TR_STATIONARY;
+		return qtrue;
 	}
 
-	tr->trTime = level.time;
-	tr->trType = TR_STATIONARY;
-	return qtrue;
+	return qfalse;
 }
 
 /*
@@ -145,6 +138,7 @@ static void ScriptMover_SetupMove( trajectory_t *tr, const vec3_t point, float t
 	vec3_t dir;
 	rfloat dist;
 	float f;
+	float t;
 
 	// the delta is taken against the old current position, before the
 	// trajectory snap below moves it
@@ -162,8 +156,8 @@ static void ScriptMover_SetupMove( trajectory_t *tr, const vec3_t point, float t
 		VectorCopy( point, target );
 		VectorCopy( current, tr->trBase );
 		f = 1000.0f / tr->trDuration;
-		tr->trType = TR_LINEAR_STOP;
 		VectorScale( delta, f, tr->trDelta );
+		tr->trType = TR_LINEAR_STOP;
 		BG_EvaluateTrajectory( tr, level.time, current );
 		return;
 	}
@@ -172,7 +166,11 @@ static void ScriptMover_SetupMove( trajectory_t *tr, const vec3_t point, float t
 	*decelTimeOut = decelTime;
 
 	dist = sqrt( (rfloat)delta[0] * delta[0] + (rfloat)delta[1] * delta[1] + (rfloat)delta[2] * delta[2] );
-	*speed = ( dist + dist ) / ( time + time - accelTime - decelTime );
+	t = time;
+	t += time;
+	t -= accelTime;
+	t -= decelTime;
+	*speed = ( dist + dist ) / t;
 
 	VectorNormalize2( delta, dir );
 	VectorScale( dir, *speed, dir );
@@ -192,9 +190,9 @@ static void ScriptMover_SetupMove( trajectory_t *tr, const vec3_t point, float t
 			tr->trDuration = *linearTime * 1000;
 			VectorCopy( current, tr->trBase );
 			VectorScale( dir, *linearTime, delta );
-			tr->trType = TR_LINEAR_STOP;
 			f = 1000.0f / tr->trDuration;
 			VectorScale( delta, f, tr->trDelta );
+			tr->trType = TR_LINEAR_STOP;
 		} else {
 			tr->trTime = level.time;
 			tr->trDuration = *decelTimeOut * 1000;
@@ -221,7 +219,7 @@ destination has to be integrated out of the trajectories instead.
 static void ScriptMover_SetupMoveSpeed( trajectory_t *tr, const vec3_t velocity, float time, float accelTime,
 										float decelTime, vec3_t current, float *speed, float *linearTime,
 										float *decelTimeOut, vec3_t accelEnd, vec3_t decelStart, vec3_t target ) {
-	trajectory_t decel;
+	float t;
 
 	if ( tr->trType != TR_STATIONARY ) {
 		BG_EvaluateTrajectory( tr, level.time, current );
@@ -240,7 +238,10 @@ static void ScriptMover_SetupMoveSpeed( trajectory_t *tr, const vec3_t velocity,
 		return;
 	}
 
-	*linearTime = time - accelTime - decelTime;
+	t = time;
+	t -= accelTime;
+	t -= decelTime;
+	*linearTime = t;
 	*decelTimeOut = decelTime;
 	*speed = ( (float)sqrt( velocity[0] * velocity[0] + velocity[1] * velocity[1] + velocity[2] * velocity[2] ) );
 
@@ -272,6 +273,8 @@ static void ScriptMover_SetupMoveSpeed( trajectory_t *tr, const vec3_t velocity,
 	VectorMA( accelEnd, *linearTime, velocity, decelStart );
 
 	if ( *decelTimeOut != 0 ) {
+		trajectory_t decel;
+
 		decel.trType = TR_DECCELERATE;
 		decel.trTime = level.time;
 		decel.trDuration = *decelTimeOut * 1000;

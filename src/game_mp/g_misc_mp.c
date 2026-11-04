@@ -262,12 +262,11 @@ static qboolean Turret_FillWeaponParms( gentity_t *self, gentity_t *player,
 	return qtrue;
 }
 
-static void Fire_Lead( gentity_t *self, gentity_t *attacker, int damage, int unused ) {
+static void Fire_Lead( gentity_t *self, gentity_t *activator, int damage, int unused ) {
+	gentity_t *attacker;
 	weaponFireInfo_t fireInfo;
 
-	if ( attacker == &g_entities[ENTITYNUM_NONE] ) {
-		attacker = &g_entities[ENTITYNUM_WORLD];
-	}
+	attacker = activator == &g_entities[ENTITYNUM_NONE] ? &g_entities[ENTITYNUM_WORLD] : activator;
 
 	if ( !Turret_FillWeaponParms( self, attacker, &fireInfo ) ) {
 		return;
