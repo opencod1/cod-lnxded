@@ -66,5 +66,7 @@ void        PM_AdjustAimSpreadScale( void );
 void        PM_UpdateAimDownSightFlag( void );
 qboolean    PM_InteruptWeaponWithProneMove( void );
 void        PM_Weapon( void );
+void        PM_ClearAimDownSightFlag( void );
+int         PM_WeaponAmmoAvailable( int weapon );
 
 #endif /* __BG_LOCAL_H__ */

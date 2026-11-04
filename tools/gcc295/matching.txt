@@ -452,6 +452,7 @@ PlayerCmd_takeWeapon
 PlayerCmd_useButtonPressed
 Player_GetMethod
 Pmove
+PmoveSingle
 ProjectPointOnPlane
 ProjectPointOntoVector
 Q_CleanCharacter
