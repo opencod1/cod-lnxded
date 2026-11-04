@@ -2924,7 +2924,7 @@ void PM_LadderMove( void ) {
 		dot = p[0] * pm->ps->velocity[0] + p[1] * pm->ps->velocity[1];
 		if ( dot != 0 ) {
 			negDot = -dot;
-			pm->ps->velocity[0] += negDot * p[0];
+			pm->ps->velocity[0] += p[0] * negDot;
 			pm->ps->velocity[1] += negDot * p[1];
 			drop = dot * pml.frametime * pm_ladderfriction;
 			if ( fabs( dot ) > fabs( drop ) ) {
@@ -2932,8 +2932,8 @@ void PM_LadderMove( void ) {
 					drop = (float)PM_FloatSign( drop );
 				}
 				dot = dot - drop;
-				pm->ps->velocity[0] += dot * p[0];
-				pm->ps->velocity[1] += dot * p[1];
+				pm->ps->velocity[0] += p[0] * dot;
+				pm->ps->velocity[1] += p[1] * dot;
 			}
 		}
 	}
@@ -2943,18 +2943,19 @@ void PM_LadderMove( void ) {
 		dot = pm->ps->vLadderVec[0] * pm->ps->velocity[0]
 			  + pm->ps->vLadderVec[1] * pm->ps->velocity[1];
 		negDot = -dot;
-		pm->ps->velocity[0] += negDot * pm->ps->vLadderVec[0];
-		pm->ps->velocity[1] += negDot * pm->ps->vLadderVec[1];
+		pm->ps->velocity[0] += pm->ps->vLadderVec[0] * negDot;
+		pm->ps->velocity[1] += pm->ps->vLadderVec[1] * negDot;
 
 		dot = wishvel[2] > 0 ? -500.0f : -250.0f;
-		pm->ps->velocity[0] += dot * pm->ps->vLadderVec[0];
+		pm->ps->velocity[0] += pm->ps->vLadderVec[0] * dot;
 		pm->ps->velocity[1] += dot * pm->ps->vLadderVec[1];
 	}
 
 	PM_StepSlideMove( qfalse );     // no gravity while going up ladder
 
 	// always point the legs at the ladder
-	movementDir = (int)AngleDelta( vectoyaw( pm->ps->vLadderVec ) + 180.0f, pm->ps->viewangles[YAW] );
+	scale = vectoyaw( pm->ps->vLadderVec ) + 180.0f;
+	movementDir = (int)AngleDelta( scale, pm->ps->viewangles[YAW] );
 	if ( abs( movementDir ) > 75 ) {
 		if ( movementDir > 0 ) {
 			movementDir = 75;
@@ -2971,19 +2972,16 @@ PmoveSingle
 ================
 */
 void PmoveSingle( pmove_t *pmove ) {
-	vec3_t delta;
-	rfloat deltaX;
-
 	BG_AnimUpdatePlayerStateConditions( pmove );
-
-	pmove->watertype = 0;
-	pmove->waterlevel = 0;
 
 	pm = pmove;
 
 	// this counter lets us debug movement problems with a journal
 	// by setting a conditional breakpoint for the previous frame
 	c_pmove++;
+
+	pmove->watertype = 0;
+	pm->waterlevel = 0;
 
 	if ( pm->ps->pm_flags & PMF_IGNORE_INPUT ) {
 		pmove->cmd.buttons = 0;
@@ -3003,12 +3001,12 @@ void PmoveSingle( pmove_t *pmove ) {
 	// of whatever the weapon was doing
 	if ( pm->ps->pm_flags & PMF_PRONE ) {
 		if ( ( pm->cmd.forwardmove != pm->oldcmd.forwardmove
-			   && fabs( (float)pm->cmd.forwardmove ) > fabs( (float)pm->oldcmd.forwardmove ) )
+			   && PM_FloatAbs( (float)pm->cmd.forwardmove ) > PM_FloatAbs( (float)pm->oldcmd.forwardmove ) )
 			 || ( pm->cmd.rightmove != pm->oldcmd.rightmove
-				  && fabs( (float)pm->cmd.rightmove ) > fabs( (float)pm->oldcmd.rightmove ) ) ) {
+				  && PM_FloatAbs( (float)pm->cmd.rightmove ) > PM_FloatAbs( (float)pm->oldcmd.rightmove ) ) ) {
 			if ( PM_InteruptWeaponWithProneMove() ) {
 				pm->ps->pm_flags &= ~PMF_PRONE_MOVEOVERRIDE;
-				pm->ps->pm_flags &= ~PMF_ADS;
+				PM_ClearAimDownSightFlag();
 			}
 		} else if ( !( pm->ps->pm_flags & PMF_ADS )
 					&& ( pm->ps->weaponstate == WEAPON_READY
@@ -3024,8 +3022,8 @@ void PmoveSingle( pmove_t *pmove ) {
 	pml.weaponInfo = BG_GetInfoForWeapon( pm->ps->weapon );
 
 	if ( ( pm->ps->pm_flags & PMF_ADS ) && ( pm->ps->pm_flags & PMF_PRONE ) ) {
-		pm->cmd.forwardmove = 0;
-		pm->cmd.rightmove = 0;
+		pmove->cmd.forwardmove = 0;
+		pmove->cmd.rightmove = 0;
 	}
 
 	// set the talk balloon flag
@@ -3039,7 +3037,7 @@ void PmoveSingle( pmove_t *pmove ) {
 	pm->ps->eFlags &= ~EF_FIRING;
 	if ( pm->ps->pm_type != PM_INTERMISSION && !( pm->ps->pm_flags & PMF_RESPAWNED ) ) {
 		if ( pm->ps->weaponstate == WEAPON_READY || pm->ps->weaponstate == WEAPON_FIRING ) {
-			if ( pm->ps->ammoclip[ BG_GetInfoForWeapon( pm->ps->weapon )->clipIndex ] ) {
+			if ( PM_WeaponAmmoAvailable( pm->ps->weapon ) ) {
 				if ( ( pm->cmd.buttons & BUTTON_ATTACK ) && !( pm->cmd.buttons & BUTTON_TALK ) ) {
 					pm->ps->eFlags |= EF_FIRING;
 				}
@@ -3073,7 +3071,7 @@ void PmoveSingle( pmove_t *pmove ) {
 	} else if ( pml.msec > 200 ) {
 		pml.msec = 200;
 	}
-	pmove->ps->commandTime = pmove->cmd.serverTime;
+	pm->ps->commandTime = pmove->cmd.serverTime;
 
 	// save old org in case we get stuck
 	VectorCopy( pm->ps->origin, pml.previous_origin );
@@ -3219,17 +3217,19 @@ void PmoveSingle( pmove_t *pmove ) {
 	// entering / leaving water splashes
 	PM_WaterEvents();
 
-	deltaX = (rfloat)pm->ps->origin[0] - pml.previous_origin[0];
-	delta[1] = pm->ps->origin[1] - pml.previous_origin[1];
-	delta[2] = pm->ps->origin[2] - pml.previous_origin[2];
-	if ( ( (rfloat)delta[2] * delta[2] + (rfloat)delta[1] * delta[1] + deltaX * deltaX )
-		 / ( (rfloat)pml.frametime * pml.frametime )
-		 < ( (rfloat)pm->ps->velocity[2] * pm->ps->velocity[2]
-			 + (rfloat)pm->ps->velocity[1] * pm->ps->velocity[1]
-			 + (rfloat)pm->ps->velocity[0] * pm->ps->velocity[0] ) * 0.25f ) {
-		pm->ps->velocity[0] = FCAST( deltaX * ( 1.0f / pml.frametime ) );
-		pm->ps->velocity[1] = delta[1] * ( 1.0f / pml.frametime );
-		pm->ps->velocity[2] = delta[2] * ( 1.0f / pml.frametime );
+	// if the move came out a lot shorter than the velocity asked for, take the
+	// velocity from the move that actually happened
+	{
+		vec3_t delta;
+
+		VectorSubtract( pm->ps->origin, pml.previous_origin, delta );
+		if ( ( delta[0] * delta[0] + delta[1] * delta[1] + delta[2] * delta[2] )
+			 / ( pml.frametime * pml.frametime )
+			 < ( pm->ps->velocity[0] * pm->ps->velocity[0]
+				 + pm->ps->velocity[1] * pm->ps->velocity[1]
+				 + pm->ps->velocity[2] * pm->ps->velocity[2] ) * 0.25f ) {
+			VectorScale( delta, 1.0f / pml.frametime, pm->ps->velocity );
+		}
 	}
 
 	// snap some parts of playerstate to save network bandwidth
