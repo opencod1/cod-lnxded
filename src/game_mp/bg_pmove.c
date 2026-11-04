@@ -2065,7 +2065,6 @@ static void PM_Footsteps( void ) {
 	int effectiveStance;
 	int walking;
 	int anim;
-	float speed;
 	float climbSpeed;
 	rfloat rate;
 	rfloat lerp;
@@ -2100,12 +2099,12 @@ static void PM_Footsteps( void ) {
 		if ( ( pm->ps->pm_flags & PMF_LADDER )
 			 && pm->cmd.serverTime - pm->ps->jumpTime >= pm_ladderJumpTime ) {
 			// airborne on a ladder: the bob cycle follows the climb speed
-			speed = pm_ladderScale * 1.5f * 127.0f;
 			climbSpeed = pm->ps->velocity[2];
+			rate = pm_ladderScale * 1.5f * 127.0f;
 			if ( pm->ps->pm_flags & PMF_WALKING ) {
-				bobmove = climbSpeed / ( speed * pm->ps->walkSpeedScale ) * 0.34999999f;
+				bobmove = climbSpeed / ( rate * pm->ps->walkSpeedScale ) * 0.34999999f;
 			} else {
-				bobmove = climbSpeed / ( speed * pm->ps->runSpeedScale ) * 0.44999999f;
+				bobmove = climbSpeed / ( rate * pm->ps->runSpeedScale ) * 0.44999999f;
 			}
 
 			if ( climbSpeed >= 0 ) {
@@ -2115,7 +2114,7 @@ static void PM_Footsteps( void ) {
 			}
 
 			old = pm->ps->bobCycle;
-			pm->ps->bobCycle = (int)( (float)pml.msec * bobmove + (float)old ) & 255;
+			pm->ps->bobCycle = (int)( (float)old + (float)pml.msec * bobmove ) & 255;
 			PM_FootstepEvent( old, pm->ps->bobCycle, qtrue );
 		}
 		return;
@@ -2143,9 +2142,9 @@ static void PM_Footsteps( void ) {
 	rate = pm->ps->speed;
 	if ( pm->cmd.forwardmove ) {
 		if ( pm->cmd.rightmove ) {
-			rate = rate * ( 1.0f + ( ( pm->ps->strafeSpeedScale - 1.0f ) * 0.75f + 1.0f ) ) * 0.5f;
+			rate = rate * ( ( 1.0f + ( ( pm->ps->strafeSpeedScale - 1.0f ) * 0.75f + 1.0f ) ) * 0.5f );
 			if ( pm->cmd.forwardmove < 0 ) {
-				rate = rate * ( pm->ps->backSpeedScale + 1.0f ) * 0.5f;
+				rate = rate * ( ( pm->ps->backSpeedScale + 1.0f ) * 0.5f );
 			}
 		} else if ( pm->cmd.forwardmove < 0 ) {
 			rate = rate * pm->ps->backSpeedScale;
@@ -2161,35 +2160,30 @@ static void PM_Footsteps( void ) {
 	}
 
 	if ( walking ) {
-		speed = rate * pm->ps->walkSpeedScale;
+		rate = rate * pm->ps->walkSpeedScale;
 	} else {
-		speed = rate * pm->ps->runSpeedScale;
+		rate = rate * pm->ps->runSpeedScale;
 	}
 
 	lerp = PM_GetViewHeightLerp( pm->ps->crouchViewHeight, pm->ps->proneViewHeight );
 	if ( lerp != 0 ) {
-		rate = ( ( 1.0f - lerp ) * pm->ps->crouchSpeedScale + lerp * pm->ps->proneSpeedScale ) * speed;
+		rate = ( pm->ps->proneSpeedScale * lerp + ( 1.0f - lerp ) * pm->ps->crouchSpeedScale ) * rate;
 	} else {
 		lerp = PM_GetViewHeightLerp( pm->ps->proneViewHeight, pm->ps->crouchViewHeight );
 		if ( lerp != 0 ) {
-			rate = ( ( 1.0f - lerp ) * pm->ps->proneSpeedScale + lerp * pm->ps->crouchSpeedScale ) * speed;
+			rate = ( pm->ps->crouchSpeedScale * lerp + ( 1.0f - lerp ) * pm->ps->proneSpeedScale ) * rate;
 		} else if ( effectiveStance == PM_EFF_STANCE_PRONE ) {
-			rate = speed * pm->ps->proneSpeedScale;
+			rate = rate * pm->ps->proneSpeedScale;
 		} else if ( effectiveStance == PM_EFF_STANCE_DUCKED ) {
-			rate = speed * pm->ps->crouchSpeedScale;
-		} else {
-			rate = speed;
+			rate = rate * pm->ps->crouchSpeedScale;
 		}
 	}
 
 	if ( effectiveStance == PM_EFF_STANCE_PRONE ) {
-		goto footstepRate1;
-footstepRate1:
-		bobmove = ( pm->xyspeed / rate );
 		if ( walking ) {
-			bobmove *= 0.23999999f;
+			bobmove = pm->xyspeed / rate * 0.23999999f;
 		} else {
-			bobmove *= 0.25f;
+			bobmove = pm->xyspeed / rate * 0.25f;
 		}
 		if ( pm->ps->pm_flags & PMF_BACKWARDS_RUN ) {
 			anim = BG_AnimScriptAnimation( pm->ps, AISTATE_COMBAT, ANIM_MT_WALKPRONEBK, qtrue );
@@ -2197,13 +2191,10 @@ footstepRate1:
 			anim = BG_AnimScriptAnimation( pm->ps, AISTATE_COMBAT, ANIM_MT_WALKPRONE, qtrue );
 		}
 	} else if ( effectiveStance == PM_EFF_STANCE_DUCKED ) {
-		goto footstepRate2;
-footstepRate2:
-		bobmove = ( pm->xyspeed / rate );
 		if ( walking ) {
-			bobmove *= 0.315f;
+			bobmove = pm->xyspeed / rate * 0.315f;
 		} else {
-			bobmove *= 0.34f;
+			bobmove = pm->xyspeed / rate * 0.34f;
 		}
 		if ( pm->ps->pm_flags & PMF_BACKWARDS_RUN ) {
 			if ( walking ) {
@@ -2219,23 +2210,20 @@ footstepRate2:
 			}
 		}
 	} else {
-		goto footstepRate3;
-footstepRate3:
-		bobmove = ( pm->xyspeed / rate );
 		if ( pm->ps->pm_flags & PMF_BACKWARDS_RUN ) {
 			if ( walking ) {
-				bobmove *= 0.32499999f;
+				bobmove = pm->xyspeed / rate * 0.32499999f;
 				anim = BG_AnimScriptAnimation( pm->ps, AISTATE_COMBAT, ANIM_MT_WALKBK, qtrue );
 			} else {
-				bobmove *= 0.36000001f;
+				bobmove = pm->xyspeed / rate * 0.36000001f;
 				anim = BG_AnimScriptAnimation( pm->ps, AISTATE_COMBAT, ANIM_MT_RUNBK, qtrue );
 			}
 		} else {
 			if ( walking ) {
-				bobmove *= 0.30500001f;
+				bobmove = pm->xyspeed / rate * 0.30500001f;
 				anim = BG_AnimScriptAnimation( pm->ps, AISTATE_COMBAT, ANIM_MT_WALK, qtrue );
 			} else {
-				bobmove *= 0.33500001f;
+				bobmove = pm->xyspeed / rate * 0.33500001f;
 				anim = BG_AnimScriptAnimation( pm->ps, AISTATE_COMBAT, ANIM_MT_RUN, qtrue );
 			}
 		}
@@ -2244,7 +2232,7 @@ footstepRate3:
 	footstep = PM_ShouldMakeFootsteps();
 
 	old = pm->ps->bobCycle;
-	pm->ps->bobCycle = (int)( (float)pml.msec * bobmove + (float)old ) & 255;
+	pm->ps->bobCycle = (int)( (float)old + (float)pml.msec * bobmove ) & 255;
 
 	if ( !pm->cmd.forwardmove && !pm->cmd.rightmove ) {
 		// sliding to a stop: no footsteps

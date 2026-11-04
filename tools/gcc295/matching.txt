@@ -591,6 +591,7 @@ PM_DeadMove
 PM_DropTimers
 PM_FlyMove
 PM_FoliageSounds
+PM_Footsteps
 PM_GetEffectiveStance
 PM_GetViewHeightLerp
 PM_GetViewHeightLerpTime
