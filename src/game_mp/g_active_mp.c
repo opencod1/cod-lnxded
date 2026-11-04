@@ -774,6 +774,7 @@ void SpectatorClientEndFrame( gentity_t *ent ) {
 	playerState_t archived;
 	int savedEFlags;
 	int spectated;
+	gclient_t *c;
 
 	client = ent->client;
 
@@ -797,13 +798,15 @@ void SpectatorClientEndFrame( gentity_t *ent ) {
 											  &ent->client->sess.archiveTime, &archived ) ) {
 				goto archivedOk;
 			}
-			if ( !ent->client->sess.archiveTime ) {
+			c = ent->client;
+			if ( !c->sess.archiveTime ) {
 				break;
 			}
-			ent->client->sess.archiveTime -= 50;
+			c->sess.archiveTime -= 50;
 		}
-		ent->client->sess.forceSpectatorClient = -1;
-		ent->client->spectatorClient = -1;
+		c->sess.forceSpectatorClient = -1;
+		c = ent->client;
+		c->spectatorClient = -1;
 	}
 
 	spectated = ent->client->spectatorClient;
