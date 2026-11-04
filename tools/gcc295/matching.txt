@@ -81,6 +81,7 @@ BG_IsPlayerWeaponInSlot
 BG_IsProneAnim
 BG_LoadAnimTreeInstances
 BG_ParseCommands
+BG_ParseConditionBits
 BG_ParseConditions
 BG_ParseWeaponInfoSpecificFieldType
 BG_PlayAnim
@@ -96,6 +97,7 @@ BG_SetupClipIndexes
 BG_SetupSharedAmmoIndexes
 BG_SetupWeaponAlts
 BG_SetupWeaponInfo
+BG_SwingAngles
 BG_TakePlayerWeapon
 BG_UpdateConditionValue
 BG_WeaponAmmo
@@ -585,6 +587,7 @@ PM_InteruptWeaponWithProneMove
 PM_NoclipMove
 PM_SetProneMovementOverride
 PM_SetReloadDelay
+PM_SetReloadingState
 PM_SetWaterLevel
 PM_SlideMove
 PM_StepSlideMove
@@ -606,6 +609,7 @@ PM_Weapon_FinishReload
 PM_Weapon_FireWeapon
 PM_Weapon_PrintWeaponAnim
 PM_Weapon_PrintWeaponState
+PM_Weapon_ReloadDelayedAction
 PM_Weapon_SetFPSFireAnim
 PM_Weapon_StartFiring
 PM_Weapon_WeaponTimeAdjust

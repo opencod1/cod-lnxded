@@ -673,12 +673,12 @@ static void BG_ParseConditionBits( char **text_pp, animStringItem_t *stringTable
 		}
 
 		if ( !Q_stricmp( token, "none" ) ) {
-			result[0] |= 1;
+			Com_BitSet( result, 0 );
 			continue;
 		}
 
 		if ( !Q_stricmp( token, "none," ) ) {
-			result[0] |= 1;
+			Com_BitSet( result, 0 );
 			endFlag = qtrue;    // end of indexes
 			continue;
 		}
@@ -728,7 +728,7 @@ static void BG_ParseConditionBits( char **text_pp, animStringItem_t *stringTable
 					// convert the string into an index
 					indexFound = BG_IndexForString( currentString, stringTable, qfalse );
 					// convert the index into a bitflag
-					tempBits[indexFound >> 5] |= 1 << ( indexFound & 31 );
+					Com_BitSet( tempBits, indexFound );
 				}
 			}
 			// perform operation
@@ -1997,79 +1997,79 @@ static void BG_RunLerpFrameRate( clientInfo_t *ci, lerpFrame_t *lf, int newAnima
 	qboolean ladder;
 	void *tree;
 	animation_t *animation;
-	int moveSpeed;
+	scr_anim_t sa;
+	int animNum;
 	float dist;
 	float speed;
+	float scale;
 	float maxScale;
-	float *scale;
-	scr_anim_t sa;
 
 	ladder = ( lf->animation && ( lf->animation->flags & ANIMFL_LADDER ) );
 
 	tree = ci->animTree;
 	sa.anims = (unsigned short)Scr_GetAnimsIndex( bgs_animScriptData.animTreeIndex );
 
-	if ( newAnimation != lf->animationNumber
-		 || ( !lf->animation && ( newAnimation & ~ANIM_TOGGLEBIT ) ) ) {
+	animNum = newAnimation & ~ANIM_TOGGLEBIT;
+	if ( newAnimation != lf->animationNumber || ( !lf->animation && animNum ) ) {
 		BG_SetNewAnimation( ci, lf, newAnimation, ( (unsigned)es->eFlags >> 11 ) & 1 );
 	}
 
-	if ( !( newAnimation & ~ANIM_TOGGLEBIT ) ) {
+	if ( !animNum ) {
 		return;
 	}
 
 	animation = lf->animation;
-	moveSpeed = animation->moveSpeed;
 
-	if ( !moveSpeed || !lf->oldFrameSnapshotTime ) {
-		lf->animSpeedScale = 1.0f;
-		lf->oldFrameSnapshotTime = bgs_animTime;
-		VectorCopy( es->pos.trBase, lf->oldFramePos );
-	} else if ( bgs_animTime != lf->oldFrameSnapshotTime ) {
-		if ( ladder ) {
-			dist = (float)fabs( lf->oldFramePos[2] - es->pos.trBase[2] );
-		} else {
-			dist = Distance( lf->oldFramePos, es->pos.trBase );
-		}
-		speed = dist / ( (float)( bgs_animTime - lf->oldFrameSnapshotTime ) * 0.001f );
-		scale = &lf->animSpeedScale;
-		*scale = speed / (float)moveSpeed;
-
-		lf->oldFrameSnapshotTime = bgs_animTime;
-		VectorCopy( es->pos.trBase, lf->oldFramePos );
-
-		if ( lf->animSpeedScale < 0.1f ) {
-			if ( lf->animSpeedScale < 0.01f && ladder ) {
-				lf->animSpeedScale = 0.0f;
+	if ( animation->moveSpeed && lf->oldFrameSnapshotTime ) {
+		if ( bgs_animTime != lf->oldFrameSnapshotTime ) {
+			if ( ladder ) {
+				dist = (float)fabs( lf->oldFramePos[2] - es->pos.trBase[2] );
 			} else {
-				lf->animSpeedScale = 0.1f;
+				dist = Distance( lf->oldFramePos, es->pos.trBase );
 			}
-		} else if ( lf->animSpeedScale > 2.0f ) {
-			if ( !( animation->flags & ANIMFL_LADDER ) ) {
-				if ( animation->moveSpeed > 150 ) {
-					lf->animSpeedScale = 2.0f;
-				} else if ( animation->moveSpeed < 20 ) {
-					if ( lf->animSpeedScale > 3.0f ) {
-						lf->animSpeedScale = 3.0f;
-					}
+			speed = dist / ( (float)( bgs_animTime - lf->oldFrameSnapshotTime ) * 0.001f );
+			scale = speed / (float)animation->moveSpeed;
+			lf->animSpeedScale = scale;
+
+			lf->oldFrameSnapshotTime = bgs_animTime;
+			VectorCopy( es->pos.trBase, lf->oldFramePos );
+
+			if ( scale < 0.1f ) {
+				if ( scale < 0.01f && ladder ) {
+					lf->animSpeedScale = 0.0f;
 				} else {
-					// 3.0 at 20 units/sec falling to 2.0 at 150
-					maxScale = 3.0f - (float)( animation->moveSpeed - 20 ) * 0.0076923077f;
-					if ( maxScale < lf->animSpeedScale ) {
+					lf->animSpeedScale = 0.1f;
+				}
+			} else if ( scale > 2.0f ) {
+				if ( animation->flags & ANIMFL_LADDER ) {
+					if ( scale > 4.0f ) {
+						lf->animSpeedScale = 4.0f;
+					}
+				} else if ( animation->moveSpeed > 150 ) {
+					lf->animSpeedScale = 2.0f;
+				} else {
+					if ( animation->moveSpeed >= 20 ) {
+						maxScale = 3.0f - (float)( animation->moveSpeed - 20 ) / 130.0f;
+					} else {
+						maxScale = 3.0f;
+					}
+					if ( scale > maxScale ) {
 						lf->animSpeedScale = maxScale;
 					}
 				}
-			} else if ( lf->animSpeedScale > 4.0f ) {
-				lf->animSpeedScale = 4.0f;
+			}
+
+			if ( bg_debugAnim.integer == 2 ) {
+				Com_Printf( "MoveSpeed: %s, %i, %4.4f : %1.4f\n",
+							bgs_animScriptData.animations[animNum].name,
+							bgs_animScriptData.animations[animNum].moveSpeed,
+							speed, lf->animSpeedScale );
 			}
 		}
-
-		if ( bg_debugAnim.integer == 2 ) {
-			Com_Printf( "MoveSpeed: %s, %i, %4.4f : %1.4f\n",
-						bgs_animScriptData.animations[newAnimation & ~ANIM_TOGGLEBIT].name,
-						bgs_animScriptData.animations[newAnimation & ~ANIM_TOGGLEBIT].moveSpeed,
-						speed, lf->animSpeedScale );
-		}
+	} else {
+		lf->animSpeedScale = 1.0f;
+		lf->oldFrameSnapshotTime = bgs_animTime;
+		VectorCopy( es->pos.trBase, lf->oldFramePos );
 	}
 
 	if ( lf->animationNumber ) {
@@ -2135,6 +2135,7 @@ static void BG_SwingAngles( float destination, float swingTolerance, float clamp
 		scale = 0.5f;
 	}
 
+	// swing towards the destination angle
 	if ( swing >= 0 ) {
 		move = bgs_frametime * scale * speed;
 		if ( move >= swing ) {
@@ -2144,8 +2145,8 @@ static void BG_SwingAngles( float destination, float swingTolerance, float clamp
 			*swinging = qtrue;
 		}
 		*angle = AngleNormalize360( *angle + move );
-	} else {
-		move = -( bgs_frametime * scale * speed );
+	} else if ( swing < 0 ) {
+		move = bgs_frametime * scale * -speed;
 		if ( move <= swing ) {
 			move = swing;
 			*swinging = qfalse;

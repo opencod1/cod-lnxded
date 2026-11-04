@@ -2003,14 +2003,14 @@ PM_SetReloadingState
 ==============
 */
 static void PM_SetReloadingState( void ) {
-	if ( PM_WeaponAmmoAvailable( pm->ps->weapon ) || pml.weaponInfo->weaponType != WEAPTYPE_BULLET ) {
-		PM_StartWeaponAnim( WEAP_RELOAD );
-		pm->ps->weaponTime = pml.weaponInfo->reloadTime;
-		PM_AddEvent( EV_RELOAD );
-	} else {
+	if ( !PM_WeaponAmmoAvailable( pm->ps->weapon ) && pml.weaponInfo->weaponType == WEAPTYPE_BULLET ) {
 		PM_StartWeaponAnim( WEAP_RELOAD_EMPTY );
 		pm->ps->weaponTime = pml.weaponInfo->reloadEmptyTime;
 		PM_AddEvent( EV_RELOAD_FROM_EMPTY );
+	} else {
+		PM_StartWeaponAnim( WEAP_RELOAD );
+		pm->ps->weaponTime = pml.weaponInfo->reloadTime;
+		PM_AddEvent( EV_RELOAD );
 	}
 	if ( pm->ps->weaponstate == WEAPON_RELOAD_START_INTERUPT ) {
 		pm->ps->weaponstate = WEAPON_RELOADING_INTERUPT;
@@ -2284,11 +2284,13 @@ static void PM_Weapon_ReloadDelayedAction( void ) {
 		delay -= cap;
 		if ( delay <= 0 ) {
 			PM_Weapon_ReloadClipAmmo();
-		} else {
-			pm->ps->weaponDelay = delay;
+			return;
 		}
+		pm->ps->weaponDelay = delay;
 		return;
 	}
+	PM_Weapon_ReloadClipAmmo();
+	return;
 	}
 
 	PM_Weapon_ReloadClipAmmo();
