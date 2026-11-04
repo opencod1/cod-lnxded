@@ -382,22 +382,20 @@ void MatrixTranspose( const float in[9], float out[9] ) {
 }
 
 void MatrixInverse( const float in[9], float out[9] ) {
-	float det, inv;
+	float inv;
 
-	det = in[0] * ( in[4] * in[8] - in[7] * in[5] )
-		- in[3] * ( in[1] * in[8] - in[7] * in[2] )
-		+ in[6] * ( in[1] * in[5] - in[2] * in[4] );
-	inv = 1.0f / det;
+	inv = ( in[0] * ( in[8] * in[4] - in[7] * in[5] ) - ( in[8] * in[1] - in[7] * in[2] ) * in[3] + ( in[5] * in[1] - in[2] * in[4] ) * in[6] );
+	inv = 1.0f / inv;
 
-	out[0] =  ( in[4] * in[8] - in[7] * in[5] ) * inv;
-	out[1] = -( in[1] * in[8] - in[7] * in[2] ) * inv;
-	out[2] =  ( in[1] * in[5] - in[2] * in[4] ) * inv;
-	out[3] = -( in[3] * in[8] - in[6] * in[5] ) * inv;
-	out[4] =  ( in[0] * in[8] - in[2] * in[6] ) * inv;
-	out[5] = -( in[0] * in[5] - in[2] * in[3] ) * inv;
-	out[6] =  ( in[7] * in[3] - in[6] * in[4] ) * inv;
-	out[7] = -( in[7] * in[0] - in[1] * in[6] ) * inv;
-	out[8] =  ( in[4] * in[0] - in[1] * in[3] ) * inv;
+	out[0] = ( in[8] * in[4] - in[7] * in[5] ) * inv;
+	out[1] = -( in[8] * in[1] - in[7] * in[2] ) * inv;
+	out[2] = ( in[5] * in[1] - in[4] * in[2] ) * inv;
+	out[3] = -( in[8] * in[3] - in[6] * in[5] ) * inv;
+	out[4] = ( in[8] * in[0] - in[6] * in[2] ) * inv;
+	out[5] = -( in[5] * in[0] - in[3] * in[2] ) * inv;
+	out[6] = ( in[7] * in[3] - in[6] * in[4] ) * inv;
+	out[7] = -( in[7] * in[0] - in[6] * in[1] ) * inv;
+	out[8] = ( in[4] * in[0] - in[3] * in[1] ) * inv;
 }
 
 void MatrixTransformVector33_m( const vec3_t in, const float m[9], vec3_t out ) {
@@ -1358,7 +1356,7 @@ void DObjSkel2MatrixMultiply43( const float in2[16], float in1[12], float out[16
 }
 
 // Intel's "Inverse of 4x4 Matrix" cofactor expansion (AP-928)
-float *MatrixInverse44( const float in[16], float out[16] ) {
+void MatrixInverse44( const float in[16], float out[16] ) {
 	float tmp[12];   /* pairs */
 	float src[16];   /* transposed source */
 	float det;
@@ -1429,15 +1427,13 @@ float *MatrixInverse44( const float in[16], float out[16] ) {
 	out[15] = tmp[10] * src[10] + tmp[4] * src[8] + tmp[9] * src[9];
 	out[15]-= tmp[8] * src[9] + tmp[11] * src[10] + tmp[5] * src[8];
 
-	det = src[0] * out[0] + ( src[2] * out[2] + src[3] * out[3] ) + src[1] * out[1];
+	det = src[0] * out[0] + src[1] * out[1] + src[2] * out[2] + src[3] * out[3];
 	goto inverseReciprocal;
 inverseReciprocal:
 	det = 1 / det;
 	for ( i = 0; i < 16; i++ ) {
 		out[i] *= det;
 	}
-
-	return out;
 }
 
 #ifdef GAMEDLL

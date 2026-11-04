@@ -413,6 +413,8 @@ MT_Free
 MakeNormalVectors
 MatchTeam
 MatchTeamReverseAngleOnSlaves
+MatrixInverse
+MatrixInverse44
 MatrixInverseOrthogonal43
 MatrixMultiply
 MatrixMultiply34
