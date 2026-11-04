@@ -118,6 +118,7 @@ ClientCommand
 ClientConnect
 ClientDisconnect
 ClientEndFrame
+ClientEvents
 ClientForString
 ClientImpacts
 ClientInactivityTimer

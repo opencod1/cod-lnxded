@@ -376,12 +376,12 @@ but any server game effects are handled here
 ================
 */
 void ClientEvents( gentity_t *ent, int oldEventSequence ) {
-	int i;
+	vec3_t dir;
 	int event;
 	int eventParm;
+	float ratio;
+	int i;
 	gclient_t   *client;
-	rfloat ratio;
-	int weapon;
 
 	client = ent->client;
 
@@ -396,15 +396,16 @@ void ClientEvents( gentity_t *ent, int oldEventSequence ) {
 		if ( event >= EV_LANDING_PAIN_DEFAULT && event < EV_FOLIAGE_SOUND ) {
 			// not in the player model (this ends the whole event loop)
 			if ( ent->s.eType != ET_PLAYER ) {
-				return;
+				break;
 			}
 			if ( eventParm >= 100 ) {
 				ratio = 1.1f;
 			} else {
-				ratio = (rfloat)eventParm * 0.01f;
+				ratio = (float)eventParm * 0.01f;
 			}
 			if ( ratio != 0.0f ) {
 				ratio *= client->ps.stats[STAT_MAX_HEALTH];
+				VectorSet( dir, 0, 0, 1 );
 				ent->painDebounceTime = level.time + 200;
 				G_Damage( ent, NULL, NULL, NULL, NULL, (int)ratio, 0, MOD_FALLING, HITLOC_NONE );
 			}
@@ -424,9 +425,8 @@ void ClientEvents( gentity_t *ent, int oldEventSequence ) {
 			break;
 
 		case EV_DROPWEAPON:
-			weapon = ent->client->ps.weapon;
-			if ( weapon && Com_BitCheck( (const int *)ent->client->ps.weapons, weapon ) ) {
-				Drop_Weapon( ent, weapon, "tag_weapon_right" );
+			if ( ent->client->ps.weapon && Com_BitCheck( (const int *)ent->client->ps.weapons, ent->client->ps.weapon ) ) {
+				Drop_Weapon( ent, ent->client->ps.weapon, "tag_weapon_right" );
 			}
 			break;
 
