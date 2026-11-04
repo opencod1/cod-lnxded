@@ -32,7 +32,9 @@ BG_AnimationForString
 BG_CalculateViewAngles
 BG_CalculateView_DamageKick
 BG_CalculateWeaponAngles
+BG_CalculateWeaponPosition_BasePosition_angles
 BG_CalculateWeaponPosition_BobOffset
+BG_CalculateWeaponPosition_IdleAngles
 BG_CalculateWeaponPosition_Sway
 BG_CanItemBeGrabbed
 BG_CheckProne
@@ -507,6 +509,7 @@ HudElem_GetFont
 HudElem_GetMethod
 HudElem_SetAlignX
 HudElem_SetAlignY
+HudElem_SetAlpha
 HudElem_SetBoolean
 HudElem_SetColor
 HudElem_SetEnumString

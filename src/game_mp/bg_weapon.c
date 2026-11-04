@@ -3068,6 +3068,8 @@ then add the hip-fire share of it to the running weapon angles.  Each axis is
 forced to move at least 0.1 * frametime per frame and snaps on overshoot.
 ==============
 */
+#define HE_MAX( a, b )  ( ( a ) > ( b ) ? ( a ) : ( b ) )
+#define HE_MIN( a, b )  ( ( a ) < ( b ) ? ( a ) : ( b ) )
 static void BG_CalculateWeaponPosition_BasePosition_angles( pmWeaponAngleState_t *state, vec3_t angles ) {
 	const weaponInfo_t *weaponInfo;
 	const playerState_t *ps;
@@ -3091,11 +3093,7 @@ static void BG_CalculateWeaponPosition_BasePosition_angles( pmWeaponAngleState_t
 
 	if ( minSpeed < state->speed && ps->weaponstate != WEAPON_RELOADING ) {
 		frac = ( (rfloat)state->speed - minSpeed ) / ( (rfloat)ps->speed - minSpeed );
-		if ( !( 0.0f > frac ) && 1.0f < frac ) {
-			frac = 1.0f;
-		} else if ( 0.0f > frac ) {
-			frac = 0.0f;
-		}
+		frac = HE_MIN( 1.0f, HE_MAX( 0.0f, frac ) );
 		if ( ps->eFlags & EF_PRONE ) {
 			target[0] = weaponInfo->proneRotP * frac;
 			target[1] = weaponInfo->proneRotY * frac;
@@ -3114,10 +3112,10 @@ static void BG_CalculateWeaponPosition_BasePosition_angles( pmWeaponAngleState_t
 	}
 
 	if ( ps->fWeaponPosFrac != 0.0f ) {
-		float hipFrac = 1.0f - ps->fWeaponPosFrac;
-		target[0] = target[0] * hipFrac;
-		target[1] = target[1] * hipFrac;
-		target[2] = hipFrac * target[2];
+		frac = 1.0f - ps->fWeaponPosFrac;
+		target[0] = target[0] * frac;
+		target[1] = target[1] * frac;
+		target[2] = target[2] * frac;
 	}
 
 	for ( i = 0; i < 3; i++ ) {
@@ -3125,9 +3123,9 @@ static void BG_CalculateWeaponPosition_BasePosition_angles( pmWeaponAngleState_t
 			continue;
 		}
 		if ( (float)ps->proneViewHeight == ps->viewHeightCurrent ) {
-			delta = ( target[i] - state->moveOffset[i] ) * state->frametime * weaponInfo->posProneRotRate;
+			delta = state->frametime * ( target[i] - state->moveOffset[i] ) * weaponInfo->posProneRotRate;
 		} else {
-			delta = ( target[i] - state->moveOffset[i] ) * state->frametime * weaponInfo->posRotRate;
+			delta = state->frametime * ( target[i] - state->moveOffset[i] ) * weaponInfo->posRotRate;
 		}
 		if ( state->moveOffset[i] < target[i] ) {
 			limit = state->frametime * 0.1f;
@@ -3152,10 +3150,10 @@ static void BG_CalculateWeaponPosition_BasePosition_angles( pmWeaponAngleState_t
 
 	if ( ps->fWeaponPosFrac != 0.0f ) {
 		if ( ps->fWeaponPosFrac < 0.5f ) {
-			float fade = 1.0f - ( ps->fWeaponPosFrac + ps->fWeaponPosFrac );
-			angles[0] += state->moveOffset[0] * fade;
-			angles[1] += state->moveOffset[1] * fade;
-			angles[2] += fade * state->moveOffset[2];
+			frac = 1.0f - ( ps->fWeaponPosFrac + ps->fWeaponPosFrac );
+			angles[0] += state->moveOffset[0] * frac;
+			angles[1] += state->moveOffset[1] * frac;
+			angles[2] += state->moveOffset[2] * frac;
 		}
 	} else {
 		angles[0] += state->moveOffset[0];
@@ -3230,10 +3228,10 @@ static void BG_CalculateWeaponPosition_IdleAngles( pmWeaponAngleState_t *state, 
 		}
 	}
 
-	idle = amount * state->idleScale;
-	angles[2] += idle * FCAST( sin( state->time * 0.0005f ) ) * 0.04f;
-	angles[1] += idle * FCAST( sin( state->time * 0.0007f ) ) * 0.01f;
-	angles[0] += idle * FCAST( sin( state->time * 0.001f ) ) * 0.01f;
+	amount = amount * state->idleScale;
+	angles[2] += amount * FCAST( sin( state->time * 0.0005f ) ) * 0.04f;
+	angles[1] += amount * FCAST( sin( state->time * 0.0007f ) ) * 0.01f;
+	angles[0] += amount * FCAST( sin( state->time * 0.001f ) ) * 0.01f;
 }
 
 /*

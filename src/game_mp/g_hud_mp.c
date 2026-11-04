@@ -338,15 +338,8 @@ static void HudElem_SetAlpha( g_hudelem_t *elem, int fieldnum ) {
 	float   alpha;
 
 	alpha = Scr_GetFloat( 0 );
-	if ( !( 1.0f < alpha ) ) {
-		if ( 0.0f > alpha ) {
-			alpha = 0.0f;
-		}
-	} else {
-		alpha = 1.0f;
-	}
 
-	elem->color.rgba[3] = (int)( alpha * 255.0f + 0.5f );
+	elem->color.rgba[3] = G_InlineFtol( HE_MAX( 0.0f, HE_MIN( 1.0f, alpha ) ) * 255.0f );
 }
 
 /*
