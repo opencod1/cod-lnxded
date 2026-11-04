@@ -1007,11 +1007,7 @@ PM_LightLandingForSurface
 static int PM_LightLandingForSurface( void ) {
 	int surftype;
 
-	if ( pml.groundTrace.surfaceFlags & SURF_NOSTEPS ) {
-		return 0;
-	}
-	surftype = SURF_TYPE( pml.groundTrace.surfaceFlags );
-	if ( !surftype ) {
+	if ( ( pml.groundTrace.surfaceFlags & SURF_NOSTEPS ) || !( surftype = SURF_TYPE( pml.groundTrace.surfaceFlags ) ) ) {
 		return 0;
 	}
 	return EV_FOOTSTEP_WALK_DEFAULT + surftype;
@@ -1025,11 +1021,7 @@ PM_MediumLandingForSurface
 static int PM_MediumLandingForSurface( void ) {
 	int surftype;
 
-	if ( pml.groundTrace.surfaceFlags & SURF_NOSTEPS ) {
-		return 0;
-	}
-	surftype = SURF_TYPE( pml.groundTrace.surfaceFlags );
-	if ( !surftype ) {
+	if ( ( pml.groundTrace.surfaceFlags & SURF_NOSTEPS ) || !( surftype = SURF_TYPE( pml.groundTrace.surfaceFlags ) ) ) {
 		return 0;
 	}
 	return EV_FOOTSTEP_RUN_DEFAULT + surftype;
@@ -1096,13 +1088,12 @@ static void PM_CrashLand( void ) {
 	}
 
 	// calculate the exact velocity on landing
-	vel = pml.previous_velocity[2];
-	gravity = (float)pm->ps->gravity;
 	acc = -(rfloat)pm->ps->gravity;
 
 	a = acc / 2;
-	b = vel;
 	c = (rfloat)pml.previous_origin[2] - pm->ps->origin[2];
+	vel = pml.previous_velocity[2];
+	b = vel;
 
 	den = b * b - 4 * a * c;
 	if ( den < 0 ) {
@@ -1111,7 +1102,7 @@ static void PM_CrashLand( void ) {
 	t = ( -b - sqrt( den ) ) / ( 2 * a );
 
 	delta = ( vel + t * acc ) * -1;
-	height = delta * delta / ( 2 * gravity );
+	height = delta * delta / ( 2 * (float)pm->ps->gravity );
 
 	if ( pm->debugLevel ) {
 		Com_Printf( "landing vel: %.1f fall height: %.1f\n", delta, height );
@@ -1131,11 +1122,7 @@ static void PM_CrashLand( void ) {
 		damage = (int)( ( height - bg_fallDamageMinHeight.value )
 						/ ( bg_fallDamageMaxHeight.value - bg_fallDamageMinHeight.value )
 						* 100.0f );
-		if ( damage < 0 ) {
-			damage = 0;
-		} else if ( damage > 100 ) {
-			damage = 100;
-		}
+		damage = damage < 0 ? 0 : ( damage > 100 ? 100 : damage );
 	}
 
 	if ( pm->waterlevel == 2 ) {
@@ -1145,10 +1132,10 @@ static void PM_CrashLand( void ) {
 	if ( height <= 12.0f ) {
 		viewKick = 0;
 	} else {
-		viewKick = (int)( ( ( height - 12.0f ) * 0.038461540f + 1.0f ) * 4.0f );
-		if ( viewKick > 24 ) {
-			viewKick = 24;
-		}
+		viewKick = (int)( ( height - 12.0f ) / 26.0f * 4.0f + 4.0f );
+	}
+	if ( viewKick > 24 ) {
+		viewKick = 24;
 	}
 
 	if ( pm->ps->fJumpOriginZ < -0.001f || pm->ps->fJumpOriginZ > 0.001f ) {
@@ -1160,9 +1147,7 @@ static void PM_CrashLand( void ) {
 		if ( pm->debugLevel ) {
 			Com_Printf( "falling damage: %i\n", damage );
 		}
-		if ( damage >= 100 || ( pml.groundTrace.surfaceFlags & SURF_SLICK ) ) {
-			VectorScale( pm->ps->velocity, 0.67000002f, pm->ps->velocity );
-		} else {
+		if ( damage < 100 && !( pml.groundTrace.surfaceFlags & SURF_SLICK ) ) {
 			stunTime = 35 * damage + 500;
 			if ( stunTime > 2000 ) {
 				stunTime = 2000;
@@ -1172,7 +1157,7 @@ static void PM_CrashLand( void ) {
 			} else if ( stunTime >= 1500 ) {
 				speedMult = 0.2f;
 			} else {
-				stunFrac = ( (rfloat)stunTime - 500.0f ) * 0.001f;
+				stunFrac = ( (rfloat)stunTime - 500.0f ) / 1000.0f;
 				speedMult = 0.5f - stunFrac * 0.30000001f;
 			}
 			if ( pm->debugLevel > 1 ) {
@@ -1181,6 +1166,8 @@ static void PM_CrashLand( void ) {
 			pm->ps->pm_time = stunTime;
 			pm->ps->pm_flags |= PMF_TIME_LAND;
 			VectorScale( pm->ps->velocity, speedMult, pm->ps->velocity );
+		} else {
+			VectorScale( pm->ps->velocity, 0.67000002f, pm->ps->velocity );
 		}
 		BG_AddPredictableEventToPlayerstate( PM_DamageLandingForSurface(), damage, pm->ps );
 		return;
