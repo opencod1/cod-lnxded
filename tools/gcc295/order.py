@@ -20,11 +20,11 @@ import match as M
 def object_layout(path):
     """[(offset, name, size, is_global)] for the functions in .text, by offset."""
     e = M.Elf(path)
-    text = next(i for i, s in enumerate(e.secs) if e.name_of(s) == ".text") if hasattr(e, "name_of") else None
+    text = e.names.index(".text")
     out = []
     for name, val, size, info, shndx in e.symbols(".symtab"):
         if (info & 15) == 2 and size and 0 < shndx < len(e.secs):
-            if text is None or shndx == text:
+            if shndx == text:
                 out.append((val, name, size, (info >> 4) == 1))
     return sorted(out)
 

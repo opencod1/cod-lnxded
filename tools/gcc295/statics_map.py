@@ -1,0 +1,114 @@
+"""Work out which retail address each of our static functions lives at, and record it.
+
+Retail has no symbols for static functions, so match.py cannot compare them by name. This names
+them in two ways: a call from a function we can already align tells us where its callee is, and
+the rest go to the retail static in the same file whose instructions are most alike. The result,
+tools/gcc295/statics_map.txt, is what match.py reads to treat them like exported functions.
+
+usage:
+    python tools/gcc295/statics_map.py
+"""
+import bisect
+import difflib
+import os
+import re
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import match as M
+import order as O
+import statics as S
+import capstone
+
+MAP = os.path.join(os.path.dirname(os.path.abspath(__file__)), "statics_map.txt")
+md = capstone.Cs(capstone.CS_ARCH_X86, capstone.CS_MODE_32)
+md.syntax = capstone.CS_OPT_SYNTAX_ATT
+
+
+def norm(code):
+    out = []
+    for i in md.disasm(bytes(code), 0):
+        t = i.mnemonic + " " + i.op_str
+        if t.startswith(("nop", "lea esi", "leal (%esi)", "movl %esi, %esi")):
+            continue
+        t = re.sub(r"^(j\w+|call\w*) .*", r"\1", t)
+        t = re.sub(r"(?<![-\w$])0x[0-9a-f]{3,}(?=\(|,|$)|\$0x[0-9a-f]{3,}", "N", t)
+        out.append(t)
+    return out
+
+
+def calls(code):
+    """[(offset of the call, target offset)] for direct calls, in function-relative terms."""
+    out = []
+    for i in md.disasm(bytes(code), 0):
+        if i.bytes[0] == 0xE8 and i.size == 5:
+            out.append((i.address, i.address + 5 + int.from_bytes(i.bytes[1:5], "little", signed=True)))
+    return out
+
+
+def main():
+    R = M.retail_funcs(True)
+    unnamed = S.retail_unnamed(R)
+    unnamed_at = {a: b for a, b in unnamed}
+    claimed = {}
+    objs = []
+    for src in M.game_sources():
+        obj = M.compile_one(src, M.DEFAULT_FLAGS, False, None, ".whole")
+        if obj:
+            objs.append((src, obj))
+    # by call: the function must be aligned instruction for instruction with retail
+    for src, obj in objs:
+        e = M.Elf(obj)
+        text = e.sec(".text")
+        funcs = sorted((v, n, s, (i >> 4)) for n, v, s, i, sh in e.symbols(".symtab") if (i & 15) == 2 and s and sh)
+        locals_at = {v: n for v, n, s, bind in funcs if bind == 0}
+        for v, n, s, bind in funcs:
+            if bind == 0 or n not in R:
+                continue
+            ours = calls(e.d[text[4] + v:text[4] + v + s])
+            theirs = calls(R[n][1])
+            if [o for o, t in ours] != [o for o, t in theirs] and len(ours) != len(theirs):
+                continue
+            for (oo, ot), (ro, rt) in zip(ours, theirs):
+                callee = locals_at.get(v + ot)
+                target = R[n][0] + rt
+                if callee and target in unnamed_at:
+                    claimed.setdefault((os.path.basename(src), callee), target)
+    print("named by calls: %d" % len(claimed))
+    # by likeness, within each file's retail range
+    used = set(claimed.values())
+    for src, obj in objs:
+        base = os.path.basename(src)
+        funcs = S.static_funcs(obj)
+        layout = [n for o, n, s, g in O.object_layout(obj) if g and n in R]
+        if not layout or not funcs:
+            continue
+        lo = min(R[n][0] for n in layout) - 0x3000
+        hi = max(R[n][0] + len(R[n][1]) for n in layout) + 0x3000
+        near = [(a, b, norm(b)) for a, b in unnamed if lo <= a <= hi]
+        pairs = []
+        for name, (val, b, mask) in funcs.items():
+            if (base, name) in claimed:
+                continue
+            nb = norm(b)
+            for a, r, nr in near:
+                if a in used or abs(len(nb) - len(nr)) > max(6, len(nb) // 4):
+                    continue
+                ratio = difflib.SequenceMatcher(None, nb, nr, autojunk=False).quick_ratio()
+                if ratio < 0.6:
+                    continue
+                ratio = difflib.SequenceMatcher(None, nb, nr, autojunk=False).ratio()
+                pairs.append((ratio, name, a))
+        for ratio, name, a in sorted(pairs, reverse=True):
+            if a not in used and (base, name) not in claimed and ratio >= 0.6:
+                claimed[(base, name)] = a
+                used.add(a)
+    with open(MAP, "w", newline="\n") as f:
+        for (base, name), a in sorted(claimed.items(), key=lambda kv: kv[1]):
+            size = len(unnamed_at[a])
+            f.write("%s %s %#x %d\n" % (base, name, a, size))
+    print("named %d of %d retail statics" % (len(claimed), len(unnamed)))
+
+
+if __name__ == "__main__":
+    main()

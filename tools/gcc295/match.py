@@ -32,6 +32,8 @@ RETAIL = r"E:\2026\CoD1symbols\1.1\Linux\game.mp.i386.so"
 OUT = os.path.join(REPO, "build-gcc295")
 # functions known to match; a run that loses one reports it and exits 1
 BASELINE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "matching.txt")
+# static functions have no symbols in retail: statics_map.py says where they are
+STATICS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "statics_map.txt")
 # Retail's flags as far as the code shows: -O3 (small functions inlined), frame pointer kept,
 # IEEE float compares (no -ffast-math; the inline fsqrt is glibc 2.1's <bits/mathinline.h>),
 # default -mcpu=pentiumpro of an i686-pc-linux-gnu compiler.
@@ -70,7 +72,36 @@ class Elf:
         return out
 
 
-def retail_funcs():
+def statics_map():
+    """{(source file stem, name): (retail address, size with padding)} from statics_map.py."""
+    out = {}
+    if os.path.isfile(STATICS):
+        for line in open(STATICS):
+            base, name, addr, size = line.split()
+            out[(os.path.splitext(base)[0], name)] = (int(addr, 16), int(size))
+    return out
+
+
+def trim_padding(b):
+    """A static's size isn't recorded: it ends at the last ret with only padding after it."""
+    pads = (b"\x90", b"\x89\xf6", b"\x8d\x76\x00", b"\x8d\x74\x26\x00",
+            b"\x8d\xb6\x00\x00\x00\x00", b"\x8d\xb4\x26\x00\x00\x00\x00")
+    def padding(x):
+        while x:
+            for p in pads:
+                if x.startswith(p):
+                    x = x[len(p):]
+                    break
+            else:
+                return False
+        return True
+    for i in range(len(b) - 1, -1, -1):
+        if b[i] == 0xC3 and padding(b[i + 1:]):
+            return b[:i + 1]
+    return b
+
+
+def retail_funcs(exported_only=False):
     e = Elf(RETAIL)
     text = e.sec(".text")
     out = {}
@@ -78,6 +109,10 @@ def retail_funcs():
         if (info & 15) == 2 and shndx and size:
             off = val - text[3] + text[4]
             out[name] = (val, e.d[off:off + size])
+    if not exported_only:
+        for (base, name), (val, size) in statics_map().items():
+            off = val - text[3] + text[4]
+            out.setdefault(name, (val, trim_padding(e.d[off:off + size])))
     return out
 
 
@@ -106,8 +141,10 @@ def object_funcs(path):
                 off, info = struct.unpack_from("<II", e.d, s[4] + k)
                 relocs.setdefault(target, set()).update(range(off, off + 4))
     out = {}
+    stem = os.path.basename(path).split(".")[0]
+    mapped = {n for b, n in statics_map() if b == stem}
     for name, val, size, info, shndx in e.symbols(".symtab"):
-        if (info & 15) == 2 and (info >> 4) in (1, 2) and size and 0 < shndx < len(e.secs):
+        if (info & 15) == 2 and ((info >> 4) in (1, 2) or name in mapped) and size and 0 < shndx < len(e.secs):
             s = e.secs[shndx]
             b = e.d[s[4] + val:s[4] + val + size]
             mask = {o - val for o in relocs.get(shndx, ()) if val <= o < val + size}
