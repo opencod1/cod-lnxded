@@ -4818,16 +4818,17 @@ taken from the matching .txt.
 void Scr_ParseGameTypeList( void ) {
 	char fileList[4096];
 	char buffer[MAX_STRING_CHARS];
-	char        *text;
-	const char  *token;
-	const char  *name;
-	char        *ext;
 	fileHandle_t f;
-	int numFiles;
-	int count;
+	char        *text;
 	int i;
-	int len;
 	int fileLen;
+	int count;
+	int numFiles;
+	scr_gameTypeEntry_t *gameType;
+	const char  *token;
+	char        *name;
+	char        *p;
+	int len;
 
 	count = 0;
 	memset( g_scr_data.gameTypes, 0, sizeof( g_scr_data.gameTypes ) );
@@ -4836,6 +4837,7 @@ void Scr_ParseGameTypeList( void ) {
 	name = fileList;
 
 	for ( i = 0; i < numFiles; i++ ) {
+		gameType = &g_scr_data.gameTypes[count];
 		len = strlen( name );
 
 		if ( name[0] == '_' ) {
@@ -4843,9 +4845,8 @@ void Scr_ParseGameTypeList( void ) {
 			continue;
 		}
 
-		ext = (char *)&name[len - 4];
-		if ( !Q_stricmp( ext, ".gsc" ) ) {
-			*ext = 0;
+		if ( !Q_stricmp( &name[len - 4], ".gsc" ) ) {
+			name[len - 4] = 0;
 		}
 
 		if ( count == MAX_GAMETYPES ) {
@@ -4856,7 +4857,13 @@ void Scr_ParseGameTypeList( void ) {
 
 		g_scr_data.gameTypes[count].name = trap_Hunk_AllocLowInternal( strlen( name ) );
 		strcpy( g_scr_data.gameTypes[count].name, name );
-		strlwr( g_scr_data.gameTypes[count].name );
+		p = g_scr_data.gameTypes[count].name;
+		if ( p ) {
+			while ( *p ) {
+				*p = tolower( *p );
+				p++;
+			}
+		}
 
 		fileLen = trap_FS_FOpenFile( va( "maps/mp/gametypes/%s.txt", name ), &f, FS_READ );
 
@@ -4868,22 +4875,22 @@ void Scr_ParseGameTypeList( void ) {
 				Com_Printf( "WARNING: GameType description file %s is too big to load.\n",
 							va( "maps/mp/gametypes/%s.txt", name ) );
 			}
-			g_scr_data.gameTypes[count].displayName = g_scr_data.gameTypes[count].name;
-			g_scr_data.gameTypes[count].teamBased = 0;
+			gameType->teamBased = 0;
+			gameType->displayName = gameType->name;
 		} else {
 			memset( buffer, 0, sizeof( buffer ) );
 			trap_FS_Read( buffer, fileLen, f );
 
 			text = buffer;
 			token = Com_Parse( &text );
-			g_scr_data.gameTypes[count].displayName = trap_Hunk_AllocLowInternal( strlen( token ) );
-			strcpy( g_scr_data.gameTypes[count].displayName, token );
+			gameType->displayName = trap_Hunk_AllocLowInternal( strlen( token ) );
+			strcpy( gameType->displayName, token );
 
 			token = Com_Parse( &text );
 			if ( token && !Q_stricmp( token, "team" ) ) {
-				g_scr_data.gameTypes[count].teamBased = 1;
+				gameType->teamBased = 1;
 			} else {
-				g_scr_data.gameTypes[count].teamBased = 0;
+				gameType->teamBased = 0;
 			}
 		}
 
