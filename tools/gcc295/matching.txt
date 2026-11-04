@@ -93,6 +93,7 @@ BG_PlayerStateToEntityState
 BG_PlayerStateToEntityStateExtrapolate
 BG_PlayerTouchesItem
 BG_Player_DoControllers
+BG_RunLerpFrameRate
 BG_SetPlayerWeaponForSlot
 BG_SetupAmmoIndexes
 BG_SetupClipIndexes
@@ -609,6 +610,7 @@ PM_WeaponUseAmmo
 PM_Weapon_CheckFiringAmmo
 PM_Weapon_CheckForChangeWeapon
 PM_Weapon_CheckForMelee
+PM_Weapon_CheckForReload
 PM_Weapon_FinishMelee
 PM_Weapon_FinishReload
 PM_Weapon_FireWeapon

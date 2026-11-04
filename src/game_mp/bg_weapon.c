@@ -2378,13 +2378,13 @@ static void PM_Weapon_CheckForReload( void ) {
 	wantReload = qfalse;
 
 	if ( pml.weaponInfo->segmentedReload ) {
-		ps = pm->ps;
-		if ( ( ps->weaponstate == WEAPON_RELOAD_START || ps->weaponstate == WEAPON_RELOADING )
+		playerState_t *cur = pm->ps;
+		if ( ( cur->weaponstate == WEAPON_RELOAD_START || cur->weaponstate == WEAPON_RELOADING )
 			 && ( pm->cmd.buttons & BUTTON_ATTACK ) && !( pm->oldcmd.buttons & BUTTON_ATTACK ) ) {
-			if ( ps->weaponstate == WEAPON_RELOAD_START ) {
-				ps->weaponstate = WEAPON_RELOAD_START_INTERUPT;
-			} else if ( ps->weaponstate == WEAPON_RELOADING ) {
-				ps->weaponstate = WEAPON_RELOADING_INTERUPT;
+			if ( cur->weaponstate == WEAPON_RELOAD_START ) {
+				cur->weaponstate = WEAPON_RELOAD_START_INTERUPT;
+			} else if ( cur->weaponstate == WEAPON_RELOADING ) {
+				cur->weaponstate = WEAPON_RELOADING_INTERUPT;
 			}
 		}
 	}

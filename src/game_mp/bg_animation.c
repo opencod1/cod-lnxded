@@ -2008,6 +2008,8 @@ static void BG_RunLerpFrameRate( clientInfo_t *ci, lerpFrame_t *lf, int newAnima
 
 	tree = ci->animTree;
 	sa.anims = (unsigned short)Scr_GetAnimsIndex( bgs_animScriptData.animTreeIndex );
+	if ( 0 ) {
+	}
 
 	animNum = newAnimation & ~ANIM_TOGGLEBIT;
 	if ( newAnimation != lf->animationNumber || ( !lf->animation && animNum ) ) {
@@ -2041,18 +2043,21 @@ static void BG_RunLerpFrameRate( clientInfo_t *ci, lerpFrame_t *lf, int newAnima
 					lf->animSpeedScale = 0.1f;
 				}
 			} else if ( scale > 2.0f ) {
-				if ( animation->flags & ANIMFL_LADDER ) {
-					if ( scale > 4.0f ) {
-						lf->animSpeedScale = 4.0f;
-					}
-				} else if ( animation->moveSpeed > 150 ) {
-					lf->animSpeedScale = 2.0f;
-				} else {
-					if ( animation->moveSpeed >= 20 ) {
-						maxScale = 3.0f - (float)( animation->moveSpeed - 20 ) / 130.0f;
+				if ( !( animation->flags & ANIMFL_LADDER ) ) {
+					if ( animation->moveSpeed > 150 ) {
+						lf->animSpeedScale = 2.0f;
 					} else {
-						maxScale = 3.0f;
+						if ( animation->moveSpeed < 20 ) {
+							maxScale = 3.0f;
+						} else {
+							maxScale = 3.0f - (float)( animation->moveSpeed - 20 ) / 130.0f;
+						}
+						if ( scale > maxScale ) {
+							lf->animSpeedScale = maxScale;
+						}
 					}
+				} else {
+					maxScale = 4.0f;
 					if ( scale > maxScale ) {
 						lf->animSpeedScale = maxScale;
 					}
