@@ -916,8 +916,7 @@ static void PM_UFOMove( void ) {
 		if ( (float)pm->cmd.upmove == 0 ) {
 			speed = 0;
 		} else {
-			pm->ps->velocity[1] = 0;
-			pm->ps->velocity[0] = 0;
+			pm->ps->velocity[0] = pm->ps->velocity[1] = 0;
 			pm->ps->velocity[2] = (float)pm->cmd.upmove;
 			speed = 127.0f;
 		}
@@ -955,7 +954,8 @@ static void PM_UFOMove( void ) {
 		vec3_t up;
 		vec3_t forward;
 
-		VectorSet( up, 0, 0, 1 );
+		up[0] = up[1] = 0;
+		up[2] = 1;
 		CrossProduct( up, pml.right, forward );
 
 		for ( i = 0 ; i < 3 ; i++ ) {

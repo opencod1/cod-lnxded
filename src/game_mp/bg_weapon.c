@@ -603,14 +603,15 @@ Allocate one weaponInfo_t and point every string field at the shared "".
 static weaponInfo_t *InitWeaponInfo( int weapIndex, const parseField_t *fields, int numFields ) {
 	weaponInfo_t *weaponInfo;
 	int i;
+	const parseField_t *field;
 
 	weaponInfo = trap_Hunk_AllocLowInternal( sizeof( weaponInfo_t ) );
 	bg_weaponInfo[weapIndex] = weaponInfo;
 	weaponInfo->weapIndex = weapIndex;
 	SetConfigString( (char **)&weaponInfo->szInternalName, "" );
-	for ( i = 0; i < numFields; i++, fields++ ) {
-		if ( fields->type == WFT_STRING ) {
-			SetConfigString( (char **)( (byte *)weaponInfo + fields->ofs ), "" );
+	for ( i = 0, field = fields; i < numFields; i++, field++ ) {
+		if ( field->type == WFT_STRING ) {
+			SetConfigString( (char **)( (byte *)weaponInfo + field->ofs ), "" );
 		}
 	}
 	return weaponInfo;
