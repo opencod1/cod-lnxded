@@ -228,6 +228,7 @@ G_CalcTagParentAxis
 G_CalcTagParentRelAxis
 G_CallSpawn
 G_CallSpawnEntity
+G_CheckForCursorHints
 G_CheckForPreventFriendlyFire
 G_CheckHitTriggerDamage
 G_ClientStopUsingTurret
@@ -369,7 +370,6 @@ Info_Validate
 Info_ValueForKey
 InitMover
 InitMoverRotate
-InitScriptMover
 InitSentientTrigger
 InitTrigger
 IntermissionClientEndFrame
@@ -481,7 +481,6 @@ QuatRatioEigenTrace
 RadiusFromBounds
 Rand_Init
 Reached_BinaryMover
-Reached_ScriptMover
 RegisterItem
 RespawnItem
 Respond_trigger_damage
@@ -511,9 +510,6 @@ SP_light
 SP_misc_model
 SP_misc_spawner
 SP_misc_teleporter_dest
-SP_script_brushmodel
-SP_script_model
-SP_script_origin
 SP_target_location
 SP_trigger_damage
 SP_trigger_hurt
@@ -659,21 +655,6 @@ Scr_Shutdown
 Scr_ShutdownSystem
 Scr_SkipSource
 Scr_StartupGameType
-ScriptEntCmdGetCommandTimes
-ScriptEntCmd_GravityMove
-ScriptEntCmd_MoveTo
-ScriptEntCmd_MoveX
-ScriptEntCmd_MoveY
-ScriptEntCmd_MoveZ
-ScriptEntCmd_NotSolid
-ScriptEntCmd_RotatePitch
-ScriptEntCmd_RotateRoll
-ScriptEntCmd_RotateVelocity
-ScriptEntCmd_RotateYaw
-ScriptEntCmd_Solid
-ScriptEnt_GetMethod
-ScriptEnt_MoveAxis
-ScriptEnt_RotateAxis
 SendScoreboardMessageToAllIntermissionClients
 SetClientViewAngle
 SetMoverState

@@ -634,6 +634,11 @@ void ScriptEntCmd_RotateTo( int entnum ) {
 		dest[i] = AngleSubtract( angles[i], ent->r.currentAngles[i] ) + ent->r.currentAngles[i];
 	}
 
+	ScriptMover_Rotate( ent, dest, time, accelTime, decelTime );
+}
+
+/*
+#else
 	ScriptMover_SetupMove( &ent->s.apos, dest, time, accelTime, decelTime, ent->r.currentAngles,
 						   &ent->closespeed, &ent->angle, &ent->random, ent->movedir, ent->rotate,
 						   ent->TargetAngles );
@@ -641,6 +646,7 @@ void ScriptEntCmd_RotateTo( int entnum ) {
 }
 
 /*
+#endif
 ================
 ScriptEnt_RotateAxis
 

@@ -450,15 +450,14 @@ G_CheckForCursorHints
 ==============
 */
 void G_CheckForCursorHints( gentity_t *ent ) {
+	activateEnt_t activateEnts[MAX_GENTITIES];
+	int hintString;
 	gclient_t   *client;
+	int numActivateEnts;
 	gentity_t   *other;
 	gitem_t     *item;
-	weaponInfo_t *weapInfo;
-	activateEnt_t activateEnts[MAX_GENTITIES];
-	int numActivateEnts;
 	int i;
 	int hintType;
-	int hintString;
 
 	client = ent->client;
 	client->ps.serverCursorHint = 0;
@@ -469,20 +468,24 @@ void G_CheckForCursorHints( gentity_t *ent ) {
 		return;
 	}
 
+	client->ps.serverCursorHint = 0;
+	hintType = 0;
+	client->ps.serverCursorHintVal = 0;
 	client->ps.serverCursorHintString = -1;
 	hintString = -1;
-	client->ps.serverCursorHint = 0;
-	client->ps.serverCursorHintVal = 0;
 
 	numActivateEnts = G_GetActivateEnt( ent, activateEnts );
 	if ( !numActivateEnts ) {
 		return;
 	}
 
-	hintType = 0;
 	for ( i = 0; i < numActivateEnts; i++ ) {
 		other = activateEnts[i].ent;
 		client->ps.serverCursorHintTrace.entityNum = other->s.number;
+
+		if ( !other ) {
+			goto done;
+		}
 
 		if ( other->s.number == ENTITYNUM_WORLD ) {
 			if ( ( client->ps.serverCursorHintTrace.surfaceFlags & SURF_LADDER )
@@ -499,7 +502,10 @@ void G_CheckForCursorHints( gentity_t *ent ) {
 		if ( other->s.eType == ET_GENERAL ) {
 			if ( other->classname == scr_const.trigger_use ) {
 				hintType = other->s.dmgFlags;
-				if ( hintType && other->s.scale != HINT_STRING_NONE ) {
+				if ( !hintType ) {
+					goto done;
+				}
+				if ( other->s.scale != HINT_STRING_NONE ) {
 					hintString = other->s.scale;
 				}
 			}
@@ -507,27 +513,27 @@ void G_CheckForCursorHints( gentity_t *ent ) {
 			if ( !G_IsTurretUsable( other, ent ) ) {
 				continue;
 			}
-			weapInfo = BG_GetInfoForWeapon( other->s.weapon );
 			hintType = HINT_MG42;
-			if ( *weapInfo->useHintString ) {
-				hintString = weapInfo->useHintStringIndex;
+			if ( *BG_GetInfoForWeapon( other->s.weapon )->useHintString ) {
+				hintString = BG_GetInfoForWeapon( other->s.weapon )->useHintStringIndex;
 			}
 		} else if ( other->s.eType == ET_ITEM ) {
 			item = &bg_itemlist[other->item - bg_itemlist];
 			switch ( item->giType ) {
+			case IT_BAD:
+				break;
+			case IT_HEALTH:
+				hintType = HINT_HEALTH;
+				break;
 			case IT_WEAPON:
-				hintType = item->giTag;
-				if ( Com_BitCheck( ent->client->ps.weapons, item->giTag ) ) {
-					hintType += HINT_AMMO_FIRST - 1;
+				if ( !Com_BitCheck( ent->client->ps.weapons, item->giTag ) ) {
+					hintType = item->giTag + ( HINT_WEAPON_FIRST - 1 );
 				} else {
-					hintType += HINT_WEAPON_FIRST - 1;
+					hintType = item->giTag + ( HINT_AMMO_FIRST - 1 );
 				}
 				break;
 			case IT_AMMO:
 				hintType = item->giTag + ( HINT_AMMO_FIRST - 1 );
-				break;
-			case IT_HEALTH:
-				hintType = HINT_HEALTH;
 				break;
 			}
 		} else if ( other->s.eType == ET_MOVER ) {
