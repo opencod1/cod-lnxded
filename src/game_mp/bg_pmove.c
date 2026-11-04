@@ -1745,9 +1745,8 @@ Sets mins, maxs and viewHeightTarget
 ==============
 */
 static void PM_CheckDuck( void ) {
+	playerState_t *ps;
 	trace_t trace;
-	vec3_t start;
-	vec3_t end;
 	int wasProne;
 	int wasStanding;
 	float jumpHeight;
@@ -1783,12 +1782,13 @@ static void PM_CheckDuck( void ) {
 	if ( pm->ps->pm_type >= PM_DEAD ) {
 		pm->maxs[2] = pm->ps->maxs[2];
 		pm->ps->viewHeightTarget = pm->ps->deadViewHeight;
-		if ( pm->ps->pm_flags & PMF_PRONE ) {
+		ps = pm->ps;
+		if ( ps->pm_flags & PMF_PRONE ) {
 			pm->trace = pm->trace2;
 		} else {
 			pm->trace = pm->trace3;
 		}
-		pm->ps->eFlags |= EF_CAPSULE;
+		ps->eFlags |= EF_CAPSULE;
 		PM_ViewHeightAdjust();
 		return;
 	}
@@ -1904,9 +1904,12 @@ static void PM_CheckDuck( void ) {
 		if ( !wasProne ) {
 			// just went prone: slide the body to a clear spot and pick a
 			// direction to lie in
+			vec3_t end;
+			vec3_t start;
+
 			if ( pm->cmd.forwardmove || pm->cmd.rightmove ) {
 				pm->ps->pm_flags &= ~PMF_PRONE_MOVEOVERRIDE;
-				pm->ps->pm_flags &= ~PMF_ADS;
+				PM_ClearAimDownSightFlag();
 			}
 
 			if ( !( pm->ps->pm_flags & PMF_ADS ) && pm->cmd.forwardmove ) {
@@ -1944,7 +1947,7 @@ static void PM_CheckDuck( void ) {
 				pm->ps->proneDirectionPitch = 0;
 			}
 
-			pitch = AngleNormalize180( pm->ps->proneDirectionPitch - pm->ps->viewangles[PITCH] );
+			pitch = AngleDelta( pm->ps->proneDirectionPitch, pm->ps->viewangles[PITCH] );
 			if ( pitch < -45.0f ) {
 				pm->ps->proneTorsoPitch = pm->ps->viewangles[PITCH] - 45.0f;
 			} else if ( pitch > 45.0f ) {
@@ -1964,12 +1967,13 @@ static void PM_CheckDuck( void ) {
 		pm->ps->viewHeightTarget = pm->ps->standViewHeight;
 	}
 
-	if ( pm->ps->pm_flags & PMF_PRONE ) {
+	ps = pm->ps;
+	if ( ps->pm_flags & PMF_PRONE ) {
 		pm->trace = pm->trace2;
 	} else {
 		pm->trace = pm->trace3;
 	}
-	pm->ps->eFlags |= EF_CAPSULE;
+	ps->eFlags |= EF_CAPSULE;
 
 	PM_ViewHeightAdjust();
 }
