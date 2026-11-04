@@ -100,6 +100,7 @@ Blocked_Door
 Blocked_DoorRotate
 Bullet_Endpos
 Bullet_Fire
+Bullet_Fire_Extended
 ByteToDir
 CalcMuzzlePoint
 CalcMuzzlePoints
@@ -124,6 +125,8 @@ ClientNumberFromString
 ClientSpawn
 ClientThink
 ClientUserinfoChanged
+Cmd_Activate_f
+Cmd_CallVote_f
 Cmd_EntityCount_f
 Cmd_Fogswitch_f
 Cmd_FollowCycle_f
@@ -131,10 +134,12 @@ Cmd_GameCommand_f
 Cmd_Give_f
 Cmd_God_f
 Cmd_Kill_f
+Cmd_MenuResponse_f
 Cmd_Noclip_f
 Cmd_Notarget_f
 Cmd_Score_f
 Cmd_SetViewpos_f
+Cmd_Take_f
 Cmd_UFO_f
 Cmd_Vote_f
 Cmd_Where_f

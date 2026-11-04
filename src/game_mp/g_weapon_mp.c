@@ -149,8 +149,7 @@ void Bullet_Fire_Extended( gentity_t *passEnt, gentity_t *attacker, vec3_t start
 	gentity_t   *tent;
 	gentity_t   *traceEnt;
 	vec3_t dir;
-	vec3_t boxMin, boxMax;
-	rfloat dot, scale;
+	float dot;
 	int dflags;
 	int mod;
 
@@ -183,6 +182,8 @@ void Bullet_Fire_Extended( gentity_t *passEnt, gentity_t *attacker, vec3_t start
 	traceEnt = &g_entities[tr.entityNum];
 
 	if ( g_debugBullets.integer <= -2 ) {
+		vec3_t boxMin, boxMax;
+
 		gentity_t *tent;
 
 		VectorCopy( traceEnt->r.currentOrigin, boxMin );
@@ -198,9 +199,9 @@ void Bullet_Fire_Extended( gentity_t *passEnt, gentity_t *attacker, vec3_t start
 	VectorSubtract( end, start, dir );
 	VectorNormalize( dir );
 	dot = DotProduct( dir, tr.normal ) * -2.0f;
-	dir[0] = tr.normal[0] * dot + dir[0];
-	dir[1] = tr.normal[1] * dot + dir[1];
-	dir[2] = tr.normal[2] * dot + dir[2];
+	dir[0] = dir[0] + tr.normal[0] * dot;
+	dir[1] = dir[1] + tr.normal[1] * dot;
+	dir[2] = dir[2] + tr.normal[2] * dot;
 
 	if ( !( tr.surfaceFlags & SURF_SKY ) && !traceEnt->client ) {
 		tent = G_TempEntity( tr.endpos, fireInfo->weapInfo->rifleBullet ? EV_BULLET_HIT_LARGE
@@ -214,17 +215,19 @@ void Bullet_Fire_Extended( gentity_t *passEnt, gentity_t *attacker, vec3_t start
 	if ( tr.contents & CONTENTS_GLASS ) {
 
 		// come out the far side, further along the more oblique the hit was
-		VectorSubtract( end, start, dir );
-		VectorNormalize( dir );
-		dot = -DotProduct( dir, tr.normal );
+		vec3_t exitDir;
+
+		VectorSubtract( end, start, exitDir );
+		VectorNormalize( exitDir );
+		dot = -DotProduct( tr.normal, exitDir );
 		if ( dot >= 0.125f ) {
-			scale = 0.25f / dot;
+			dot = 0.25f / dot;
 		} else {
-			scale = 0;
+			dot = 0;
 		}
-		start[0] = dir[0] * scale + tr.endpos[0];
-		start[1] = dir[1] * scale + tr.endpos[1];
-		start[2] = dir[2] * scale + tr.endpos[2];
+		start[0] = exitDir[0] * dot + tr.endpos[0];
+		start[1] = exitDir[1] * dot + tr.endpos[1];
+		start[2] = exitDir[2] * dot + tr.endpos[2];
 		Bullet_Fire_Extended( passEnt, attacker, start, end, damage, depth + 1, fireInfo, owner );
 		return;
 	}

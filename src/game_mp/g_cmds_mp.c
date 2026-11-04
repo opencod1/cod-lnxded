@@ -361,7 +361,6 @@ Take items from a client
 void Cmd_Take_f( gentity_t *ent ) {
 	char        *name;
 	int i;
-	int weapon;
 	qboolean take_all;
 	int amount;
 
@@ -413,15 +412,15 @@ void Cmd_Take_f( gentity_t *ent ) {
 
 	if ( take_all || Q_stricmpn( name, "ammo", 4 ) == 0 ) {
 		if ( amount ) {
-			weapon = ent->client->ps.weapon;
-			if ( weapon ) {
-				ent->client->ps.ammo[ BG_AmmoForWeapon( weapon ) ] -= amount;
-				if ( ent->client->ps.ammo[ BG_AmmoForWeapon( weapon ) ] < 0 ) {
-					ent->client->ps.ammoclip[ BG_ClipForWeapon( weapon ) ] +=
-						ent->client->ps.ammo[ BG_AmmoForWeapon( weapon ) ];
-					ent->client->ps.ammo[ BG_AmmoForWeapon( weapon ) ] = 0;
-					if ( ent->client->ps.ammoclip[ BG_ClipForWeapon( weapon ) ] < 0 ) {
-						ent->client->ps.ammoclip[ BG_ClipForWeapon( weapon ) ] = 0;
+			if ( ent->client->ps.weapon ) {
+				i = ent->client->ps.weapon;
+				ent->client->ps.ammo[ BG_AmmoForWeapon( i ) ] -= amount;
+				if ( ent->client->ps.ammo[ BG_AmmoForWeapon( i ) ] < 0 ) {
+					ent->client->ps.ammoclip[ BG_ClipForWeapon( i ) ] +=
+						ent->client->ps.ammo[ BG_AmmoForWeapon( i ) ];
+					ent->client->ps.ammo[ BG_AmmoForWeapon( i ) ] = 0;
+					if ( ent->client->ps.ammoclip[ BG_ClipForWeapon( i ) ] < 0 ) {
+						ent->client->ps.ammoclip[ BG_ClipForWeapon( i ) ] = 0;
 					}
 				}
 			}
@@ -1030,6 +1029,7 @@ Cmd_CallVote_f
 */
 void Cmd_CallVote_f( gentity_t *ent ) {
 	int i;
+	int j;
 	int clientNum;
 	char arg1[256];
 	char arg2[256];
@@ -1201,8 +1201,8 @@ void Cmd_CallVote_f( gentity_t *ent ) {
 	level.voteYes = 1;
 	level.voteNo = 0;
 
-	for ( i = 0 ; i < level.maxclients ; i++ ) {
-		level.clients[i].ps.eFlags &= ~EF_VOTED;
+	for ( j = 0 ; j < level.maxclients ; j++ ) {
+		level.clients[j].ps.eFlags &= ~EF_VOTED;
 	}
 	ent->client->ps.eFlags |= EF_VOTED;
 
@@ -1393,7 +1393,9 @@ qboolean Cmd_Activate_f( gentity_t *ent ) {
 			other->use( other, ent, ent );
 		} else if ( other->classname == scr_const.misc_flak && !other->active ) {
 			if ( !infront( other, ent ) ) {
-				if ( !level.clients[ ent->s.clientNum ].ps.grenadeTimeLeft ) {
+				gclient_t *cl = &level.clients[ ent->s.clientNum ];
+
+				if ( !cl->ps.grenadeTimeLeft ) {
 					other->active = qtrue;
 					ent->active = qtrue;
 					other->r.ownerNum = ent->s.number;
@@ -1447,7 +1449,7 @@ void Cmd_MenuResponse_f( gentity_t *ent ) {
 	int menuIndex;
 
 	if ( trap_Argc() != 4 ) {
-		menu[0] = 0;
+		strcpy( menu, "" );
 		strcpy( response, "bad" );
 	} else {
 		trap_Argv( 1, arg, sizeof( arg ) );
