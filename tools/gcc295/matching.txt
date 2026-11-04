@@ -30,7 +30,9 @@ BG_AnimScriptStateChange
 BG_AnimUpdatePlayerStateConditions
 BG_AnimationForString
 BG_CalculateViewAngles
+BG_CalculateView_DamageKick
 BG_CalculateWeaponAngles
+BG_CalculateWeaponPosition_BobOffset
 BG_CalculateWeaponPosition_Sway
 BG_CheckProne
 BG_ClipForWeapon
@@ -590,6 +592,7 @@ PM_Weapon
 PM_WeaponAmmoAvailable
 PM_WeaponClipEmpty
 PM_WeaponUseAmmo
+PM_Weapon_CheckFiringAmmo
 PM_Weapon_PrintWeaponAnim
 PM_Weapon_PrintWeaponState
 PM_Weapon_StartFiring
@@ -949,6 +952,7 @@ ScriptEnt_MoveAxis
 ScriptEnt_RotateAxis
 SendScoreboardMessageToAllIntermissionClients
 SetClientViewAngle
+SetConfigString
 SetConfigString2
 SetMoverState
 SetPlaneSignbits

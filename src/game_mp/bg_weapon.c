@@ -567,15 +567,17 @@ static qboolean BG_ParseWeaponInfoSpecificFieldType( void *base, const char *val
 
 static char *SetConfigString( char **dest, const char *value ) {
 	char *out;
+	char *result;
 
 	if ( !*value ) {
-		*dest = bg_szEmptyString;
-		return bg_szEmptyString;
+		result = bg_szEmptyString;
+		*dest = result;
+	} else {
+		out = trap_Hunk_AllocLowAlignInternal( strlen( value ) + 1, 1 );
+		result = strcpy( out, value );
+		*dest = out;
 	}
-	out = trap_Hunk_AllocLowAlignInternal( strlen( value ) + 1, 1 );
-	strcpy( out, value );
-	*dest = out;
-	return out;
+	return result;
 }
 
 /*
@@ -2652,22 +2654,20 @@ static qboolean PM_Weapon_CheckFiringAmmo( void ) {
 
 	ammoNeeded = 1;
 	weaponInfo = bg_weaponInfo[pm->ps->weapon];
-	if ( pm->ps->ammoclip[weaponInfo->clipIndex] >= ammoNeeded ) {
-		return qtrue;
-	}
-
-	hasReserve = pm->ps->ammo[weaponInfo->ammoIndex] >= ammoNeeded;
-	if ( pml.weaponInfo->weaponType != WEAPTYPE_GRENADE && !hasReserve ) {
-		PM_AddEvent( EV_NOAMMO );
-	}
-	if ( hasReserve ) {
-		PM_BeginWeaponReload();
+	if ( ammoNeeded > pm->ps->ammoclip[weaponInfo->clipIndex] ) {
+		hasReserve = ammoNeeded <= pm->ps->ammo[weaponInfo->ammoIndex];
+		if ( pml.weaponInfo->weaponType != WEAPTYPE_GRENADE && !hasReserve ) {
+			PM_AddEvent( EV_NOAMMO );
+		}
+		if ( hasReserve ) {
+			PM_BeginWeaponReload();
+		} else {
+			PM_ContinueWeaponAnim( WEAP_IDLE );
+			pm->ps->weaponTime += 500;
+		}
 		return qfalse;
 	}
-
-	PM_ContinueWeaponAnim( WEAP_IDLE );
-	pm->ps->weaponTime += 500;
-	return qfalse;
+	return qtrue;
 }
 
 /*
@@ -3025,7 +3025,7 @@ static float BG_GetVerticalBobFactor( const playerState_t *ps, float phase, floa
 	if ( scaled > maxAmplitude ) {
 		scaled = maxAmplitude;
 	}
-	return ( (rfloat)sin( phase * 4.0f + 1.5707964f ) * 0.2f + (rfloat)sin( phase + phase ) ) * scaled * 0.75f;
+	return scaled * ( ( FCAST( sin( phase + phase ) ) + FCAST( sin( phase * 4.0f + M_PI / 2 ) ) * 0.2f ) * 0.75f );
 }
 
 /*
@@ -3066,16 +3066,14 @@ static void BG_CalculateWeaponPosition_BasePosition_angles( pmWeaponAngleState_t
 	float frac;
 	float delta;
 	float limit;
-	int eFlags;
 	int i;
 
 	ps = state->ps;
-	eFlags = ps->eFlags;
-	weaponInfo = BG_GetInfoForWeapon( ps->weapon );
+	weaponInfo = bg_weaponInfo[ps->weapon];
 
-	if ( eFlags & EF_PRONE ) {
+	if ( ps->eFlags & EF_PRONE ) {
 		minSpeed = weaponInfo->proneRotMinSpeed;
-	} else if ( eFlags & EF_CROUCHING ) {
+	} else if ( ps->eFlags & EF_CROUCHING ) {
 		minSpeed = weaponInfo->duckedRotMinSpeed;
 	} else {
 		minSpeed = weaponInfo->standRotMinSpeed;
@@ -3083,25 +3081,23 @@ static void BG_CalculateWeaponPosition_BasePosition_angles( pmWeaponAngleState_t
 
 	if ( minSpeed < state->speed && ps->weaponstate != WEAPON_RELOADING ) {
 		frac = ( (rfloat)state->speed - minSpeed ) / ( (rfloat)ps->speed - minSpeed );
-		if ( !( 0.0f > frac ) ) {
-			if ( 1.0f < frac ) {
-				frac = 1.0f;
-			}
-		} else {
+		if ( !( 0.0f > frac ) && 1.0f < frac ) {
+			frac = 1.0f;
+		} else if ( 0.0f > frac ) {
 			frac = 0.0f;
 		}
-		if ( eFlags & EF_PRONE ) {
-			target[0] = frac * weaponInfo->proneRotP;
-			target[1] = frac * weaponInfo->proneRotY;
-			target[2] = frac * weaponInfo->proneRotR;
-		} else if ( eFlags & EF_CROUCHING ) {
-			target[0] = frac * weaponInfo->duckedRotP;
-			target[1] = frac * weaponInfo->duckedRotY;
-			target[2] = frac * weaponInfo->duckedRotR;
+		if ( ps->eFlags & EF_PRONE ) {
+			target[0] = weaponInfo->proneRotP * frac;
+			target[1] = weaponInfo->proneRotY * frac;
+			target[2] = weaponInfo->proneRotR * frac;
+		} else if ( ps->eFlags & EF_CROUCHING ) {
+			target[0] = weaponInfo->duckedRotP * frac;
+			target[1] = weaponInfo->duckedRotY * frac;
+			target[2] = weaponInfo->duckedRotR * frac;
 		} else {
-			target[0] = frac * weaponInfo->standRotP;
-			target[1] = frac * weaponInfo->standRotY;
-			target[2] = frac * weaponInfo->standRotR;
+			target[0] = weaponInfo->standRotP * frac;
+			target[1] = weaponInfo->standRotY * frac;
+			target[2] = weaponInfo->standRotR * frac;
 		}
 	} else {
 		VectorClear( target );
@@ -3111,7 +3107,7 @@ static void BG_CalculateWeaponPosition_BasePosition_angles( pmWeaponAngleState_t
 		float hipFrac = 1.0f - ps->fWeaponPosFrac;
 		target[0] = target[0] * hipFrac;
 		target[1] = target[1] * hipFrac;
-		target[2] = target[2] * hipFrac;
+		target[2] = hipFrac * target[2];
 	}
 
 	for ( i = 0; i < 3; i++ ) {
@@ -3119,9 +3115,9 @@ static void BG_CalculateWeaponPosition_BasePosition_angles( pmWeaponAngleState_t
 			continue;
 		}
 		if ( (float)ps->proneViewHeight == ps->viewHeightCurrent ) {
-			delta = ( target[i] - state->moveOffset[i] ) * weaponInfo->posProneRotRate * state->frametime;
+			delta = ( target[i] - state->moveOffset[i] ) * state->frametime * weaponInfo->posProneRotRate;
 		} else {
-			delta = ( target[i] - state->moveOffset[i] ) * weaponInfo->posRotRate * state->frametime;
+			delta = ( target[i] - state->moveOffset[i] ) * state->frametime * weaponInfo->posRotRate;
 		}
 		if ( state->moveOffset[i] < target[i] ) {
 			limit = state->frametime * 0.1f;
@@ -3147,14 +3143,14 @@ static void BG_CalculateWeaponPosition_BasePosition_angles( pmWeaponAngleState_t
 	if ( ps->fWeaponPosFrac != 0.0f ) {
 		if ( ps->fWeaponPosFrac < 0.5f ) {
 			float fade = 1.0f - ( ps->fWeaponPosFrac + ps->fWeaponPosFrac );
-			angles[0] = fade * state->moveOffset[0] + angles[0];
-			angles[1] = fade * state->moveOffset[1] + angles[1];
-			angles[2] = fade * state->moveOffset[2] + angles[2];
+			angles[0] += state->moveOffset[0] * fade;
+			angles[1] += state->moveOffset[1] * fade;
+			angles[2] += fade * state->moveOffset[2];
 		}
 	} else {
-		angles[0] = state->moveOffset[0] + angles[0];
-		angles[1] = state->moveOffset[1] + angles[1];
-		angles[2] = state->moveOffset[2] + angles[2];
+		angles[0] += state->moveOffset[0];
+		angles[1] += state->moveOffset[1];
+		angles[2] += state->moveOffset[2];
 	}
 }
 
@@ -3225,9 +3221,9 @@ static void BG_CalculateWeaponPosition_IdleAngles( pmWeaponAngleState_t *state, 
 	}
 
 	idle = amount * state->idleScale;
-	angles[2] = FCAST( sin( state->time * 0.0005f ) ) * idle * 0.04f + angles[2];
-	angles[1] = FCAST( sin( state->time * 0.0007f ) ) * idle * 0.01f + angles[1];
-	angles[0] = FCAST( sin( state->time * 0.001f ) ) * idle * 0.01f + angles[0];
+	angles[2] += FCAST( sin( state->time * 0.0005f ) ) * idle * 0.04f;
+	angles[1] += FCAST( sin( state->time * 0.0007f ) ) * idle * 0.01f;
+	angles[0] += idle * FCAST( sin( state->time * 0.001f ) ) * 0.01f;
 }
 
 /*
@@ -3244,37 +3240,37 @@ static void BG_CalculateWeaponPosition_BobOffset( pmWeaponAngleState_t *state, v
 	float phase;
 	float amplitude;
 	vec3_t bob;
-	float adsFrac;
+	float scale;
 
 	ps = state->ps;
 	weaponInfo = bg_weaponInfo[ps->weapon];
 
-	phase = ( ps->bobCycle & 0xFF ) * 0.024639944f + 6.2831855f;
-	phase = phase + 7.0685835f;
+	phase = ( ps->bobCycle & 0xFF ) / 255.0f * M_PI * 2 + M_PI * 2;
+	phase = phase + M_PI / 4 + M_PI * 2;
 	amplitude = state->speed * 0.16f;
 
-	bob[0] = BG_GetVerticalBobFactor( ps, phase, amplitude, 10.0f ) * -1.0f;
-	bob[1] = BG_GetHorizontalBobFactor( ps, phase, amplitude, 10.0f ) * -1.0f;
-	phase = phase - 0.47123894f;
+	bob[0] = -BG_GetVerticalBobFactor( ps, phase, amplitude, 10.0f );
+	bob[1] = -BG_GetHorizontalBobFactor( ps, phase, amplitude, 10.0f );
+	phase = phase - 0.4712389167638204;
 	amplitude = amplitude * 1.5f;
 	bob[2] = BG_GetHorizontalBobFactor( ps, phase, amplitude, 10.0f ) < 0.0f
 			 ? BG_GetHorizontalBobFactor( ps, phase, amplitude, 10.0f ) : 0.0f;
 
-	adsFrac = ps->fWeaponPosFrac;
-	if ( adsFrac != 0.0f ) {
-		phase = 1.0f - adsFrac * ( 1.0f - weaponInfo->adsBobFactor );
-		bob[0] = bob[0] * phase;
-		bob[1] = bob[1] * phase;
-		bob[2] = bob[2] * phase;
+	if ( ps->fWeaponPosFrac != 0.0f ) {
+		scale = 1.0f - ps->fWeaponPosFrac * ( 1.0f - weaponInfo->adsBobFactor );
+		bob[0] *= scale;
+		bob[1] *= scale;
+		bob[2] *= scale;
 	}
 
-	angles[0] = bob[0] + angles[0];
-	angles[1] = bob[1] + angles[1];
-	angles[2] = bob[2] + angles[2];
+	angles[0] += bob[0];
+	angles[1] += bob[1];
+	angles[2] += bob[2];
 }
 
 static void BG_CalculateWeaponPosition_DamageKick( pmWeaponAngleState_t *state, vec3_t angles ) {
 	const playerState_t *ps;
+	const weaponInfo_t *weaponInfo;
 	float scale;
 	float inTime;
 	float outTime;
@@ -3287,31 +3283,30 @@ static void BG_CalculateWeaponPosition_DamageKick( pmWeaponAngleState_t *state, 
 	}
 
 	ps = state->ps;
-	scale = ( ps->fWeaponPosFrac + 1.0f ) * 0.5f;
-	inTime = 100.0f * scale;
+	weaponInfo = bg_weaponInfo[ps->weapon];
+	scale = ps->fWeaponPosFrac * 0.5f + 0.5f;
+	inTime = scale * 100.0f;
 	outTime = scale * 400.0f;
 	if ( ps->fWeaponPosFrac != 0.0f ) {
-		if ( bg_weaponInfo[ps->weapon]->adsOverlayReticle != WEAPOVERLAYRETICLE_NONE ) {
+		if ( weaponInfo->adsOverlayReticle != WEAPOVERLAYRETICLE_NONE ) {
 			scale = scale * ( 1.0f - ps->fWeaponPosFrac * 0.75f );
 		}
 	}
 
 	elapsed = (float)( state->time - state->viewKickStartTime );
 	if ( elapsed < inTime ) {
-		kick = scale * GetLeanFraction( elapsed / inTime );
-		angles[0] = kick * state->viewKickPitch * 0.5f + angles[0];
-		angles[1] = angles[1] - kick * state->viewKickYaw;
-		angles[2] = kick * state->viewKickYaw * 0.5f + angles[2];
+		kick = GetLeanFraction( elapsed / inTime );
 	} else {
 		ease = 1.0f - ( elapsed - inTime ) / outTime;
 		if ( !( ease > 0.0f ) ) {
 			return;
 		}
-		kick = scale * ( 1.0f - GetLeanFraction( 1.0f - ease ) );
-		angles[0] = kick * state->viewKickPitch * 0.5f + angles[0];
-		angles[1] = angles[1] - kick * state->viewKickYaw;
-		angles[2] = kick * state->viewKickYaw * 0.5f + angles[2];
+		kick = 1.0f - GetLeanFraction( 1.0f - ease );
 	}
+	kick = kick * scale;
+	angles[0] += kick * state->viewKickPitch * 0.5f;
+	angles[1] -= kick * state->viewKickYaw;
+	angles[2] += kick * state->viewKickYaw * 0.5f;
 }
 
 /*
@@ -3492,8 +3487,9 @@ Same shape as BG_CalculateWeaponPosition_DamageKick.
 */
 static void BG_CalculateView_DamageKick( bgViewAngleState_t *state, vec3_t angles ) {
 	const playerState_t *ps;
+	const weaponInfo_t *weaponInfo;
 	float scale;
-	float half;
+	float frac;
 	float elapsed;
 	float ease;
 	float kick;
@@ -3503,28 +3499,28 @@ static void BG_CalculateView_DamageKick( bgViewAngleState_t *state, vec3_t angle
 	}
 
 	ps = state->ps;
-	half = ps->fWeaponPosFrac * 0.5f;
-	scale = 1.0f - half;
-	if ( ps->fWeaponPosFrac != 0.0f ) {
-		if ( bg_weaponInfo[ps->weapon]->adsOverlayReticle != WEAPOVERLAYRETICLE_NONE ) {
-			scale = scale * ( half + 1.0f );
+	weaponInfo = bg_weaponInfo[ps->weapon];
+	frac = ps->fWeaponPosFrac;
+	scale = 1.0f - frac * 0.5f;
+	if ( frac != 0.0f ) {
+		if ( weaponInfo->adsOverlayReticle != WEAPOVERLAYRETICLE_NONE ) {
+			scale = ( frac * 0.5f + 1.0f ) * scale;
 		}
 	}
 
 	elapsed = (float)( state->time - state->viewKickStartTime );
 	if ( elapsed < 100.0f ) {
-		kick = scale * GetLeanFraction( elapsed * 0.0099999998f );
-		angles[0] = kick * state->viewKickPitch + angles[0];
-		angles[2] = kick * state->viewKickRoll + angles[2];
+		kick = GetLeanFraction( elapsed / 100.0f );
 	} else {
-		ease = 1.0f - ( elapsed - 100.0f ) * 0.0024999999f;
+		ease = 1.0f - ( elapsed - 100.0f ) / 400.0f;
 		if ( !( ease > 0.0f ) ) {
 			return;
 		}
-		kick = scale * ( 1.0f - GetLeanFraction( 1.0f - ease ) );
-		angles[0] = kick * state->viewKickPitch + angles[0];
-		angles[2] = kick * state->viewKickRoll + angles[2];
+		kick = 1.0f - GetLeanFraction( 1.0f - ease );
 	}
+	kick = kick * scale;
+	angles[0] = kick * state->viewKickPitch + angles[0];
+	angles[2] += kick * state->viewKickRoll;
 }
 
 /*
@@ -3545,11 +3541,11 @@ static void BG_CalculateView_Velocity( bgViewAngleState_t *state, vec3_t angles 
 		return;
 	}
 
-	phase = ( ps->bobCycle & 0xFF ) * 0.024639944f + 6.2831855f;
+	phase = ( ps->bobCycle & 0xFF ) / 255.0f * M_PI * 2 + M_PI * 2;
 	angles[0] = angles[0] - BG_GetVerticalBobFactor( ps, phase, state->speed, 45.0f )
-				* weaponInfo->adsViewBobMult * ps->fWeaponPosFrac;
+				* ( ps->fWeaponPosFrac * weaponInfo->adsViewBobMult );
 	angles[1] = angles[1] - BG_GetHorizontalBobFactor( ps, phase, state->speed, 45.0f )
-				* weaponInfo->adsViewBobMult * ps->fWeaponPosFrac;
+				* ( ps->fWeaponPosFrac * weaponInfo->adsViewBobMult );
 }
 
 /*
