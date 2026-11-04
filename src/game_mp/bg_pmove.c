@@ -7,13 +7,6 @@
 #include <stdlib.h>
 #include <string.h>
 
-float PM_FloatAbs( float value ) {
-	int bits;
-
-	bits = *(int *)&value & 0x7FFFFFFF;
-	return *(float *)&bits;
-}
-
 #define PM_FloatSign( value ) PM_InlineSign( value )
 static __inline__ int PM_InlineNegative( float value ) {
 	return value < 0;
@@ -2688,7 +2681,7 @@ void PM_UpdatePronePitch( void ) {
 		if ( !BG_CheckProne( pm->ps->clientNum, pm->ps->origin, pm->ps->maxs[0], 30.0f,
 							 pm->ps->proneDirection,
 							 &pm->ps->fTorsoHeight, &pm->ps->fTorsoPitch,
-							 &pm->ps->fWaistPitch, qtrue, qfalse,
+							 &pm->ps->fWaistPitch, qtrue, pm->ps->groundEntityNum != ENTITYNUM_NONE,
 							 pml.groundPlane ? pml.groundTrace.normal : NULL,
 							 pm->trace3, pm->trace2, qfalse ) ) {
 			PM_AddEvent( EV_STANCE_FORCE_CROUCH );
@@ -2708,9 +2701,9 @@ void PM_UpdatePronePitch( void ) {
 	if ( diff != 0 ) {
 		step = pml.frametime * 70.0f;
 		if ( PM_FloatAbs( diff ) > step ) {
-			pm->ps->proneDirectionPitch = (float)PM_FloatSign( diff ) * step + pm->ps->proneDirectionPitch;
+			pm->ps->proneDirectionPitch += (float)PM_FloatSign( diff ) * step;
 		} else {
-			pm->ps->proneDirectionPitch = diff + pm->ps->proneDirectionPitch;
+			pm->ps->proneDirectionPitch = pm->ps->proneDirectionPitch + diff;
 		}
 		pm->ps->proneDirectionPitch = AngleNormalize180( pm->ps->proneDirectionPitch );
 	}
@@ -2725,9 +2718,9 @@ void PM_UpdatePronePitch( void ) {
 	if ( diff != 0 ) {
 		step = pml.frametime * 70.0f;
 		if ( PM_FloatAbs( diff ) > step ) {
-			pm->ps->proneTorsoPitch = (float)PM_FloatSign( diff ) * step + pm->ps->proneTorsoPitch;
+			pm->ps->proneTorsoPitch += (float)PM_FloatSign( diff ) * step;
 		} else {
-			pm->ps->proneTorsoPitch = diff + pm->ps->proneTorsoPitch;
+			pm->ps->proneTorsoPitch = pm->ps->proneTorsoPitch + diff;
 		}
 		pm->ps->proneTorsoPitch = AngleNormalize180( pm->ps->proneTorsoPitch );
 	}

@@ -420,6 +420,7 @@ PM_SetProneMovementOverride
 PM_SlideMove
 PM_UpdateLean
 PM_UpdatePlayerWalkingFlag
+PM_UpdatePronePitch
 PM_UpdateViewAngles
 PM_VerifyPronePosition
 PM_Weapon

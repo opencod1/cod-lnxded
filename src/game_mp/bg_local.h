@@ -37,7 +37,10 @@ extern int c_pmove;
 //
 // bg_pmove.c
 //
-float       PM_FloatAbs( float value );
+#define PM_FloatAbs( value ) PM_InlineAbs( value )
+static __inline__ float PM_InlineAbs( float value ) {
+	return fabs( value );
+}
 int         PM_FloatIsNegative( float value );
 int         PM_FloatSign( float value );
 
