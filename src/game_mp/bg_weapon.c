@@ -3234,8 +3234,8 @@ static void BG_CalculateWeaponPosition_IdleAngles( pmWeaponAngleState_t *state, 
 	}
 
 	idle = amount * state->idleScale;
-	angles[2] += FCAST( sin( state->time * 0.0005f ) ) * idle * 0.04f;
-	angles[1] += FCAST( sin( state->time * 0.0007f ) ) * idle * 0.01f;
+	angles[2] += idle * FCAST( sin( state->time * 0.0005f ) ) * 0.04f;
+	angles[1] += idle * FCAST( sin( state->time * 0.0007f ) ) * 0.01f;
 	angles[0] += idle * FCAST( sin( state->time * 0.001f ) ) * 0.01f;
 }
 

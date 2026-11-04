@@ -865,6 +865,7 @@ int BG_CheckProneValid( int clientNum, const vec3_t origin, const float radius, 
 	float rearPitch;
 	float bodyHeight;
 	float frontClearance;
+	float traceDist;
 	qboolean blockedForward;
 
 	blockedForward = qfalse;
@@ -951,8 +952,6 @@ int BG_CheckProneValid( int clientNum, const vec3_t origin, const float radius, 
 		minForwardClearance = bodyHeight * 0.7f + 24.0f;
 		if ( frontClearance < minForwardClearance ) {
 			// not enough room straight ahead: try again with the far end lifted
-			float traceDist;
-
 			if ( g_debugProneCheck.integer ) {
 				G_DebugLine( start, trace.endpos, colorRed, g_debugProneCheckDepthCheck.integer, 1 );
 			}
@@ -1019,7 +1018,7 @@ int BG_CheckProneValid( int clientNum, const vec3_t origin, const float radius, 
 	start[2] += bodyHeight;
 	end[0] = start[0];
 	end[1] = start[1];
-	slopeDrop = radius * 2.5f + bodyHeight - 6;
+	slopeDrop = bodyHeight + radius * 2.5f - 6;
 	end[2] = start[2] - slopeDrop;
 	traceFunc( &trace, start, mins, maxs, end, clientNum, contentMask );
 	if ( trace.fraction == 1.0f ) {
@@ -1031,14 +1030,14 @@ int BG_CheckProneValid( int clientNum, const vec3_t origin, const float radius, 
 	if ( g_debugProneCheck.integer ) {
 		G_DebugLine( start, trace.endpos, colorGreen, g_debugProneCheckDepthCheck.integer, 1 );
 	}
+	traceDist = slopeDrop * trace.fraction + 6;
 	VectorCopy( trace.endpos, middleHit );
-	slopeDrop = slopeDrop * trace.fraction + 6;
 
 	if ( blockedForward ) {
 		// the forward trace was cut short, so the front of the body is resting
 		// on whatever stopped it: reject too steep a rise and re-aim the body
 		// along the line that actually connects the two
-		if ( frontClearance - slopeDrop < slopeDrop * -0.75f ) {
+		if ( frontClearance - traceDist < traceDist * -0.75f ) {
 			if ( g_debugProneCheck.integer ) {
 				G_DebugLine( frontHit, middleHit, colorRed, g_debugProneCheckDepthCheck.integer, 1 );
 			}
