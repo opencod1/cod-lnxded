@@ -3401,12 +3401,9 @@ static void BG_CalculateWeaponPosition_GunRecoil( pmWeaponAngleState_t *state, v
 	adsFrac = state->ps->fWeaponPosFrac;
 	accel = ( weaponInfo->adsGunKickAccel - weaponInfo->hipGunKickAccel ) * adsFrac
 			+ weaponInfo->hipGunKickAccel;
-	maxSpeed = ( weaponInfo->adsGunKickSpeedMax - weaponInfo->hipGunKickSpeedMax ) * adsFrac
-			   + weaponInfo->hipGunKickSpeedMax;
-	speedDecay = weaponInfo->hipGunKickSpeedDecay
-				 + ( weaponInfo->adsGunKickSpeedDecay - weaponInfo->hipGunKickSpeedDecay ) * adsFrac;
-	staticDecay = adsFrac * ( weaponInfo->adsGunKickStaticDecay - weaponInfo->hipGunKickStaticDecay )
-				  + weaponInfo->hipGunKickStaticDecay;
+	maxSpeed = weaponInfo->hipGunKickSpeedMax + ( weaponInfo->adsGunKickSpeedMax - weaponInfo->hipGunKickSpeedMax ) * adsFrac;
+	speedDecay = weaponInfo->hipGunKickSpeedDecay + ( weaponInfo->adsGunKickSpeedDecay - weaponInfo->hipGunKickSpeedDecay ) * adsFrac;
+	staticDecay = ( weaponInfo->adsGunKickStaticDecay - weaponInfo->hipGunKickStaticDecay ) * adsFrac + weaponInfo->hipGunKickStaticDecay;
 
 	remaining = state->frametime;
 	while ( remaining > 0.0f ) {
