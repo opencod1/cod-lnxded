@@ -222,7 +222,7 @@ static void ClientScr_GetArchiveTime( gclient_t *client, gclient_t *self, const 
 	Scr_AddFloat( client->sess.archiveTime * 0.001f );
 }
 
-const clientField_t clientFields[] = {
+static const clientField_t clientFields[] = {
 	{ "name",               CFOFS( sess.name ),                     F_CSTRING,      ClientScr_ReadOnly,             NULL },
 	{ "sessionteam",        0,                                      F_STRING,       ClientScr_SetSessionTeam,       ClientScr_GetSessionTeam },
 	{ "sessionstate",       0,                                      F_STRING,       ClientScr_SetSessionState,      ClientScr_GetSessionState },

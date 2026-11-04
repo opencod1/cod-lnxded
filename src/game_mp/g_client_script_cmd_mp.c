@@ -710,7 +710,7 @@ static void PlayerCmd_finishPlayerDamage( unsigned int entnum ) {
 	}
 
 	if ( weapon ) {
-		weapInfo = bg_weaponInfo[weapon];
+		weapInfo = BG_GetInfoForWeapon( weapon );
 		if ( weapInfo->weaponType == WEAPTYPE_BULLET ) {
 			tent = G_TempEntity( point, EV_BULLET_HIT_SMALL + ( weapInfo->rifleBullet != 0 ) );
 			tent->s.eventParm = DirToByte( dir ) & 0xFF;
@@ -721,7 +721,7 @@ static void PlayerCmd_finishPlayerDamage( unsigned int entnum ) {
 			tent->r.singleClient = ent->client->ps.clientNum;
 
 			tent = G_TempEntity( point, EV_BULLET_HIT_CLIENT_SMALL
-								 + ( bg_weaponInfo[weapon]->rifleBullet != 0 ) );
+								 + ( BG_GetInfoForWeapon( weapon )->rifleBullet != 0 ) );
 			tent->s.surfType = SURF_TYPE_FLESH;
 			tent->s.otherEntityNum = attacker->s.number;
 			tent->s.clientNum = ent->client->ps.clientNum;
@@ -886,7 +886,7 @@ static void PlayerCmd_GetWeaponSlotWeapon( unsigned int entnum ) {
 	if ( !weapon ) {
 		Scr_AddConstString( scr_const.none );
 	} else {
-		Scr_AddString( bg_weaponInfo[weapon]->szInternalName );
+		Scr_AddString( BG_GetInfoForWeapon( weapon )->szInternalName );
 	}
 }
 
@@ -931,13 +931,13 @@ static void PlayerCmd_SetWeaponSlotWeapon( unsigned int entnum ) {
 		}
 
 		/* primary and primaryb hold the same class of weapon */
-		descriptor.info = bg_weaponInfo[weapon];
+		descriptor.info = BG_GetInfoForWeapon( weapon );
 		descriptor.slot = descriptor.info->weaponSlot;
 		if ( descriptor.slot != slot
 			 && ( ( descriptor.slot != WEAPSLOT_PRIMARY && descriptor.slot != WEAPSLOT_PRIMARYB )
 				  || ( slot != WEAPSLOT_PRIMARY && slot != WEAPSLOT_PRIMARYB ) ) ) {
-			requestedSlotName = bg_weaponSlotNames[slot];
-			actualSlotName = bg_weaponSlotNames[descriptor.slot];
+			requestedSlotName = BG_GetWeaponSlotNameForIndex( slot );
+			actualSlotName = BG_GetWeaponSlotNameForIndex( descriptor.slot );
 			Scr_ParamError( 1, va( "Weapon %s goes in the %s weaponslot, not the %s weaponslot.",
 								   weaponName, actualSlotName,
 								   requestedSlotName ) );
@@ -1001,7 +1001,7 @@ static void PlayerCmd_GetWeaponSlotAmmo( unsigned int entnum ) {
 		return;
 	}
 
-	weapInfo = bg_weaponInfo[weapon];
+	weapInfo = BG_GetInfoForWeapon( weapon );
 	if ( weapInfo->clipOnly ) {
 		Scr_AddInt( ent->client->ps.ammoclip[weapInfo->clipIndex] );
 	} else {
@@ -1042,14 +1042,14 @@ static void PlayerCmd_SetWeaponSlotAmmo( unsigned int entnum ) {
 		return;
 	}
 
-	weapInfo = bg_weaponInfo[weapon];
+	weapInfo = BG_GetInfoForWeapon( weapon );
 	if ( weapInfo->clipOnly ) {
 		index = weapInfo->clipIndex;
 		if ( index ) {
 			if ( ammo < 0 ) {
 				ammo = 0;
-			} else if ( ammo > bg_ammoClipSizes[index] ) {
-				ammo = bg_ammoClipSizes[index];
+			} else if ( ammo > BG_GetAmmoClipSize( index ) ) {
+				ammo = BG_GetAmmoClipSize( index );
 			}
 			ent->client->ps.ammoclip[index] = ammo;
 		}
@@ -1058,8 +1058,8 @@ static void PlayerCmd_SetWeaponSlotAmmo( unsigned int entnum ) {
 		if ( index ) {
 			if ( ammo < 0 ) {
 				ammo = 0;
-			} else if ( ammo > bg_ammoTypeMax[index] ) {
-				ammo = bg_ammoTypeMax[index];
+			} else if ( ammo > BG_GetAmmoTypeMax( index ) ) {
+				ammo = BG_GetAmmoTypeMax( index );
 			}
 			ent->client->ps.ammo[index] = ammo;
 		}
@@ -1101,7 +1101,7 @@ static void PlayerCmd_GetWeaponSlotClipAmmo( unsigned int entnum ) {
 		return;
 	}
 
-	clipIndex = bg_weaponInfo[weapon]->clipIndex;
+	clipIndex = BG_GetInfoForWeapon( weapon )->clipIndex;
 	if ( !clipIndex ) {
 		Scr_AddInt( 0 );
 		return;
@@ -1144,13 +1144,13 @@ static void PlayerCmd_SetWeaponSlotClipAmmo( unsigned int entnum ) {
 		return;
 	}
 
-	clipIndex = bg_weaponInfo[weapon]->clipIndex;
+	clipIndex = BG_GetInfoForWeapon( weapon )->clipIndex;
 	if ( clipIndex ) {
 		if ( ammo < 0 ) {
 			ammo = 0;
 		}
-		if ( ammo > bg_ammoClipSizes[clipIndex] ) {
-			ammo = bg_ammoClipSizes[clipIndex];
+		if ( ammo > BG_GetAmmoClipSize( clipIndex ) ) {
+			ammo = BG_GetAmmoClipSize( clipIndex );
 		}
 		ent->client->ps.ammoclip[clipIndex] = ammo;
 	}

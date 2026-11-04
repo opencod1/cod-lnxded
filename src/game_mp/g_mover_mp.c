@@ -59,7 +59,8 @@ typedef struct {
 	vec3_t angles;
 	float deltayaw;         // amove[YAW], not the client's delta_angles[YAW]
 } pushed_t;
-pushed_t pushed[MAX_GENTITIES], *pushed_p;
+pushed_t pushed[MAX_GENTITIES];
+static pushed_t *pushed_p;
 
 /*
 ============

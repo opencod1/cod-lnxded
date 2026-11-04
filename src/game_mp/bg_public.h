@@ -677,9 +677,6 @@ typedef struct weaponInfo_t
 	float adsTransOutRate;
 } weaponInfo_t;
 
-extern weaponInfo_t **bg_weaponInfo;
-extern int bg_numWeapons;
-
 weaponInfo_t *BG_GetInfoForWeapon( int weaponIndex );
 int BG_GetNumWeapons( void );
 int BG_GetNumAmmoTypes( void );
@@ -1119,13 +1116,6 @@ int         BG_CheckProne( int clientNum, const vec3_t origin, float radius, flo
                            void ( *traceFunc )( trace_t *, const vec3_t, const vec3_t, const vec3_t, const vec3_t, int, int ),
                            void ( *traceDownFunc )( trace_t *, const vec3_t, const vec3_t, const vec3_t, const vec3_t, int, int ),
                            qboolean useAltContentMask );
-
-//
-// bg_weapon.c
-//
-extern int bg_ammoTypeMax[MAX_WEAPONS];
-extern int bg_ammoClipSizes[MAX_WEAPONS];
-extern const char *bg_weaponSlotNames[WEAPSLOT_NUM];
 
 qboolean    BG_GivePlayerWeapon( playerState_t *ps, int weapon );
 int         BG_TakePlayerWeapon( playerState_t *ps, int weapon );

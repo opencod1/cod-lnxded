@@ -112,7 +112,7 @@ vmCvar_t g_languagewarnings;
 vmCvar_t g_languagewarningsaserrors;
 vmCvar_t g_dumpAnims;
 
-static cvarTable_t gameCvarTable[] = {
+cvarTable_t gameCvarTable[] = {
 	{ &g_cheats,                 "sv_cheats",                   "",                                 0, 0, qfalse },
 	{ NULL,                      "gamename",                    "main",                             CVAR_SERVERINFO | CVAR_ROM, 0, qfalse },
 	{ NULL,                      "gamedate",                    "Nov 13 2003",                      CVAR_ROM, 0, qfalse },
@@ -933,7 +933,7 @@ void G_ShutdownGame( int restart ) {
 		Scr_ShutdownSystem( 1 );
 	}
 
-	Scr_RemoveClassMap();
+	GScr_FreeScripts();
 	Scr_FreeScripts( 1 );
 
 	trap_FreeWeaponInfoMemory( 0 );

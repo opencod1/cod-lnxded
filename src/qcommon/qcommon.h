@@ -657,8 +657,10 @@ int Com_AddToString( const char *src, char *msg, int len, int maxlen, int mayAdd
 =============================================================================
 */
 
+#ifndef GAMEDLL
 extern parseInfo_t *parseInfo;   /* the active parse session */
 extern parseInfo_t  *parseInfo;
+#endif
 
 void Com_NoiseInit( void );
 float GetNoiseValue( int x, int y, int z, int t );

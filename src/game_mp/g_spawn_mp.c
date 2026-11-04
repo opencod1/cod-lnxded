@@ -19,8 +19,6 @@ typedef struct {
 	fieldSet_t setter;      // NULL uses Scr_SetGenericField
 } field_t;
 
-extern clientField_t clientFields[];
-
 typedef struct {
 	const char *name;
 	void ( *spawn )( gentity_t *ent );
@@ -125,7 +123,7 @@ static const field_t fields[] = {
 	{NULL, 0, F_INT, NULL}
 };
 
-static spawn_t spawns[] = {
+spawn_t spawns[] = {
 	// info entities don't do anything at all, but provide positional
 	// information for things controlled by other processes
 	{"info_null", SP_info_null},

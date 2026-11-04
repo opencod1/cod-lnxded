@@ -26,7 +26,7 @@ static const char *com_parseSeparators[] = {
 static parseInfo_t parseInfo_stack[16] = {
 	{ "", 1, qfalse, qtrue, qfalse, qtrue, 1 }
 };
-parseInfo_t *parseInfo = parseInfo_stack;
+LNXDED_GAME_LOCAL parseInfo_t *parseInfo = parseInfo_stack;
 static int parseInfo_level;
 
 static char *prevTokenPos;

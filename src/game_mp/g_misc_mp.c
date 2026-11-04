@@ -39,7 +39,7 @@ typedef struct turret_s {
 	byte pad_0x3E[2];
 } turret_t;
 
-turret_t g_turrets[MAX_TURRETS];
+static turret_t g_turrets[MAX_TURRETS];
 
 /* forward: bg_weapon.c */
 byte BG_GetWeaponIndexForName( const char *name );
@@ -264,7 +264,6 @@ static qboolean Turret_FillWeaponParms( gentity_t *self, gentity_t *player,
 
 static void Fire_Lead( gentity_t *self, gentity_t *attacker, int damage, int unused ) {
 	weaponFireInfo_t fireInfo;
-	vec3_t end;
 
 	if ( attacker == &g_entities[ENTITYNUM_NONE] ) {
 		attacker = &g_entities[ENTITYNUM_WORLD];
@@ -274,11 +273,10 @@ static void Fire_Lead( gentity_t *self, gentity_t *attacker, int damage, int unu
 		return;
 	}
 
-	fireInfo.weapInfo = bg_weaponInfo[self->s.weapon];
+	fireInfo.weapInfo = BG_GetInfoForWeapon( self->s.weapon );
 
 	if ( fireInfo.weapInfo->weaponType == WEAPTYPE_BULLET ) {
-		Bullet_Endpos( 0, end, &fireInfo );
-		Bullet_Fire_Extended( self, attacker, fireInfo.start, end, damage, 0, &fireInfo, self );
+		Bullet_Fire( attacker, 0.0f, damage, &fireInfo, self );
 	} else {
 		Weapon_RocketLauncher_Fire( self, 0, &fireInfo );
 	}
@@ -365,7 +363,7 @@ static void G_PlayerTurretPositionAndBlend( gentity_t *player, gentity_t *turret
 	}
 
 	animTree = ci->animTree;
-	weapInfo = bg_weaponInfo[turret->s.weapon];
+	weapInfo = BG_GetInfoForWeapon( turret->s.weapon );
 	treeIndex = bgs_animScriptData.animTreeIndex;
 	rootAnim.anims = (unsigned short)Scr_GetAnimsIndex( treeIndex );
 	rootAnim.index = (unsigned short)( ci->legs.animationNumber & ~ANIM_TOGGLEBIT );
@@ -580,7 +578,7 @@ static void turret_clientaim( gentity_t *player, gentity_t *turret ) {
 
 static void turret_shoot_internal( gentity_t *self, gentity_t *player ) {
 	self->turret->fireSoundTime =
-		3 * bg_weaponInfo[self->s.weapon]->fireTime;
+		3 * BG_GetInfoForWeapon( self->s.weapon )->fireTime;
 
 	if ( player->client ) {
 		Fire_Lead( self, player, self->damage, 0 );
@@ -597,7 +595,7 @@ static void turret_track( gentity_t *turret, gentity_t *player ) {
 	turret_clientaim( player, turret );
 	G_PlayerTurretPositionAndBlend( player, turret );
 
-	weapon = bg_weaponInfo[turret->s.weapon];
+	weapon = BG_GetInfoForWeapon( turret->s.weapon );
 
 	player->client->ps.viewlocked = 1;
 	turret->s.eFlags &= ~EF_FIRING;
@@ -710,8 +708,8 @@ static qboolean turret_UpdateTargetAngles( gentity_t *ent, const float *targetAn
 	atRest = qtrue;
 
 	if ( useWeaponRates ) {
-		maxStep[0] = bg_weaponInfo[ent->s.weapon]->vertTurnSpeed;
-		maxStep[1] = bg_weaponInfo[ent->s.weapon]->horTurnSpeed;
+		maxStep[0] = BG_GetInfoForWeapon( ent->s.weapon )->vertTurnSpeed;
+		maxStep[1] = BG_GetInfoForWeapon( ent->s.weapon )->horTurnSpeed;
 	} else {
 		maxStep[0] = 200.0f;
 		maxStep[1] = 200.0f;

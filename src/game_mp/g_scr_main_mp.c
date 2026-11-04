@@ -1030,7 +1030,7 @@ static void Scr_GetWeaponModel( void ) {
 		return;
 	}
 
-	Scr_AddString( bg_weaponInfo[weapon]->worldModel );
+	Scr_AddString( BG_GetInfoForWeapon( weapon )->worldModel );
 }
 
 /*
@@ -1059,11 +1059,11 @@ static void Scr_GetWeaponClassname( void ) {
 	/* walk the alt-weapon ring until one of them carries a Radiant name */
 	i = weapon;
 	do {
-		if ( bg_weaponInfo[i]->radiantName[0] ) {
-			Scr_AddString( bg_weaponInfo[i]->radiantName );
+		if ( BG_GetInfoForWeapon( i )->radiantName[0] ) {
+			Scr_AddString( BG_GetInfoForWeapon( i )->radiantName );
 			return;
 		}
-		i = bg_weaponInfo[i]->altWeaponIndex;
+		i = BG_GetInfoForWeapon( i )->altWeaponIndex;
 	} while ( i && i != weapon );
 
 	Com_Printf( va( "^3WARNING^7: no Radiant name found for weapon '%s' in getWeaponClassname\n", name ) );
@@ -4489,7 +4489,7 @@ typedef struct scr_methodDef_s {
 void Scr_Import_AddStruct( void );
 void Scr_Import_ResetTimeout( void );
 
-static scr_functionDef_t functions[] = {
+scr_functionDef_t functions[] = {
 	{ "print",                          print,                              1 },
 	{ "println",                        println,                            1 },
 	{ "iprintln",                       iprintln,                           0 },

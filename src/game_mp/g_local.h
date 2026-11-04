@@ -1115,7 +1115,6 @@ typedef enum hitLocation_e {
 } hitLocation_t;
 
 extern float g_fHitLocDamageMult[HITLOC_NUM];
-extern unsigned short hitLocationConstStrings[HITLOC_NUM];
 
 // damage flags; the game module passes them on to the script as iDFlags
 #define DAMAGE_RADIUS               0x00000001  // damage was indirect

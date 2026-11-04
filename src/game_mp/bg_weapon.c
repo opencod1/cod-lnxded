@@ -117,7 +117,7 @@ static void PM_Weapon_PrintWeaponAnim( void );
 // printed by the weapon debug tracers
 static const char *bg_szDebugModule = "G";
 
-static const char *bg_szWeaponsFolder = "weapons/mp";
+const char *bg_szWeaponsFolder = "weapons/mp";
 
 static const char *bg_weaponTypeNames[WEAPTYPE_NUM] =
 {
@@ -135,7 +135,7 @@ static const char *bg_weaponOverlayReticleNames[WEAPOVERLAYRETICLE_NUM] =
 	"Gewehr43"
 };
 
-const char *bg_weaponSlotNames[WEAPSLOT_NUM] =
+static const char *bg_weaponSlotNames[WEAPSLOT_NUM] =
 {
 	"none",
 	"primary",
@@ -450,7 +450,7 @@ extern gitem_t bg_itemlist[];
 */
 
 static char *bg_ammoClipNames[MAX_WEAPONS];
-int bg_ammoTypeMax[MAX_WEAPONS];
+static int bg_ammoTypeMax[MAX_WEAPONS];
 static char *bg_sharedAmmoCapNames[MAX_WEAPONS];
 static int bg_numAmmoClips;
 static int bg_numSharedAmmoCaps;
@@ -459,10 +459,10 @@ static int bg_numAmmoTypes;
 static char *bg_szEmptyString;
 static int bg_sharedAmmoCapSizes[MAX_WEAPONS];
 static char *bg_ammoTypeNames[MAX_WEAPONS];
-int bg_ammoClipSizes[MAX_WEAPONS];
+static int bg_ammoClipSizes[MAX_WEAPONS];
 
-int bg_numWeapons;
-weaponInfo_t **bg_weaponInfo;
+static int bg_numWeapons;
+static weaponInfo_t **bg_weaponInfo;
 
 /*
 ==============

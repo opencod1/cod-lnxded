@@ -21,8 +21,6 @@
 #include "g_public.h"
 #include "bg_public.h"
 
-extern parseInfo_t *parseInfo;
-
 void QDECL Com_Error( int level, const char *fmt, ... );
 void Com_BeginParseSession( const char *name );
 void Com_EndParseSession( void );
@@ -148,10 +146,10 @@ static int defineBits[NUM_ANIM_CONDITIONS][MAX_ANIM_DEFINES][2];
 static scriptAnimMoveTypes_t parseMovetype;
 static int parseEvent;
 
-static animStringItem_t weaponStrings[MAX_WEAPONS];
-static qboolean weaponStringsInited;
+animStringItem_t weaponStrings[MAX_WEAPONS];
+qboolean weaponStringsInited;
 
-static animStringItem_t animStateStr[] =
+animStringItem_t animStateStr[] =
 {
 	{"RELAXED", -1},
 	{"QUERY", -1},
@@ -205,7 +203,7 @@ static animStringItem_t animEventTypesStr[] =
 	{NULL, -1},
 };
 
-static animStringItem_t animBodyPartsStr[] =
+animStringItem_t animBodyPartsStr[] =
 {
 	{"** UNUSED **", -1},
 	{"LEGS", -1},
@@ -218,7 +216,7 @@ static animStringItem_t animBodyPartsStr[] =
 //------------------------------------------------------------
 // conditions
 
-animStringItem_t animConditionPositionsStr[] =
+static animStringItem_t animConditionPositionsStr[] =
 {
 	{"** UNUSED **", -1},
 	{"BEHIND", -1},
@@ -238,7 +236,7 @@ static animStringItem_t animConditionMountedStr[] =
 };
 
 // the weapon classes, as the animation script spells them
-static animStringItem_t animWeaponClassStr[] =
+animStringItem_t animWeaponClassStr[] =
 {
 	{"RIFLE", -1},
 	{"MG", -1},
@@ -252,7 +250,7 @@ static animStringItem_t animWeaponClassStr[] =
 	{NULL, -1},
 };
 
-static animStringItem_t animWeaponPositionStr[] =
+animStringItem_t animWeaponPositionStr[] =
 {
 	{"HIP", -1},
 	{"ADS", -1},
@@ -260,7 +258,7 @@ static animStringItem_t animWeaponPositionStr[] =
 	{NULL, -1},
 };
 
-static animStringItem_t animStrafeStateStr[] =
+animStringItem_t animStrafeStateStr[] =
 {
 	{"NOT", -1},
 	{"LEFT", -1},
@@ -2293,7 +2291,7 @@ static void BG_AnimPlayerConditions( entityState_t *es, clientInfo_t *ci ) {
 	BG_UpdateConditionValue( es->clientNum, ANIM_COND_WEAPONS, es->weapon, qtrue );
 
 	BG_UpdateConditionValue( es->clientNum, ANIM_COND_WEAPONCLASS,
-							 bg_weaponInfo[es->weapon]->weaponClass, qtrue );
+							 BG_GetInfoForWeapon( es->weapon )->weaponClass, qtrue );
 
 	if ( es->eFlags & EF_AIMING_DOWN_SIGHT ) {
 		BG_UpdateConditionValue( es->clientNum, ANIM_COND_WEAPON_POSITION, WEAPON_POSITION_ADS, qtrue );

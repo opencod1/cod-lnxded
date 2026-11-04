@@ -79,7 +79,7 @@ static const char *hitLocationNames[HITLOC_NUM] = {
 };
 
 float g_fHitLocDamageMult[HITLOC_NUM];
-unsigned short hitLocationConstStrings[HITLOC_NUM];
+static unsigned short hitLocationConstStrings[HITLOC_NUM];
 
 /*
 ==================

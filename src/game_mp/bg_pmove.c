@@ -96,7 +96,7 @@ const float pm_spectatorfriction = 5.0f;
 const float pm_shellshockScale  = 0.4f;
 
 // the neighbours PM_CorrectAllSolid jitters through
-const vec3_t pm_correctSolidOffsets[26] = {
+static const vec3_t pm_correctSolidOffsets[26] = {
 	{  0,  0,  1 }, { -1,  0,  1 }, {  0, -1,  1 }, {  1,  0,  1 },
 	{  0,  1,  1 }, { -1,  0,  0 }, {  0, -1,  0 }, {  1,  0,  0 },
 	{  0,  1,  0 }, {  0,  0, -1 }, { -1,  0, -1 }, {  0, -1, -1 },
@@ -422,7 +422,7 @@ static float PM_CmdScale_Walk( const usercmd_t *cmd ) {
 	}
 
 	if ( pm->ps->weapon ) {
-		weaponInfo = bg_weaponInfo[pm->ps->weapon];
+		weaponInfo = BG_GetInfoForWeapon( pm->ps->weapon );
 		if ( weaponInfo->moveSpeedScale > 0 ) {
 			scale *= weaponInfo->moveSpeedScale;
 		}

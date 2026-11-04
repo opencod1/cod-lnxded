@@ -23,6 +23,7 @@ BG_AddPredictableEventToPlayerstate
 BG_AmmoForWeapon
 BG_AnimParseAnimScript
 BG_AnimParseError
+BG_AnimPlayerConditions
 BG_AnimScriptAnimation
 BG_AnimScriptEvent
 BG_AnimScriptStateChange
@@ -747,6 +748,8 @@ Scr_GetPointerType
 Scr_GetString
 Scr_GetType
 Scr_GetVector
+Scr_GetWeaponClassname
+Scr_GetWeaponModel
 Scr_HasSourceFiles
 Scr_Init
 Scr_InitSystem

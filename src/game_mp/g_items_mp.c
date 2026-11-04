@@ -209,7 +209,7 @@ static int Pickup_Weapon( gentity_t *ent, gentity_t *other, int *event, int touc
 
 	dropped = NULL;
 	weapon = ent->item->giTag;
-	weapInfo = bg_weaponInfo[weapon];
+	weapInfo = BG_GetInfoForWeapon( weapon );
 
 	// how much reserve ammo the pickup carries
 	if ( ent->count < 0 ) {
@@ -223,7 +223,7 @@ static int Pickup_Weapon( gentity_t *ent, gentity_t *other, int *event, int touc
 				min = weapInfo->dropAmmoMax;
 			}
 			if ( !max && !min ) {
-				clipSize = bg_ammoClipSizes[weapInfo->clipIndex];
+				clipSize = BG_GetAmmoClipSize( weapInfo->clipIndex );
 				ent->count = Q_ftol( ( random() + 1.0f ) * ( clipSize - 1 ) * 0.5f ) + 1;
 			} else if ( max < 0 ) {
 				ent->count = 0;
@@ -239,7 +239,7 @@ static int Pickup_Weapon( gentity_t *ent, gentity_t *other, int *event, int touc
 				}
 			}
 		}
-		max = bg_ammoTypeMax[ bg_weaponInfo[weapon]->ammoIndex ];
+		max = BG_GetAmmoTypeMax( BG_GetInfoForWeapon( weapon )->ammoIndex );
 		if ( ent->count > max ) {
 			ent->count = max;
 		}
@@ -254,7 +254,7 @@ static int Pickup_Weapon( gentity_t *ent, gentity_t *other, int *event, int touc
 			if ( ent->count < 0 ) {
 				ent->clipCount = 0;
 			} else {
-				ent->clipCount = bg_ammoClipSizes[ bg_weaponInfo[weapon]->clipIndex ];
+				ent->clipCount = BG_GetAmmoClipSize( BG_GetInfoForWeapon( weapon )->clipIndex );
 				if ( ent->clipCount > ent->count ) {
 					ent->clipCount = ent->count;
 				}
@@ -262,7 +262,7 @@ static int Pickup_Weapon( gentity_t *ent, gentity_t *other, int *event, int touc
 				reserveCount = ent->count;
 			}
 		}
-		clipSize = bg_ammoClipSizes[ bg_weaponInfo[weapon]->clipIndex ];
+		clipSize = BG_GetAmmoClipSize( BG_GetInfoForWeapon( weapon )->clipIndex );
 		if ( ent->clipCount > clipSize ) {
 			ent->clipCount = clipSize;
 		}
@@ -278,7 +278,7 @@ static int Pickup_Weapon( gentity_t *ent, gentity_t *other, int *event, int touc
 			}
 			if ( !BG_IsPlayerWeaponInSlot( &other->client->ps, currentWeapon, qtrue )
 				 && !BG_GetStackSlotForWeapon( &other->client->ps, currentWeapon,
-											   bg_weaponInfo[ other->client->ps.weapon ]->weaponSlot )
+											   BG_GetInfoForWeapon( other->client->ps.weapon )->weaponSlot )
 				 && !BG_GetEmptySlotForWeapon( &other->client->ps, weapon ) ) {
 				Com_Printf( "WARNING: cannot swap out a debug weapon (can result from too many weapons given to the player)\n" );
 				return 0;
@@ -287,7 +287,7 @@ static int Pickup_Weapon( gentity_t *ent, gentity_t *other, int *event, int touc
 
 		if ( !BG_GetEmptySlotForWeapon( &other->client->ps, weapon ) ) {
 			currentWeapon = other->client->ps.weapon;
-			currentSlot = bg_weaponInfo[currentWeapon]->weaponSlot;
+			currentSlot = BG_GetInfoForWeapon( currentWeapon )->weaponSlot;
 
 			if ( !BG_GetStackSlotForWeapon( &other->client->ps, weapon, currentSlot ) ) {
 				// no room: something has to go
@@ -301,8 +301,8 @@ static int Pickup_Weapon( gentity_t *ent, gentity_t *other, int *event, int touc
 					// note: this tests the incoming weapon's ammo, not the slot weapon's
 					for ( slot = WEAPSLOT_PRIMARY ; slot <= WEAPSLOT_PRIMARYB ; slot++ ) {
 						slotWeapon = (signed char)other->client->ps.weaponslots[slot];
-						if ( !other->client->ps.ammo[ bg_weaponInfo[weapon]->ammoIndex ]
-							 && !other->client->ps.ammoclip[ bg_weaponInfo[weapon]->clipIndex ] ) {
+						if ( !other->client->ps.ammo[ BG_GetInfoForWeapon( weapon )->ammoIndex ]
+							 && !other->client->ps.ammoclip[ BG_GetInfoForWeapon( weapon )->clipIndex ] ) {
 							dropped = Drop_Weapon( other, slotWeapon, NULL );
 							break;
 						}
@@ -337,7 +337,7 @@ static int Pickup_Weapon( gentity_t *ent, gentity_t *other, int *event, int touc
 		reserveCount += clipCount;
 		added = Add_Ammo( other, weapon, reserveCount, qfalse );
 		if ( added ) {
-			if ( bg_weaponInfo[weapon]->clipOnly ) {
+			if ( BG_GetInfoForWeapon( weapon )->clipOnly ) {
 				trap_SendServerCommand( other - g_entities, 0,
 										va( "f \"GAME_PICKUP_CLIPONLY_AMMO\x14%s\"", weapInfo->displayName ) );
 			} else {
