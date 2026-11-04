@@ -10,10 +10,14 @@ AngleNormalize180Accurate
 AngleNormalize360
 AngleNormalize360Accurate
 AngleSubtract
+AngleVectors
 AnglesSubtract
 AnglesToAxis
+Axis4ToAngles
 AxisClear
 AxisCopy
+AxisToAngles
+AxisToSignedAngles
 BG_AddPredictableEventToPlayerstate
 BG_AmmoForWeapon
 BG_AnimParseAnimScript
@@ -736,6 +740,7 @@ VectorNormalize4D
 VectorNormalizeFast
 VectorPolar
 VectorRotate
+VectorRotateAngles
 VectorRotateAnglesAroundPoint
 VectorSnap
 Weapon_Melee
@@ -760,6 +765,7 @@ finishSpawningKeyedMover
 fire_grenade
 fire_rocket
 flrand
+gunrandom
 hurt_think
 hurt_touch
 hurt_use

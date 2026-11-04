@@ -521,10 +521,10 @@ void gunrandom( float *outX, float *outY ) {
 	degrees = (float)rand() / 32768.0f * 360.0f;
 	radius  = (float)rand() / 32768.0f;
 
-	SinCos( degrees * (float)M_PI / 180.0f, &s, &c );
+	SinCos( degrees * M_PI / 180.0f, &s, &c );
 
-	*outX = c * radius;
-	*outY = s * radius;
+	*outX = radius * c;
+	*outY = radius * s;
 }
 
 #define NUMVERTEXNORMALS    162
@@ -1055,12 +1055,11 @@ void vectoangles( const vec3_t value1, vec3_t angles ) {
 void AngleVectors( const vec3_t angles, vec3_t forward, vec3_t right, vec3_t up ) {
 	float angle;
 	float sr, sp, sy, cr, cp, cy;
-	float t, u;
 
-	angle = angles[1] * ( (float)M_PI * 2 / 360 );
+	angle = angles[1] * ( M_PI * 2 / 360 );
 	SinCos( angle, &sy, &cy );
 
-	angle = angles[0] * ( (float)M_PI * 2 / 360 );
+	angle = angles[0] * ( M_PI * 2 / 360 );
 	SinCos( angle, &sp, &cp );
 
 	if ( forward ) {
@@ -1073,20 +1072,18 @@ void AngleVectors( const vec3_t angles, vec3_t forward, vec3_t right, vec3_t up 
 		return;
 	}
 
-	angle = angles[2] * ( (float)M_PI * 2 / 360 );
+	angle = angles[2] * ( M_PI * 2 / 360 );
 	SinCos( angle, &sr, &cr );
 
 	if ( right ) {
-		t = sr * sp;
-		right[0] = cr * sy - t * cy;
-		right[1] = -1 * cr * cy - t * sy;
+		right[0] = ( -1 * sr * sp * cy + -1 * cr * -sy );
+		right[1] = ( -1 * sr * sp * sy + -1 * cr * cy );
 		right[2] = -1 * sr * cp;
 	}
 
 	if ( up ) {
-		u = cr * sp;
-		up[0] = u * cy + sr * sy;
-		up[1] = u * sy - sr * cy;
+		up[0] = ( cr * sp * cy + -sr * -sy );
+		up[1] = ( cr * sp * sy + -sr * cy );
 		up[2] = cr * cp;
 	}
 }
@@ -1485,15 +1482,15 @@ void AxisToAngles( const vec3_t axis[3], vec3_t angles ) {
 	// now get the roll from the right vector, reverse-rotated by yaw then pitch
 	VectorCopy( axis[1], right );
 
-	angle = ( -angles[1] ) * (float)M_PI / 180.0f;
+	angle = -angles[1] * M_PI / 180.0;
 	SinCos( angle, &s, &c );
 	t        = c * right[0] - s * right[1];
-	right[1] = c * right[1] + s * right[0];
+	right[1] = s * right[0] + c * right[1];
 
-	angle = ( -angles[0] ) * (float)M_PI / 180.0f;
+	angle = -angles[0] * M_PI / 180.0;
 	SinCos( angle, &s, &c );
-	right[0] = t * c + s * right[2];
-	right[2] = c * right[2] - t * s;
+	right[0] = s * right[2] + c * t;
+	right[2] = c * right[2] - s * t;
 
 	roll = vectosignedpitch( right );
 	if ( right[1] < 0.0f ) {
@@ -1513,15 +1510,15 @@ void Axis4ToAngles( const float matrix[3][4], vec3_t angles ) {
 	// now get the roll from the right vector, reverse-rotated by yaw then pitch
 	VectorCopy( matrix[1], right );
 
-	angle = ( -angles[1] ) * (float)M_PI / 180.0f;
+	angle = -angles[1] * M_PI / 180.0;
 	SinCos( angle, &s, &c );
 	t        = c * right[0] - s * right[1];
-	right[1] = c * right[1] + s * right[0];
+	right[1] = s * right[0] + c * right[1];
 
-	angle = ( -angles[0] ) * (float)M_PI / 180.0f;
+	angle = -angles[0] * M_PI / 180.0;
 	SinCos( angle, &s, &c );
-	right[0] = t * c + s * right[2];
-	right[2] = c * right[2] - t * s;
+	right[0] = s * right[2] + c * t;
+	right[2] = c * right[2] - s * t;
 
 	roll = vectosignedpitch( right );
 	if ( right[1] < 0.0f ) {

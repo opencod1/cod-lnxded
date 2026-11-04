@@ -399,8 +399,8 @@ void VectorPolar( vec3_t out, float radius, float angle ) {
 }
 
 void VectorRotateAngles( const vec3_t in, const vec3_t angles, vec3_t out ) {
+	vec3_t r, v;
 	int pair[3][2];
-	vec3_t v, r;
 	double rad, s, c;
 	int i;
 
@@ -417,9 +417,10 @@ void VectorRotateAngles( const vec3_t in, const vec3_t angles, vec3_t out ) {
 	for ( i = 0 ; i < 3 ; i++ ) {
 		if ( angles[i] != 0.0f ) {
 			rad = angles[i] * M_PI / 180.0;
-			SinCos_double( rad, &s, &c );
+			s = sin( rad );
+			c = cos( rad );
 			r[pair[i][0]] = v[pair[i][0]] * c - v[pair[i][1]] * s;
-			r[pair[i][1]] = ( v[pair[i][1]] * c ) + ( v[pair[i][0]] * s );
+			r[pair[i][1]] = v[pair[i][0]] * s + v[pair[i][1]] * c;
 		}
 		VectorCopy( r, v );
 	}
@@ -473,12 +474,12 @@ void AxisToSignedAngles( const vec3_t axis[3], vec3_t angles ) {
 	angle = -angles[1] * M_PI / 180.0;
 	SinCos( angle, &s, &c );
 	t        = c * right[0] - s * right[1];
-	right[1] = c * right[1] + s * right[0];
+	right[1] = s * right[0] + c * right[1];
 
 	angle = -angles[0] * M_PI / 180.0;
 	SinCos( angle, &s, &c );
-	right[0] = t * c + s * right[2];
-	right[2] = c * right[2] - t * s;
+	right[0] = s * right[2] + c * t;
+	right[2] = c * right[2] - s * t;
 
 	roll = vectosignedpitch( right );
 	if ( right[1] < 0.0f ) {
