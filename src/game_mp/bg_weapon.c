@@ -2493,52 +2493,49 @@ PM_AdjustAimSpreadScale
 ==============
 */
 void PM_AdjustAimSpreadScale( void ) {
-	playerState_t *ps;
+	float rate;
 	float decay;
 	float increase;
-	float invFrametime;
-	rfloat turn;
+	float add;
 	int i;
 
-	decay = pml.weaponInfo->hipSpreadDecayRate;
-	if ( decay != 0.0f ) {
-		ps = pm->ps;
-		if ( ps->groundEntityNum == ENTITYNUM_NONE && ps->pm_type != PM_NORMAL_LINKED ) {
-			decay = decay * 0.5f;
-		} else if ( ps->eFlags & EF_PRONE ) {
-			decay = decay * pml.weaponInfo->hipSpreadProneDecay;
-		} else if ( ps->eFlags & EF_CROUCHING ) {
-			decay = decay * pml.weaponInfo->hipSpreadDuckedDecay;
+	rate = pml.weaponInfo->hipSpreadDecayRate;
+	if ( rate != 0.0f ) {
+		if ( pm->ps->groundEntityNum == ENTITYNUM_NONE && pm->ps->pm_type != PM_NORMAL_LINKED ) {
+			rate = rate * 0.5f;
+		} else if ( pm->ps->eFlags & EF_PRONE ) {
+			rate = rate * pml.weaponInfo->hipSpreadProneDecay;
+		} else if ( pm->ps->eFlags & EF_CROUCHING ) {
+			rate = rate * pml.weaponInfo->hipSpreadDuckedDecay;
 		}
-		decay = pml.frametime * decay;
+		decay = rate * pml.frametime;
 
-		if ( ps->fWeaponPosFrac != 1.0f ) {
+		if ( pm->ps->fWeaponPosFrac == 1.0f ) {
 			increase = 0.0f;
+		} else {
+			add = 0.0f;
 			if ( pml.weaponInfo->hipSpreadTurnAdd != 0.0f ) {
-				invFrametime = 1.0f / pml.frametime;
 				for ( i = 0; i < 2; i++ ) {
-					turn = AngleSubtract( pm->cmd.angles[i] * 0.0054931641f, pm->oldcmd.angles[i] * 0.0054931641f );
-					turn = (float)fabs( turn ) * pml.weaponInfo->hipSpreadTurnAdd * 0.01f;
-					increase = increase + turn * invFrametime;
+					add += (float)fabs( AngleSubtract( pm->cmd.angles[i] * 0.0054931641f, pm->oldcmd.angles[i] * 0.0054931641f ) )
+						   * 0.01f * pml.weaponInfo->hipSpreadTurnAdd / pml.frametime;
 				}
 			}
 			if ( pml.weaponInfo->hipSpreadMoveAdd != 0.0f && ( pm->cmd.forwardmove || pm->cmd.rightmove ) ) {
-				increase = increase + pml.weaponInfo->hipSpreadMoveAdd;
+				add = add + pml.weaponInfo->hipSpreadMoveAdd;
 			}
-			if ( ps->groundEntityNum == ENTITYNUM_NONE && ps->pm_type != PM_NORMAL_LINKED ) {
-				increase = increase + 1.28f;
-				increase = increase + 1.28f;
+			if ( pm->ps->groundEntityNum == ENTITYNUM_NONE && pm->ps->pm_type != PM_NORMAL_LINKED ) {
+				for ( i = 0; i < 2; i++ ) {
+					add = add + 1.28f;
+				}
 			}
-			increase = increase * pml.frametime;
-		} else {
-			increase = 0.0f;
+			increase = add * pml.frametime;
 		}
 	} else {
-		decay = 1.0f;
 		increase = 0.0f;
+		decay = 1.0f;
 	}
 
-	pm->ps->aimSpreadScale = pm->ps->aimSpreadScale + ( increase - decay ) * 255.0f;
+	pm->ps->aimSpreadScale += ( increase - decay ) * 255.0f;
 	if ( pm->ps->aimSpreadScale < 0.0f ) {
 		pm->ps->aimSpreadScale = 0.0f;
 	} else if ( pm->ps->aimSpreadScale > 255.0f ) {

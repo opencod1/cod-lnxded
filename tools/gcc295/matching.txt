@@ -410,6 +410,7 @@ OrientationPosToWorldPos
 PASSFLOAT
 PM_AddEvent
 PM_AddTouchEnt
+PM_AdjustAimSpreadScale
 PM_ClearAimDownSightFlag
 PM_ClipVelocity
 PM_GetEffectiveStance

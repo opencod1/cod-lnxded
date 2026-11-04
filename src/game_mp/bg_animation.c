@@ -361,7 +361,7 @@ BG_AnimationIndexForString
 =================
 */
 int BG_AnimationIndexForString( char *string ) {
-	int i, hash, num;
+	int i, hash;
 	animation_t *anim;
 	animScriptAnim_t *newAnim;
 
@@ -369,27 +369,33 @@ int BG_AnimationIndexForString( char *string ) {
 		hash = BG_StringHashValue( string );
 		for ( i = 0, anim = globalScriptData->animations; i < globalScriptData->numAnimations; i++, anim++ ) {
 			if ( hash == anim->hash && !Q_stricmp( string, anim->name ) ) {
-				return i;
+				goto found;
 			}
 		}
 
 		BG_AnimParseError( "BG_AnimationIndexForString: unknown player animation '%s'", string );
-		return -1;      // shutup compiler
-	}
+	} else {
 
-	hash = BG_StringHashValue( string );
-	num = *globalNumAnims;
-	for ( i = 0; i < num; i++ ) {
-		if ( hash == globalAnims[i].hash && !Q_stricmp( string, globalAnims[i].name ) ) {
-			return i;
+		hash = BG_StringHashValue( string );
+		for ( i = 0, newAnim = globalAnims; i < *globalNumAnims; i++, newAnim++ ) {
+			if ( hash == newAnim->hash && !Q_stricmp( string, newAnim->name ) ) {
+				goto found;
+			}
 		}
+		newAnim = &globalAnims[*globalNumAnims];
+		Scr_FindAnim( "multiplayer", string, &newAnim->anim );
+		strcpy( newAnim->name, string );
+		newAnim->hash = hash;
+		( *globalNumAnims )++;
+		return *globalNumAnims - 1;
 	}
-	newAnim = &globalAnims[num];
-	Scr_FindAnim( "multiplayer", string, &newAnim->anim );
-	strcpy( newAnim->name, string );
-	newAnim->hash = hash;
-	( *globalNumAnims )++;
-	return *globalNumAnims - 1;
+	goto notfound;
+
+found:
+	return i;
+
+notfound:
+	return -1;
 }
 
 /*
