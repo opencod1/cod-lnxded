@@ -89,6 +89,7 @@ BG_SetupAmmoIndexes
 BG_SetupClipIndexes
 BG_SetupSharedAmmoIndexes
 BG_SetupWeaponInfo
+BG_TakePlayerWeapon
 BG_UpdateConditionValue
 BG_WeaponAmmo
 BG_WeaponIsClipOnly
@@ -443,6 +444,7 @@ PM_InteruptWeaponWithProneMove
 PM_SetProneMovementOverride
 PM_SlideMove
 PM_StepSlideMove
+PM_UpdateAimDownSightFlag
 PM_UpdateLean
 PM_UpdatePlayerWalkingFlag
 PM_UpdatePronePitch

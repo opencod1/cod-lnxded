@@ -1246,6 +1246,7 @@ BG_TakePlayerWeapon
 */
 int BG_TakePlayerWeapon( playerState_t *ps, int weapon ) {
 	const weaponInfo_t *weaponInfo;
+	const weaponInfo_t *other;
 	int slot;
 	int i;
 	int alt;
@@ -1259,10 +1260,12 @@ int BG_TakePlayerWeapon( playerState_t *ps, int weapon ) {
 	if ( slot ) {
 		if ( weaponInfo->slotStackable ) {
 			for ( i = 1; i <= bg_numWeapons; i++ ) {
-				if ( !bg_weaponInfo[weapon]->slotStackable ) {
+				// note: re-tests the weapon being removed, not the candidate
+				other = bg_weaponInfo[weapon];
+				if ( !other->slotStackable ) {
 					continue;
 				}
-				if ( weaponInfo->weaponSlot != bg_weaponInfo[weapon]->weaponSlot ) {
+				if ( other->weaponSlot != weaponInfo->weaponSlot ) {
 					continue;
 				}
 				if ( !Com_BitCheck( (const int *)ps->weapons, i ) ) {
@@ -1641,26 +1644,24 @@ PM_UpdateAimDownSightFlag
 ==============
 */
 void PM_UpdateAimDownSightFlag( void ) {
-	playerState_t *ps;
 	int pmType;
 
-	ps = pm->ps;
-	pmType = ps->pm_type;
+	pmType = pm->ps->pm_type;
 	if ( pmType <= PM_DEAD - 1
 		 && ( pm->cmd.buttons & BUTTON_ADS )
 		 && pml.weaponInfo->aimDownSight
-		 && ps->weaponstate != WEAPON_DROPPING
-		 && ps->weaponstate != WEAPON_RAISING
-		 && ps->weaponstate != WEAPON_MELEE_INIT
-		 && ps->weaponstate != WEAPON_MELEE_FIRE
+		 && pm->ps->weaponstate != WEAPON_DROPPING
+		 && pm->ps->weaponstate != WEAPON_RAISING
+		 && pm->ps->weaponstate != WEAPON_MELEE_INIT
+		 && pm->ps->weaponstate != WEAPON_MELEE_FIRE
 		 && ( pml.groundPlane || pmType == PM_NORMAL_LINKED ) ) {
-		if ( ps->pm_flags & PMF_PRONE ) {
+		if ( pm->ps->pm_flags & PMF_PRONE ) {
 			if ( !( pm->oldcmd.buttons & BUTTON_ADS ) || ( !pm->cmd.forwardmove && !pm->cmd.rightmove ) ) {
-				ps->pm_flags |= PMF_ADS;
+				pm->ps->pm_flags |= PMF_ADS;
 				pm->ps->pm_flags |= PMF_PRONE_MOVEOVERRIDE;
 			}
 		} else {
-			ps->pm_flags |= PMF_ADS;
+			pm->ps->pm_flags |= PMF_ADS;
 		}
 	} else {
 		pm->ps->pm_flags &= ~PMF_ADS;
