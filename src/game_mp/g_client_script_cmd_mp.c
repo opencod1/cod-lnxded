@@ -489,10 +489,12 @@ Returns the player's first person weapon model
 */
 static void PlayerCmd_GetViewmodel( unsigned int entnum ) {
 	gentity_t   *ent;
+	const char *modelName;
 
 	GET_PLAYER_ENTITY( ent, entnum );
 
-	Scr_AddString( trap_GetConfigstringConst( CS_MODELS + ent->client->sess.viewmodel ) );
+	modelName = G_ModelName( ent->client->sess.viewmodel );
+	Scr_AddString( modelName );
 }
 
 /*
@@ -556,7 +558,7 @@ static void PlayerCmd_setSpawnWeapon( unsigned int entnum ) {
 	weaponName = Scr_GetString( 0 );
 	weapon = (byte)BG_GetWeaponIndexForName( weaponName );
 
-	if ( ent->client->ps.weapons[weapon >> 5] & ( 1 << ( weapon & 31 ) ) ) {
+	if ( Com_BitCheck( ent->client->ps.weapons, weapon ) ) {
 		ent->client->ps.weapon = weapon;
 		ent->client->ps.weaponstate = WEAPON_READY;
 	}
@@ -598,11 +600,7 @@ static void PlayerCmd_dropItem( unsigned int entnum ) {
 		}
 	}
 
-	if ( drop ) {
-		Scr_AddEntity( drop );
-	} else {
-		Scr_AddUndefined();
-	}
+	GScr_AddEntity( drop );
 }
 
 /*
@@ -618,13 +616,12 @@ static void PlayerCmd_finishPlayerDamage( unsigned int entnum ) {
 	gentity_t   *inflictor;
 	gentity_t   *attacker;
 	gentity_t   *tent;
-	const weaponInfo_t  *weapInfo;
-	vec3_t point;
 	vec3_t vDir;
+	vec3_t point;
 	vec3_t dir;
 	vec3_t kvel;
-	const float *pPoint;
 	const float *pDir;
+	const float *pPoint;
 	int damage;
 	int dflags;
 	int mod;
@@ -633,6 +630,7 @@ static void PlayerCmd_finishPlayerDamage( unsigned int entnum ) {
 	int knockback;
 	int t;
 	float scale;
+	float mass;
 
 	inflictor = &g_entities[ENTITYNUM_WORLD];
 	attacker = &g_entities[ENTITYNUM_WORLD];
@@ -688,7 +686,8 @@ static void PlayerCmd_finishPlayerDamage( unsigned int entnum ) {
 		}
 
 		if ( knockback ) {
-			VectorScale( dir, (float)knockback * g_knockback.value * 0.004f, kvel );
+			mass = 250.0f;
+			VectorScale( dir, (float)knockback * g_knockback.value / mass, kvel );
 			VectorAdd( ent->client->ps.velocity, kvel, ent->client->ps.velocity );
 
 			// set the timer so that the other client can't cancel
@@ -712,9 +711,9 @@ static void PlayerCmd_finishPlayerDamage( unsigned int entnum ) {
 	}
 
 	if ( weapon ) {
-		weapInfo = BG_GetInfoForWeapon( weapon );
-		if ( weapInfo->weaponType == WEAPTYPE_BULLET ) {
-			tent = G_TempEntity( point, EV_BULLET_HIT_SMALL + ( weapInfo->rifleBullet != 0 ) );
+		if ( BG_GetInfoForWeapon( weapon )->weaponType == WEAPTYPE_BULLET ) {
+			tent = G_TempEntity( point, BG_GetInfoForWeapon( weapon )->rifleBullet
+								 ? EV_BULLET_HIT_SMALL + 1 : EV_BULLET_HIT_SMALL );
 			tent->s.eventParm = DirToByte( dir ) & 0xFF;
 			tent->s.scale = DirToByte( dir ) & 0xFF;
 			tent->s.surfType = SURF_TYPE_FLESH;
@@ -722,8 +721,8 @@ static void PlayerCmd_finishPlayerDamage( unsigned int entnum ) {
 			tent->r.svFlags |= SVF_NOTSINGLECLIENT;
 			tent->r.singleClient = ent->client->ps.clientNum;
 
-			tent = G_TempEntity( point, EV_BULLET_HIT_CLIENT_SMALL
-								 + ( BG_GetInfoForWeapon( weapon )->rifleBullet != 0 ) );
+			tent = G_TempEntity( point, BG_GetInfoForWeapon( weapon )->rifleBullet
+								 ? EV_BULLET_HIT_CLIENT_SMALL + 1 : EV_BULLET_HIT_CLIENT_SMALL );
 			tent->s.surfType = SURF_TYPE_FLESH;
 			tent->s.otherEntityNum = attacker->s.number;
 			tent->s.clientNum = ent->client->ps.clientNum;
@@ -868,6 +867,7 @@ static void PlayerCmd_GetWeaponSlotWeapon( unsigned int entnum ) {
 	unsigned short name;
 	int slot;
 	int weapon;
+	const weaponInfo_t *weapInfo;
 
 	GET_PLAYER_ENTITY( ent, entnum );
 
@@ -888,7 +888,8 @@ static void PlayerCmd_GetWeaponSlotWeapon( unsigned int entnum ) {
 	if ( !weapon ) {
 		Scr_AddConstString( scr_const.none );
 	} else {
-		Scr_AddString( BG_GetInfoForWeapon( weapon )->szInternalName );
+		weapInfo = BG_GetInfoForWeapon( weapon );
+		Scr_AddString( weapInfo->szInternalName );
 	}
 }
 
@@ -907,8 +908,6 @@ static void PlayerCmd_SetWeaponSlotWeapon( unsigned int entnum ) {
 	int weapon;
 	int oldWeapon;
 	qboolean moveToPrimaryB;
-	const char *actualSlotName;
-	const char *requestedSlotName;
 
 	moveToPrimaryB = qfalse;
 
@@ -926,23 +925,21 @@ static void PlayerCmd_SetWeaponSlotWeapon( unsigned int entnum ) {
 	if ( !Q_stricmp( weaponName, "none" ) ) {
 		weapon = 0;
 	} else {
-		struct { const weaponInfo_t *info; int slot; } descriptor;
+		const weaponInfo_t *weapInfo;
+
 		weapon = (byte)BG_GetWeaponIndexForName( weaponName );
 		if ( !weapon ) {
 			Scr_ParamError( 1, va( "Unknown weapon %s.", weaponName ) );
 		}
 
 		/* primary and primaryb hold the same class of weapon */
-		descriptor.info = BG_GetInfoForWeapon( weapon );
-		descriptor.slot = descriptor.info->weaponSlot;
-		if ( descriptor.slot != slot
-			 && ( ( descriptor.slot != WEAPSLOT_PRIMARY && descriptor.slot != WEAPSLOT_PRIMARYB )
+		weapInfo = BG_GetInfoForWeapon( weapon );
+		if ( weapInfo->weaponSlot != slot
+			 && ( ( weapInfo->weaponSlot != WEAPSLOT_PRIMARY && weapInfo->weaponSlot != WEAPSLOT_PRIMARYB )
 				  || ( slot != WEAPSLOT_PRIMARY && slot != WEAPSLOT_PRIMARYB ) ) ) {
-			requestedSlotName = BG_GetWeaponSlotNameForIndex( slot );
-			actualSlotName = BG_GetWeaponSlotNameForIndex( descriptor.slot );
 			Scr_ParamError( 1, va( "Weapon %s goes in the %s weaponslot, not the %s weaponslot.",
-								   weaponName, actualSlotName,
-								   requestedSlotName ) );
+								   weaponName, BG_GetWeaponSlotNameForIndex( weapInfo->weaponSlot ),
+								   BG_GetWeaponSlotNameForIndex( slot ) ) );
 		}
 	}
 
@@ -980,7 +977,7 @@ static void PlayerCmd_GetWeaponSlotAmmo( unsigned int entnum ) {
 	unsigned short name;
 	int slot;
 	int weapon;
-	const weaponInfo_t  *weapInfo;
+	int index;
 
 	GET_PLAYER_ENTITY( ent, entnum );
 
@@ -1003,11 +1000,12 @@ static void PlayerCmd_GetWeaponSlotAmmo( unsigned int entnum ) {
 		return;
 	}
 
-	weapInfo = BG_GetInfoForWeapon( weapon );
-	if ( weapInfo->clipOnly ) {
-		Scr_AddInt( ent->client->ps.ammoclip[weapInfo->clipIndex] );
+	if ( BG_WeaponIsClipOnly( weapon ) ) {
+		index = BG_ClipForWeapon( weapon );
+		Scr_AddInt( ent->client->ps.ammoclip[index] );
 	} else {
-		Scr_AddInt( ent->client->ps.ammo[weapInfo->ammoIndex] );
+		index = BG_AmmoForWeapon( weapon );
+		Scr_AddInt( ent->client->ps.ammo[index] );
 	}
 }
 
@@ -1024,7 +1022,6 @@ static void PlayerCmd_SetWeaponSlotAmmo( unsigned int entnum ) {
 	int slot;
 	int ammo;
 	int weapon;
-	const weaponInfo_t  *weapInfo;
 	int index;
 
 	GET_PLAYER_ENTITY( ent, entnum );
@@ -1044,9 +1041,8 @@ static void PlayerCmd_SetWeaponSlotAmmo( unsigned int entnum ) {
 		return;
 	}
 
-	weapInfo = BG_GetInfoForWeapon( weapon );
-	if ( weapInfo->clipOnly ) {
-		index = weapInfo->clipIndex;
+	if ( BG_WeaponIsClipOnly( weapon ) ) {
+		index = BG_ClipForWeapon( weapon );
 		if ( index ) {
 			if ( ammo < 0 ) {
 				ammo = 0;
@@ -1056,7 +1052,7 @@ static void PlayerCmd_SetWeaponSlotAmmo( unsigned int entnum ) {
 			ent->client->ps.ammoclip[index] = ammo;
 		}
 	} else {
-		index = weapInfo->ammoIndex;
+		index = BG_AmmoForWeapon( weapon );
 		if ( index ) {
 			if ( ammo < 0 ) {
 				ammo = 0;
@@ -1103,7 +1099,7 @@ static void PlayerCmd_GetWeaponSlotClipAmmo( unsigned int entnum ) {
 		return;
 	}
 
-	clipIndex = BG_GetInfoForWeapon( weapon )->clipIndex;
+	clipIndex = BG_ClipForWeapon( weapon );
 	if ( !clipIndex ) {
 		Scr_AddInt( 0 );
 		return;
@@ -1146,7 +1142,7 @@ static void PlayerCmd_SetWeaponSlotClipAmmo( unsigned int entnum ) {
 		return;
 	}
 
-	clipIndex = BG_GetInfoForWeapon( weapon )->clipIndex;
+	clipIndex = BG_ClipForWeapon( weapon );
 	if ( clipIndex ) {
 		if ( ammo < 0 ) {
 			ammo = 0;
@@ -1238,16 +1234,16 @@ static void PlayerCmd_ClonePlayer( unsigned int entnum ) {
 	gentity_t   *ent;
 	gentity_t   *body;
 	gclient_t   *client;
+	int teleportBit;
 
 	GET_PLAYER_ENTITY( ent, entnum );
 	client = ent->client;
 
 	body = G_SpawnPlayerClone();
 
+	teleportBit = body->s.eFlags & EF_TELEPORT_BIT;
 	body->s.clientNum = client->ps.clientNum;
-	body->s.eFlags = ( body->s.eFlags & EF_TELEPORT_BIT )
-					 | ( client->ps.eFlags & ~EF_TELEPORT_BIT )
-					 | EF_CLONE_TEMP;
+	body->s.eFlags = ( client->ps.eFlags & ~EF_TELEPORT_BIT ) | teleportBit | EF_CLONE_TEMP;
 
 	G_SetOrigin( body, ent->r.currentOrigin );
 	G_SetAngle( body, ent->r.currentAngles );
@@ -1290,8 +1286,9 @@ static void PlayerCmd_SetClientCvar( unsigned int entnum ) {
 	gentity_t   *ent;
 	const char  *cvarName;
 	const char  *string;
-	char value[1024];
 	char message[1024];
+	char value[1024];
+	char *out;
 	int i;
 
 	GET_PLAYER_ENTITY( ent, entnum );
@@ -1305,22 +1302,12 @@ static void PlayerCmd_SetClientCvar( unsigned int entnum ) {
 		string = Scr_GetString( 1 );
 	}
 
-	memset( value, 0, sizeof( value ) );
-	for ( i = 0; i < 8192; i++ ) {
-		char c;
-
-		c = string[i];
-		if ( !c ) {
-			break;
-		}
-		if ( c == (char)0x92 ) {
-			c = '\'';
-		} else if ( (byte)c > 0x7F ) {
-			c = '.';
-		}
-		value[i] = c;
-		if ( value[i] == '"' ) {
-			value[i] = '\'';
+	out = value;
+	memset( out, 0, sizeof( value ) );
+	for ( i = 0; i < 0x2000 && string[i]; i++, out++ ) {
+		*out = Q_CleanCharacter( string[i] );
+		if ( *out == '"' ) {
+			*out = '\'';
 		}
 	}
 
@@ -1401,12 +1388,12 @@ Play a sound alias only this player hears
 */
 static void ScrCmd_PlayLocalSound( unsigned int entnum ) {
 	gentity_t   *ent;
-	byte alias;
+	const char *name;
 
 	GET_PLAYER_ENTITY( ent, entnum );
 
-	alias = G_SoundAliasIndex( Scr_GetString( 0 ) );
-	trap_SendServerCommand( entnum, 0, va( "s %i", alias ) );
+	name = Scr_GetString( 0 );
+	trap_SendServerCommand( entnum, 0, va( "s %i", G_SoundAliasIndex( name ) ) );
 }
 
 /*

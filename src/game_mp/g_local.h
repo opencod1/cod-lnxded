@@ -867,8 +867,10 @@ typedef struct g_hudelem_s {
 	int font;
 	int alignX;
 	int alignY;
-	int color;                      // packed rgba
-	int fromColor;                  // fadeOverTime source color
+	union {
+		byte rgba[4];
+		int packed;
+	} color, fromColor;
 	int fadeStartTime;
 	int fadeTime;
 	int label;                      // localized string index

@@ -45,6 +45,14 @@ typedef struct hudElemMethod_s {
 
 #define HEOFS( x )      ( (int)&( ( (g_hudelem_t *)0 )->x ) )
 
+static __inline__ int G_InlineFtol( float f ) {
+	return (int)( f + 0.5f );
+}
+
+static __inline__ int G_InlineCeil( float f ) {
+	return (int)ceil( f );
+}
+
 #define HE_MAX( a, b )  ( ( a ) > ( b ) ? ( a ) : ( b ) )
 #define HE_MIN( a, b )  ( ( a ) < ( b ) ? ( a ) : ( b ) )
 
@@ -151,8 +159,8 @@ static void HudElem_Reset( g_hudelem_t *elem ) {
 	elem->font = 0;
 	elem->alignX = 0;
 	elem->alignY = 0;
-	elem->color = -1;
-	elem->fromColor = 0;
+	elem->color.packed = -1;
+	elem->fromColor.packed = 0;
 	elem->fadeStartTime = 0;
 	elem->fadeTime = 0;
 	elem->label = 0;
@@ -267,8 +275,12 @@ HudElem_SetLocalizedString
 ==================
 */
 static void HudElem_SetLocalizedString( g_hudelem_t *elem, int fieldnum ) {
-	*(int *)( (byte *)elem + hudelemFields[fieldnum].ofs ) =
-		G_LocalizedStringIndex( Scr_GetIString( 0 ) );
+	const hudElemField_t *field;
+	const char *string;
+
+	field = &hudelemFields[fieldnum];
+	string = Scr_GetIString( 0 );
+	*(int *)( (byte *)elem + field->ofs ) = G_LocalizedStringIndex( string );
 }
 
 /*
@@ -277,7 +289,10 @@ HudElem_SetBoolean
 ==================
 */
 static void HudElem_SetBoolean( g_hudelem_t *elem, int fieldnum ) {
-	*(int *)( (byte *)elem + hudelemFields[fieldnum].ofs ) = Scr_GetBool( 0 );
+	const hudElemField_t *field;
+
+	field = &hudelemFields[fieldnum];
+	*(int *)( (byte *)elem + field->ofs ) = Scr_GetBool( 0 );
 }
 
 /*
@@ -294,9 +309,9 @@ static void HudElem_SetColor( g_hudelem_t *elem, int fieldnum ) {
 
 	Scr_GetVector( 0, color );
 
-	( (byte *)&elem->color )[0] = Q_ftol( HE_MAX( 0.0f, HE_MIN( 1.0f, color[0] ) ) * 255.0f );
-	( (byte *)&elem->color )[1] = Q_ftol( HE_MAX( 0.0f, HE_MIN( 1.0f, color[1] ) ) * 255.0f );
-	( (byte *)&elem->color )[2] = Q_ftol( HE_MAX( 0.0f, HE_MIN( 1.0f, color[2] ) ) * 255.0f );
+	elem->color.rgba[0] = G_InlineFtol( HE_MAX( 0.0f, HE_MIN( 1.0f, color[0] ) ) * 255.0f );
+	elem->color.rgba[1] = G_InlineFtol( HE_MAX( 0.0f, HE_MIN( 1.0f, color[1] ) ) * 255.0f );
+	elem->color.rgba[2] = G_InlineFtol( HE_MAX( 0.0f, HE_MIN( 1.0f, color[2] ) ) * 255.0f );
 }
 
 /*
@@ -305,13 +320,11 @@ HudElem_GetColor
 ==================
 */
 static void HudElem_GetColor( g_hudelem_t *elem, int fieldnum ) {
-	const byte  *rgba;
 	vec3_t      color;
 
-	rgba = (const byte *)&elem->color;
-	color[0] = rgba[0] * ( 1.0f / 255.0f );
-	color[1] = rgba[1] * ( 1.0f / 255.0f );
-	color[2] = rgba[2] * ( 1.0f / 255.0f );
+	color[0] = elem->color.rgba[0] * ( 1.0f / 255.0f );
+	color[1] = elem->color.rgba[1] * ( 1.0f / 255.0f );
+	color[2] = elem->color.rgba[2] * ( 1.0f / 255.0f );
 
 	Scr_AddVector( color );
 }
@@ -322,7 +335,6 @@ HudElem_SetAlpha
 ==================
 */
 static void HudElem_SetAlpha( g_hudelem_t *elem, int fieldnum ) {
-	byte    *rgba;
 	float   alpha;
 
 	alpha = Scr_GetFloat( 0 );
@@ -333,10 +345,8 @@ static void HudElem_SetAlpha( g_hudelem_t *elem, int fieldnum ) {
 	} else {
 		alpha = 1.0f;
 	}
-	alpha = alpha * 255.0f;
 
-	rgba = (byte *)&elem->color;
-	rgba[3] = Q_ftol( alpha );
+	elem->color.rgba[3] = (int)( alpha * 255.0f + 0.5f );
 }
 
 /*
@@ -345,10 +355,7 @@ HudElem_GetAlpha
 ==================
 */
 static void HudElem_GetAlpha( g_hudelem_t *elem, int fieldnum ) {
-	const byte *rgba;
-
-	rgba = (const byte *)&elem->color;
-	Scr_AddFloat( rgba[3] * ( 1.0f / 255.0f ) );
+	Scr_AddFloat( elem->color.rgba[3] * ( 1.0f / 255.0f ) );
 }
 
 /*
@@ -626,9 +633,9 @@ static void HECmd_SetShader( int elemnum ) {
 
 	HudElem_SetDefaults( elem );
 	elem->type = HE_TYPE_SHADER;
+	elem->materialIndex = shader;
 	elem->width = width;
 	elem->height = height;
-	elem->materialIndex = shader;
 }
 
 /*
@@ -651,7 +658,7 @@ static void HECmd_SetTimer_Internal( int elemnum, hudElemType_t type, const char
 	elem = &g_hudelems[elemnum];
 
 	seconds = Scr_GetFloat( 0 ) * 1000.0f;
-	msec = Q_rint( seconds );
+	msec = G_InlineCeil( seconds );
 	if ( msec <= 0 && type != HE_TYPE_TIMER_UP ) {
 		Scr_ParamError( 0, va( "time %g should be > 0", msec * 0.001f ) );
 	}
@@ -683,12 +690,12 @@ static void HECmd_SetClock_Internal( int elemnum, hudElemType_t type, const char
 
 	elem = &g_hudelems[elemnum];
 
-	msec = Q_rint( Scr_GetFloat( 0 ) * 1000.0f );
+	msec = G_InlineCeil( Scr_GetFloat( 0 ) * 1000.0f );
 	if ( msec <= 0 && type != HE_TYPE_CLOCK_UP ) {
 		Scr_ParamError( 0, va( "time %g should be > 0", msec * 0.001f ) );
 	}
 
-	duration = Q_rint( Scr_GetFloat( 1 ) * 1000.0f );
+	duration = G_InlineCeil( Scr_GetFloat( 1 ) * 1000.0f );
 	if ( duration <= 0 ) {
 		Scr_ParamError( 1, va( "duration %g should be > 0", duration * 0.001f ) );
 	}
@@ -712,10 +719,10 @@ static void HECmd_SetClock_Internal( int elemnum, hudElemType_t type, const char
 	HudElem_SetDefaults( elem );
 	elem->type = type;
 	elem->timerValue = level.time + msec;
-	elem->width = width;
-	elem->height = height;
 	elem->rotationPeriodMs = duration;
 	elem->materialIndex = shader;
+	elem->width = width;
+	elem->height = height;
 }
 
 /*
@@ -806,8 +813,8 @@ static void HECmd_FadeOverTime( int elemnum ) {
 	}
 
 	elem->fadeStartTime = level.time;
-	elem->fadeTime = Q_ftol( seconds * 1000.0f );
-	elem->fromColor = elem->color;
+	elem->fadeTime = (int)( seconds * 1000.0f + 0.5f );
+	elem->fromColor.packed = elem->color.packed;
 }
 
 /*
@@ -838,7 +845,7 @@ static void HECmd_ScaleOverTime( int elemnum ) {
 	height = Scr_GetInt( 2 );
 
 	elem->scaleStartTime = level.time;
-	elem->scaleTime = Q_ftol( seconds * 1000.0f );
+	elem->scaleTime = (int)( seconds * 1000.0f + 0.5f );
 	elem->scaleFromWidth = elem->width;
 	elem->scaleFromHeight = elem->height;
 	elem->width = width;
@@ -864,7 +871,7 @@ static void HECmd_MoveOverTime( int elemnum ) {
 	}
 
 	elem->moveStartTime = level.time;
-	elem->moveTime = Q_ftol( seconds * 1000.0f );
+	elem->moveTime = (int)( seconds * 1000.0f + 0.5f );
 	elem->moveFromX = elem->x;
 	elem->moveFromY = elem->y;
 }
