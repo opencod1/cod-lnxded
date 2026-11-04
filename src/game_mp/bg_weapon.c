@@ -101,6 +101,7 @@ void trap_SetConfigstring( int num, const char *string );
 void *trap_GetWeaponInfoMemory( int size, int *pPrevOwner );
 
 int BG_IsPlayerWeaponInSlot( const playerState_t *ps, int weapon, qboolean includeAltWeapons );
+qboolean Info_Validate( const char *s );
 static void PM_ContinueWeaponAnim( int anim );
 static void PM_Weapon_PrintWeaponState( void );
 static void PM_Weapon_PrintWeaponAnim( void );
@@ -607,9 +608,9 @@ static weaponInfo_t *InitWeaponInfo( int weapIndex, const parseField_t *fields, 
 	bg_weaponInfo[weapIndex] = weaponInfo;
 	weaponInfo->weapIndex = weapIndex;
 	SetConfigString( (char **)&weaponInfo->szInternalName, "" );
-	for ( i = 0; i < numFields; i++ ) {
-		if ( fields[i].type == WFT_STRING ) {
-			SetConfigString( (char **)( (byte *)weaponInfo + fields[i].ofs ), "" );
+	for ( i = 0; i < numFields; i++, fields++ ) {
+		if ( fields->type == WFT_STRING ) {
+			SetConfigString( (char **)( (byte *)weaponInfo + fields->ofs ), "" );
 		}
 	}
 	return weaponInfo;
@@ -626,9 +627,9 @@ static void BG_ParseWeaponInfoFiles( char **weaponFiles, int numWeaponFiles ) {
 	char buffer[8192];
 	const char *prefix;
 	fileHandle_t f;
+	int i;
 	int prefixLen;
 	int len;
-	int i;
 
 	prefix = "WEAPONFILE";
 	prefixLen = strlen( prefix );
@@ -665,10 +666,10 @@ static void BG_ParseWeaponInfoFiles( char **weaponFiles, int numWeaponFiles ) {
 
 		memset( buffer, 0, 8192 );
 		trap_FS_Read( buffer, len, f );
-		*( buffer + len ) = 0;
+		buffer[len] = 0;
 		trap_FS_FCloseFile( f );
 
-		if ( strchr( buffer, '"' ) || strchr( buffer, ';' ) ) {
+		if ( !Info_Validate( buffer ) ) {
 			Com_Error( ERR_DROP, "\x15" "\"%s\" is not a valid weapon file", filename );
 		}
 
@@ -2279,10 +2280,7 @@ static void PM_Weapon_ReloadDelayedAction( void ) {
 				delay = pml.weaponInfo->reloadAddTime;
 			}
 		}
-		cap = 1;
-		if ( pml.weaponInfo->rechamberBoltTime < delay ) {
-			cap = pml.weaponInfo->rechamberBoltTime;
-		}
+		cap = pml.weaponInfo->rechamberBoltTime < delay ? pml.weaponInfo->rechamberBoltTime : 1;
 		delay -= cap;
 		if ( delay <= 0 ) {
 			PM_Weapon_ReloadClipAmmo();
@@ -2689,24 +2687,21 @@ static qboolean PM_Weapon_CheckFiringAmmo( void ) {
 PM_Weapon_SetFPSFireAnim
 ==============
 */
-static int PM_Weapon_SetFPSFireAnim( void ) {
-	playerState_t *ps;
+static void PM_Weapon_SetFPSFireAnim( void ) {
 	int anim;
 
-	ps = pm->ps;
-	if ( ps->fWeaponPosFrac > 0.75f ) {
+	if ( pm->ps->fWeaponPosFrac > 0.75f ) {
 		anim = WEAP_ADS_ATTACK;
-		if ( !ps->ammoclip[bg_weaponInfo[ps->weapon]->clipIndex] ) {
+		if ( !PM_WeaponAmmoAvailable( pm->ps->weapon ) ) {
 			anim = WEAP_ADS_ATTACK_LASTSHOT;
 		}
 	} else {
 		anim = WEAP_ATTACK;
-		if ( !ps->ammoclip[bg_weaponInfo[ps->weapon]->clipIndex] ) {
+		if ( !PM_WeaponAmmoAvailable( pm->ps->weapon ) ) {
 			anim = WEAP_ATTACK_LASTSHOT;
 		}
 	}
 	PM_StartWeaponAnim( anim );
-	return anim;
 }
 
 /*
@@ -3343,13 +3338,13 @@ static qboolean BG_CalculateWeaponPosition_GunRecoil_SingleAngle( float *angle, 
 		*speed = 0.0f;
 		canStop = qtrue;
 	} else {
-		*angle = frametime * *speed + *angle;
+		*angle = *speed * frametime + *angle;
 		if ( *angle > maxAngle ) {
 			*angle = maxAngle;
 			if ( *speed > 0.0f ) {
 				*speed = 0.0f;
 			}
-		} else if ( *angle < -maxAngle ) {
+		} else if ( -maxAngle > *angle ) {
 			*angle = -maxAngle;
 			if ( *speed < 0.0f ) {
 				*speed = 0.0f;
@@ -3357,19 +3352,19 @@ static qboolean BG_CalculateWeaponPosition_GunRecoil_SingleAngle( float *angle, 
 		}
 
 		if ( *angle > 0.0f ) {
-			*speed = *speed - frametime * accel;
+			*speed = *speed - accel * frametime;
 		} else if ( *angle < 0.0f ) {
-			*speed = frametime * accel + *speed;
+			*speed = accel * frametime + *speed;
 		}
 
-		*speed = *speed - frametime * *speed * speedDecay;
+		*speed = *speed - *speed * speedDecay * frametime;
 		if ( *speed > 0.0f ) {
-			*speed = *speed - frametime * staticDecay;
+			*speed = *speed - staticDecay * frametime;
 			if ( *speed < 0.0f ) {
 				*speed = 0.0f;
 			}
 		} else {
-			*speed = *speed + frametime * staticDecay;
+			*speed = *speed + staticDecay * frametime;
 			if ( *speed > 0.0f ) {
 				*speed = 0.0f;
 			}
@@ -3403,22 +3398,22 @@ static void BG_CalculateWeaponPosition_GunRecoil( pmWeaponAngleState_t *state, v
 	qboolean donePitch;
 	qboolean doneYaw;
 
-	weaponInfo = BG_GetInfoForWeapon( state->ps->weapon );
+	weaponInfo = bg_weaponInfo[state->ps->weapon];
 	if ( !BG_IsAimDownSightWeapon( state->ps->weapon ) ) {
 		return;
 	}
 
 	adsFrac = state->ps->fWeaponPosFrac;
-	remaining = state->frametime;
 	accel = ( weaponInfo->adsGunKickAccel - weaponInfo->hipGunKickAccel ) * adsFrac
 			+ weaponInfo->hipGunKickAccel;
 	maxSpeed = ( weaponInfo->adsGunKickSpeedMax - weaponInfo->hipGunKickSpeedMax ) * adsFrac
 			   + weaponInfo->hipGunKickSpeedMax;
-	speedDecay = ( weaponInfo->adsGunKickSpeedDecay - weaponInfo->hipGunKickSpeedDecay ) * adsFrac
-				 + weaponInfo->hipGunKickSpeedDecay;
-	staticDecay = ( weaponInfo->adsGunKickStaticDecay - weaponInfo->hipGunKickStaticDecay ) * adsFrac
+	speedDecay = weaponInfo->hipGunKickSpeedDecay
+				 + ( weaponInfo->adsGunKickSpeedDecay - weaponInfo->hipGunKickSpeedDecay ) * adsFrac;
+	staticDecay = adsFrac * ( weaponInfo->adsGunKickStaticDecay - weaponInfo->hipGunKickStaticDecay )
 				  + weaponInfo->hipGunKickStaticDecay;
 
+	remaining = state->frametime;
 	while ( remaining > 0.0f ) {
 		if ( remaining > 0.005 ) {
 			step = 0.0049999999f;
@@ -3438,9 +3433,9 @@ static void BG_CalculateWeaponPosition_GunRecoil( pmWeaponAngleState_t *state, v
 		}
 	}
 
-	angles[0] = state->recoilPitch + angles[0];
-	angles[1] = state->recoilYaw + angles[1];
-	angles[2] = state->recoilRoll + angles[2];
+	angles[0] += state->recoilPitch;
+	angles[1] += state->recoilYaw;
+	angles[2] += state->recoilRoll;
 }
 
 /*

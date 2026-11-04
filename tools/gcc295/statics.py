@@ -37,7 +37,7 @@ def is_padding(b):
 def starts_function(data, p, lo):
     """push %ebp with the frame set up close behind (scheduling can move a load ahead of it),
     at the start of a gap or after a ret and its padding."""
-    if data[p] != 0x55 or b"\x89\xe5" not in data[p + 1:p + 10]:
+    if data[p] != 0x55 or b"\x89\xe5" not in data[p + 1:p + 20]:
         return False
     if p == lo or is_padding(data[lo:p]):
         return True

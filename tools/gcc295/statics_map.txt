@@ -14,6 +14,8 @@ bg_pmove.c PM_DeadMove 0x2f700 164
 bg_pmove.c PM_NoclipMove 0x2f7a4 648
 bg_pmove.c PM_UFOMove 0x2fa2c 828
 bg_pmove.c PM_CrashLand 0x2fd68 1196
+bg_pmove.c PM_CorrectAllSolid 0x30214 360
+bg_pmove.c PM_GroundTraceMissed 0x3037c 248
 bg_pmove.c PM_GroundTrace 0x30474 772
 bg_pmove.c PM_SetWaterLevel 0x30778 340
 bg_pmove.c PM_GetViewHeightLerp 0x308cc 268
@@ -21,12 +23,15 @@ bg_pmove.c PM_CheckDuck 0x316f4 2288
 bg_pmove.c PM_Footsteps 0x322c8 1540
 bg_pmove.c PM_FoliageSounds 0x328cc 376
 bg_pmove.c PM_DropTimers 0x32a44 132
+bg_pmove.c PM_CheckLadderMove 0x336e8 604
 bg_weapon.c BG_ParseWeaponInfoSpecificFieldType 0x35880 468
 bg_weapon.c SetConfigString 0x35a54 136
 bg_weapon.c BG_ParseWeaponInfoFiles 0x35adc 920
 bg_weapon.c BG_SetupWeaponAlts 0x3650c 360
 bg_weapon.c PM_Weapon_CheckForRechamber 0x375d0 488
 bg_weapon.c PM_SetReloadDelay 0x377b8 260
+bg_weapon.c PM_SetReloadingState 0x378bc 252
+bg_weapon.c PM_BeginWeaponReload 0x379b8 228
 bg_weapon.c PM_BeginWeaponChange 0x37a9c 744
 bg_weapon.c PM_Weapon_FinishWeaponChange 0x37d84 696
 bg_weapon.c PM_Weapon_ReloadDelayedAction 0x380c0 332
@@ -36,7 +41,9 @@ bg_weapon.c PM_Weapon_WeaponTimeAdjust 0x387c0 344
 bg_weapon.c PM_Weapon_CheckForChangeWeapon 0x38918 300
 bg_weapon.c PM_Weapon_StartFiring 0x38a44 376
 bg_weapon.c PM_Weapon_CheckFiringAmmo 0x38bbc 196
-bg_weapon.c PM_Weapon_FireWeapon 0x38d28 576
+bg_weapon.c PM_Weapon_SetFPSFireAnim 0x38c80 168
+bg_weapon.c PM_Weapon_FireWeapon 0x38d28 396
+bg_weapon.c PM_Weapon_FinishMelee 0x38eb4 180
 bg_weapon.c PM_Weapon_CheckForMelee 0x38f68 376
 bg_weapon.c PM_Weapon_PrintWeaponState 0x39350 308
 bg_weapon.c PM_Weapon_PrintWeaponAnim 0x39484 384
