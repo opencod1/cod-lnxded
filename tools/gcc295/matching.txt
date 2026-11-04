@@ -24,6 +24,7 @@ BG_AnimScriptStateChange
 BG_AnimUpdatePlayerStateConditions
 BG_AnimationForString
 BG_CalculateViewAngles
+BG_CheckProne
 BG_ClipForWeapon
 BG_CopyStringIntoBuffer
 BG_ExecuteCommand
@@ -128,6 +129,8 @@ Cmd_SetViewpos_f
 Cmd_UFO_f
 Cmd_Vote_f
 Cmd_Where_f
+ColorBytes3
+ColorBytes4
 ColorNormalize
 Com_BeginParseSession
 Com_BitCheck

@@ -75,7 +75,7 @@ int Com_RandIntRange( int lo, int hi );
 
 const vec3_t vec3_origin = { 0.0f, 0.0f, 0.0f };
 
-unsigned ColorBytes3( float r, float g, float b ) {
+unsigned ColorBytes3( const float r, const float g, const float b ) {
 	unsigned i;
 
 	( (byte *)&i )[0] = r * 255;
@@ -86,7 +86,7 @@ unsigned ColorBytes3( float r, float g, float b ) {
 	return i;
 }
 
-unsigned ColorBytes4( float r, float g, float b, float a ) {
+unsigned ColorBytes4( const float r, const float g, const float b, const float a ) {
 	unsigned i;
 
 	( (byte *)&i )[0] = r * 255;

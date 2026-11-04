@@ -1209,9 +1209,9 @@ BG_CheckProne
 
 ========================
 */
-int BG_CheckProne( int clientNum, const vec3_t origin, float radius, float height,
-				   float yaw, float *groundOffset, float *pitchDown, float *pitchUp,
-				   qboolean skipInitialTrace, qboolean allowFallback,
+int BG_CheckProne( int clientNum, const vec3_t origin, const float radius, const float height,
+				   const float yaw, float *groundOffset, float *pitchDown, float *pitchUp,
+				   const qboolean skipInitialTrace, const qboolean allowFallback,
 				   const vec3_t groundNormal,
 				   void ( *traceFunc )( trace_t *, const vec3_t, const vec3_t, const vec3_t, const vec3_t, int, int ),
 				   void ( *traceDownFunc )( trace_t *, const vec3_t, const vec3_t, const vec3_t, const vec3_t, int, int ),
