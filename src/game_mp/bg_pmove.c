@@ -1409,9 +1409,10 @@ How long the lerp to viewheight takes, in msec.
 */
 int PM_GetViewHeightLerpTime( const playerState_t *ps, int viewheight, int viewHeightLerpDown ) {
 	if ( viewheight == ps->proneViewHeight ) {
-		if ( !( ps->pm_flags & PMF_PRONE_DIVE ) ) {
-			return bg_duck2prone_time.integer;
+		if ( ps->pm_flags & PMF_PRONE_DIVE ) {
+			return 200;
 		}
+		return bg_duck2prone_time.integer;
 	} else if ( viewheight == ps->crouchViewHeight ) {
 		if ( viewHeightLerpDown ) {
 			if ( ps->pm_flags & PMF_PRONE_DIVE ) {
@@ -1468,34 +1469,26 @@ toViewheight, or 0 if that is not the lerp in flight.  -1 for either end means
 =============
 */
 static rfloat PM_GetViewHeightLerp( int toViewheight, int fromViewheight ) {
-	playerState_t *ps;
 	int duration;
 	rfloat frac;
 
-	ps = pm->ps;
+	if ( pm->ps->viewHeightLerpTime
+		 && ( toViewheight == -1 || fromViewheight == -1
+			  || ( fromViewheight == pm->ps->viewHeightLerpTarget
+				   && ( fromViewheight != pm->ps->crouchViewHeight
+						|| ( toViewheight == pm->ps->proneViewHeight && !pm->ps->viewHeightLerpDown )
+						|| ( toViewheight == pm->ps->standViewHeight && pm->ps->viewHeightLerpDown ) ) ) ) ) {
+		duration = PM_GetViewHeightLerpTime( pm->ps, pm->ps->viewHeightLerpTarget, pm->ps->viewHeightLerpDown );
 
-	if ( !ps->viewHeightLerpTime ) {
-		return 0;
-	}
-
-	if ( toViewheight != -1 && fromViewheight != -1 ) {
-		if ( fromViewheight != ps->viewHeightLerpTarget
-			 || ( fromViewheight == ps->crouchViewHeight
-				  && !( toViewheight == ps->proneViewHeight && !ps->viewHeightLerpDown )
-				  && !( toViewheight == ps->standViewHeight && ps->viewHeightLerpDown ) ) ) {
-			return 0;
+		frac = (rfloat)( pm->cmd.serverTime - pm->ps->viewHeightLerpTime ) / duration;
+		if ( frac < 0 ) {
+			frac = 0;
+		} else if ( frac > 1 ) {
+			frac = 1;
 		}
+		return frac;
 	}
-
-	duration = PM_GetViewHeightLerpTime( ps, ps->viewHeightLerpTarget, ps->viewHeightLerpDown );
-
-	frac = (rfloat)( pm->cmd.serverTime - ps->viewHeightLerpTime ) / duration;
-	if ( frac < 0 ) {
-		frac = 0;
-	} else if ( frac > 1 ) {
-		frac = 1;
-	}
-	return frac;
+	return 0;
 }
 
 // viewheight lerp tables
