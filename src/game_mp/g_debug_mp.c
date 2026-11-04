@@ -119,6 +119,3 @@ Round to the nearest integer.  The bias is 0.5 - 2^-30, so x.0 stays x
 and x.5 rounds up.
 ==================
 */
-float Q_rint( float in ) {
-	return floor( in + 0.5f );
-}

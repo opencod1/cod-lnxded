@@ -56,6 +56,10 @@ float AngleNormalize180Accurate( float angle ) {
 	return angle;
 }
 
+float Q_rint( float in ) {
+	return floor( in + 0.5f );
+}
+
 float ColorNormalize( const vec3_t in, vec3_t out ) {
 	float max, inv;
 

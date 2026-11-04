@@ -412,6 +412,7 @@ G_TestEntityPosition
 G_TouchTriggers
 G_TransposeMatrix
 G_Trigger
+G_TryDoor
 G_TryPushingEntity
 G_UpdateCvars
 G_UpdateHudElemsToClients

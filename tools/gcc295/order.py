@@ -11,6 +11,8 @@ usage:
 import argparse
 import bisect
 import os
+import re
+import subprocess
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -50,12 +52,69 @@ def moved_functions(addresses):
     return [i for i in range(len(addresses)) if i not in keep]
 
 
+def reorder_asm(asm, address):
+    """Rewrite an assembly file with its functions in retail's order, unknown ones last.
+
+    Each function moves with what the compiler put before it, its string constants included,
+    so .rodata follows as well. No inlining or register choice changes: only placement."""
+    lines = open(asm, encoding="latin1").read().split("\n")
+    blocks, cur, tail_at = [], [], None
+    name = None
+    for l in lines:
+        cur.append(l)
+        m = re.match(r"\s*\.size\s+(\S+?),", l)
+        if m and m.group(1) in names_in(cur):
+            blocks.append((m.group(1), cur))
+            cur = []
+    head = []
+    # the file header stays first
+    if blocks:
+        first = blocks[0][1]
+        for i, l in enumerate(first):
+            if l.strip().startswith(".text") or l.strip().startswith(".section"):
+                head, blocks[0] = first[:i], (blocks[0][0], first[i:])
+                break
+    known = sorted((address[n], k) for k, (n, b) in enumerate(blocks) if n in address)
+    unknown = [k for k, (n, b) in enumerate(blocks) if n not in address]
+    out = list(head)
+    # a block starts in whichever section the one before it ended in
+    for a, k in known:
+        out += [".text"] + blocks[k][1]
+    for k in unknown:
+        out += [".text"] + blocks[k][1]
+    out += cur
+    open(asm, "w", encoding="latin1", newline="\n").write("\n".join(out))
+
+
+def names_in(block):
+    return {l[:-1] for l in block if l.endswith(":") and not l.startswith((".", "\t", " "))}
+
+
+def laid_out(src, R, flags=M.DEFAULT_FLAGS):
+    """Compile SRC with its functions in retail's order; returns the object."""
+    base = os.path.splitext(os.path.basename(src))[0] + ".ordered"
+    asm = os.path.join(M.OUT, base + ".s")
+    obj = os.path.join(M.OUT, base + ".o")
+    cmd = [M.GCC] + flags.split() + M.system_includes() + ["-S", src, "-o", asm]
+    r = subprocess.run(cmd, stderr=subprocess.PIPE, text=True)
+    if r.returncode:
+        return None
+    reorder_asm(asm, {n: v[0] for n, v in R.items()})
+    if M.gas.assemble(asm, obj):
+        return None
+    return obj
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("files", nargs="*")
     ap.add_argument("-v", action="store_true", help="list every moved or misplaced function")
+    ap.add_argument("--ordered", action="store_true",
+                    help="put each file's functions in retail's order in its assembly and compare")
     a = ap.parse_args()
     R = M.retail_funcs()
+    if a.ordered:
+        return ordered(a, R)
     files = a.files or M.game_sources()
     placed = {}
     units = []
@@ -115,6 +174,35 @@ def main():
     missing = sorted(n for n in R if n not in home)
     print("\n%d functions, %d out of order, %d not at their retail offset" % (total, total_moved, total_off))
     print("%d retail functions in no file here%s" % (len(missing), (": " + " ".join(missing[:40])) if missing else ""))
+
+
+def ordered(a, R):
+    """Per file: with retail's order, how many functions sit at their retail offset and match?"""
+    total = at = same = 0
+    print("%-26s %5s %8s %6s" % ("file", "funcs", "at offset", "match"))
+    for src in a.files or M.game_sources():
+        obj = laid_out(src, R)
+        if not obj:
+            print("%-26s failed" % os.path.basename(src))
+            continue
+        F = M.object_funcs(obj)
+        layout = [(o, n) for o, n, s, g in object_layout(obj) if n in R and n in F]
+        if not layout:
+            continue
+        # measure from the first function that is in retail's place relative to its neighbours
+        o0, n0 = layout[0]
+        base = R[n0][0] - o0
+        placed = {n for o, n in layout if R[n][0] - base == o}
+        good = {n for o, n in layout if M.compare(F[n], R[n]) == "match"}
+        total += len(layout)
+        at += len(placed)
+        same += len(good)
+        print("%-26s %5d %8d %6d" % (os.path.basename(src), len(layout), len(placed), len(good)))
+        if a.v:
+            for o, n in layout:
+                if n not in placed or n not in good:
+                    print("    %-40s ours %#x retail %#x %s" % (n, o + base, R[n][0], "" if n in good else "differs"))
+    print("\n%d functions, %d at their retail offset, %d match" % (total, at, same))
 
 
 if __name__ == "__main__":

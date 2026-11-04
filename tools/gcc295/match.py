@@ -14,7 +14,7 @@ usage:
 
 Each function is compared at its retail address mod 16 (place_like_retail). That placement
 can change how gas relaxes a jump near the short range, so a file with mismatches is also
-assembled as the compiler laid it out, and a function matching there counts too.
+assembled with its functions in retail's order (order.py), and a function matching there counts.
 """
 import argparse
 import os
@@ -193,6 +193,12 @@ def compile_one(src, flags, verbose, retail=None, tag=""):
     return obj
 
 
+def compile_ordered(src, flags, retail):
+    """The real layout: the file's functions in retail's order, nothing else moved."""
+    import order
+    return order.laid_out(src, retail, flags)
+
+
 def compare(ours, theirs):
     b, mask = ours
     r = theirs[1]
@@ -254,7 +260,7 @@ def main():
         O = object_funcs(obj)
         res = {n: compare(f, R[n]) for n, f in O.items() if n in R}
         if not a.as_is and any(v != "match" for v in res.values()):
-            whole = compile_one(src, a.flags, a.v, None, ".whole")
+            whole = compile_ordered(src, a.flags, R)
             if whole:
                 for n, f in object_funcs(whole).items():
                     if res.get(n, "match") != "match" and compare(f, R[n]) == "match":
