@@ -522,12 +522,12 @@ whenever the clamp actually bit.
 ==============
 */
 static void turret_clientaim( gentity_t *turret, gentity_t *player ) {
-	turret_t *t;
+	int i;
 	vec3_t angles;
 	float aim[2];
 	float diff;
 	qboolean clamped;
-	int i;
+	turret_t *t;
 
 	t = turret->turret;
 
@@ -691,13 +691,13 @@ restPitchClamp after the step.  Returns true once nothing had to be limited.
 */
 static qboolean turret_UpdateTargetAngles( gentity_t *ent, const float *targetAngles,
 										   int useWeaponRates ) {
-	turret_t *turret;
+	int i;
 	float maxStep[2];
-	float savePitch;
+	turret_t *turret;
 	float target;
 	float diff;
 	qboolean atRest;
-	int i;
+	float savePitch;
 
 	turret = ent->turret;
 
@@ -729,21 +729,21 @@ static qboolean turret_UpdateTargetAngles( gentity_t *ent, const float *targetAn
 			atRest = qfalse;
 		}
 
-		ent->s.angles2[i] = diff + ent->s.angles2[i];
+		ent->s.angles2[i] += diff;
 	}
 
 	target = ent->s.angles2[0];
 	ent->s.angles2[2] = target;
 
 	if ( turret->flags & 0x200 ) {
-		if ( turret->flags & 0x400 ) {
-			if ( target < turret->restPitchClamp ) {
+		if ( !( turret->flags & 0x400 ) ) {
+			if ( target > turret->restPitchClamp ) {
 				target = turret->restPitchClamp;
 			} else {
 				turret->flags &= ~0x100;
 			}
 		} else {
-			if ( target > turret->restPitchClamp ) {
+			if ( target < turret->restPitchClamp ) {
 				target = turret->restPitchClamp;
 			} else {
 				turret->flags &= ~0x100;
@@ -847,7 +847,7 @@ void turret_think_init( gentity_t *self ) {
 
 	step = -3.0f;
 	for ( i = 0; i <= 30; i++ ) {
-		angles[0] = i * step;
+		angles[0] = step * i;
 		angles[1] = 0;
 		angles[2] = 0;
 
@@ -903,14 +903,15 @@ static qboolean turret_behind( gentity_t *turret, gentity_t *player ) {
 	float yaw;
 	float halfArc;
 	float angle;
-	vec3_t dir;
 	vec3_t delta;
+	vec3_t dir;
 
 	t = turret->turret;
 
 	yaw = turret->r.currentAngles[1] + t->minArc[1];
 	halfArc = ( G_FloatAbs( t->minArc[1] ) + G_FloatAbs( t->maxArc[1] ) ) * 0.5f;
-	YawVectors( AngleNormalize180( yaw + halfArc ), dir, NULL );
+	yaw = AngleNormalize180( yaw + halfArc );
+	YawVectors( yaw, dir, NULL );
 	VectorNormalize( dir );
 
 	delta[0] = turret->r.currentOrigin[0] - player->r.currentOrigin[0];

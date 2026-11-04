@@ -1206,9 +1206,13 @@ trap_XModelNumBones
 trap_Z_FreeInternal
 trap_Z_MallocInternal
 trigger_use
+turret_UpdateTargetAngles
+turret_behind
+turret_clientaim
 turret_controller
 turret_think
 turret_think_client
+turret_think_init
 turret_use
 tv
 use_corona
