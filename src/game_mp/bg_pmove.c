@@ -1986,12 +1986,12 @@ step-up in PM_StepSlideMove drive it too.
 ================
 */
 void PM_FootstepEvent( int oldBobCycle, int newBobCycle, qboolean footstep ) {
-	trace_t trace;
 	vec3_t mins, maxs, end;
+	trace_t trace;
 	int surftype;
 	int contents;
 
-	if ( !( ( ( newBobCycle + 64 ) ^ ( oldBobCycle + 64 ) ) & 128 ) ) {
+	if ( !( ( ( oldBobCycle + 64 ) ^ ( newBobCycle + 64 ) ) & 128 ) ) {
 		return;
 	}
 
@@ -2010,9 +2010,7 @@ void PM_FootstepEvent( int oldBobCycle, int newBobCycle, qboolean footstep ) {
 					maxs[2] = 8.0f;
 				}
 				contents = pm->tracemask & ~( CONTENTS_BODY | CONTENTS_PLAYERCLIP );
-				end[0] = pm->ps->origin[0] - pm->ps->vLadderVec[0] * 31.0f;
-				end[1] = pm->ps->origin[1] - pm->ps->vLadderVec[1] * 31.0f;
-				end[2] = pm->ps->origin[2] - pm->ps->vLadderVec[2] * 31.0f;
+				VectorMA( pm->ps->origin, -31.0f, pm->ps->vLadderVec, end );
 				pm->trace( &trace, pm->ps->origin, mins, maxs, end, pm->ps->clientNum, contents );
 				surftype = SURF_TYPE( trace.surfaceFlags );
 				if ( trace.fraction == 1.0f || !surftype ) {

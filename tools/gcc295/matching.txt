@@ -581,6 +581,7 @@ Scr_AllocGameVariable
 Scr_AllocString
 Scr_BeginLoadAnimTrees
 Scr_BeginLoadScripts
+Scr_ConstructMessageString
 Scr_ConvertThreadFromLoad
 Scr_ConvertThreadToSave
 Scr_CopyEntityNum
@@ -659,6 +660,7 @@ Scr_NotifyId
 Scr_NotifyNum
 Scr_ObjectError
 Scr_ParamError
+Scr_ParseGameTypeList
 Scr_PlayerConnect
 Scr_PlayerDamage
 Scr_PlayerDisconnect

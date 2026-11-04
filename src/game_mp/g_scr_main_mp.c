@@ -550,18 +550,18 @@ up in the localization table or print it verbatim.
 =============
 */
 void Scr_ConstructMessageString( int firstParam, char *string, int maxLen, int msgType ) {
-	const char  *typeName;
-	const char  *token;
-	gentity_t   *ent;
 	int paramIndex;
 	int paramCount;
+	int total;
+	int markerLen;
+	int rawPending;
+	const char  *typeName;
+	int hasLetters;
+	const char  *token;
+	gentity_t   *ent;
 	int type;
 	int i;
 	int len;
-	int total;
-	int markerLen;
-	int hasLetters;
-	int rawPending;
 
 	rawPending = 1;
 	switch ( msgType ) {
@@ -601,26 +601,16 @@ void Scr_ConstructMessageString( int firstParam, char *string, int maxLen, int m
 
 			for ( i = 0; i < len; i++ ) {
 				if ( !isalnum( token[i] ) && token[i] != '_' ) {
-					if ( i ) {
-						Scr_ParamError( paramIndex,
-										va( "Illegal localized string reference: %s (must contain only alpha-numeric characters and underscores",
+					Scr_ParamError( paramIndex,
+									va( "Illegal localized string reference: %s (must contain only alpha-numeric characters and underscores",
 											token ) );
-					} else if ( len ) {
-						Scr_ParamError( paramIndex,
-										va( "Illegal localized string reference: %s (must contain only alpha-numeric characters and underscores",
-											token ) );
-					} else {
-						Scr_ParamError( paramIndex,
-										va( "Illegal localized string reference: %s (must contain only alpha-numeric characters and underscores",
-											token ) );
-					}
 				}
 			}
 
 			if ( total ) {
 				markerLen = 1;
 			}
-			if ( total + markerLen + len >= maxLen ) {
+			if ( total + len + markerLen >= maxLen ) {
 				Scr_ParamError( paramIndex, va( "%s is too long. Max length is %i\n", typeName, maxLen ) );
 			}
 			if ( markerLen ) {
@@ -641,7 +631,7 @@ void Scr_ConstructMessageString( int firstParam, char *string, int maxLen, int m
 			if ( rawPending ) {
 				markerLen = 1;
 			}
-			if ( total + markerLen + len >= maxLen ) {
+			if ( total + len + markerLen >= maxLen ) {
 				Scr_ParamError( paramIndex, va( "%s is too long. Max length is %i\n", typeName, maxLen ) );
 			}
 			if ( markerLen ) {
@@ -664,9 +654,12 @@ void Scr_ConstructMessageString( int firstParam, char *string, int maxLen, int m
 				if ( isalpha( token[i] ) ) {
 					if ( !hasLetters && g_languagewarnings.integer ) {
 						if ( g_languagewarningsaserrors.integer ) {
-							Com_Error( ERR_LOCALIZATION,
-									   va( "non-localized %s strings are not allowed to have letters in them: \"%s\"",
-										   typeName, token ) );
+							const char *message = va( "non-localized %s strings are not allowed to have letters in them: \"%s\"",
+										   typeName, token );
+
+							if ( 0 ) {
+							}
+							Com_Error( ERR_LOCALIZATION, message );
 						} else {
 							Com_Printf( "^3WARNING: Non-localized %s string is not allowed to have letters in it. Must be changed over to a localized string: \"%s\"\n",
 										typeName, token );
@@ -686,7 +679,7 @@ void Scr_ConstructMessageString( int firstParam, char *string, int maxLen, int m
 				}
 			}
 
-			if ( total + markerLen + len >= maxLen ) {
+			if ( total + len + markerLen >= maxLen ) {
 				Scr_ParamError( paramIndex, va( "%s is too long. Max length is %i\n", typeName, maxLen ) );
 			}
 			if ( hasLetters ) {
@@ -4824,13 +4817,15 @@ void Scr_ParseGameTypeList( void ) {
 	int count;
 	int numFiles;
 	scr_gameTypeEntry_t *gameType;
+	int len;
 	const char  *token;
 	char        *name;
 	char        *p;
-	int len;
 
 	count = 0;
-	memset( g_scr_data.gameTypes, 0, sizeof( g_scr_data.gameTypes ) );
+	bzero( g_scr_data.gameTypes, sizeof( g_scr_data.gameTypes ) );
+	if ( 0 ) {
+	}
 
 	numFiles = trap_FS_GetFileList( "maps/mp/gametypes", "gsc", fileList, sizeof( fileList ) );
 	name = fileList;
@@ -4844,7 +4839,7 @@ void Scr_ParseGameTypeList( void ) {
 			continue;
 		}
 
-		if ( !Q_stricmp( &name[len - 4], ".gsc" ) ) {
+		if ( !Q_stricmp( name + len - 4, ".gsc" ) ) {
 			name[len - 4] = 0;
 		}
 
@@ -4874,8 +4869,8 @@ void Scr_ParseGameTypeList( void ) {
 				Com_Printf( "WARNING: GameType description file %s is too big to load.\n",
 							va( "maps/mp/gametypes/%s.txt", name ) );
 			}
-			gameType->teamBased = 0;
 			gameType->displayName = gameType->name;
+			gameType->teamBased = 0;
 		} else {
 			memset( buffer, 0, sizeof( buffer ) );
 			trap_FS_Read( buffer, fileLen, f );
