@@ -308,6 +308,7 @@ without getting a sqrt(2) distortion in speed.
 */
 static float PM_CmdScale( const usercmd_t *cmd ) {
 	int max;
+	float total;
 	rfloat scale;
 
 	max = abs( cmd->forwardmove );
@@ -321,10 +322,10 @@ static float PM_CmdScale( const usercmd_t *cmd ) {
 		return 0;
 	}
 
-	scale = (rfloat)pm->ps->speed * max
-			/ ( FCAST( sqrt( (double)( cmd->forwardmove * cmd->forwardmove
-									   + cmd->rightmove * cmd->rightmove
-									   + cmd->upmove * cmd->upmove ) ) ) * 127.0f );
+	total = sqrt( cmd->forwardmove * cmd->forwardmove
+				  + cmd->rightmove * cmd->rightmove
+				  + cmd->upmove * cmd->upmove );
+	scale = (rfloat)pm->ps->speed * max / ( total * 127.0f );
 
 	if ( pm->ps->pm_flags & PMF_WALKING ) {
 		scale *= pm->ps->walkSpeedScale;
@@ -525,10 +526,6 @@ PM_CheckJump
 =============
 */
 static qboolean PM_CheckJump( void ) {
-	vec3_t flatforward;
-	vec3_t pushoff;
-	rfloat dot;
-
 	if ( pm->cmd.serverTime - pm->ps->jumpTime < 500 ) {
 		return qfalse;
 	}
@@ -564,6 +561,10 @@ static qboolean PM_CheckJump( void ) {
 
 	if ( pm->ps->pm_flags & PMF_LADDER ) {
 		// push away from the ladder
+		vec3_t pushoff;
+		vec3_t flatforward;
+		float dot;
+
 		pm->ps->velocity[2] *= 0.75f;
 
 		flatforward[0] = pml.forward[0];
@@ -571,13 +572,9 @@ static qboolean PM_CheckJump( void ) {
 		flatforward[2] = 0;
 		VectorNormalize( flatforward );
 
-		if ( (rfloat)pml.forward[2] * pm->ps->vLadderVec[2] + (rfloat)pml.forward[1] * pm->ps->vLadderVec[1]
-			 + (rfloat)pml.forward[0] * pm->ps->vLadderVec[0] < 0 ) {
-			dot = ( (rfloat)flatforward[2] * pm->ps->vLadderVec[2] + (rfloat)flatforward[1] * pm->ps->vLadderVec[1]
-					+ (rfloat)flatforward[0] * pm->ps->vLadderVec[0] ) * -2.0f;
-			pushoff[0] = dot * pm->ps->vLadderVec[0] + flatforward[0];
-			pushoff[1] = dot * pm->ps->vLadderVec[1] + flatforward[1];
-			pushoff[2] = dot * pm->ps->vLadderVec[2] + flatforward[2];
+		if ( DotProduct( pm->ps->vLadderVec, pml.forward ) < 0 ) {
+			dot = DotProduct( flatforward, pm->ps->vLadderVec ) * -2.0f;
+			VectorMA( flatforward, dot, pm->ps->vLadderVec, pushoff );
 			VectorNormalize( pushoff );
 		} else {
 			VectorCopy( flatforward, pushoff );
@@ -622,7 +619,6 @@ static void PM_FlyMove( void ) {
 	float wishspeed;
 	vec3_t wishdir;
 	float scale;
-	rfloat up;
 
 	// normal slowdown
 	PM_Friction();
@@ -635,19 +631,17 @@ static void PM_FlyMove( void ) {
 	if ( !scale ) {
 		wishvel[0] = 0;
 		wishvel[1] = 0;
-		up = 0;
+		wishvel[2] = 0;
 	} else {
-		for ( i = 0 ; i < 2 ; i++ ) {
-			wishvel[i] = ( (rfloat)pm->cmd.forwardmove * pml.forward[i]
-						   + (rfloat)pm->cmd.rightmove * pml.right[i] ) * scale;
+		for ( i = 0 ; i < 3 ; i++ ) {
+			wishvel[i] = scale * pml.forward[i] * pm->cmd.forwardmove + scale * pml.right[i] * pm->cmd.rightmove;
 		}
-		up = ( (rfloat)pm->cmd.forwardmove * pml.forward[2]
-			   + (rfloat)pm->cmd.rightmove * pml.right[2] ) * scale;
-		up += (rfloat)pm->cmd.upmove * scale;
+
+		wishvel[2] += scale * pm->cmd.upmove;
 	}
 
-	wishvel[2] = up - ( ( pm->cmd.wbuttons & WBUTTON_LEANRIGHT ) << 4 )
-				 + ( ( pm->cmd.wbuttons & WBUTTON_LEANLEFT ) << 4 );
+	wishvel[2] -= ( pm->cmd.wbuttons & WBUTTON_LEANRIGHT ) << 4;
+	wishvel[2] += ( pm->cmd.wbuttons & WBUTTON_LEANLEFT ) << 4;
 
 	VectorCopy( wishvel, wishdir );
 	wishspeed = VectorNormalize( wishdir );
@@ -717,6 +711,7 @@ PM_WalkMove
 static void PM_WalkMove( void ) {
 	int i;
 	vec3_t wishvel;
+	vec3_t oldVel;
 	float fmove, smove;
 	vec3_t wishdir;
 	float wishspeed;
@@ -724,7 +719,6 @@ static void PM_WalkMove( void ) {
 	usercmd_t cmd;
 	float accelerate;
 	float vel;
-	vec3_t oldVel;
 	int effectiveStance;
 
 	if ( PM_CheckJump() ) {
@@ -797,7 +791,7 @@ static void PM_WalkMove( void ) {
 
 	// don't decrease velocity when going up or down a slope, but only if the
 	// clip did not turn the move around
-	if ( DotProduct( oldVel, pm->ps->velocity ) > 0 ) {
+	if ( DotProduct( pm->ps->velocity, oldVel ) > 0 ) {
 		VectorNormalize( pm->ps->velocity );
 		VectorScale( pm->ps->velocity, vel, pm->ps->velocity );
 	}
@@ -841,7 +835,7 @@ PM_NoclipMove
 ===============
 */
 static void PM_NoclipMove( void ) {
-	rfloat speed, drop, friction, control, newspeed;
+	float speed, drop, friction, control, newspeed;
 	int i;
 	vec3_t wishvel;
 	float fmove, smove;
@@ -858,9 +852,10 @@ static void PM_NoclipMove( void ) {
 	if ( speed < 1 ) {
 		VectorCopy( vec3_origin, pm->ps->velocity );
 	} else {
+		drop = 0;
 		friction = pm_friction * 1.5f;  // extra friction
 		control = speed < pm_stopspeed ? pm_stopspeed : speed;
-		drop = pml.frametime * control * friction;
+		drop += control * friction * pml.frametime;
 
 		// scale the velocity
 		newspeed = speed - drop;
@@ -907,18 +902,14 @@ static void PM_UFOMove( void ) {
 	vec3_t wishvel;
 	float fmove, smove;
 	vec3_t wishdir;
-	vec3_t up;
-	vec3_t forward;
 	float wishspeed;
 	float scale;
 
 	pm->ps->viewHeightTarget = bg_viewheight_standing.integer;
 	pm->ps->standViewHeight = bg_viewheight_standing.integer;
 
-	pm->cmd.upmove = (signed char)( pm->cmd.upmove
-									+ -127 * ( pm->cmd.wbuttons & WBUTTON_LEANRIGHT ) );
-	pm->cmd.upmove = (signed char)( pm->cmd.upmove
-									+ 127 * ( pm->cmd.wbuttons & WBUTTON_LEANLEFT ) );
+	pm->cmd.upmove -= 127 * ( pm->cmd.wbuttons & WBUTTON_LEANRIGHT );
+	pm->cmd.upmove += 127 * ( pm->cmd.wbuttons & WBUTTON_LEANLEFT );
 
 	if ( !pm->cmd.forwardmove && !pm->cmd.rightmove ) {
 		// straight up and down: the velocity is the command
@@ -939,9 +930,10 @@ static void PM_UFOMove( void ) {
 	if ( speed < 1 ) {
 		VectorCopy( vec3_origin, pm->ps->velocity );
 	} else {
+		drop = 0;
 		friction = pm_friction * 1.5f;
 		control = speed < pm_stopspeed ? pm_stopspeed : speed;
-		drop = pml.frametime * control * friction;
+		drop += control * friction * pml.frametime;
 
 		newspeed = speed - drop;
 		if ( newspeed < 0 ) {
@@ -959,13 +951,18 @@ static void PM_UFOMove( void ) {
 
 	// forward in UFO mode is world up crossed with the strafe axis, so the view
 	// pitch does not drive the move
-	VectorSet( up, 0, 0, 1 );
-	CrossProduct( up, pml.right, forward );
+	{
+		vec3_t up;
+		vec3_t forward;
 
-	for ( i = 0 ; i < 3 ; i++ ) {
-		wishvel[i] = pml.right[i] * smove + forward[i] * fmove;
+		VectorSet( up, 0, 0, 1 );
+		CrossProduct( up, pml.right, forward );
+
+		for ( i = 0 ; i < 3 ; i++ ) {
+			wishvel[i] = forward[i] * fmove + pml.right[i] * smove;
+		}
 	}
-	wishvel[2] = (float)pm->cmd.upmove + (float)pm->cmd.upmove + wishvel[2];
+	wishvel[2] += pm->cmd.upmove * 2.0f;
 
 	VectorCopy( wishvel, wishdir );
 	wishspeed = VectorNormalize( wishdir );
@@ -1357,8 +1354,8 @@ static void PM_GroundTrace( void ) {
 			Com_Printf( "%i:steep\n", c_pmove );
 		}
 		pm->ps->groundEntityNum = ENTITYNUM_NONE;
-		pml.walking = qfalse;
 		pml.groundPlane = qtrue;
+		pml.walking = qfalse;
 		return;
 	}
 
@@ -2296,8 +2293,8 @@ static void PM_FoliageSounds( void ) {
 	float frac;
 	int interval;
 
-	if ( (float)bg_foliagesnd_minspeed.integer > pm->xyspeed ) {
-		if ( bg_foliagesnd_resetinterval.integer + pm->ps->iFoliageSoundTime
+	if ( pm->xyspeed < (float)bg_foliagesnd_minspeed.integer ) {
+		if ( pm->ps->iFoliageSoundTime + bg_foliagesnd_resetinterval.integer
 			 < pm->cmd.serverTime ) {
 			pm->ps->iFoliageSoundTime = 0;
 		}
