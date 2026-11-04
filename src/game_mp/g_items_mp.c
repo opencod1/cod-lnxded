@@ -189,23 +189,25 @@ Pickup_Weapon
 	the player already owns the weapon and only the ammo is taken.
 ==============
 */
+static __inline__ int G_RoundCount( float f ) {
+	return (int)( f + 0.5f );
+}
+
 static int Pickup_Weapon( gentity_t *ent, gentity_t *other, int *event, int touchMode ) {
-	int weapon;
-	weaponInfo_t *weapInfo;
-	gentity_t *dropped;
 	int reserveCount;
 	int clipCount;
-	int clipSize;
-	int currentWeapon;
-	int currentSlot;
+	int hasWeapon;
+	int weapon;
+	gentity_t *dropped;
+	weaponInfo_t *weapInfo;
 	int slot;
 	int slotWeapon;
-	int hasWeapon;
+	int ammoIndex;
+	int clipIndex;
 	int min;
 	int max;
 	int added;
-	int total;
-	vec3_t origin;
+	int swap;
 
 	dropped = NULL;
 	weapon = ent->item->giTag;
@@ -218,30 +220,28 @@ static int Pickup_Weapon( gentity_t *ent, gentity_t *other, int *event, int touc
 		if ( !ent->count ) {
 			max = weapInfo->dropAmmoMax;
 			min = weapInfo->dropAmmoMin;
+			swap = max;
 			if ( max < min ) {
-				max = weapInfo->dropAmmoMin;
-				min = weapInfo->dropAmmoMax;
+				max = min;
+				min = swap;
 			}
 			if ( !max && !min ) {
-				clipSize = BG_GetAmmoClipSize( weapInfo->clipIndex );
-				ent->count = Q_ftol( ( random() + 1.0f ) * ( clipSize - 1 ) * 0.5f ) + 1;
+				ent->count = G_RoundCount( ( random() + 1.0f ) * 0.5f * ( BG_GetAmmoClipSize( BG_ClipForWeapon( weapon ) ) - 1 ) ) + 1;
 			} else if ( max < 0 ) {
 				ent->count = 0;
 			} else {
 				if ( max != min ) {
-					total = min + rand() % ( max - min );
+					ent->count = rand() % ( max - min ) + min;
 				} else {
-					total = min;
+					ent->count = min;
 				}
-				ent->count = total;
 				if ( ent->count <= 0 ) {
 					ent->count = 0;
 				}
 			}
 		}
-		max = BG_GetAmmoTypeMax( BG_GetInfoForWeapon( weapon )->ammoIndex );
-		if ( ent->count > max ) {
-			ent->count = max;
+		if ( ent->count > BG_GetAmmoTypeMax( BG_AmmoForWeapon( weapon ) ) ) {
+			ent->count = BG_GetAmmoTypeMax( BG_AmmoForWeapon( weapon ) );
 		}
 		reserveCount = ent->count;
 	}
@@ -254,7 +254,7 @@ static int Pickup_Weapon( gentity_t *ent, gentity_t *other, int *event, int touc
 			if ( ent->count < 0 ) {
 				ent->clipCount = 0;
 			} else {
-				ent->clipCount = BG_GetAmmoClipSize( BG_GetInfoForWeapon( weapon )->clipIndex );
+				ent->clipCount = BG_GetAmmoClipSize( BG_ClipForWeapon( weapon ) );
 				if ( ent->clipCount > ent->count ) {
 					ent->clipCount = ent->count;
 				}
@@ -262,22 +262,20 @@ static int Pickup_Weapon( gentity_t *ent, gentity_t *other, int *event, int touc
 				reserveCount = ent->count;
 			}
 		}
-		clipSize = BG_GetAmmoClipSize( BG_GetInfoForWeapon( weapon )->clipIndex );
-		if ( ent->clipCount > clipSize ) {
-			ent->clipCount = clipSize;
+		if ( ent->clipCount > BG_GetAmmoClipSize( BG_ClipForWeapon( weapon ) ) ) {
+			ent->clipCount = BG_GetAmmoClipSize( BG_ClipForWeapon( weapon ) );
 		}
 		clipCount = ent->clipCount;
 	}
 
 	hasWeapon = Com_BitCheck( (const int *)other->client->ps.weapons, weapon );
 	if ( !hasWeapon ) {
-		currentWeapon = other->client->ps.weapon;
-		if ( currentWeapon ) {
-			if ( !Com_BitCheck( (const int *)other->client->ps.weapons, currentWeapon ) ) {
+		if ( other->client->ps.weapon ) {
+			if ( !Com_BitCheck( (const int *)other->client->ps.weapons, other->client->ps.weapon ) ) {
 				return 0;
 			}
-			if ( !BG_IsPlayerWeaponInSlot( &other->client->ps, currentWeapon, qtrue )
-				 && !BG_GetStackSlotForWeapon( &other->client->ps, currentWeapon,
+			if ( !BG_IsPlayerWeaponInSlot( &other->client->ps, other->client->ps.weapon, qtrue )
+				 && !BG_GetStackSlotForWeapon( &other->client->ps, other->client->ps.weapon,
 											   BG_GetInfoForWeapon( other->client->ps.weapon )->weaponSlot )
 				 && !BG_GetEmptySlotForWeapon( &other->client->ps, weapon ) ) {
 				Com_Printf( "WARNING: cannot swap out a debug weapon (can result from too many weapons given to the player)\n" );
@@ -285,45 +283,45 @@ static int Pickup_Weapon( gentity_t *ent, gentity_t *other, int *event, int touc
 			}
 		}
 
-		if ( !BG_GetEmptySlotForWeapon( &other->client->ps, weapon ) ) {
-			currentWeapon = other->client->ps.weapon;
-			currentSlot = BG_GetInfoForWeapon( currentWeapon )->weaponSlot;
+		if ( !BG_GetEmptySlotForWeapon( &other->client->ps, weapon )
+			 && !BG_GetStackSlotForWeapon( &other->client->ps, weapon,
+										   BG_GetInfoForWeapon( other->client->ps.weapon )->weaponSlot ) ) {
+			vec3_t origin;
 
-			if ( !BG_GetStackSlotForWeapon( &other->client->ps, weapon, currentSlot ) ) {
-				// no room: something has to go
-				if ( weapInfo->weaponSlot == currentSlot ) {
-					dropped = Drop_Weapon( other, currentWeapon, NULL );
-				} else if ( weapInfo->weaponSlot == WEAPSLOT_PISTOL
-							|| weapInfo->weaponSlot == WEAPSLOT_GRENADE
-							|| weapInfo->weaponSlot == WEAPSLOT_SMOKEGRENADE ) {
-					dropped = Drop_Weapon( other, (signed char)other->client->ps.weaponslots[ weapInfo->weaponSlot ], NULL );
-				} else {
-					// note: this tests the incoming weapon's ammo, not the slot weapon's
-					for ( slot = WEAPSLOT_PRIMARY ; slot <= WEAPSLOT_PRIMARYB ; slot++ ) {
-						slotWeapon = (signed char)other->client->ps.weaponslots[slot];
-						if ( !other->client->ps.ammo[ BG_GetInfoForWeapon( weapon )->ammoIndex ]
-							 && !other->client->ps.ammoclip[ BG_GetInfoForWeapon( weapon )->clipIndex ] ) {
-							dropped = Drop_Weapon( other, slotWeapon, NULL );
-							break;
-						}
-					}
-					if ( slot > WEAPSLOT_PRIMARYB ) {
-						trap_SendServerCommand( other - g_entities, 0,
-												va( "f \"GAME_CANT_GET_PRIMARY_WEAP_MESSAGE\"" ) );
-						return 0;
+			// no room: something has to go
+			if ( weapInfo->weaponSlot == BG_GetInfoForWeapon( other->client->ps.weapon )->weaponSlot ) {
+				dropped = Drop_Weapon( other, other->client->ps.weapon, NULL );
+			} else if ( weapInfo->weaponSlot == WEAPSLOT_PISTOL
+						|| weapInfo->weaponSlot == WEAPSLOT_GRENADE
+						|| weapInfo->weaponSlot == WEAPSLOT_SMOKEGRENADE ) {
+				dropped = Drop_Weapon( other, (signed char)other->client->ps.weaponslots[ weapInfo->weaponSlot ], NULL );
+			} else {
+				// note: this tests the incoming weapon's ammo, not the slot weapon's
+				for ( slot = WEAPSLOT_PRIMARY ; slot <= WEAPSLOT_PRIMARYB ; slot++ ) {
+					slotWeapon = (signed char)other->client->ps.weaponslots[slot];
+					ammoIndex = BG_AmmoForWeapon( weapon );
+					clipIndex = BG_ClipForWeapon( weapon );
+					if ( !other->client->ps.ammo[ammoIndex] && !other->client->ps.ammoclip[clipIndex] ) {
+						dropped = Drop_Weapon( other, slotWeapon, NULL );
+						break;
 					}
 				}
-
-				if ( !dropped ) {
+				if ( slot > WEAPSLOT_PRIMARYB ) {
+					trap_SendServerCommand( other - g_entities, 0,
+											va( "f \"GAME_CANT_GET_PRIMARY_WEAP_MESSAGE\"" ) );
 					return 0;
 				}
-
-				// leave the replacement where the pickup was
-				VectorCopy( ent->r.currentOrigin, origin );
-				G_SetOrigin( dropped, origin );
-				G_SetAngle( dropped, ent->r.currentAngles );
-				trap_LinkEntity( dropped );
 			}
+
+			if ( !dropped ) {
+				return 0;
+			}
+
+			// leave the replacement where the pickup was
+			VectorCopy( ent->r.currentOrigin, origin );
+			G_SetOrigin( dropped, origin );
+			G_SetAngle( dropped, ent->r.currentAngles );
+			trap_LinkEntity( dropped );
 		}
 
 		BG_GivePlayerWeapon( &other->client->ps, weapon );
@@ -337,7 +335,7 @@ static int Pickup_Weapon( gentity_t *ent, gentity_t *other, int *event, int touc
 		reserveCount += clipCount;
 		added = Add_Ammo( other, weapon, reserveCount, qfalse );
 		if ( added ) {
-			if ( BG_GetInfoForWeapon( weapon )->clipOnly ) {
+			if ( BG_WeaponIsClipOnly( weapon ) ) {
 				trap_SendServerCommand( other - g_entities, 0,
 										va( "f \"GAME_PICKUP_CLIPONLY_AMMO\x14%s\"", weapInfo->displayName ) );
 			} else {
@@ -378,7 +376,10 @@ static int Pickup_Weapon( gentity_t *ent, gentity_t *other, int *event, int touc
 	Scr_AddEntity( other );
 	Scr_Notify( ent, scr_const.trigger, 2 );
 
-	return !( ent->spawnflags & ITEM_WEAPON_RESPAWN ) ? -1 : g_weaponRespawn.integer;
+	if ( !( ent->spawnflags & ITEM_WEAPON_RESPAWN ) ) {
+		return -1;
+	}
+	return g_weaponRespawn.integer;
 }
 
 //======================================================================

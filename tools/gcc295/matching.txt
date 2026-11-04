@@ -625,6 +625,7 @@ Pain_trigger_damage
 ParseConfigStringToStruct
 PerpendicularVector
 Pickup_Health
+Pickup_Weapon
 PitchForYawOnNormal
 PitchToQuaternion
 PlaneFromPoints
