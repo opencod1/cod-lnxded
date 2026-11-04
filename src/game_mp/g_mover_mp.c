@@ -1693,9 +1693,13 @@ Static_Pain
 */
 void Static_Pain( gentity_t *ent, gentity_t *attacker, int damage, const float *point,
 				  int mod, const float *dir, int hitLoc ) {
+	vec3_t temp;
+
 	if ( ent->spawnflags & 4 ) {
 		if ( level.time > ent->wait + ent->delay + rand() % 1000 + 500 ) {
 			ent->wait = level.time;
+			VectorCopy( ent->r.currentOrigin, temp );
+			VectorCopy( temp, ent->r.currentOrigin );
 		}
 		return;
 	}

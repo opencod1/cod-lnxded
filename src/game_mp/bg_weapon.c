@@ -1492,49 +1492,46 @@ owned weapon that draws on it has been subtracted.
 */
 int BG_GetMaxPickupableAmmo( const playerState_t *ps, int weapon ) {
 	const weaponInfo_t *weaponInfo;
-	const weaponInfo_t *other;
 	int seenAmmo[MAX_WEAPONS];
 	int seenClip[MAX_WEAPONS];
-	int ammoIndex, clipIndex, sharedIndex;
+	int ammoIndex, clipIndex;
 	int remaining;
 	int i;
 
-	weaponInfo = bg_weaponInfo[weapon];
-	ammoIndex = weaponInfo->ammoIndex;
-	clipIndex = weaponInfo->clipIndex;
+	ammoIndex = BG_AmmoForWeapon( weapon );
+	clipIndex = BG_ClipForWeapon( weapon );
 	memset( seenAmmo, 0, sizeof( seenAmmo ) );
 	memset( seenClip, 0, sizeof( seenClip ) );
+	weaponInfo = bg_weaponInfo[weapon];
 
-	sharedIndex = weaponInfo->sharedAmmoCapIndex;
-	if ( sharedIndex >= 0 ) {
-		remaining = bg_sharedAmmoCapSizes[sharedIndex];
+	if ( weaponInfo->sharedAmmoCapIndex >= 0 ) {
+		remaining = bg_sharedAmmoCapSizes[weaponInfo->sharedAmmoCapIndex];
 		for ( i = 1; i <= bg_numWeapons; i++ ) {
 			if ( !Com_BitCheck( (const int *)ps->weapons, i ) ) {
 				continue;
 			}
-			other = bg_weaponInfo[i];
-			if ( other->sharedAmmoCapIndex != sharedIndex ) {
+			if ( bg_weaponInfo[i]->sharedAmmoCapIndex != weaponInfo->sharedAmmoCapIndex ) {
 				continue;
 			}
-			if ( other->clipOnly ) {
-				if ( !seenClip[other->clipIndex] ) {
-					seenClip[other->clipIndex] = 1;
-					remaining -= ps->ammoclip[other->clipIndex];
+			if ( BG_WeaponIsClipOnly( i ) ) {
+				if ( !seenClip[BG_ClipForWeapon( i )] ) {
+					seenClip[BG_ClipForWeapon( i )] = 1;
+					remaining -= ps->ammoclip[BG_ClipForWeapon( i )];
 				}
 			} else {
-				if ( !seenAmmo[other->ammoIndex] ) {
-					seenAmmo[other->ammoIndex] = 1;
-					remaining -= ps->ammo[other->ammoIndex];
+				if ( !seenAmmo[BG_AmmoForWeapon( i )] ) {
+					seenAmmo[BG_AmmoForWeapon( i )] = 1;
+					remaining -= ps->ammo[BG_AmmoForWeapon( i )];
 				}
 			}
 		}
-		return remaining;
+	} else if ( BG_WeaponIsClipOnly( weapon ) ) {
+		remaining = bg_ammoClipSizes[clipIndex] - ps->ammoclip[clipIndex];
+	} else {
+		remaining = bg_ammoTypeMax[ammoIndex] - ps->ammo[ammoIndex];
 	}
 
-	if ( weaponInfo->clipOnly ) {
-		return bg_ammoClipSizes[clipIndex] - ps->ammoclip[clipIndex];
-	}
-	return bg_ammoTypeMax[ammoIndex] - ps->ammo[ammoIndex];
+	return remaining;
 }
 
 /*
@@ -1544,49 +1541,46 @@ BG_GetTotalAmmoReserve
 */
 int BG_GetTotalAmmoReserve( const playerState_t *ps, int weapon ) {
 	const weaponInfo_t *weaponInfo;
-	const weaponInfo_t *other;
 	int seenAmmo[MAX_WEAPONS];
 	int seenClip[MAX_WEAPONS];
-	int ammoIndex, clipIndex, sharedIndex;
+	int ammoIndex, clipIndex;
 	int total;
 	int i;
 
-	weaponInfo = bg_weaponInfo[weapon];
-	ammoIndex = weaponInfo->ammoIndex;
-	clipIndex = weaponInfo->clipIndex;
+	ammoIndex = BG_AmmoForWeapon( weapon );
+	clipIndex = BG_ClipForWeapon( weapon );
 	total = 0;
 	memset( seenAmmo, 0, sizeof( seenAmmo ) );
 	memset( seenClip, 0, sizeof( seenClip ) );
+	weaponInfo = bg_weaponInfo[weapon];
 
-	sharedIndex = weaponInfo->sharedAmmoCapIndex;
-	if ( sharedIndex >= 0 ) {
+	if ( weaponInfo->sharedAmmoCapIndex >= 0 ) {
 		for ( i = 1; i <= bg_numWeapons; i++ ) {
 			if ( !Com_BitCheck( (const int *)ps->weapons, i ) ) {
 				continue;
 			}
-			other = bg_weaponInfo[i];
-			if ( other->sharedAmmoCapIndex != sharedIndex ) {
+			if ( bg_weaponInfo[i]->sharedAmmoCapIndex != weaponInfo->sharedAmmoCapIndex ) {
 				continue;
 			}
-			if ( other->clipOnly ) {
-				if ( !seenClip[other->clipIndex] ) {
-					seenClip[other->clipIndex] = 1;
-					total += ps->ammoclip[other->clipIndex];
+			if ( BG_WeaponIsClipOnly( i ) ) {
+				if ( !seenClip[BG_ClipForWeapon( i )] ) {
+					seenClip[BG_ClipForWeapon( i )] = 1;
+					total += ps->ammoclip[BG_ClipForWeapon( i )];
 				}
 			} else {
-				if ( !seenAmmo[other->ammoIndex] ) {
-					seenAmmo[other->ammoIndex] = 1;
-					total += ps->ammo[other->ammoIndex];
+				if ( !seenAmmo[BG_AmmoForWeapon( i )] ) {
+					seenAmmo[BG_AmmoForWeapon( i )] = 1;
+					total += ps->ammo[BG_AmmoForWeapon( i )];
 				}
 			}
 		}
-		return total;
+	} else if ( BG_WeaponIsClipOnly( weapon ) ) {
+		total = ps->ammoclip[clipIndex];
+	} else {
+		total = ps->ammo[ammoIndex];
 	}
 
-	if ( weaponInfo->clipOnly ) {
-		return ps->ammoclip[clipIndex];
-	}
-	return ps->ammo[ammoIndex];
+	return total;
 }
 
 /*

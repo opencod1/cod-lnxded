@@ -146,6 +146,7 @@ GScr_LoadConsts
 Interns every string the game code compares script values against.
 =============
 */
+#define Scr_AllocString( string, user ) GScr_AllocString( string )
 void GScr_LoadConsts( void ) {
 	scr_const.activate = Scr_AllocString( "active", 1 );
 	scr_const.air_strike = Scr_AllocString( "air strike", 1 );
@@ -276,6 +277,7 @@ void GScr_LoadConsts( void ) {
 	scr_const.auto_change = Scr_AllocString( "auto_change", 1 );
 	scr_const.manual_change = Scr_AllocString( "manual_change", 1 );
 }
+#undef Scr_AllocString
 
 /*
 =============

@@ -45,6 +45,7 @@ BG_GetEmptySlotForWeapon
 BG_GetHorizontalBobFactor
 BG_GetInfoForWeapon
 BG_GetMarkDir
+BG_GetMaxPickupableAmmo
 BG_GetMinSpreadForWeapon
 BG_GetNumAmmoClips
 BG_GetNumAmmoTypes
@@ -52,6 +53,7 @@ BG_GetNumWeapons
 BG_GetSharedAmmoCapSize
 BG_GetSpeed
 BG_GetStackSlotForWeapon
+BG_GetTotalAmmoReserve
 BG_GetWeaponForInfo
 BG_GetWeaponIndexForName
 BG_GetWeaponSlotForName
@@ -208,6 +210,7 @@ GScr_GetNumParts
 GScr_GetPartName
 GScr_GetScriptMenuIndex
 GScr_GetStatusIconIndex
+GScr_LoadConsts
 GScr_LoadGameTypeScript
 GScr_NewClientHudElem
 GScr_NewHudElem
@@ -675,6 +678,7 @@ ShortNoSwap
 ShortSwap
 SnapVectorTowards
 SpectatorThink
+Static_Pain
 StopFollowing
 Svcmd_AddIP_f
 Svcmd_EntityList_f
