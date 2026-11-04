@@ -303,7 +303,7 @@ Loads a script and returns the handle of one of its functions.  A missing
 script or label is fatal if mandatory is set.
 =============
 */
-int GScr_LoadScriptAndLabel( const char *scriptName, const char *label, qboolean mandatory ) {
+static int GScr_LoadScriptAndLabel( const char *scriptName, const char *label, qboolean mandatory ) {
 	int handle;
 
 	if ( !Scr_LoadScript( scriptName ) && mandatory ) {
@@ -350,7 +350,7 @@ GScr_LoadLevelScript
 Loads maps/mp/<mapname>.gsc, if the map has one.
 =============
 */
-void GScr_LoadLevelScript( void ) {
+static void GScr_LoadLevelScript( void ) {
 	char scriptName[64];
 	vmCvar_t mapname;
 
@@ -367,7 +367,7 @@ GScr_PostLoadScripts
 Registers the script object classes and their fields.
 =============
 */
-void GScr_PostLoadScripts( void ) {
+static void GScr_PostLoadScripts( void ) {
 	unsigned int i;
 
 	for ( i = 0; i < SCR_CLASS_NUM; i++ ) {
@@ -387,7 +387,7 @@ Hunk_AllocXAnimCreate
 Allocator for the precached anim trees.
 =============
 */
-void *Hunk_AllocXAnimCreate( int size ) {
+static void *Hunk_AllocXAnimCreate( int size ) {
 	return trap_Hunk_AllocLowInternal( size );
 }
 
@@ -440,7 +440,7 @@ Returns the entity a method was called on, or raises a script error if it is
 not an entity.
 =============
 */
-gentity_t *GetEntity( unsigned int entnum ) {
+static gentity_t *GetEntity( unsigned int entnum ) {
 	if ( entnum < MAX_GENTITIES ) {
 		return &g_entities[entnum];
 	}
@@ -455,7 +455,7 @@ GetPlayerEntity
 As GetEntity, but the entity must be a player.
 =============
 */
-gentity_t *GetPlayerEntity( unsigned int entnum ) {
+static gentity_t *GetPlayerEntity( unsigned int entnum ) {
 	gentity_t   *ent;
 	const char  *targetname;
 
@@ -482,7 +482,7 @@ print
 Prints the parameters to the console.
 =============
 */
-void print( void ) {
+static void print( void ) {
 	int i;
 	int paramcount;
 
@@ -738,7 +738,7 @@ iprintln
 Prints a message in the game message area of every client.
 =============
 */
-void iprintln( void ) {
+static void iprintln( void ) {
 	Scr_MakeGameMessage( -1, "f" );
 }
 
@@ -749,7 +749,7 @@ iprintlnbold
 Prints a bold message in the center of every client's screen.
 =============
 */
-void iprintlnbold( void ) {
+static void iprintlnbold( void ) {
 	Scr_MakeGameMessage( -1, "g" );
 }
 
@@ -1841,8 +1841,8 @@ static void ScrCmd_SetContents( unsigned int entnum ) {
 #define HINT_SEARCH_MAX             138
 
 /* G_InitObjectives comes before them in the file. */
-void ClearObjective_OnEntity( objective_t *objective );
-void ClearObjective( objective_t *objective );
+static void ClearObjective_OnEntity( objective_t *objective );
+static void ClearObjective( objective_t *objective );
 
 /*
 =============
@@ -1851,7 +1851,7 @@ GScr_SetCursorHint
 Sets the cursor hint shown when a player looks at the entity.
 =============
 */
-void GScr_SetCursorHint( unsigned int entnum ) {
+static void GScr_SetCursorHint( unsigned int entnum ) {
 	gentity_t   *ent;
 	const char  *name;
 	int i;
@@ -2068,7 +2068,7 @@ ClearObjective_OnEntity
 Detaches the objective from the entity it was following.
 =============
 */
-void ClearObjective_OnEntity( objective_t *objective ) {
+static void ClearObjective_OnEntity( objective_t *objective ) {
 	gentity_t   *ent;
 
 	if ( objective->entNum != ENTITYNUM_NONE ) {
@@ -2087,7 +2087,7 @@ ClearObjective
 Resets an objective slot to empty.
 =============
 */
-void ClearObjective( objective_t *objective ) {
+static void ClearObjective( objective_t *objective ) {
 	objective->state = OBJST_EMPTY;
 	objective->origin[2] = 0.0;
 	objective->origin[1] = 0.0;
@@ -2104,7 +2104,7 @@ SetObjectiveIcon
 Sets the objective's icon from the shader name in script parameter paramIndex.
 =============
 */
-void SetObjectiveIcon( unsigned int paramIndex, objective_t *objective ) {
+static void SetObjectiveIcon( unsigned int paramIndex, objective_t *objective ) {
 	const char  *name;
 	int i;
 
@@ -3742,7 +3742,7 @@ Scr_SetFog
 Validates and sets the fog for setcullfog and setexpfog.
 =============
 */
-void Scr_SetFog( const char *cmdName, float nearDist, float farDist, float density,
+static void Scr_SetFog( const char *cmdName, float nearDist, float farDist, float density,
 				 float red, float green, float blue, float transitionTime ) {
 	if ( nearDist < 0.0f ) {
 		Scr_Error( va( "%s: near distance must be >= 0", cmdName ) );
@@ -4669,7 +4669,7 @@ BuiltIn_GetMethod
 Looks up a method in the generic entity method table.
 =============
 */
-xmethod_t BuiltIn_GetMethod( const char **pName ) {
+static xmethod_t BuiltIn_GetMethod( const char **pName ) {
 	int i;
 
 	for ( i = 0; i < sizeof( scr_methods ) / sizeof( scr_methods[0] ); i++ ) {

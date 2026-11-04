@@ -8,7 +8,7 @@ void dllEntry( int ( QDECL *syscallptr )( int arg,... ) ) {
 	syscall = syscallptr;
 }
 
-float IntAsFloat( int x ) {
+static float IntAsFloat( int x ) {
 	int intTemp;
 	intTemp = x;
 	return *(float *)&intTemp;

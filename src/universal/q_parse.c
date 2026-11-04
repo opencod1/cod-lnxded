@@ -266,7 +266,7 @@ string will be returned if the next token is
 a newline.
 ==============
 */
-char *Com_ParseExt( char **data_p, qboolean allowLineBreaks ) {
+LNXDED_GAME_LOCAL char *Com_ParseExt( char **data_p, qboolean allowLineBreaks ) {
 	char c = 0;
 	int len;
 	qboolean hasNewLines = qfalse;

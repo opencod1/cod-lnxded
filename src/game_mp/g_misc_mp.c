@@ -319,7 +319,7 @@ Every goal weight is driven at the rate that closes what is left of the gap in
 one server frame.
 ==============
 */
-void G_PlayerTurretPositionAndBlend( gentity_t *player, gentity_t *turret ) {
+static void G_PlayerTurretPositionAndBlend( gentity_t *player, gentity_t *turret ) {
 	clientInfo_t        *ci;
 	const weaponInfo_t  *weapInfo;
 	XAnimTree           *animTree;

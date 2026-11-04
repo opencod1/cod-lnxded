@@ -6,6 +6,12 @@
 #ifndef __Q_PLATFORM_H__
 #define __Q_PLATFORM_H__
 
+#ifdef GAMEDLL
+#define LNXDED_GAME_LOCAL static
+#else
+#define LNXDED_GAME_LOCAL
+#endif
+
 #define PATH_SEP    '/'
 
 #if !defined( __i386__ )

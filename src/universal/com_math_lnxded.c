@@ -7,7 +7,7 @@ void MatrixTranspose( const float in[9], float out[9] );
 void YawVectors( float yaw, vec3_t forward, vec3_t right );
 void ProjectPointOnPlane( vec3_t dst, const vec3_t p, const vec3_t normal );
 float vectopitch( const vec3_t vec );
-void SinCos_double( double radians, double *sinOut, double *cosOut );
+LNXDED_GAME_LOCAL void SinCos_double( double radians, double *sinOut, double *cosOut );
 void QuatMultiply( const float in1[4], const float in2[4], float out[4] );
 
 void ProjectPointOnPlane( vec3_t dst, const vec3_t p, const vec3_t normal ) {

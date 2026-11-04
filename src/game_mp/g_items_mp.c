@@ -149,7 +149,7 @@ int Add_Ammo( gentity_t *ent, int weapon, int count, qboolean fillClip ) {
 Pickup_Ammo
 ==============
 */
-int Pickup_Ammo( gentity_t *ent, gentity_t *other, int touchMode ) {
+static int Pickup_Ammo( gentity_t *ent, gentity_t *other, int touchMode ) {
 	int quantity;
 	int added;
 
@@ -189,7 +189,7 @@ Pickup_Weapon
 	the player already owns the weapon and only the ammo is taken.
 ==============
 */
-int Pickup_Weapon( gentity_t *ent, gentity_t *other, int *event, int touchMode ) {
+static int Pickup_Weapon( gentity_t *ent, gentity_t *other, int *event, int touchMode ) {
 	int weapon;
 	weaponInfo_t *weapInfo;
 	gentity_t *dropped;

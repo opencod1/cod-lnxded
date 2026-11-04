@@ -592,7 +592,9 @@ void Com_BeginParseSession( const char *name );
 void Com_EndParseSession( void );
 void Com_ResetParseSessions( void );
 char *Com_Parse( char **data_p );
+#ifndef GAMEDLL
 char *Com_ParseExt( char **data_p, qboolean allowLineBreaks );
+#endif
 qboolean Com_BitCheck( const int array[], int bitNum );
 void Com_BitSet( int array[], int bitNum );
 void Com_BitClear( int array[], int bitNum );

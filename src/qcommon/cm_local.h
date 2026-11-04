@@ -363,7 +363,9 @@ qboolean CM_TraceBox( const vec3_t start, const vec3_t end,
 void CM_LoadStaticModels( void );
 
 /* universal/com_math.c */
+#ifndef GAMEDLL
 int BoxOnPlaneSide( const vec3_t emins, const vec3_t emaxs, cplane_t *p );
+#endif
 
 /* universal/com_memory_core.c */
 void *Hunk_AllocAlignInternal( int size, int align );

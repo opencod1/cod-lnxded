@@ -4,9 +4,9 @@
 
 #pragma intrinsic( sqrt, atan2, acos, fabs, sin, pow )
 
-float __fsqrt( float number );
+LNXDED_GAME_LOCAL float __fsqrt( float number );
 void SinCos( float radians, float *sinOut, float *cosOut );
-void SinCos_double( double radians, double *sinOut, double *cosOut );
+LNXDED_GAME_LOCAL void SinCos_double( double radians, double *sinOut, double *cosOut );
 int Q_log2( int val );
 float Q_acos( float c );
 signed char ClampChar( int i );
@@ -61,7 +61,7 @@ float RotationToYaw( const float v[2] );
 qboolean PlaneFromPoints( vec4_t plane, const vec3_t a, const vec3_t b, const vec3_t c );
 void ProjectPointOntoVector( vec3_t point, vec3_t vStart, vec3_t vEnd, vec3_t vProj );
 void ProjectPointOnPlane( vec3_t dst, const vec3_t p, const vec3_t normal );
-int BoxOnPlaneSide( const vec3_t emins, const vec3_t emaxs, cplane_t *p );
+LNXDED_GAME_LOCAL int BoxOnPlaneSide( const vec3_t emins, const vec3_t emaxs, cplane_t *p );
 
 void RotatePointByAngles_m( const vec3_t in, const vec3_t angles, vec3_t out );
 void PolarToVector_m( vec3_t out, float radius, float angle );
@@ -357,7 +357,7 @@ void SetPlaneSignbits( cplane_t *out ) {
 	out->signbits = bits;
 }
 
-void ProjectPointOntoLine_m( const vec3_t point, const vec3_t linePoint, vec3_t out, const vec3_t org ) {
+LNXDED_GAME_LOCAL void ProjectPointOntoLine_m( const vec3_t point, const vec3_t linePoint, vec3_t out, const vec3_t org ) {
 	vec3_t dir, rel;
 	float d;
 
@@ -398,7 +398,7 @@ void MatrixInverse( const float in[9], float out[9] ) {
 	out[8] = ( in[4] * in[0] - in[3] * in[1] ) * inv;
 }
 
-void MatrixTransformVector33_m( const vec3_t in, const float m[9], vec3_t out ) {
+LNXDED_GAME_LOCAL void MatrixTransformVector33_m( const vec3_t in, const float m[9], vec3_t out ) {
 	out[0] = m[1] * in[1] + m[2] * in[2] + m[0] * in[0];
 	out[1] = m[3] * in[0] + m[4] * in[1] + m[5] * in[2];
 	out[2] = m[6] * in[0] + m[7] * in[1] + m[8] * in[2];
@@ -434,7 +434,7 @@ void QuatMultiply( const float b[4], const float a[4], float out[4] ) {
 /*
 ** float __fsqrt( float number )
 */
-__inline float __fsqrt( float number ) {
+LNXDED_GAME_LOCAL __inline float __fsqrt( float number ) {
 	long i;
 	float x2, y;
 
@@ -449,7 +449,7 @@ __inline float __fsqrt( float number ) {
 }
 
 // SinCos with double precision arguments and results
-__inline void SinCos_double( double radians, double *sinOut, double *cosOut ) {
+LNXDED_GAME_LOCAL __inline void SinCos_double( double radians, double *sinOut, double *cosOut ) {
 	long double s, c;
 	__asm__( "fsincos" : "=t"( c ), "=u"( s ) : "0"( (long double)radians ) );
 	*sinOut = (double)s;
@@ -1157,7 +1157,7 @@ BoxOnPlaneSide
 Returns 1, 2, or 1 + 2
 ==================
 */
-int BoxOnPlaneSide( const vec3_t emins, const vec3_t emaxs, cplane_t *p ) {
+LNXDED_GAME_LOCAL int BoxOnPlaneSide( const vec3_t emins, const vec3_t emaxs, cplane_t *p ) {
 	float dist1, dist2;
 	int sides;
 
@@ -1300,7 +1300,7 @@ void NormalToLatLong( const vec3_t normal, byte bytes[2] ) {
 	}
 }
 
-float Math_RoundFloat_m( float value ) {
+LNXDED_GAME_LOCAL float Math_RoundFloat_m( float value ) {
 	return (float)floor( value + 0.5f );
 }
 

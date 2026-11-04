@@ -241,7 +241,7 @@ otherwise riders would continue to slide.
 If qfalse is returned, *obstacle will be the blocking entity
 ============
 */
-qboolean G_MoverPush( gentity_t *pusher, vec3_t move, vec3_t amove, gentity_t **obstacle ) {
+static qboolean G_MoverPush( gentity_t *pusher, vec3_t move, vec3_t amove, gentity_t **obstacle ) {
 	int i, e;
 	gentity_t   *check;
 	vec3_t mins, maxs;
@@ -1351,7 +1351,7 @@ All of the parts of a door have been spawned, so create
 a trigger that encloses all of them
 ======================
 */
-gentity_t *Think_SpawnNewDoorTriggerInternal( gentity_t *ent ) {
+static gentity_t *Think_SpawnNewDoorTriggerInternal( gentity_t *ent ) {
 	gentity_t       *other;
 	vec3_t mins, maxs;
 	int i, best;
@@ -1409,7 +1409,7 @@ DoorRotateStartOpen
 	START_OPEN rotating doors spawn already swung open and close on their own
 ======================
 */
-void DoorRotateStartOpen( gentity_t *ent ) {
+static void DoorRotateStartOpen( gentity_t *ent ) {
 	ent->think = ReturnToPos1Rotate;
 
 	ent->r.currentAngles[YAW] += ent->angle;

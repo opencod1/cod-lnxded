@@ -1000,7 +1000,7 @@ gentity_t.controller for a player; G_DObjCalcPose calls it once the bone list
 is known.
 ==============
 */
-void G_PlayerController( gentity_t *self, unsigned int *partBits ) {
+static void G_PlayerController( gentity_t *self, unsigned int *partBits ) {
 	struct {
 		clientInfo_t *ci;
 		gentity_t *ent;

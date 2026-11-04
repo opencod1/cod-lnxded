@@ -339,7 +339,7 @@ PlayerCmd_setOrigin
 Move the player without lerping
 ==============
 */
-void PlayerCmd_setOrigin( unsigned int entnum ) {
+static void PlayerCmd_setOrigin( unsigned int entnum ) {
 	gentity_t   *ent;
 	vec3_t origin;
 
@@ -368,7 +368,7 @@ PlayerCmd_setAngles
 Set the player's view angles
 ==============
 */
-void PlayerCmd_setAngles( unsigned int entnum ) {
+static void PlayerCmd_setAngles( unsigned int entnum ) {
 	gentity_t   *ent;
 	vec3_t angles;
 
@@ -470,7 +470,7 @@ PlayerCmd_SetViewmodel
 Set the player's first person weapon model
 ==============
 */
-void PlayerCmd_SetViewmodel( unsigned int entnum ) {
+static void PlayerCmd_SetViewmodel( unsigned int entnum ) {
 	gentity_t   *ent;
 
 	GET_PLAYER_ENTITY( ent, entnum );
@@ -485,7 +485,7 @@ PlayerCmd_GetViewmodel
 Returns the player's first person weapon model
 ==============
 */
-void PlayerCmd_GetViewmodel( unsigned int entnum ) {
+static void PlayerCmd_GetViewmodel( unsigned int entnum ) {
 	gentity_t   *ent;
 
 	GET_PLAYER_ENTITY( ent, entnum );
@@ -500,7 +500,7 @@ PlayerCmd_allowComplaint
 Let the player file a complaint against the given player for a short time
 ==============
 */
-void PlayerCmd_allowComplaint( unsigned int entnum ) {
+static void PlayerCmd_allowComplaint( unsigned int entnum ) {
 	gentity_t   *ent;
 	gentity_t   *other;
 
@@ -529,7 +529,7 @@ PlayerCmd_showScoreboard
 Send the scoreboard to the player
 ==============
 */
-void PlayerCmd_showScoreboard( unsigned int entnum ) {
+static void PlayerCmd_showScoreboard( unsigned int entnum ) {
 	gentity_t   *ent;
 
 	GET_PLAYER_ENTITY( ent, entnum );
@@ -544,7 +544,7 @@ PlayerCmd_setSpawnWeapon
 Make the named weapon the one in hand, ready to fire
 ==============
 */
-void PlayerCmd_setSpawnWeapon( unsigned int entnum ) {
+static void PlayerCmd_setSpawnWeapon( unsigned int entnum ) {
 	gentity_t   *ent;
 	int weapon;
 	const char *weaponName;
@@ -567,7 +567,7 @@ PlayerCmd_dropItem
 Drop a weapon or item, returns the dropped entity
 ==============
 */
-void PlayerCmd_dropItem( unsigned int entnum ) {
+static void PlayerCmd_dropItem( unsigned int entnum ) {
 	gentity_t   *ent;
 	gentity_t   *drop;
 	const char  *name;
@@ -611,7 +611,7 @@ The second half of G_Damage for players: the script gets the damage callback
 first, decides on a final amount, then calls this to apply it.
 ==============
 */
-void PlayerCmd_finishPlayerDamage( unsigned int entnum ) {
+static void PlayerCmd_finishPlayerDamage( unsigned int entnum ) {
 	gentity_t   *ent;
 	gentity_t   *inflictor;
 	gentity_t   *attacker;
@@ -776,7 +776,7 @@ PlayerCmd_Suicide
 Kill the player
 ==============
 */
-void PlayerCmd_Suicide( unsigned int entnum ) {
+static void PlayerCmd_Suicide( unsigned int entnum ) {
 	gentity_t   *ent;
 
 	GET_PLAYER_ENTITY( ent, entnum );
@@ -795,7 +795,7 @@ PlayerCmd_OpenMenu
 Open a script menu on the player's screen, returns 1 if sent
 ==============
 */
-void PlayerCmd_OpenMenu( unsigned int entnum ) {
+static void PlayerCmd_OpenMenu( unsigned int entnum ) {
 	gentity_t   *ent;
 	int menuIndex;
 
@@ -817,7 +817,7 @@ PlayerCmd_OpenMenuNoMouse
 Open a script menu without the mouse cursor, returns 1 if sent
 ==============
 */
-void PlayerCmd_OpenMenuNoMouse( unsigned int entnum ) {
+static void PlayerCmd_OpenMenuNoMouse( unsigned int entnum ) {
 	gentity_t   *ent;
 	int menuIndex;
 
@@ -839,7 +839,7 @@ PlayerCmd_CloseMenu
 Close the player's script menu.  Does not validate the entity.
 ==============
 */
-void PlayerCmd_CloseMenu( unsigned int entnum ) {
+static void PlayerCmd_CloseMenu( unsigned int entnum ) {
 	trap_SendServerCommand( entnum, 1, "u" );
 }
 
@@ -850,7 +850,7 @@ WeaponSlotsNotValid
 The weapon slots only mean anything while the client is in the game
 ==============
 */
-qboolean WeaponSlotsNotValid( gentity_t *ent ) {
+static qboolean WeaponSlotsNotValid( gentity_t *ent ) {
 	return ent->client->sess.sessionState != STATE_PLAYING;
 }
 
@@ -861,7 +861,7 @@ PlayerCmd_GetWeaponSlotWeapon
 Returns the name of the weapon in a weapon slot, or "none"
 ==============
 */
-void PlayerCmd_GetWeaponSlotWeapon( unsigned int entnum ) {
+static void PlayerCmd_GetWeaponSlotWeapon( unsigned int entnum ) {
 	gentity_t   *ent;
 	unsigned short name;
 	int slot;
@@ -897,7 +897,7 @@ PlayerCmd_SetWeaponSlotWeapon
 Put a weapon in a weapon slot, replacing the one there
 ==============
 */
-void PlayerCmd_SetWeaponSlotWeapon( unsigned int entnum ) {
+static void PlayerCmd_SetWeaponSlotWeapon( unsigned int entnum ) {
 	gentity_t   *ent;
 	unsigned short name;
 	int slot;
@@ -973,7 +973,7 @@ PlayerCmd_GetWeaponSlotAmmo
 Returns the ammo of the weapon in a slot (the clip for clip-only weapons)
 ==============
 */
-void PlayerCmd_GetWeaponSlotAmmo( unsigned int entnum ) {
+static void PlayerCmd_GetWeaponSlotAmmo( unsigned int entnum ) {
 	gentity_t   *ent;
 	unsigned short name;
 	int slot;
@@ -1016,7 +1016,7 @@ PlayerCmd_SetWeaponSlotAmmo
 Set the ammo of the weapon in a slot (the clip for clip-only weapons)
 ==============
 */
-void PlayerCmd_SetWeaponSlotAmmo( unsigned int entnum ) {
+static void PlayerCmd_SetWeaponSlotAmmo( unsigned int entnum ) {
 	gentity_t   *ent;
 	unsigned short name;
 	int slot;
@@ -1073,7 +1073,7 @@ PlayerCmd_GetWeaponSlotClipAmmo
 Returns the ammo in the clip of the weapon in a slot
 ==============
 */
-void PlayerCmd_GetWeaponSlotClipAmmo( unsigned int entnum ) {
+static void PlayerCmd_GetWeaponSlotClipAmmo( unsigned int entnum ) {
 	gentity_t   *ent;
 	unsigned short name;
 	int slot;
@@ -1118,7 +1118,7 @@ Set the ammo in the clip of the weapon in a slot.  Pushes a return value
 when the slot is empty.
 ==============
 */
-void PlayerCmd_SetWeaponSlotClipAmmo( unsigned int entnum ) {
+static void PlayerCmd_SetWeaponSlotClipAmmo( unsigned int entnum ) {
 	gentity_t   *ent;
 	unsigned short name;
 	int slot;
@@ -1163,7 +1163,7 @@ iclientprintln
 Print a message to the player's console
 ==============
 */
-void iclientprintln( unsigned int entnum ) {
+static void iclientprintln( unsigned int entnum ) {
 	Scr_MakeGameMessage( entnum, "f" );
 }
 
@@ -1174,7 +1174,7 @@ iclientprintlnbold
 Print a message in the middle of the player's screen
 ==============
 */
-void iclientprintlnbold( unsigned int entnum ) {
+static void iclientprintlnbold( unsigned int entnum ) {
 	Scr_MakeGameMessage( entnum, "g" );
 }
 
@@ -1185,7 +1185,7 @@ PlayerCmd_spawn
 Spawn the player at the given origin and angles
 ==============
 */
-void PlayerCmd_spawn( unsigned int entnum ) {
+static void PlayerCmd_spawn( unsigned int entnum ) {
 	gentity_t   *ent;
 	vec3_t origin;
 	vec3_t angles;
@@ -1205,7 +1205,7 @@ PlayerCmd_setEnterTime
 Set the time the player entered the game
 ==============
 */
-void PlayerCmd_setEnterTime( unsigned int entnum ) {
+static void PlayerCmd_setEnterTime( unsigned int entnum ) {
 	gentity_t   *ent;
 
 	GET_PLAYER_ENTITY( ent, entnum );
@@ -1220,7 +1220,7 @@ BodyEnd
 The clone's think: drop the temp flag so the client stops drawing it
 ==============
 */
-void BodyEnd( gentity_t *ent ) {
+static void BodyEnd( gentity_t *ent ) {
 	ent->s.eFlags &= ~EF_CLONE_TEMP;
 }
 
@@ -1232,7 +1232,7 @@ Leave a copy of the player's body behind, outside the body queue.
 Returns the clone.
 ==============
 */
-void PlayerCmd_ClonePlayer( unsigned int entnum ) {
+static void PlayerCmd_ClonePlayer( unsigned int entnum ) {
 	gentity_t   *ent;
 	gentity_t   *body;
 	gclient_t   *client;
@@ -1284,7 +1284,7 @@ PlayerCmd_SetClientCvar
 Set a cvar on the player's client
 ==============
 */
-void PlayerCmd_SetClientCvar( unsigned int entnum ) {
+static void PlayerCmd_SetClientCvar( unsigned int entnum ) {
 	gentity_t   *ent;
 	const char  *cvarName;
 	const char  *string;
@@ -1332,7 +1332,7 @@ PlayerCmd_FreezeControls
 Freeze or unfreeze the player's controls
 ==============
 */
-void PlayerCmd_FreezeControls( unsigned int entnum ) {
+static void PlayerCmd_FreezeControls( unsigned int entnum ) {
 	gentity_t   *ent;
 
 	GET_PLAYER_ENTITY( ent, entnum );
@@ -1347,7 +1347,7 @@ PlayerCmd_SetReverb
 Set the reverb room type, wet level and fade time for the player
 ==============
 */
-void PlayerCmd_SetReverb( unsigned int entnum ) {
+static void PlayerCmd_SetReverb( unsigned int entnum ) {
 	gentity_t   *ent;
 	const char  *roomType;
 	float wetLevel;
@@ -1382,7 +1382,7 @@ ScrCmd_IsLookingAt
 Returns 1 if the player is looking at the given entity
 ==============
 */
-void ScrCmd_IsLookingAt( unsigned int entnum ) {
+static void ScrCmd_IsLookingAt( unsigned int entnum ) {
 	gentity_t   *ent;
 
 	GET_PLAYER_ENTITY( ent, entnum );
@@ -1397,7 +1397,7 @@ ScrCmd_PlayLocalSound
 Play a sound alias only this player hears
 ==============
 */
-void ScrCmd_PlayLocalSound( unsigned int entnum ) {
+static void ScrCmd_PlayLocalSound( unsigned int entnum ) {
 	gentity_t   *ent;
 	byte alias;
 
@@ -1414,7 +1414,7 @@ PlayerCmd_SayAll
 Say a localized message to everyone as the player
 ==============
 */
-void PlayerCmd_SayAll( unsigned int entnum ) {
+static void PlayerCmd_SayAll( unsigned int entnum ) {
 	gentity_t   *ent;
 	char text[1024];
 
@@ -1433,7 +1433,7 @@ PlayerCmd_SayTeam
 Say a localized message to the player's team
 ==============
 */
-void PlayerCmd_SayTeam( unsigned int entnum ) {
+static void PlayerCmd_SayTeam( unsigned int entnum ) {
 	gentity_t   *ent;
 	char text[1024];
 

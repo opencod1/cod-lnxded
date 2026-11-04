@@ -1017,7 +1017,7 @@ SortRanks
 
 =============
 */
-int QDECL SortRanks( const void *a, const void *b ) {
+static int QDECL SortRanks( const void *a, const void *b ) {
 	gclient_t   *ca, *cb;
 
 	ca = &level.clients[*(int *)a];
@@ -1333,7 +1333,7 @@ void G_XAnimUpdate( void ) {
 G_RunFrameForEntity
 ================
 */
-void G_RunFrameForEntity( gentity_t *ent ) {
+static void G_RunFrameForEntity( gentity_t *ent ) {
 	if ( ent->lastFrameNum == level.framenum ) {
 		return;
 	}

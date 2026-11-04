@@ -169,7 +169,7 @@ While the map is being spawned there is no script thread to blame, so the
 failure is fatal and names the key / value pair instead.
 ===============
 */
-void GScr_FieldError( gentity_t *ent, const char *error ) {
+static void GScr_FieldError( gentity_t *ent, const char *error ) {
 	char *classname;
 
 	if ( level.spawningMapEntities ) {
@@ -272,7 +272,7 @@ static void G_ParseEntityField( const char *key, const char *value, gentity_t *e
 	G_SetEntityScriptVariable( key, value, ent );
 }
 
-void G_ParseEntityFields( gentity_t *ent ) {
+static void G_ParseEntityFields( gentity_t *ent ) {
 	int i;
 
 	for ( i = 0 ; i < level.numSpawnVars ; i++ ) {

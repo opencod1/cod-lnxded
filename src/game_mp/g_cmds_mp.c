@@ -812,7 +812,7 @@ void G_Say( gentity_t *ent, gentity_t *target, int mode, const char *chatText ) 
 Cmd_Say_f
 ==================
 */
-void Cmd_Say_f( gentity_t *ent, int mode, qboolean arg0 ) {
+static void Cmd_Say_f( gentity_t *ent, int mode, qboolean arg0 ) {
 	char        *p;
 
 	if ( trap_Argc() < 2 && !arg0 ) {
@@ -867,7 +867,7 @@ static void Cmd_Tell_f( gentity_t *ent ) {
 G_VoiceTo
 ==================
 */
-void G_VoiceTo( gentity_t *ent, gentity_t *other, int mode, const char *id,
+static void G_VoiceTo( gentity_t *ent, gentity_t *other, int mode, const char *id,
 					   qboolean voiceonly ) {
 	int color;
 	const char  *cmd;
@@ -959,7 +959,7 @@ void G_Voice( gentity_t *ent, gentity_t *target, int mode, const char *id,
 Cmd_Voice_f
 ==================
 */
-void Cmd_Voice_f( gentity_t *ent, int mode, qboolean arg0, qboolean voiceonly ) {
+static void Cmd_Voice_f( gentity_t *ent, int mode, qboolean arg0, qboolean voiceonly ) {
 	char        *p;
 
 	if ( trap_Argc() < 2 && !arg0 ) {
