@@ -124,8 +124,7 @@ def libc_stub(retail):
     asm = ['.version "01.01"', ".text"]
     data = [".data"]
     for name, val, size, info, shndx in undefined:
-        # ___brk_addr is a weak alias of __curbrk, which ld follows to the strong name
-        bind = ".globl" if name in aliases.values() else {0: ".local", 1: ".globl", 2: ".weak"}[info >> 4]
+        bind = {0: ".local", 1: ".globl", 2: ".weak"}[info >> 4]
         kind = info & 15
         asm_target = data if kind == 1 else asm
         asm_target.append("%s %s" % (bind, name))

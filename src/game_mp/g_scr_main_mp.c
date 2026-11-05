@@ -4448,6 +4448,29 @@ scr_functionDef_t functions[] = {
 	{ "setarchive",                     GScr_SetArchive,                    0 }
 };
 
+/*
+=============
+Scr_GetFunction
+
+Looks up a builtin function by name.
+=============
+*/
+xfunction_t Scr_GetFunction( const char **pName, int *pDeveloper ) {
+	int i;
+	const char *name;	// the name read once
+
+	name = *pName;
+	for ( i = 0; i < sizeof( functions ) / sizeof( functions[0] ); i++ ) {
+		if ( !strcmp( name, functions[i].name ) ) {
+			*pName = functions[i].name;
+			*pDeveloper = functions[i].developer;
+			return functions[i].call;
+		}
+	}
+
+	return NULL;
+}
+
 static scr_methodDef_t scr_methods[] = {
 	{ "attach",                         ScrCmd_attach },
 	{ "detach",                         ScrCmd_detach },
@@ -4488,29 +4511,6 @@ static scr_methodDef_t scr_methods[] = {
 	{ "disablegrenadebounce",           GScr_DisableGrenadeBounce },
 	{ "placespawnpoint",                GScr_PlaceSpawnPoint }
 };
-
-/*
-=============
-Scr_GetFunction
-
-Looks up a builtin function by name.
-=============
-*/
-xfunction_t Scr_GetFunction( const char **pName, int *pDeveloper ) {
-	int i;
-	const char *name;
-
-	name = *pName;
-	for ( i = 0; i < sizeof( functions ) / sizeof( functions[0] ); i++ ) {
-		if ( !strcmp( name, functions[i].name ) ) {
-			*pName = functions[i].name;
-			*pDeveloper = functions[i].developer;
-			return functions[i].call;
-		}
-	}
-
-	return NULL;
-}
 
 /*
 =============

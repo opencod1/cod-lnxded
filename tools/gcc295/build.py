@@ -322,7 +322,22 @@ def build_gas(libiberty):
     bflags = ["-DHAVE_CONFIG_H", "-DUSE_BINARY_FOPEN", "-D_GNU_SOURCE", "-I.", "-I" + bsrc, "-I" + inc]
     objs = [o.replace(".lo", ".o") for o in make_var(mk, "BFD_LIBS") + make_var(mk, "BFD_BACKENDS")
             + make_var(mk, "BFD_MACHINES")]
-    compile_many([(os.path.join(bsrc, o[:-2] + ".c"), o,
+    # FSF ld only follows a weak symbol in a shared library to a strong alias. Retail's marks
+    # both __curbrk and ___brk_addr, which glibc declares weak, as dynamic: Red Hat's follows
+    # a weak alias too. Compile a copy of the file that does.
+    for name in ("elf32.c", "elfcode.h"):
+        shutil.copyfile(os.path.join(bsrc, name), os.path.join(bbld, name))
+    t = open(os.path.join(bsrc, "elflink.h"), encoding="latin1").read()
+    old = """	  if (h != NULL && h != hlook
+	      && h->root.type == bfd_link_hash_defined
+	      && h->root.u.def.section == slook"""
+    assert t.count(old) == 1
+    t = t.replace(old, """	  if (h != NULL && h != hlook
+	      && (h->root.type == bfd_link_hash_defined
+		  || h->root.type == bfd_link_hash_defweak)
+	      && h->root.u.def.section == slook""")
+    open(os.path.join(bbld, "elflink.h"), "w", encoding="latin1", newline="\n").write(t)
+    compile_many([(os.path.join(bbld if o == "elf32.o" else bsrc, o[:-2] + ".c"), o,
                    bflags + (tdefaults if o in ("targets.o", "archures.o") else [])) for o in objs], bbld)
     lib = os.path.join(bbld, "libbfd.a")
     if newer(lib, *[os.path.join(bbld, o) for o in objs]):
