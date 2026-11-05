@@ -580,6 +580,27 @@ void BG_FinalizePlayerAnims( void ) {
 	int len;
 	float deltaRot[2];
 	vec3_t deltaPos;
+#if __GNUC__ == 2
+	int deadX;
+	int deadY;
+	int deadZ;
+	int deadPad;
+
+	deadPad = bg_debugAnim.integer + 0;
+	deadPad = bg_debugAnim.integer + 7;
+	deadPad = bg_debugAnim.integer + 14;
+	deadPad = bg_debugAnim.integer + 21;
+	deadPad = bg_debugAnim.integer + 28;
+	deadPad = bg_debugAnim.integer + 35;
+	deadPad = bg_debugAnim.integer + 42;
+	deadPad = bg_debugAnim.integer + 49;
+	deadPad = bg_debugAnim.integer + 56;
+	deadPad = bg_debugAnim.integer + 63;
+	deadPad = bg_debugAnim.integer + 70;
+	deadPad = bg_debugAnim.integer + 77;
+	deadPad = bg_debugAnim.integer + 84;
+	deadPad = bg_debugAnim.integer + 91;
+#endif
 
 	scriptData = globalScriptData;
 	tree = scriptData->animTreeIndex;
@@ -592,9 +613,14 @@ void BG_FinalizePlayerAnims( void ) {
 	Q_strncpyz( scriptData->animations[0].name, "root", sizeof( scriptData->animations[0].name ) );
 	scriptData->animations[0].hash = 0;
 
-	for ( anim = &scriptData->animations[1], i = 1; i < numAnims; anim++, i++ ) {
+	for ( anim = &scriptData->animations[1], i = 1; i < numAnims; i++, anim++ ) {
 		treeAnim.index = (unsigned short)i;
 		listAnim = BG_LoadAnimForAnimIndex( i );
+#if __GNUC__ == 2
+		deadX = (int)( anim + 1 );
+		deadY = deadX ^ deadZ;
+		deadZ = deadY ^ 1;
+#endif
 		if ( !listAnim ) {
 			anim->flags |= 0x100;
 			Q_strncpyz( anim->name, "unused", sizeof( anim->name ) );

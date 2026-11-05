@@ -50,6 +50,7 @@ BG_EvaluateTrajectory
 BG_EvaluateTrajectoryDelta
 BG_ExecuteCommand
 BG_FillInWeaponItems
+BG_FinalizePlayerAnims
 BG_FindAnimTrees
 BG_FindAnims
 BG_FindItem
