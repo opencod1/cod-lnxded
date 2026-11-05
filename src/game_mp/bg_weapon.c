@@ -3301,18 +3301,19 @@ static void BG_CalculateWeaponPosition_DamageKick( pmWeaponAngleState_t *state, 
 
 	elapsed = (float)( state->time - state->viewKickStartTime );
 	if ( elapsed < inTime ) {
-		kick = GetLeanFraction( elapsed / inTime );
+		kick = GetLeanFraction( elapsed / inTime ) * scale;
+		angles[0] += kick * state->viewKickPitch * 0.5f;
+		angles[1] -= kick * state->viewKickYaw;
+		angles[2] += kick * state->viewKickYaw * 0.5f;
 	} else {
 		ease = 1.0f - ( elapsed - inTime ) / outTime;
-		if ( !( ease > 0.0f ) ) {
-			return;
+		if ( ease > 0.0f ) {
+			kick = ( 1.0f - GetLeanFraction( 1.0f - ease ) ) * scale;
+			angles[0] += kick * state->viewKickPitch * 0.5f;
+			angles[1] -= kick * state->viewKickYaw;
+			angles[2] += kick * state->viewKickYaw * 0.5f;
 		}
-		kick = 1.0f - GetLeanFraction( 1.0f - ease );
 	}
-	kick = kick * scale;
-	angles[0] += kick * state->viewKickPitch * 0.5f;
-	angles[1] -= kick * state->viewKickYaw;
-	angles[2] += kick * state->viewKickYaw * 0.5f;
 }
 
 /*
