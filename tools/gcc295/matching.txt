@@ -171,6 +171,7 @@ ClientScr_SetSpectatorClient
 ClientScr_SetStatusIcon
 ClientSpawn
 ClientThink
+ClientThink_real
 ClientUserinfoChanged
 Cmd_Activate_f
 Cmd_CallVote_f

@@ -576,12 +576,24 @@ void ClientThink_real( gentity_t *ent, usercmd_t *ucmd ) {
 	aimAngles[ROLL] = client->ps.viewangles[ROLL] + angles[ROLL];
 
 	BG_GetInfoForWeapon( client->ps.weapon );
-	if ( client->ps.shellshockTime + client->ps.shellshockDuration - viewState.time > 0 ) {
-		pm.pmove_msec = pmove_msec.integer;
-	} else {
-		pm.pmove_msec = pmove_msec.integer;
+#if __GNUC__ == 2
+	{
+		int m;
+		int deadA;
+		int deadB;
+
+		if ( client->ps.shellshockTime + client->ps.shellshockDuration - viewState.time > 0 ) {
+			m = msec;
+			deadA = deadB + 1;
+		} else {
+			m = msec;
+			deadB = deadA + 1;
+		}
+		BG_CalculateWeaponPosition_Sway( &client->ps, client->previousViewAngles, client->swayOffsets, client->swayAngles, 1.0f, m );
 	}
+#else
 	BG_CalculateWeaponPosition_Sway( &client->ps, client->previousViewAngles, client->swayOffsets, client->swayAngles, 1.0f, msec );
+#endif
 
 	weaponState.ps = viewState.ps;
 	weaponState.speed = viewState.speed;
