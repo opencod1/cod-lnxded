@@ -1819,27 +1819,36 @@ static void PM_Weapon_ReloadClipAmmo( void ) {
 	const weaponInfo_t *weaponInfo;
 	playerState_t *ps;
 	int ammoIndex, clipIndex;
+	int ammo, size;
 	int add;
 	int count;
-	qboolean starting;
 
 	ps = pm->ps;
-	starting = ps->weaponstate == WEAPON_RELOAD_START || ps->weaponstate == WEAPON_RELOAD_START_INTERUPT;
-	if ( starting && !pml.weaponInfo->reloadStartAdd ) {
+	if ( ( ps->weaponstate == WEAPON_RELOAD_START || ps->weaponstate == WEAPON_RELOAD_START_INTERUPT )
+		 && !pml.weaponInfo->reloadStartAdd ) {
 		return;
 	}
 
 	weaponInfo = bg_weaponInfo[ps->weapon];
 	ammoIndex = weaponInfo->ammoIndex;
 	clipIndex = weaponInfo->clipIndex;
-	add = bg_ammoClipSizes[clipIndex] - ps->ammoclip[clipIndex];
-	if ( add > ps->ammo[ammoIndex] ) {
-		add = ps->ammo[ammoIndex];
+	ammo = ps->ammo[ammoIndex];
+	size = bg_ammoClipSizes[clipIndex];
+	add = size - ps->ammoclip[clipIndex];
+	if ( add > ammo ) {
+		add = ammo;
 	}
 
-	count = starting ? pml.weaponInfo->reloadStartAdd : pml.weaponInfo->reloadAmmoAdd;
-	if ( count && count < bg_ammoClipSizes[clipIndex] && add > count ) {
-		add = count;
+	if ( ps->weaponstate == WEAPON_RELOAD_START || ps->weaponstate == WEAPON_RELOAD_START_INTERUPT ) {
+		count = pml.weaponInfo->reloadStartAdd;
+		if ( count < size && add > count ) {
+			add = count;
+		}
+	} else {
+		count = pml.weaponInfo->reloadAmmoAdd;
+		if ( count && count < size && add > count ) {
+			add = count;
+		}
 	}
 
 	if ( add ) {
@@ -2216,21 +2225,34 @@ PM_Weapon_AllowReload
 ==============
 */
 static qboolean PM_Weapon_AllowReload( void ) {
+	playerState_t *ps;
 	int ammoIndex;
 	int clipIndex;
+	int clip, size;
+#if __GNUC__ == 2
+	int dead;
 
+	dead = bg_weaponInfo[pm->ps->weapon]->clipIndex + 0;
+	dead = bg_weaponInfo[pm->ps->weapon]->clipIndex + 3;
+#endif
+
+	ps = pm->ps;
 	clipIndex = bg_weaponInfo[pm->ps->weapon]->clipIndex;
 	ammoIndex = bg_weaponInfo[pm->ps->weapon]->ammoIndex;
-	if ( pm->ps->ammo[ammoIndex] && pm->ps->ammoclip[clipIndex] < bg_ammoClipSizes[clipIndex] ) {
-		if ( !pml.weaponInfo->noPartialReload ) {
-			return qtrue;
-		}
-		if ( pml.weaponInfo->reloadAmmoAdd && pml.weaponInfo->reloadAmmoAdd < bg_ammoClipSizes[clipIndex] ) {
-			if ( bg_ammoClipSizes[clipIndex] - pm->ps->ammoclip[clipIndex] >= pml.weaponInfo->reloadAmmoAdd ) {
+	if ( ps->ammo[ammoIndex] ) {
+		size = bg_ammoClipSizes[clipIndex];
+		clip = ps->ammoclip[clipIndex];
+		if ( clip < size ) {
+			if ( !pml.weaponInfo->noPartialReload ) {
 				return qtrue;
 			}
-		} else if ( !pm->ps->ammoclip[clipIndex] ) {
-			return qtrue;
+			if ( !pml.weaponInfo->reloadAmmoAdd || pml.weaponInfo->reloadAmmoAdd >= size ) {
+				if ( !clip ) {
+					return qtrue;
+				}
+			} else if ( size - clip >= pml.weaponInfo->reloadAmmoAdd ) {
+				return qtrue;
+			}
 		}
 	}
 	return qfalse;

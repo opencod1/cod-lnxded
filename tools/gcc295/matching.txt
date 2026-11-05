@@ -636,6 +636,7 @@ PM_Weapon
 PM_WeaponAmmoAvailable
 PM_WeaponClipEmpty
 PM_WeaponUseAmmo
+PM_Weapon_AllowReload
 PM_Weapon_CheckFiringAmmo
 PM_Weapon_CheckForChangeWeapon
 PM_Weapon_CheckForMelee
@@ -647,6 +648,7 @@ PM_Weapon_FinishWeaponChange
 PM_Weapon_FireWeapon
 PM_Weapon_PrintWeaponAnim
 PM_Weapon_PrintWeaponState
+PM_Weapon_ReloadClipAmmo
 PM_Weapon_ReloadDelayedAction
 PM_Weapon_SetFPSFireAnim
 PM_Weapon_StartFiring
