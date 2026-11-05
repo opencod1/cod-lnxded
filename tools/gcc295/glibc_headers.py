@@ -162,11 +162,16 @@ def main():
         "   unimplemented functions here; none matter to this project). */\n")
     missing = [m for m in missing if m not in ("bits/stdio_lim.h", "gnu/stubs.h")]
 
+    # not in the Makefile lists this script reads: malloc's and sunrpc's come from their own rules
+    shutil.copy2(os.path.join(SRC, "malloc", "malloc.h"), os.path.join(OUT, "malloc.h"))
+    os.makedirs(os.path.join(OUT, "rpc"), exist_ok=True)
+    for h in os.listdir(os.path.join(SRC, "sunrpc", "rpc")):
+        shutil.copy2(os.path.join(SRC, "sunrpc", "rpc", h), os.path.join(OUT, "rpc", h))
     # kernel headers, as /usr/include/linux and /usr/include/asm
     import ziglang
     zinc = os.path.join(os.path.dirname(ziglang.__file__), "lib", "libc", "include")
-    for d, sub in (("any-linux-any", "linux"), ("any-linux-any", "asm-generic"), ("x86-linux-any", "asm")):
-        shutil.copytree(os.path.join(zinc, d, sub), os.path.join(OUT, sub))
+    for d, sub in (("any-linux-any", "linux"), ("any-linux-any", "asm-generic"), ("any-linux-any", "asm"), ("x86-linux-any", "asm")):
+        shutil.copytree(os.path.join(zinc, d, sub), os.path.join(OUT, sub), dirs_exist_ok=True)
     n = sum(len(f) for _, _, f in os.walk(OUT))
     print("installed %d headers to %s" % (n, OUT))
     if missing:
