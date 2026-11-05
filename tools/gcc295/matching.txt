@@ -612,6 +612,7 @@ PM_SetProneMovementOverride
 PM_SetReloadDelay
 PM_SetReloadingState
 PM_SetWaterLevel
+PM_ShouldMakeFootsteps
 PM_SlideMove
 PM_StepSlideMove
 PM_UFOMove

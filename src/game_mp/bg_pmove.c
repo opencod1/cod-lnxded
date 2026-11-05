@@ -2033,20 +2033,37 @@ qboolean PM_ShouldMakeFootsteps( void ) {
 	int flags;
 	int walking;
 	int stance;
+#if __GNUC__ == 2
+	int deadA;
+	int deadB;
+
+	if ( ( pm->ps->pm_flags & PMF_WALKING ) || pm->ps->leanf == 0.0f ) {
+		deadA = deadB + 1;
+	}
+	if ( deadA ) {
+		deadB = deadA + 1;
+	}
+#endif
 	flags = pm->ps->pm_flags;
 	walking = flags & PMF_WALKING;
 	stance = PM_GetEffectiveStance( pm->ps );
-	if ( flags & PMF_BACKWARDS_RUN ) {
-		if ( stance == 1 || stance == 2 || walking ) {
+	if ( stance == 1 ) {
+		return qfalse;
+	}
+	if ( stance == 2 ) {
+		return qfalse;
+	}
+	/* the arms are one piece of code: jump2 cross-jumps them and leaves the read of pm->ps dead */
+	if ( pm->ps->pm_flags & PMF_BACKWARDS_RUN ) {
+		if ( walking ) {
 			return qfalse;
 		}
 		return qtrue;
 	}
-	if ( stance == 1 || stance == 2 || walking ) {
+	if ( walking ) {
 		return qfalse;
 	}
 	return qtrue;
-
 }
 
 /*
