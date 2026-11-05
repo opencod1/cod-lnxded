@@ -3,6 +3,7 @@ AddIP
 AddLeanToPosition
 AddPointToBounds
 AddScore
+Add_Ammo
 AngleDelta
 AngleEigenTrace
 AngleMod
@@ -303,6 +304,7 @@ GScr_LoadConsts
 GScr_LoadGameTypeScript
 GScr_LoadScripts
 GScr_LocalToWorldCoords
+GScr_LogPrint
 GScr_MakeCvarServerInfo
 GScr_MapRestart
 GScr_NewClientHudElem
@@ -426,6 +428,7 @@ G_MoverPush
 G_MoverTeam
 G_NewString
 G_ParseEntityField
+G_ParseHitLocDmgTable
 G_ParseSpawnVars
 G_PickTarget
 G_PlaySoundAlias

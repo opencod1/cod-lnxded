@@ -89,7 +89,6 @@ int Add_Ammo( gentity_t *ent, int weapon, int count, qboolean fillClip ) {
 	qboolean clipOnly;
 	int oldAmmo;
 	int oldClip;
-	int overflow;
 
 	ammoIndex = BG_AmmoForWeapon( weapon );
 	clipIndex = BG_ClipForWeapon( weapon );
@@ -122,17 +121,17 @@ int Add_Ammo( gentity_t *ent, int weapon, int count, qboolean fillClip ) {
 	}
 
 	if ( BG_GetInfoForWeapon( weapon )->sharedAmmoCapIndex >= 0 ) {
-		overflow = BG_GetMaxPickupableAmmo( &ent->client->ps, weapon );
-		if ( overflow < 0 ) {
+		count = BG_GetMaxPickupableAmmo( &ent->client->ps, weapon );
+		if ( count < 0 ) {
 			if ( BG_WeaponIsClipOnly( weapon ) ) {
-				ent->client->ps.ammoclip[clipIndex] += overflow;
+				ent->client->ps.ammoclip[clipIndex] += count;
 				if ( ent->client->ps.ammoclip[clipIndex] <= 0 ) {
 					ent->client->ps.ammoclip[clipIndex] = 0;
 					BG_TakePlayerWeapon( &ent->client->ps, weapon );
 					return 0;
 				}
 			} else {
-				ent->client->ps.ammo[ammoIndex] += overflow;
+				ent->client->ps.ammo[ammoIndex] += count;
 				if ( ent->client->ps.ammo[ammoIndex] < 0 ) {
 					ent->client->ps.ammo[ammoIndex] = 0;
 				}

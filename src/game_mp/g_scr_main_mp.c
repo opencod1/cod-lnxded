@@ -2347,9 +2347,10 @@ static void GScr_LogPrint( void ) {
 
 	for ( i = 0; i < paramCount; i++ ) {
 		token = Scr_GetString( i );
-		total += strlen( token );
-		if ( total < MAX_STRING_CHARS ) {
+		len = strlen( token );
+		if ( total + len < MAX_STRING_CHARS ) {
 			strcat( string, token );
+			total += len;
 		} else {
 			break;
 		}

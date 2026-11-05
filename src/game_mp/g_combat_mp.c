@@ -107,6 +107,7 @@ void G_ParseHitLocDmgTable( void ) {
 	int len;
 	int magicLen;
 	int i;
+	int dataLen;
 
 	magicLen = strlen( magic );
 
@@ -134,14 +135,14 @@ void G_ParseHitLocDmgTable( void ) {
 		return;
 	}
 
-	len -= magicLen;
-	if ( len >= 8192 ) {
+	dataLen = len - magicLen;
+	if ( dataLen >= 8192 ) {
 		Com_Error( ERR_DROP, "\x15" "\"%s\" Is too long of a hitloc damage table to parse\n", path );
 		return;
 	}
 
-	trap_FS_Read( buffer, len, f );
-	buffer[len] = 0;
+	trap_FS_Read( buffer, dataLen, f );
+	buffer[dataLen] = 0;
 	trap_FS_FCloseFile( f );
 
 	if ( !Info_Validate( buffer ) ) {
