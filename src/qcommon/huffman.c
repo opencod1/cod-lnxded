@@ -294,6 +294,7 @@ void Huff_Decompress( msg_t *mbuf, int offset ) {
 	}
 
 	Com_Memset( &huff, 0, sizeof( huff_t ) );
+	// Initialize the tree & list with the NYT node
 	huff.tree = huff.lhead = huff.ltail = huff.loc[NYT] = &( huff.nodeList[huff.blocNode++] );
 	huff.tree->symbol = NYT;
 	huff.tree->weight = 0;
@@ -301,6 +302,7 @@ void Huff_Decompress( msg_t *mbuf, int offset ) {
 	huff.tree->parent = huff.tree->left = huff.tree->right = NULL;
 
 	cch = buffer[0] * 256 + buffer[1];
+	// don't overflow with bad messages
 	if ( cch > mbuf->maxsize - offset ) {
 		cch = mbuf->maxsize - offset;
 	}
@@ -308,21 +310,23 @@ void Huff_Decompress( msg_t *mbuf, int offset ) {
 
 	for ( j = 0; j < cch; j++ ) {
 		ch = 0;
+		// don't overflow reading from the messages
+		// FIXME: would it be better to have a overflow check in get_bit ?
 		if ( ( bloc >> 3 ) > size ) {
-			*( seq + j ) = 0;
+			seq[j] = 0;
 			break;
 		}
-		Huff_Receive( huff.tree, &ch, buffer );
-		if ( ch == NYT ) {
+		Huff_Receive( huff.tree, &ch, buffer );               /* Get a character */
+		if ( ch == NYT ) {                              /* We got a NYT, get the symbol associated with it */
 			ch = 0;
 			for ( i = 0; i < 8; i++ ) {
 				ch = ( ch << 1 ) + get_bit( buffer );
 			}
 		}
 
-		seq[j] = ch;
+		seq[j] = ch;                                    /* Write symbol */
 
-		Huff_addRef( &huff, (byte)ch );
+		Huff_addRef( &huff, (byte)ch );                               /* Increment node */
 	}
 	mbuf->cursize = cch + offset;
 	Com_Memcpy( mbuf->data + offset, seq, cch );

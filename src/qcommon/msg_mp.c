@@ -597,7 +597,7 @@ void MSG_WriteBigString( msg_t *sb, const char *s ) {
 }
 
 void MSG_WriteAngle( msg_t *sb, float f ) {
-	MSG_WriteByte( sb, (int)( f * 0.71111113f ) & 255 );
+	MSG_WriteByte( sb, (int)( f * 256 / 360 ) & 255 );
 }
 
 void MSG_WriteAngle16( msg_t *sb, float f ) {

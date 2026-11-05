@@ -100,10 +100,13 @@ void Cbuf_Execute( void ) {
 	while ( cmd_text.cursize )
 	{
 		if ( cmd_wait ) {
+			// skip out while text still remains in buffer, leaving it
+			// for next frame
 			cmd_wait--;
 			break;
 		}
 
+		// find a \n or ; line break
 		text = (char *)cmd_text.data;
 
 		quotes = 0;
@@ -113,7 +116,7 @@ void Cbuf_Execute( void ) {
 				quotes++;
 			}
 			if ( !( quotes & 1 ) &&  text[i] == ';' ) {
-				break;
+				break;  // don't break if inside a quoted string
 			}
 			if ( text[i] == '\n' || text[i] == '\r' ) {
 				break;
@@ -125,7 +128,11 @@ void Cbuf_Execute( void ) {
 		}
 
 		memcpy( line, text, i );
-		*( line + i ) = 0;
+		line[i] = 0;
+
+// delete the text from the command buffer and move remaining commands down
+// this is necessary because commands (exec) can insert data at the
+// beginning of the text buffer
 
 		if ( i == cmd_text.cursize ) {
 			cmd_text.cursize = 0;
@@ -136,12 +143,15 @@ void Cbuf_Execute( void ) {
 			memmove( text, text + i, cmd_text.cursize );
 		}
 
+// execute the command line
+
 		Cmd_ExecuteString( line );
 	}
 }
 
 void Cmd_Exec_f( void ) {
 	char    *f;
+	int len;
 	char filename[MAX_QPATH];
 
 	if ( Cmd_Argc() != 2 ) {
@@ -149,9 +159,9 @@ void Cmd_Exec_f( void ) {
 		return;
 	}
 
-	Q_strncpyz( filename, cmd_argv[1], sizeof( filename ) );
+	Q_strncpyz( filename, Cmd_Argv( 1 ), sizeof( filename ) );
 	Com_DefaultExtension( filename, sizeof( filename ), ".cfg" );
-	FS_ReadFile( filename, (void **)&f );
+	len = FS_ReadFile( filename, (void **)&f );
 	if ( !f ) {
 		Com_Printf( "couldn't exec %s\n",Cmd_Argv( 1 ) );
 		return;
@@ -372,22 +382,32 @@ void    Cmd_CommandCompletion( void ( *callback )( const char *s ) ) {
 	}
 }
 
+qboolean CL_GameCommand( void );
+qboolean SV_GameCommand( void );
+qboolean UI_GameCommand( void );
+
 void    Cmd_ExecuteString( const char *text ) {
 	cmd_function_t  *cmd, **prev;
 
-	Cmd_TokenizeString2( text, 0 );
+	// execute the command line
+	Cmd_TokenizeString( text );
 	if ( !Cmd_Argc() ) {
-		return;
+		return;     // no tokens
 	}
 
+	// check registered command functions
 	for ( prev = &cmd_functions ; *prev ; prev = &cmd->next ) {
 		cmd = *prev;
-		if ( !Q_stricmp( cmd_argv[0], cmd->name ) ) {
+		if ( !Q_stricmp( cmd_argv[0],cmd->name ) ) {
+			// rearrange the links so that the command will be
+			// near the head of the list next time it is used
 			*prev = cmd->next;
 			cmd->next = cmd_functions;
 			cmd_functions = cmd;
 
+			// perform the action
 			if ( !cmd->function ) {
+				// let the cgame or game handle it
 				break;
 			} else {
 				cmd->function();
@@ -396,29 +416,28 @@ void    Cmd_ExecuteString( const char *text ) {
 		}
 	}
 
+	// check cvars
 	if ( Cvar_Command() ) {
 		return;
 	}
 
-	if ( com_cl_running && com_cl_running->integer && cgvm ) {
-		if ( VM_Call( cgvm, CG_CONSOLE_COMMAND ) ) {
-			return;
-		}
+	// check client game commands
+	if ( com_cl_running && com_cl_running->integer && CL_GameCommand() ) {
+		return;
 	}
 
-	if ( com_sv_running && com_sv_running->integer && sv.state == SS_GAME ) {
-		xanim_activePoolSlot = 1;
-		if ( VM_Call( vm, GAME_CONSOLE_COMMAND ) ) {
-			return;
-		}
+	// check server game commands
+	if ( com_sv_running && com_sv_running->integer && SV_GameCommand() ) {
+		return;
 	}
 
-	if ( com_cl_running && com_cl_running->integer && uivm ) {
-		if ( VM_Call( uivm, UI_CONSOLE_COMMAND, cls_realtime ) ) {
-			return;
-		}
+	// check ui commands
+	if ( com_cl_running && com_cl_running->integer && UI_GameCommand() ) {
+		return;
 	}
 
+	// send it as a server command if we are connected
+	// this will usually result in a chat message
 	CL_ForwardCommandToServer( text );
 }
 

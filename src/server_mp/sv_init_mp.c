@@ -176,13 +176,15 @@ void SV_CreateBaseline( void ) {
 }
 
 void SV_BoundMaxClients( int minimum ) {
-	Cvar_Get( "sv_maxclients", "20", 0 );
+	// get the current maxclients value
+	Cvar_Get( "sv_maxclients", "20", 0 );         // NERVE - SMF - changed to 20 from 8
+
 	sv_maxclients->modified = qfalse;
 
 	if ( sv_maxclients->integer < minimum ) {
-		Cvar_Set2( "sv_maxclients", va( "%i", minimum ), qtrue );
+		Cvar_Set( "sv_maxclients", va( "%i", minimum ) );
 	} else if ( sv_maxclients->integer > MAX_CLIENTS ) {
-		Cvar_Set2( "sv_maxclients", va( "%i", MAX_CLIENTS ), qtrue );
+		Cvar_Set( "sv_maxclients", va( "%i", MAX_CLIENTS ) );
 	}
 }
 

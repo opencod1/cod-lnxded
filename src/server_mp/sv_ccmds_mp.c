@@ -36,9 +36,10 @@ void SV_RemoveOperatorCommands( void );
 static client_t *SV_GetPlayerByName( void ) {
 	client_t    *cl;
 	int i;
-	const char  *s;
+	char        *s;
 	char cleanName[64];
 
+	// make sure server is running
 	if ( !com_sv_running->integer ) {
 		return NULL;
 	}
@@ -50,7 +51,8 @@ static client_t *SV_GetPlayerByName( void ) {
 
 	s = Cmd_Argv( 1 );
 
-	for ( i = 0, cl = svs.clients ; i < sv_maxclients->integer ; i++, cl++ ) {
+	// check for a name match
+	for ( i = 0, cl = svs.clients ; i < sv_maxclients->integer ; i++,cl++ ) {
 		if ( !cl->state ) {
 			continue;
 		}
@@ -58,16 +60,15 @@ static client_t *SV_GetPlayerByName( void ) {
 			return cl;
 		}
 
-		strncpy( cleanName, cl->name, sizeof( cleanName ) - 1 );
-		cleanName[sizeof( cleanName ) - 1] = 0;
+		Q_strncpyz( cleanName, cl->name, sizeof( cleanName ) );
 		Q_CleanStr( cleanName );
-
 		if ( !Q_stricmp( cleanName, s ) ) {
 			return cl;
 		}
 	}
 
 	Com_Printf( "Player %s is not on the server\n", s );
+
 	return NULL;
 }
 
@@ -75,8 +76,9 @@ static client_t *SV_GetPlayerByNum( void ) {
 	client_t    *cl;
 	int i;
 	int idnum;
-	const char  *s;
+	char        *s;
 
+	// make sure server is running
 	if ( !com_sv_running->integer ) {
 		return NULL;
 	}
@@ -88,13 +90,12 @@ static client_t *SV_GetPlayerByNum( void ) {
 
 	s = Cmd_Argv( 1 );
 
-	for ( i = 0 ; s[i] ; i++ ) {
+	for ( i = 0; s[i]; i++ ) {
 		if ( s[i] < '0' || s[i] > '9' ) {
 			Com_Printf( "Bad slot number: %s\n", s );
 			return NULL;
 		}
 	}
-
 	idnum = atoi( s );
 	if ( idnum < 0 || idnum >= sv_maxclients->integer ) {
 		Com_Printf( "Bad client slot: %i\n", idnum );
@@ -102,11 +103,13 @@ static client_t *SV_GetPlayerByNum( void ) {
 	}
 
 	cl = &svs.clients[idnum];
-	if ( cl->state == CS_FREE ) {
+	if ( !cl->state ) {
 		Com_Printf( "Client %i is not active\n", idnum );
 		return NULL;
 	}
 	return cl;
+
+	return NULL;
 }
 
 static void SV_Map_f( void ) {

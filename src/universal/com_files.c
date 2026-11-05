@@ -244,9 +244,13 @@ void FS_BuildOSPath( const char *base, const char *game, const char *qpath, char
 	FS_BuildOSPath3( base, game, qpath, fs_path, 0 );
 }
 
-qboolean FS_CreatePath( char *OSPath ) {
-	char *ofs;
+void Sys_Mkdir( const char *path );
 
+qboolean FS_CreatePath( char *OSPath ) {
+	char    *ofs;
+
+	// make absolutely sure that it can't back up the path
+	// FIXME: is c: allowed???
 	if ( strstr( OSPath, ".." ) || strstr( OSPath, "::" ) ) {
 		Com_Printf( "WARNING: refusing to create relative path \"%s\"\n", OSPath );
 		return qtrue;
@@ -254,8 +258,9 @@ qboolean FS_CreatePath( char *OSPath ) {
 
 	for ( ofs = OSPath + 1 ; *ofs ; ofs++ ) {
 		if ( *ofs == PATH_SEP ) {
+			// create the directory
 			*ofs = 0;
-			mkdir( OSPath, 0777 );
+			Sys_Mkdir( OSPath );
 			*ofs = PATH_SEP;
 		}
 	}

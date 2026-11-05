@@ -668,17 +668,19 @@ int __cdecl PC_ExpandDefine(source_t *source, token_t *deftoken, define_t *defin
   return 1;
 }
 
-int __cdecl PC_ExpandDefineIntoSource(source_t *source, token_t *deftoken, define_t *define)
-{
-  token_t *firsttoken, *lasttoken;
+int PC_ExpandDefineIntoSource( source_t *source, token_t *deftoken, define_t *define ) {
+	token_t *firsttoken, *lasttoken;
 
-  if ( !PC_ExpandDefine( source, deftoken, define, &firsttoken, &lasttoken ) )
-    return 0;
-  if ( !firsttoken || !lasttoken )
-    return 0;
-  lasttoken->next = source->tokens;
-  source->tokens = firsttoken;
-  return 1;
+	if ( !PC_ExpandDefine( source, deftoken, define, &firsttoken, &lasttoken ) ) {
+		return qfalse;
+	}
+
+	if ( firsttoken && lasttoken ) {
+		lasttoken->next = source->tokens;
+		source->tokens = firsttoken;
+		return qtrue;
+	} //end if
+	return qfalse;
 }
 
 char *__cdecl PC_ConvertPath(char *path)
@@ -2310,14 +2312,15 @@ int __cdecl PC_ExpectTokenType( source_t *source, int type, int subtype, token_t
   return 1;
 }
 
-int __cdecl PC_ExpectAnyToken(token_t *token, source_t *source)
-{
-  if ( !PC_ReadToken( source, token ) )
-  {
-    SourceError( source, "couldn't read expected token" );
-    return 0;
-  }
-  return 1;
+int PC_ExpectAnyToken( source_t *source, token_t *token ) {
+	if ( !PC_ReadToken( source, token ) ) {
+		SourceError( source, "couldn't read expected token" );
+		return qfalse;
+	} //end if
+	else
+	{
+		return qtrue;
+	} //end else
 }
 
 int __cdecl PC_CheckTokenString(source_t *source, const char *string)
@@ -2351,36 +2354,24 @@ int __cdecl PC_CheckTokenType(source_t *source, int type, int subtype, token_t *
   return 0;
 }
 
-int __cdecl PC_SkipUntilString(const char *string, source_t *source)
-{
-  token_t token;
+int PC_SkipUntilString( source_t *source, char *string ) {
+	token_t token;
 
-  while ( PC_ReadToken( source, &token ) )
-  {
-    if ( !strcmp( token.string, string ) )
-      return 1;
-  }
-  return 0;
+	while ( PC_ReadToken( source, &token ) )
+	{
+		if ( !strcmp( token.string, string ) ) {
+			return qtrue;
+		}
+	} //end while
+	return qfalse;
 }
 
-token_t *__cdecl PC_UnreadLastToken(source_t *source)
-{
-  token_t *t;
-
-  t = PC_CopyToken( &source->token );
-  t->next = source->tokens;
-  source->tokens = t;
-  return t;
+void PC_UnreadLastToken( source_t *source ) {
+	PC_UnreadSourceToken( source, &source->token );
 }
 
-token_t *__cdecl PC_UnreadToken(const token_t *token, source_t *source)
-{
-  token_t *t;
-
-  t = PC_CopyToken( token );
-  t->next = source->tokens;
-  source->tokens = t;
-  return t;
+void PC_UnreadToken( source_t *source, token_t *token ) {
+	PC_UnreadSourceToken( source, token );
 }
 
 void __cdecl PC_SetIncludePath(const char *path, source_t *source)
@@ -2394,10 +2385,8 @@ void __cdecl PC_SetIncludePath(const char *path, source_t *source)
   }
 }
 
-punctuation_t *__cdecl PC_SetPunctuations(punctuation_t *p, source_t *source)
-{
-  source->punctuations = p;
-  return p;
+void PC_SetPunctuations( source_t *source, punctuation_t *p ) {
+	source->punctuations = p;
 }
 
 source_t *LoadSourceFile( const char *filename ) {
@@ -2532,15 +2521,15 @@ PC_FreeSourceHandle
 */
 int PC_FreeSourceHandle( int handle ) {
 	if ( handle < 1 || handle >= MAX_SOURCEFILES ) {
-		return 0;
+		return qfalse;
 	}
-	if ( !pc_sourceFiles[handle] ) {
-		return 0;
+	if ( !sourceFiles[handle] ) {
+		return qfalse;
 	}
 
 	FreeSource( pc_sourceFiles[handle] );
 	pc_sourceFiles[handle] = NULL;
-	return 1;
+	return qtrue;
 }
 
 int PC_ReadTokenHandle( int handle, pc_token_t *pc_token ) {
@@ -2585,9 +2574,8 @@ int PC_SourceFileAndLine( int handle, char *filename, int *line ) {
 	return 1;
 }
 
-void __cdecl PC_SetBaseFolder(char *path)
-{
-  Com_sprintf((char *)pc_baseFolder, 64, path);
+void PC_SetBaseFolder( char *path ) {
+	PS_SetBaseFolder( path );
 }
 
 void PC_CheckOpenSourceHandles( void ) {

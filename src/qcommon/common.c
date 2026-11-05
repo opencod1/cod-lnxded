@@ -424,9 +424,10 @@ void Com_StartupVariable( const char *match ) {
 
 		s = Cmd_Argv( 1 );
 		if ( !match || !strcmp( s, match ) ) {
-			Cvar_Set2( s, Cmd_Argv( 2 ), qtrue );
+			Cvar_Set( s, Cmd_Argv( 2 ) );
 			cv = Cvar_Get( s, "", 0 );
 			cv->flags |= CVAR_USER_CREATED;
+//			com_consoleLines[i] = 0;
 		}
 	}
 }
@@ -509,7 +510,7 @@ void Com_InitJournaling( void ) {
 	}
 
 	if ( !com_journalDataFile || !com_journalFile ) {
-		Cvar_Set2( "com_journal", "0", qtrue );
+		Cvar_Set( "com_journal", "0" );
 		com_journalDataFile = 0;
 		com_journalFile = 0;
 		Com_Printf( "Couldn't open journal files\n" );

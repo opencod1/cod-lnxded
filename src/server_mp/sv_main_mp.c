@@ -490,35 +490,48 @@ void SV_MasterHeartbeat( const char *hbname ) {
 	}
 }
 
-void SV_MasterGameCompleteStatus( void ) {
+void SV_MasterGameCompleteStatus() {
+	static netadr_t adr[MAX_MASTER_SERVERS];
 	int i;
 
+	// "dedicated 1" is for lan play, "dedicated 2" is for inet public play
 	if ( !com_dedicated || com_dedicated->integer != 2 ) {
-		return;
+		return;     // only dedicated servers send master game status
 	}
 
+	// send to group masters
 	for ( i = 0 ; i < MAX_MASTER_SERVERS ; i++ ) {
 		if ( !sv_master[i]->string[0] ) {
 			continue;
 		}
+
+		// see if we haven't already resolved the name
+		// resolving usually causes hitches on win95, so only
+		// do it when needed
 		if ( sv_master[i]->modified ) {
 			sv_master[i]->modified = qfalse;
+
 			Com_Printf( "Resolving %s\n", sv_master[i]->string );
-			if ( !NET_StringToAdr( sv_master[i]->string, &sv_masterGcsAdr[i] ) ) {
+			if ( !NET_StringToAdr( sv_master[i]->string, &adr[i] ) ) {
+				// if the address failed to resolve, clear it
+				// so we don't take repeated dns hits
 				Com_Printf( "Couldn't resolve address: %s\n", sv_master[i]->string );
-				Cvar_Set2( sv_master[i]->name, "", qtrue );
+				Cvar_Set( sv_master[i]->name, "" );
 				sv_master[i]->modified = qfalse;
 				continue;
 			}
 			if ( !strstr( ":", sv_master[i]->string ) ) {
-				sv_masterGcsAdr[i].port = BigShort( PORT_MASTER );
+				adr[i].port = BigShort( PORT_MASTER );
 			}
 			Com_Printf( "%s resolved to %i.%i.%i.%i:%i\n", sv_master[i]->string,
-				sv_masterGcsAdr[i].ip[0], sv_masterGcsAdr[i].ip[1], sv_masterGcsAdr[i].ip[2], sv_masterGcsAdr[i].ip[3], BigShort( sv_masterGcsAdr[i].port ) );
+						adr[i].ip[0], adr[i].ip[1], adr[i].ip[2], adr[i].ip[3],
+						BigShort( adr[i].port ) );
 		}
 
 		Com_Printf( "Sending gameCompleteStatus to %s\n", sv_master[i]->string );
-		SVC_GameCompleteStatus( sv_masterGcsAdr[i] );
+		// this command should be changed if the server info / status format
+		// ever incompatably changes
+		SVC_GameCompleteStatus( adr[i] );
 	}
 }
 

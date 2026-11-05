@@ -53,10 +53,11 @@ void Log_AlwaysOpen( char *filename ) {
 // Changes Globals:		-
 //===========================================================================
 void Log_Open( char *filename ) {
-	if ( !LibVar( "log", "0" )->value ) {
+	if ( !LibVarValue( "log", "0" ) ) {
 		return;
 	}
 	Log_AlwaysOpen( filename );
+
 }
 
 //===========================================================================

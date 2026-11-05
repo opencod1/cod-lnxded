@@ -43,11 +43,11 @@ extern qboolean FS_UseSearchPath( searchpath_t *sp );
 extern qboolean FS_TouchFile( const char *qpath );
 
 void FS_Dir_f( void ) {
-	char	*path;
-	char	*extension;
-	char	**dirnames;
-	int		ndirs;
-	int		i;
+	char    *path;
+	char    *extension;
+	char    **dirnames;
+	int ndirs;
+	int i;
 
 	if ( Cmd_Argc() < 2 || Cmd_Argc() > 3 ) {
 		Com_Printf( "usage: dir <directory> [extension]\n" );
@@ -65,12 +65,11 @@ void FS_Dir_f( void ) {
 	Com_Printf( "Directory of %s %s\n", path, extension );
 	Com_Printf( "---------------\n" );
 
-	dirnames = FS_ListFilteredFiles( path, extension, NULL, &ndirs );
+	dirnames = FS_ListFiles( path, extension, &ndirs );
 
-	for ( i = 0 ; i < ndirs ; i++ ) {
+	for ( i = 0; i < ndirs; i++ ) {
 		Com_Printf( "%s\n", dirnames[i] );
 	}
-
 	FS_FreeFileList( dirnames );
 }
 
@@ -270,15 +269,15 @@ void FS_SV_Rename( const char *from, const char *to ) {
 }
 
 char *FS_ShiftStr( const char *string, int shift ) {
-	int i, l;
+	static char buf[MAX_STRING_CHARS];
+	int i,l;
 
 	l = strlen( string );
-	for ( i = 0 ; i < l ; i++ ) {
-		fs_buf[i] = (char) ( string[i] + shift );
+	for ( i = 0; i < l; i++ ) {
+		buf[i] = string[i] + shift;
 	}
-	*( fs_buf + i ) = '\0';
-
-	return fs_buf;
+	buf[i] = '\0';
+	return buf;
 }
 
 int FS_ExtractFromPakFile_m( char *ospath, int game, char *qpath ) {

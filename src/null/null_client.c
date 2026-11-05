@@ -139,3 +139,11 @@ void CL_AddDebugString( const float *origin, const float *color, float scale,
 void CL_FlushDebugData( int fromServer ) {
 	(void)fromServer;
 }
+
+qboolean CL_GameCommand( void ) {
+	return qfalse;
+}
+
+qboolean UI_GameCommand( void ) {
+	return qfalse;
+}

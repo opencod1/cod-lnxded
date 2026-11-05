@@ -503,30 +503,29 @@ qboolean NET_IsLocalAddress( netadr_t adr ) {
 	return (qboolean)( adr.type == NA_LOOPBACK || adr.type == NA_BOT );
 }
 
-qboolean NET_GetLoopPacket( netsrc_t sock, netadr_t *net_from, msg_t *net_message ) {
-	loopback_t *loop;
-	loopmsg_t *packet;
+qboolean    NET_GetLoopPacket( netsrc_t sock, netadr_t *net_from, msg_t *net_message ) {
 	int i;
+	loopback_t  *loop;
 
 	loop = &loopbacks[sock];
 
 	if ( loop->send - loop->get > MAX_LOOPBACK ) {
 		loop->get = loop->send - MAX_LOOPBACK;
 	}
+
 	if ( loop->get >= loop->send ) {
 		return qfalse;
 	}
 
-	i = loop->get & MAX_LOOPBACK_MASK;
+	i = loop->get & ( MAX_LOOPBACK - 1 );
 	loop->get++;
 
-	packet = &loop->msgs[i];
-	memcpy( net_message->data, packet->data, (size_t)(unsigned int)packet->datalen );
-	net_message->cursize = packet->datalen;
-
+	memcpy( net_message->data, loop->msgs[i].data, loop->msgs[i].datalen );
+	net_message->cursize = loop->msgs[i].datalen;
 	memset( net_from, 0, sizeof( *net_from ) );
 	net_from->type = NA_LOOPBACK;
 	return qtrue;
+
 }
 
 void NET_SendLoopPacket( netsrc_t sock, int length, const void *data ) {
@@ -615,9 +614,10 @@ void NET_OutOfBandData( netsrc_t sock, netadr_t adr, int len, const void *data )
 	}
 }
 
-qboolean NET_StringToAdr( const char *s, netadr_t *a ) {
+qboolean    NET_StringToAdr( const char *s, netadr_t *a ) {
+	qboolean r;
 	char base[MAX_STRING_CHARS];
-	char *port;
+	char    *port;
 
 	if ( !strcmp( s, "localhost" ) ) {
 		memset( a, 0, sizeof( *a ) );
@@ -625,29 +625,31 @@ qboolean NET_StringToAdr( const char *s, netadr_t *a ) {
 		return qtrue;
 	}
 
-	strncpy( base, s, sizeof( base ) - 1 );
-	base[sizeof( base ) - 1] = 0;
-
+	// look for a port number
+	Q_strncpyz( base, s, sizeof( base ) );
 	port = strstr( base, ":" );
 	if ( port ) {
 		*port = 0;
 		port++;
 	}
 
-	if ( !Sys_StringToAdr( base, a ) ) {
+	r = Sys_StringToAdr( base, a );
+
+	if ( !r ) {
 		a->type = NA_BAD;
 		return qfalse;
 	}
 
-	if ( a->ip[0] == 0xFF && a->ip[1] == 0xFF && a->ip[2] == 0xFF && a->ip[3] == 0xFF ) {
+	// inet_addr returns this if out of range
+	if ( a->ip[0] == 255 && a->ip[1] == 255 && a->ip[2] == 255 && a->ip[3] == 255 ) {
 		a->type = NA_BAD;
 		return qfalse;
 	}
 
 	if ( port ) {
-		a->port = (unsigned short)BigShort( (short)atoi( port ) );
+		a->port = BigShort( (short)atoi( port ) );
 	} else {
-		a->port = (unsigned short)BigShort( (short)PORT_SERVER );
+		a->port = BigShort( PORT_SERVER );
 	}
 
 	return qtrue;

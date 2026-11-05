@@ -207,11 +207,12 @@ int CM_TransformedPointContents( const vec3_t p, clipHandle_t model,
 	return CM_PointContents( p_l, model );
 }
 
-byte *CM_ClusterPVS( int cluster ) {
-	if ( cluster >= 0 && cluster < cm_numClusters && cm_vised ) {
-		return cm_visibility + cluster * cm_clusterBytes;
+byte    *CM_ClusterPVS( int cluster ) {
+	if ( cluster < 0 || cluster >= cm.numClusters || !cm.vised ) {
+		return cm.visibility;
 	}
-	return cm_visibility;
+
+	return cm.visibility + cluster * cm.clusterBytes;
 }
 
 void CM_FloodArea_r( int areaNum, int floodnum ) {

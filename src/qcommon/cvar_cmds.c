@@ -207,10 +207,11 @@ void Cvar_WriteVariables( fileHandle_t f ) {
 	char buffer[1024];
 
 	for ( var = cvar_vars ; var ; var = var->next ) {
-		if ( var->name && Q_stricmp( var->name, "cl_cdkey" ) == 0 ) {
+		if ( Q_stricmp( var->name, "cl_cdkey" ) == 0 ) {
 			continue;
 		}
 		if ( var->flags & CVAR_ARCHIVE ) {
+			// write the latched value, even if it hasn't taken effect yet
 			if ( var->latchedString ) {
 				Com_sprintf( buffer, sizeof( buffer ), "seta %s \"%s\"\n", var->name, var->latchedString );
 			} else {

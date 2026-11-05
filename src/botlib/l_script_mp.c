@@ -465,68 +465,67 @@ int PS_ReadName( script_t *script, token_t *token ) {
 // Returns:					-
 // Changes Globals:		-
 //============================================================================
-void NumberValue( char *string, int subtype, unsigned long *intvalue,
+void NumberValue( char *string, int subtype, unsigned long int *intvalue,
 				  long double *floatvalue ) {
-	unsigned long dotfound = 0;
+	unsigned long int dotfound = 0;
 
 	*intvalue = 0;
 	*floatvalue = 0;
-
-	/* floating point number */
+	//floating point number
 	if ( subtype & TT_FLOAT ) {
-		while ( *string ) {
+		while ( *string )
+		{
 			if ( *string == '.' ) {
 				if ( dotfound ) {
 					return;
 				}
 				dotfound = 10;
 				string++;
-			}
+			} //end if
 			if ( dotfound ) {
-				*floatvalue = *floatvalue + (double) ( *string - '0' ) /
-							  (double) dotfound;
+				*floatvalue = *floatvalue + ( long double )( *string - '0' ) /
+							  (long double) dotfound;
 				dotfound *= 10;
-			} else {
-				*floatvalue = *floatvalue * 10.0 + (double) ( *string - '0' );
-			}
+			} //end if
+			else
+			{
+				*floatvalue = *floatvalue * 10.0 + ( long double )( *string - '0' );
+			} //end else
 			string++;
-		}
-		*intvalue = (unsigned long) (__int64) *floatvalue;   /* keeps the low 32 bits of values >= 2^31 */
-	} else if ( subtype & TT_DECIMAL ) {
-		while ( *string ) {
-			*intvalue = *intvalue * 10 + ( *string++ - '0' );
-		}
-		*floatvalue = (double) *intvalue;
-	} else if ( subtype & TT_HEX ) {
-		/* step over the leading 0x or 0X */
+		} //end while
+		*intvalue = (unsigned long) *floatvalue;
+	} //end if
+	else if ( subtype & TT_DECIMAL ) {
+		while ( *string ) *intvalue = *intvalue * 10 + ( *string++ - '0' );
+		*floatvalue = *intvalue;
+	} //end else if
+	else if ( subtype & TT_HEX ) {
+		//step over the leading 0x or 0X
 		string += 2;
-		while ( *string ) {
+		while ( *string )
+		{
 			*intvalue <<= 4;
 			if ( *string >= 'a' && *string <= 'f' ) {
 				*intvalue += *string - 'a' + 10;
 			} else if ( *string >= 'A' && *string <= 'F' ) {
 				*intvalue += *string - 'A' + 10;
-			} else {
-				*intvalue += *string - '0';
-			}
+			} else { *intvalue += *string - '0';}
 			string++;
-		}
-		*floatvalue = (double) *intvalue;
-	} else if ( subtype & TT_OCTAL ) {
-		/* step over the first zero */
+		} //end while
+		*floatvalue = *intvalue;
+	} //end else if
+	else if ( subtype & TT_OCTAL ) {
+		//step over the first zero
 		string += 1;
-		while ( *string ) {
-			*intvalue = ( *intvalue << 3 ) + ( *string++ - '0' );
-		}
-		*floatvalue = (double) *intvalue;
-	} else if ( subtype & TT_BINARY ) {
-		/* step over the leading 0b or 0B */
+		while ( *string ) *intvalue = ( *intvalue << 3 ) + ( *string++ - '0' );
+		*floatvalue = *intvalue;
+	} //end else if
+	else if ( subtype & TT_BINARY ) {
+		//step over the leading 0b or 0B
 		string += 2;
-		while ( *string ) {
-			*intvalue = ( *intvalue << 1 ) + ( *string++ - '0' );
-		}
-		*floatvalue = (double) *intvalue;
-	}
+		while ( *string ) *intvalue = ( *intvalue << 1 ) + ( *string++ - '0' );
+		*floatvalue = *intvalue;
+	} //end else if
 }
 
 //============================================================================
@@ -1024,14 +1023,11 @@ char PS_NextWhiteSpaceChar( script_t *script ) {
 //============================================================================
 void StripDoubleQuotes( char *string ) {
 	if ( *string == '\"' ) {
-		char *d = string, *s = string + 1;
-		while ( ( *d++ = *s++ ) != 0 ) {
-		}
-	}
-
+		strcpy( string, string + 1 );
+	} //end if
 	if ( string[strlen( string ) - 1] == '\"' ) {
 		string[strlen( string ) - 1] = '\0';
-	}
+	} //end if
 }
 
 //============================================================================
@@ -1042,14 +1038,11 @@ void StripDoubleQuotes( char *string ) {
 //============================================================================
 void StripSingleQuotes( char *string ) {
 	if ( *string == '\'' ) {
-		char *d = string, *s = string + 1;
-		while ( ( *d++ = *s++ ) != 0 ) {
-		}
-	}
-
+		strcpy( string, string + 1 );
+	} //end if
 	if ( string[strlen( string ) - 1] == '\'' ) {
 		string[strlen( string ) - 1] = '\0';
-	}
+	} //end if
 }
 
 //============================================================================
@@ -1247,22 +1240,22 @@ script_t *LoadScriptMemory( char *ptr, int length, char *name ) {
 	script->buffer = (char *) buffer + sizeof( script_t );
 	script->buffer[length] = 0;
 	script->length = length;
-	/* pointer in script buffer */
+	//pointer in script buffer
 	script->script_p = script->buffer;
-	/* pointer in script buffer before reading token */
+	//pointer in script buffer before reading token
 	script->lastscript_p = script->buffer;
-	/* pointer to end of script buffer */
+	//pointer to end of script buffer
 	script->end_p = &script->buffer[length];
-	/* set if there's a token available in script->token */
+	//set if there's a token available in script->token
 	script->tokenavailable = 0;
+	//
 	script->line = 1;
 	script->lastline = 1;
-	/* SetScriptPunctuations( script, NULL ) */
-	PS_CreatePunctuationTable( script, default_punctuations );
-	script->punctuations = default_punctuations;
-
+	//
+	SetScriptPunctuations( script, NULL );
+	//
 	memcpy( script->buffer, ptr, length );
-
+	//
 	return script;
 }
 
