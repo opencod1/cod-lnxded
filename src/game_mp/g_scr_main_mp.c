@@ -4679,7 +4679,11 @@ void Scr_ParseGameTypeList( void ) {
 	char        *p;
 
 	count = 0;
-	bzero( g_scr_data.gameTypes, sizeof( g_scr_data.gameTypes ) );
+#if __GNUC__ == 2
+	__bzero( g_scr_data.gameTypes, sizeof( g_scr_data.gameTypes ) );
+#else
+	memset( g_scr_data.gameTypes, 0, sizeof( g_scr_data.gameTypes ) );
+#endif
 	if ( 0 ) {
 	}
 

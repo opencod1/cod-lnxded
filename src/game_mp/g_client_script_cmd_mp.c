@@ -538,7 +538,7 @@ static void PlayerCmd_showScoreboard( unsigned int entnum ) {
 
 	GET_PLAYER_ENTITY( ent, entnum );
 
-	DeathmatchScoreboardMessage( ent );
+	Cmd_Score_f( ent );
 }
 
 /*
@@ -1272,7 +1272,7 @@ static void PlayerCmd_ClonePlayer( unsigned int entnum ) {
 	body->nextthink = level.time + 250;
 	body->think = BodyEnd;
 
-	Scr_AddEntity( body );
+	GScr_AddEntity( body );
 }
 
 /*

@@ -2183,7 +2183,7 @@ static void BG_SwingAngles( float destination, float swingTolerance, float clamp
 		} else {
 			*swinging = qtrue;
 		}
-		*angle = AngleNormalize360( *angle + move );
+		*angle = AngleMod( *angle + move );
 	} else if ( swing < 0 ) {
 		move = bgs_frametime * scale * -speed;
 		if ( move <= swing ) {
@@ -2192,15 +2192,15 @@ static void BG_SwingAngles( float destination, float swingTolerance, float clamp
 		} else {
 			*swinging = qtrue;
 		}
-		*angle = AngleNormalize360( *angle + move );
+		*angle = AngleMod( *angle + move );
 	}
 
 	// clamp to no more than tolerance
 	swing = AngleSubtract( destination, *angle );
 	if ( swing > clampTolerance ) {
-		*angle = AngleNormalize360( destination - ( clampTolerance - 1 ) );
+		*angle = AngleMod( destination - ( clampTolerance - 1 ) );
 	} else if ( swing < -clampTolerance ) {
-		*angle = AngleNormalize360( destination + ( clampTolerance - 1 ) );
+		*angle = AngleMod( destination + ( clampTolerance - 1 ) );
 	}
 }
 
