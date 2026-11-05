@@ -98,6 +98,45 @@ def compare_assembly(retail):
     return out
 
 
+def function_strings(path):
+    """{name: [(offset in the function, text)]}: the strings each function loads from .rodata."""
+    e = M.Elf(path)
+    out = {}
+    if ".rel.text" not in e.names or ".rodata" not in e.names:
+        return out
+    text, rodata = e.names.index(".text"), e.names.index(".rodata")
+    rd, sec, rel = e.sec(".rodata"), e.secs[text], e.sec(".rel.text")
+    syms = e.symbols(".symtab")
+    ranges = sorted((val, size, name) for name, val, size, info, shndx in syms if (info & 15) == 2 and shndx == text and size)
+    for i in range(0, rel[5], 8):
+        off, info = struct.unpack_from("<II", e.d, rel[4] + i)
+        name, val, size, sinfo, shndx = syms[info >> 8]
+        if name or shndx != rodata or info & 255 != 1:
+            continue
+        at = rd[4] + val + struct.unpack_from("<i", e.d, sec[4] + off)[0]
+        end = e.d.find(b"\0", at, at + 400)
+        if end <= at or not all(32 <= c < 127 or c in (9, 10) for c in e.d[at:end]):
+            continue
+        for v, sz, fn in ranges:
+            if v <= off < v + sz:
+                out.setdefault(fn, []).append((off - v, e.d[at:end]))
+                break
+    return out
+
+
+def strings_agree(retail, pc, strs):
+    ro = retail.e.sec(".rodata")
+    t = retail.t
+    for off, text in strs:
+        v = struct.unpack_from("<I", retail.e.d, t[4] + pc + off - t[3])[0]
+        if not ro[3] <= v < ro[3] + ro[5]:
+            return False
+        o = ro[4] + v - ro[3]
+        if retail.e.d[o:o + len(text) + 1] != text + b"\0":
+            return False
+    return True
+
+
 def object_functions(path):
     """[(name, bytes, masked offsets)] for every function in the object's .text, in order."""
     e = M.Elf(path)
@@ -141,11 +180,21 @@ def closeness(body, r):
     return sum(1 for i in range(n) if body[i] == r[i]) / max(len(body), len(r), 1)
 
 
-def pair(funcs, retail, g):
-    """[(name, body, mask, pc or None, state)], pairing FUNCS with group G's functions."""
+def pair(funcs, retail, g, strs={}):
+    """[(name, body, mask, pc or None, state)], pairing FUNCS with group G's functions. Functions can be
+    identical with relocations masked, so ones whose strings agree go first."""
     left = list(retail.groups[g]) if g is not None and g < len(retail.groups) else []
     out = {}
     for name, body, mask in funcs:
+        if strs.get(name):
+            for k, (pc, size) in enumerate(left):
+                if size == len(body) and same(body, mask, retail.code(pc, size)) and strings_agree(retail, pc, strs[name]):
+                    out[name] = (pc, "match")
+                    del left[k]
+                    break
+    for name, body, mask in funcs:
+        if name in out:
+            continue
         for k, (pc, size) in enumerate(left):
             if size == len(body) and same(body, mask, retail.code(pc, size)):
                 out[name] = (pc, "match")
@@ -221,7 +270,7 @@ def main():
                 if same(body, mask, retail.code(pc, len(body))):
                     votes[g] = votes.get(g, 0) + len(body)
         g = max(votes, key=votes.get) if votes else None
-        rows, left = pair(funcs, retail, g)
+        rows, left = pair(funcs, retail, g, function_strings(obj))
         # again with each function at its pair's address
         base = os.path.splitext(rel)[0].replace("/", "_")
         placed = {r[0]: (r[3],) for r in rows if r[3]}
@@ -229,7 +278,7 @@ def main():
         M.place_like_retail(asm, placed)
         if placed and not M.gas.assemble(asm, obj2):
             funcs = object_functions(obj2)
-            rows, left = pair(funcs, retail, g)
+            rows, left = pair(funcs, retail, g, function_strings(obj2))
         hits = sum(1 for r in rows if r[4] == "match")
         compared.update(rel + ":" + r[0] for r in rows)
         matched.update(rel + ":" + r[0] for r in rows if r[4] == "match")

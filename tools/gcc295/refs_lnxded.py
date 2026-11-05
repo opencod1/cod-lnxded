@@ -54,18 +54,60 @@ def main():
                 if X.same(body, mask, retail.code(pc, len(body))):
                     votes[g] = votes.get(g, 0) + len(body)
         g = max(votes, key=votes.get) if votes else None
-        rows, left = X.pair(funcs, retail, g)
+        rows, left = X.pair(funcs, retail, g, X.function_strings(obj))
         base = os.path.splitext(rel)[0].replace("/", "_")
         placed = {r[0]: (r[3],) for r in rows if r[3]}
         asm, obj2 = os.path.join(X.OUT, base + ".s"), os.path.join(X.OUT, base + ".placed.o")
         M.place_like_retail(asm, placed)
         if placed and not M.gas.assemble(asm, obj2):
             obj = obj2
-            rows, left = X.pair(X.object_functions(obj2), retail, g)
+            rows, left = X.pair(X.object_functions(obj2), retail, g, X.function_strings(obj2))
         units.append((rel, obj, rows))
         for r in rows:
             if r[4] == "match":
                 where[r[0]] = r[3]
+    # Functions identical with relocations masked can pair the wrong way round. If a call says X is at B,
+    # where Y is paired, and X and Y have the same bytes, they swap.
+    rowsof = {r[0]: (u, k) for u, unit in enumerate(units) for k, r in enumerate(unit[2]) if r[4] == "match"}
+    for _ in range(6):
+        swaps = 0
+        at = {v: k for k, v in where.items()}
+        for rel, obj, rows in units:
+            e = M.Elf(obj)
+            if ".rel.text" not in e.names:
+                continue
+            text = e.names.index(".text")
+            syms = e.symbols(".symtab")
+            rels = e.sec(".rel.text")
+            ranges = [(val, size, name) for name, val, size, info, shndx in syms if (info & 15) == 2 and shndx == text and size]
+            by_name = {r[0]: r for r in rows}
+            for i in range(0, rels[5], 8):
+                off, info = struct.unpack_from("<II", e.d, rels[4] + i)
+                if info & 255 != 2:
+                    continue
+                owner = next((n for v, s, n in ranges if v <= off < v + s), None)
+                r = by_name.get(owner)
+                if not r or r[4] != "match":
+                    continue
+                fstart = next(v for v, s, n in ranges if n == owner)
+                field = r[3] + (off - fstart)
+                word = struct.unpack_from("<I", re_.d, t[4] + field - t[3])[0]
+                target = (field + 4 + word) & 0xffffffff
+                x = syms[info >> 8][0]
+                if x in where and where[x] != target and target in at:
+                    y = at[target]
+                    if x in rowsof and y in rowsof:
+                        ux, kx = rowsof[x]
+                        uy, ky = rowsof[y]
+                        rx, ry = units[ux][2][kx], units[uy][2][ky]
+                        if len(rx[1]) == len(ry[1]) and X.same(rx[1], rx[2] | ry[2], ry[1]):
+                            units[ux][2][kx] = rx[:3] + (ry[3], rx[4])
+                            units[uy][2][ky] = ry[:3] + (rx[3], ry[4])
+                            where[x], where[y] = ry[3], rx[3]
+                            at[where[x]], at[where[y]] = x, y
+                            swaps += 1
+        if not swaps:
+            break
     want = {os.path.relpath(os.path.abspath(f), X.SRC).replace("\\", "/") for f in a.files}
     bad = {}
     sym_addr = {}
