@@ -408,6 +408,19 @@ def build_ld(libiberty):
     link("ld.exe", objs, bld, [os.path.join(bbld, "libbfd.a"), libiberty])
 
 
+NASMSRC = os.path.join(TC, "src", "nasm-0.98")
+NASMBLD = os.path.join(BLD, "nasm")
+
+
+def build_nasm():
+    """NASM 0.98, which assembled retail's snapvector.nasm. Its generated files are in the tarball."""
+    os.makedirs(NASMBLD, exist_ok=True)
+    objs = [n + ".o" for n in ("nasm nasmlib float insnsa assemble labels parser outform outbin outaout outcoff "
+                               "outelf outobj outas86 outrdf outrdf2 outdbg zoutieee preproc listing eval").split()]
+    compile_many([(os.path.join(NASMSRC, o[:-2] + ".c"), o, ["-I" + NASMSRC]) for o in objs], NASMBLD)
+    link("nasm.exe", objs, NASMBLD)
+
+
 def install():
     bindir = os.path.join(PREFIX, "bin")
     lib = LIBSUBDIR
@@ -423,6 +436,9 @@ def install():
     if os.path.exists(gas):  # the driver looks for "as" in the gcc-lib dir
         shutil.copy2(gas, os.path.join(lib, "as.exe"))
         shutil.copy2(gas, os.path.join(bindir, TARGET + "-as.exe"))
+    nasm = os.path.join(NASMBLD, "nasm.exe")
+    if os.path.exists(nasm):
+        shutil.copy2(nasm, os.path.join(bindir, "nasm.exe"))
     ld = os.path.join(BINBLD, "ld", "ld.exe")
     if os.path.exists(ld):
         shutil.copy2(ld, os.path.join(bindir, TARGET + "-ld.exe"))
@@ -457,6 +473,8 @@ def main():
         configure_binutils()
         build_gas(libiberty)
         build_ld(libiberty)
+    if os.path.isdir(NASMSRC):
+        build_nasm()
     install()
 
 

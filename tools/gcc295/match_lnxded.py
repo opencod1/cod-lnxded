@@ -25,18 +25,19 @@ import lnxded_map as L
 OUT = os.path.join(M.OUT, "lnxded")
 FLAGS = "-O3 -DNDEBUG -DDEDICATED -fexceptions"
 SRC = os.path.join(M.REPO, "src")
-REAL_CXX = ("universal/memorytree.cpp", "universal/stl_comdats.cpp", "script/scr_vm.cpp")
+REAL_CXX = ("universal/stl_comdats.cpp", "script/scr_vm.cpp")
 BASELINE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "matching_lnxded.txt")
 # id's assembly: where retail has each one's .text. No .eh_frame, so it's compared as a whole.
-ASSEMBLY = {"unix/matha.s": 0x80c861c}
+ASSEMBLY = {"unix/matha.s": 0x80c861c, "unix/snapvector.nasm": 0x80c8810}
+NASM = os.path.join(M.REPO, "toolchain", "gcc295", "bin", "nasm.exe")
 # not part of retail, or included by another file
-EXCLUDE = ("qcommon/statmonitor.c", "universal/com_math_lnxded.c")
+EXCLUDE = ("qcommon/statmonitor.c", "universal/com_math_lnxded.c", "universal/memorytree.cpp")
 
 
 def sources():
     out = []
     for pat in ("qcommon/*.c", "server_mp/*.c", "universal/*.c", "universal/*.cpp", "script/*.c", "script/*.cpp",
-                "xanim/*.cpp", "zlib/*.c", "null/*.c", "unix/*.c", "botlib/*.c"):
+                "xanim/*.cpp", "zlib/zlib-1.1.4/*.c", "null/*.c", "unix/*.c", "botlib/*.c"):
         out += sorted(glob.glob(os.path.join(SRC, pat)))
     return [s for s in out if os.path.relpath(s, SRC).replace("\\", "/") not in EXCLUDE]
 
@@ -62,8 +63,11 @@ def compile_assembly(rel):
     """As Q3's Makefile does: through cpp, with -DELF."""
     src = os.path.join(SRC, rel)
     obj = os.path.join(OUT, os.path.splitext(rel)[0].replace("/", "_") + ".o")
-    r = subprocess.run([M.GCC, "-DELF", "-xassembler-with-cpp", "-I" + os.path.dirname(src), "-c", src, "-o", obj],
-                       stderr=subprocess.PIPE, text=True)
+    if rel.endswith(".nasm"):
+        cmd = [NASM, "-f", "elf", "-o", obj, src]
+    else:
+        cmd = [M.GCC, "-DELF", "-xassembler-with-cpp", "-I" + os.path.dirname(src), "-c", src, "-o", obj]
+    r = subprocess.run(cmd, stderr=subprocess.PIPE, text=True)
     if r.returncode:
         raise SystemExit("%s failed:\n%s" % (rel, r.stderr[-1500:]))
     return obj

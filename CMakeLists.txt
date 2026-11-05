@@ -85,7 +85,6 @@ endfunction()
 # Most of the tree's .cpp files are C (vanilla builds every unit /TC except
 # these, which hold real C++: classes, templates, try/catch, extern "C").
 set(LNXDED_REAL_CXX
-  universal/memorytree.cpp
   script/scr_vm.cpp
 )
 
@@ -108,7 +107,7 @@ file(GLOB SERVER_SOURCES CONFIGURE_DEPENDS
   ${SRC}/universal/*.c   ${SRC}/universal/*.cpp
   ${SRC}/script/*.c      ${SRC}/script/*.cpp
   ${SRC}/xanim/*.cpp
-  ${SRC}/zlib/*.c
+  ${SRC}/zlib/zlib-1.1.4/*.c
   ${SRC}/null/*.c
   ${SRC}/unix/*.c
   # id's assembly: BoxOnPlaneSide, Invert24To16
@@ -119,6 +118,8 @@ file(GLOB SERVER_SOURCES CONFIGURE_DEPENDS
 )
 # retail cod_lnxded has no statmon (com_statmon is only ever Cvar_Set)
 list(FILTER SERVER_SOURCES EXCLUDE REGEX "/qcommon/statmonitor\.c$")
+# only zlib's deflate and checksums, which retail has from stock zlib
+list(FILTER SERVER_SOURCES EXCLUDE REGEX "/universal/memorytree\.cpp$")
 # com_math.c includes it (retail's q_math.c held both)
 list(FILTER SERVER_SOURCES EXCLUDE REGEX "/universal/com_math_lnxded\.c$")
 lnxded_cpp_as_c("${SERVER_SOURCES}")
@@ -128,7 +129,7 @@ set_source_files_properties(${SRC}/unix/matha.s PROPERTIES
   COMPILE_OPTIONS "-DELF;-xassembler-with-cpp;-I${SRC}/unix")
 
 # Sys_SnapVector is id's NASM source. Without NASM, unix_shared.c has a C one.
-find_program(NASM_EXE nasm)
+find_program(NASM_EXE nasm HINTS ${CMAKE_SOURCE_DIR}/toolchain/gcc295/bin)
 if(NASM_EXE)
   set(SNAPVECTOR_OBJ ${CMAKE_BINARY_DIR}/snapvector.o)
   add_custom_command(OUTPUT ${SNAPVECTOR_OBJ}

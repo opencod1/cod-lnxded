@@ -65,7 +65,7 @@ int  FS_SetRestrictions( void );
 
 int  Sys_DirectoryHasContents_m( const char *path );
 
-int      unzReadCurrentFile( unzFile file, unsigned len, void *buf );
+int      unzReadCurrentFile( unzFile file, void *buf, unsigned len );
 
 int      unztell( unzFile file );
 int      unzSetCurrentFileInfoPosition( unzFile file, unsigned long pos );
@@ -73,10 +73,10 @@ int      unzOpenCurrentFile( unzFile file );
 int      unzCloseCurrentFile( unzFile file );
 int      unzClose( unzFile file );
 unzFile  unzReOpen( const char *path, unzFile file );
-int      unzGetCurrentFileInfo( char *szComment, unsigned extraFieldBufferSize,
-								unsigned commentBufferSize, unzFile file,
-								void *pfile_info, char *szFileName,
-								unsigned fileNameBufferSize, void *extraField );
+int      unzGetCurrentFileInfo( unzFile file, void *pfile_info, char *szFileName,
+								unsigned long fileNameBufferSize, void *extraField,
+								unsigned long extraFieldBufferSize, char *szComment,
+								unsigned long commentBufferSize );
 
 qboolean FS_Initialized( void ) {
 	return ( fs_searchpaths != NULL );
@@ -882,7 +882,7 @@ int FS_Read( void *buffer, int len, fileHandle_t f ) {
 		}
 		return len;
 	}
-	return unzReadCurrentFile( fsh[f].handleFiles.file.z, len, buffer );
+	return unzReadCurrentFile( fsh[f].handleFiles.file.z, buffer, len );
 }
 
 int FS_Write( const void *buffer, int len, fileHandle_t f ) {
@@ -1180,7 +1180,7 @@ static pack_t *FS_LoadZipFile( char *zipfile, const char *basename ) {
 	unzGoToFirstFile( uf );
 	for ( i = 0; i < gi.number_entry; i++ )
 	{
-		err = unzGetCurrentFileInfo( NULL, 0, 0, uf, &file_info, filename_inzip, sizeof( filename_inzip ), NULL );
+		err = unzGetCurrentFileInfo( uf, &file_info, filename_inzip, sizeof( filename_inzip ), NULL, 0, NULL, 0 );
 		if ( err != 0 ) {
 			break;
 		}
@@ -1223,7 +1223,7 @@ static pack_t *FS_LoadZipFile( char *zipfile, const char *basename ) {
 	{
 		int k;
 
-		err = unzGetCurrentFileInfo( NULL, 0, 0, uf, &file_info, filename_inzip, sizeof( filename_inzip ), NULL );
+		err = unzGetCurrentFileInfo( uf, &file_info, filename_inzip, sizeof( filename_inzip ), NULL, 0, NULL, 0 );
 		if ( err != 0 ) {
 			break;
 		}
