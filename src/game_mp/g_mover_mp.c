@@ -14,7 +14,7 @@
 /* entityState_t.eFlags */
 #define EF_MOVER_STOP           0x04000000      // will push otherwise
 
-char *hintStrings[HINT_NUM_HINTS] = {
+char *hintStrings[] = {
 	"",                  // HINT_NONE
 	"HINT_NONE",     // actually HINT_FORCENONE, but since this is being specified in the ent, the designer actually means HINT_FORCENONE
 	"HINT_ACTIVATE",

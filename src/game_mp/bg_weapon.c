@@ -119,6 +119,9 @@ static const char *bg_szDebugModule = "G";
 
 const char *bg_szWeaponsFolder = "weapons/mp";
 
+static int bg_zero0 = 0;
+static int bg_zero1 = 0;
+
 static const char *bg_weaponTypeNames[WEAPTYPE_NUM] =
 {
 	"bullet",
@@ -152,8 +155,7 @@ static const char *bg_weaponStanceNames[WEAPSTANCE_NUM] =
 	"prone"
 };
 
-static const char *bg_weaponClassNames[WEAPCLASS_NUM] =
-{
+static const char *bg_weaponClassNames[] = {
 	"rifle",
 	"mg",
 	"smg",
@@ -3022,8 +3024,6 @@ static void PM_Weapon_PrintWeaponAnim( void ) {
 	default:                       Com_Printf( "UNKNOWN\n" ); break;
 	}
 }
-
-static const char *bg_szDebugModuleUnused = "G";
 
 /*
 =============================================================================

@@ -296,7 +296,7 @@ static animStringItem_t animConditionsStr[] =
 	{NULL, -1},
 };
 
-static animConditionTable_t animConditionsTable[NUM_ANIM_CONDITIONS] =
+static animConditionTable_t animConditionsTable[] =
 {
 	{ANIM_CONDTYPE_BITFLAGS,        weaponStrings},
 	{ANIM_CONDTYPE_BITFLAGS,        animWeaponClassStr},
