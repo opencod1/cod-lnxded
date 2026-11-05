@@ -193,12 +193,6 @@ def compile_one(src, flags, verbose, retail=None, tag=""):
     return obj
 
 
-def compile_ordered(src, flags, retail):
-    """The real layout: the file's functions in retail's order, nothing else moved."""
-    import order
-    return order.laid_out(src, retail, flags)
-
-
 def compare(ours, theirs):
     b, mask = ours
     r = theirs[1]
@@ -260,7 +254,7 @@ def main():
         O = object_funcs(obj)
         res = {n: compare(f, R[n]) for n, f in O.items() if n in R}
         if not a.as_is and any(v != "match" for v in res.values()):
-            whole = compile_ordered(src, a.flags, R)
+            whole = compile_one(src, a.flags, False, None, ".whole")
             if whole:
                 for n, f in object_funcs(whole).items():
                     if res.get(n, "match") != "match" and compare(f, R[n]) == "match":

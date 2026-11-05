@@ -11,8 +11,6 @@ usage:
 import argparse
 import bisect
 import os
-import re
-import subprocess
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -52,132 +50,12 @@ def moved_functions(addresses):
     return [i for i in range(len(addresses)) if i not in keep]
 
 
-def reorder_asm(asm, address):
-    """Rewrite an assembly file with its functions in retail's order, unknown ones last.
-
-    GCC writes a function's strings when it expands the function, but its constant pool and code
-    when it writes the function out, which for an inline candidate is much later. So the pool moves
-    with the function, and everything else stays with the next function that doesn't move. No
-    inlining or register choice changes: only placement."""
-    lines = open(asm, encoding="latin1").read().split("\n")
-    blocks, cur = [], []
-    section = at_start = ".text"
-    for l in lines:
-        cur.append(l)
-        if SECTION.match(l):
-            section = l
-        m = re.match(r"\s*\.size\s+(\S+?),", l)
-        if m and m.group(1) in names_in(cur):
-            blocks.append((m.group(1), cur, at_start))
-            cur = []
-            at_start = section
-    head = []
-    # the file header stays first
-    if blocks:
-        n, first, start = blocks[0]
-        for i, l in enumerate(first):
-            if SECTION.match(l):
-                head, blocks[0] = first[:i], (n, first[i:], start)
-                break
-    parts = [split_block(n, b, start) for n, b, start in blocks]
-    known = sorted((address[n], k) for k, (n, b, st) in enumerate(blocks) if n in address)
-    unknown = [k for k, (n, b, st) in enumerate(blocks) if n not in address]
-    natural = [k for k, (n, b, st) in enumerate(blocks) if n in address]
-    stay = {natural[i] for i in range(len(natural))} - {natural[i] for i in moved_functions([address[blocks[k][0]] for k in natural])}
-    # what was written before a function that moves goes with the next one that doesn't
-    attached = {}
-    pending = []
-    for k in range(len(blocks)):
-        pending += parts[k][0]
-        if blocks[k][0] not in address:
-            # data has its place in the stream; only a function we can't place goes last
-            if is_function(blocks[k][1], blocks[k][0]):
-                continue
-            pending += parts[k][1] + parts[k][2]
-        if k in stay:
-            attached[k] = pending
-            pending = []
-    out = list(head)
-    for a, k in known:
-        out += attached.get(k, []) + parts[k][1] + parts[k][2]
-    out += pending
-    for k in unknown:
-        if is_function(blocks[k][1], blocks[k][0]):
-            out += parts[k][1] + parts[k][2]
-    out += [section] + cur
-    open(asm, "w", encoding="latin1", newline="\n").write("\n".join(out))
-
-
-def is_function(block, name):
-    return any(re.match(r"\s*\.type\s+%s,\s*@function" % re.escape(name), l) for l in block)
-
-
-SECTION = re.compile(r"\s*\.(text|data|bss|section)\b")
-
-
-def split_block(name, block, start):
-    """(written at expansion, constant pool, function) of one block of assembly."""
-    at = next(i for i, l in enumerate(block) if l == name + ":")
-    # the function's .align, .globl and .type come just before its label
-    while at and not SECTION.match(block[at - 1]) and not block[at - 1].startswith(".LC") and not re.match(r"\s*\.(long|byte|value|string|ascii)", block[at - 1]):
-        at -= 1
-    before, function = block[:at], block[at:]
-    early, pool = [start], []
-    i = 0
-    section = start
-    while i < len(before):
-        l = before[i]
-        if SECTION.match(l):
-            section = l
-            early.append(l)
-            i += 1
-            continue
-        # a constant: its alignment, its label and its data
-        k = i
-        while k < len(before) and re.match(r"\s*\.(align|p2align)\b", before[k]):
-            k += 1
-        if k < len(before) and re.match(r"\.LC\d+:$", before[k]):
-            e = k + 1
-            while e < len(before) and re.match(r"\s*\.(long|byte|value)\b", before[e]):
-                e += 1
-            if e > k + 1 and (e >= len(before) or not re.match(r"\s*\.(string|ascii)\b", before[e])):
-                pool += [section] + before[i:e]
-                i = e
-                continue
-        early.append(l)
-        i += 1
-    return early + [section], pool, [section] + function
-
-
-def names_in(block):
-    return {l[:-1] for l in block if l.endswith(":") and not l.startswith((".", "\t", " "))}
-
-
-def laid_out(src, R, flags=M.DEFAULT_FLAGS):
-    """Compile SRC with its functions in retail's order; returns the object."""
-    base = os.path.splitext(os.path.basename(src))[0] + ".ordered"
-    asm = os.path.join(M.OUT, base + ".s")
-    obj = os.path.join(M.OUT, base + ".o")
-    cmd = [M.GCC] + flags.split() + M.system_includes() + ["-S", src, "-o", asm]
-    r = subprocess.run(cmd, stderr=subprocess.PIPE, text=True)
-    if r.returncode:
-        return None
-    reorder_asm(asm, {n: v[0] for n, v in R.items()})
-    if M.gas.assemble(asm, obj):
-        return None
-    return obj
-
-
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("files", nargs="*")
     ap.add_argument("-v", action="store_true", help="list every moved or misplaced function")
-    ap.add_argument("--ordered", action="store_true",
-                    help="put each file's functions in retail's order in its assembly and compare")
     a = ap.parse_args()
     R = M.retail_funcs()
-    if a.ordered:
-        return ordered(a, R)
     files = a.files or M.game_sources()
     placed = {}
     units = []
@@ -237,35 +115,6 @@ def main():
     missing = sorted(n for n in R if n not in home)
     print("\n%d functions, %d out of order, %d not at their retail offset" % (total, total_moved, total_off))
     print("%d retail functions in no file here%s" % (len(missing), (": " + " ".join(missing[:40])) if missing else ""))
-
-
-def ordered(a, R):
-    """Per file: with retail's order, how many functions sit at their retail offset and match?"""
-    total = at = same = 0
-    print("%-26s %5s %8s %6s" % ("file", "funcs", "at offset", "match"))
-    for src in a.files or M.game_sources():
-        obj = laid_out(src, R)
-        if not obj:
-            print("%-26s failed" % os.path.basename(src))
-            continue
-        F = M.object_funcs(obj)
-        layout = [(o, n) for o, n, s, g in object_layout(obj) if n in R and n in F]
-        if not layout:
-            continue
-        # measure from the first function that is in retail's place relative to its neighbours
-        o0, n0 = layout[0]
-        base = R[n0][0] - o0
-        placed = {n for o, n in layout if R[n][0] - base == o}
-        good = {n for o, n in layout if M.compare(F[n], R[n]) == "match"}
-        total += len(layout)
-        at += len(placed)
-        same += len(good)
-        print("%-26s %5d %8d %6d" % (os.path.basename(src), len(layout), len(placed), len(good)))
-        if a.v:
-            for o, n in layout:
-                if n not in placed or n not in good:
-                    print("    %-40s ours %#x retail %#x %s" % (n, o + base, R[n][0], "" if n in good else "differs"))
-    print("\n%d functions, %d at their retail offset, %d match" % (total, at, same))
 
 
 if __name__ == "__main__":
