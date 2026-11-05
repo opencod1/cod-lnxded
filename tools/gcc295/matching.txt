@@ -441,6 +441,7 @@ G_RadiusDamage
 G_RegisterCvars
 G_RotatePoint
 G_RunClient
+G_RunFrame
 G_RunFrameForEntity
 G_RunItem
 G_RunMissile

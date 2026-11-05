@@ -1415,9 +1415,9 @@ Advances the non-player objects in the world
 ================
 */
 void G_RunFrame( int levelTime ) {
-	int i, j;
+	int i;
 	gentity_t   *ent;
-	gentity_t   *trigger, *other;
+	gentity_t   *other;
 	notifyWatch_t *nw;
 	byte notified[MAX_GENTITIES];
 	qboolean again;
@@ -1445,8 +1445,8 @@ void G_RunFrame( int levelTime ) {
 		pass++;
 		for ( i = 0 ; i < level.numNotifyWatches ; i++ ) {
 			nw = &level.notifyWatch[i];
-			trigger = &g_entities[nw->entNum];
-			if ( trigger->spawnCount == nw->spawnCount ) {
+			ent = &g_entities[nw->entNum];
+			if ( ent->spawnCount == nw->spawnCount ) {
 				other = &g_entities[nw->otherEntNum];
 				if ( other->spawnCount == nw->otherSpawnCount ) {
 					if ( notified[nw->entNum] == pass ) {
@@ -1455,7 +1455,7 @@ void G_RunFrame( int levelTime ) {
 					}
 					notified[nw->entNum] = pass;
 					Scr_AddEntity( other );
-					Scr_Notify( trigger, scr_const.trigger, 1 );
+					Scr_Notify( ent, scr_const.trigger, 1 );
 				}
 			}
 
@@ -1527,7 +1527,8 @@ void G_RunFrame( int levelTime ) {
 	G_UpdateHudElemsToClients();
 
 	// perform final fixups on the players
-	for ( i = 0, ent = g_entities ; i < level.maxclients ; i++, ent++ ) {
+	ent = g_entities;
+	for ( i = 0 ; i < level.maxclients ; i++, ent++ ) {
 		if ( ent->inuse ) {
 			ClientEndFrame( ent );
 		}
@@ -1542,8 +1543,8 @@ void G_RunFrame( int levelTime ) {
 	SendScoreboardMessageToAllIntermissionClients();
 
 	if ( g_listEntity.integer ) {
-		for ( j = 0 ; j < MAX_GENTITIES ; j++ ) {
-			G_Printf( "%4i: %s\n", j, SL_ConvertToString( g_entities[j].classname ) );
+		for ( i = 0 ; i < MAX_GENTITIES ; i++ ) {
+			G_Printf( "%4i: %s\n", i, SL_ConvertToString( g_entities[i].classname ) );
 		}
 		trap_Cvar_Set( "g_listEntity", "0" );
 	}
