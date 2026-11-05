@@ -58,31 +58,34 @@ def reorder_asm(asm, address):
     Each function moves with what the compiler put before it, its string constants included,
     so .rodata follows as well. No inlining or register choice changes: only placement."""
     lines = open(asm, encoding="latin1").read().split("\n")
-    blocks, cur, tail_at = [], [], None
-    name = None
+    blocks, cur = [], []
+    section = at_start = ".text"
     for l in lines:
         cur.append(l)
+        if re.match(r"\s*\.(text|data|bss|section)\b", l):
+            section = l
         m = re.match(r"\s*\.size\s+(\S+?),", l)
         if m and m.group(1) in names_in(cur):
-            blocks.append((m.group(1), cur))
+            blocks.append((m.group(1), cur, at_start))
             cur = []
+            at_start = section
     head = []
     # the file header stays first
     if blocks:
-        first = blocks[0][1]
+        n, first, start = blocks[0]
         for i, l in enumerate(first):
-            if l.strip().startswith(".text") or l.strip().startswith(".section"):
-                head, blocks[0] = first[:i], (blocks[0][0], first[i:])
+            if re.match(r"\s*\.(text|data|bss|section)\b", l):
+                head, blocks[0] = first[:i], (n, first[i:], start)
                 break
-    known = sorted((address[n], k) for k, (n, b) in enumerate(blocks) if n in address)
-    unknown = [k for k, (n, b) in enumerate(blocks) if n not in address]
+    known = sorted((address[n], k) for k, (n, b, s) in enumerate(blocks) if n in address)
+    unknown = [k for k, (n, b, s) in enumerate(blocks) if n not in address]
     out = list(head)
-    # a block starts in whichever section the one before it ended in
+    # a block starts in whichever section the one before it ended in: put that back
     for a, k in known:
-        out += [".text"] + blocks[k][1]
+        out += [blocks[k][2]] + blocks[k][1]
     for k in unknown:
-        out += [".text"] + blocks[k][1]
-    out += cur
+        out += [blocks[k][2]] + blocks[k][1]
+    out += [section] + cur
     open(asm, "w", encoding="latin1", newline="\n").write("\n".join(out))
 
 
