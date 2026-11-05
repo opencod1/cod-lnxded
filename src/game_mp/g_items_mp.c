@@ -24,7 +24,7 @@
 
 #define ITEM_RADIUS             15
 
-#define random()                ( rand() * ( 1.0f / 32768.0f ) )
+#define random()                ( rand() * ( 1.0f / RAND_DIVISOR ) )
 #define crandom()               ( 2.0f * random() - 1.0f )
 
 // level.itemCue is the ring of dropped items GetFreeCueSpot recycles
@@ -804,7 +804,7 @@ gentity_t *Drop_Item( gentity_t *ent, gitem_t *item, float angle, qboolean novel
 	} else {
 		AngleVectors( angles, velocity, NULL, NULL );
 		VectorScale( velocity, 150, velocity );
-		velocity[2] += 200 + ( 2.0f * ( (float)rand() / 32768.0f ) - 1.0f ) * 50;
+		velocity[2] += 200 + ( 2.0f * ( (float)rand() / RAND_DIVISOR ) - 1.0f ) * 50;
 	}
 
 	VectorCopy( ent->r.currentOrigin, origin );
@@ -1261,7 +1261,7 @@ void G_BounceItem( gentity_t *ent, trace_t *trace ) {
 			vec3_t angles;
 			float lift;
 
-			lift = ( (float)rand() / 32768.0f + 1.0f ) * 0.5f;
+			lift = ( (float)rand() / RAND_DIVISOR + 1.0f ) * 0.5f;
 			trace->endpos[2] += lift;     // make sure it is off ground
 			G_SetOrigin( ent, trace->endpos );
 			ent->s.groundEntityNum = trace->entityNum;

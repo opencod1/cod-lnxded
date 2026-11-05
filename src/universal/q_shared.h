@@ -83,6 +83,8 @@ MATHLIB
 ==============================================================
 */
 
+#define RAND_DIVISOR    ( -2147483648.0f )
+
 typedef float vec_t;
 typedef float vec3_t[3];
 typedef float vec4_t[4];

@@ -13,7 +13,7 @@
 #define FRAMETIME                   100     // msec
 
 /* from q_shared.h; CoD divides by 32768, not 32767 */
-#define random()                    ( (float)rand() * ( 1.0f / 32768.0f ) )
+#define random()                    ( (float)rand() * ( 1.0f / RAND_DIVISOR ) )
 #define crandom()                   ( 2.0f * random() - 1.0f )
 #define VectorCompare( a,b )        ( (a)[0]==(b)[0] && (a)[1]==(b)[1] && (a)[2]==(b)[2] )
 

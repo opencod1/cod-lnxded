@@ -2,6 +2,8 @@
 
 #include "../qcommon/qcommon.h"
 
+#define M_PI_DIVISOR M_PI
+
 #pragma intrinsic( sqrt, atan2, acos, fabs, sin, pow )
 
 LNXDED_GAME_LOCAL float __fsqrt( float number );
@@ -515,8 +517,8 @@ float CRandomFloat( int *seed ) {
 void gunrandom( float *outX, float *outY ) {
 	float degrees, radius, s, c;
 
-	degrees = (float)rand() / 32768.0f * 360.0f;
-	radius  = (float)rand() / 32768.0f;
+	degrees = (float)rand() / RAND_DIVISOR * 360.0f;
+	radius  = (float)rand() / RAND_DIVISOR;
 
 	SinCos( degrees * M_PI / 180.0f, &s, &c );
 
@@ -972,7 +974,7 @@ float vectoyaw( const vec3_t vec ) {
 	if ( vec[1] == 0.0f && vec[0] == 0.0f ) {
 		yaw = 0.0f;
 	} else {
-		yaw = (float)( 180.0 * atan2( vec[1], vec[0] ) / (double)(float)M_PI );
+		yaw = (float)( 180.0 * atan2( vec[1], vec[0] ) / M_PI_DIVISOR );
 		if ( yaw < 0.0f ) {
 			yaw += 360.0f;
 		}
@@ -986,7 +988,7 @@ float vectosignedyaw( const vec3_t vec ) {
 	if ( vec[1] == 0.0f && vec[0] == 0.0f ) {
 		yaw = 0.0f;
 	} else {
-		yaw = (float)( 180.0 * atan2( vec[1], vec[0] ) / (double)(float)M_PI );
+		yaw = (float)( 180.0 * atan2( vec[1], vec[0] ) / M_PI_DIVISOR );
 	}
 	return yaw;
 }
@@ -1002,7 +1004,7 @@ float vectopitch( const vec3_t vec ) {
 		}
 	} else {
 		forward = (float)sqrt( vec[0] * vec[0] + vec[1] * vec[1] );
-		pitch = (float)( -180.0 * atan2( vec[2], forward ) / (double)(float)M_PI );
+		pitch = (float)( -180.0 * atan2( vec[2], forward ) / M_PI_DIVISOR );
 		if ( pitch < 0.0f ) {
 			pitch += 360.0f;
 		}
@@ -1021,7 +1023,7 @@ float vectosignedpitch( const vec3_t vec ) {
 		}
 	} else {
 		forward = (float)sqrt( vec[0] * vec[0] + vec[1] * vec[1] );
-		pitch = (float)( -180.0 * atan2( vec[2], forward ) / (double)(float)M_PI );
+		pitch = (float)( -180.0 * atan2( vec[2], forward ) / M_PI_DIVISOR );
 	}
 	return pitch;
 }
@@ -1034,13 +1036,13 @@ void vectoangles( const vec3_t value1, vec3_t angles ) {
 		yaw = 0.0f;
 		pitch = ( value1[2] > 0.0f ) ? 270.0f : 90.0f;
 	} else {
-		yaw = (float)( 180.0 * atan2( value1[1], value1[0] ) / (double)(float)M_PI );
+		yaw = (float)( 180.0 * atan2( value1[1], value1[0] ) / M_PI_DIVISOR );
 		if ( yaw < 0.0f ) {
 			yaw += 360.0f;
 		}
 
 		forward = (float)sqrt( value1[0] * value1[0] + value1[1] * value1[1] );
-		pitch = (float)( -180.0 * atan2( value1[2], forward ) / (double)(float)M_PI );
+		pitch = (float)( -180.0 * atan2( value1[2], forward ) / M_PI_DIVISOR );
 		if ( pitch < 0.0f ) {
 			pitch += 360.0f;
 		}
@@ -1295,9 +1297,9 @@ void NormalToLatLong( const vec3_t normal, byte bytes[2] ) {
 		}
 	} else {
 		byte longitude = (byte)( atan2( normal[1], normal[0] ) * 180.0 /
-			(double)(float)M_PI * ( 255.0f / 360.0f ) );
+			M_PI_DIVISOR * ( 255.0f / 360.0f ) );
 		byte latitude = (byte)( acos( normal[2] ) * 180.0 /
-			(double)(float)M_PI * ( 255.0f / 360.0f ) );
+			M_PI_DIVISOR * ( 255.0f / 360.0f ) );
 		bytes[0] = latitude;
 		bytes[1] = longitude;
 	}

@@ -12,7 +12,7 @@
 // the floor G_Damage clamps a dead entity's health to
 #define GIB_HEALTH                  -999
 
-#define random()                    ( rand() * ( 1.0f / 32768.0f ) )
+#define random()                    ( rand() * ( 1.0f / RAND_DIVISOR ) )
 #define crandom()                   ( 2.0f * random() - 1.0f )
 
 // a field of the table ParseConfigStringToStruct walks

@@ -71,9 +71,9 @@ void G_MissileLandAngles( gentity_t *ent, trace_t *trace, vec3_t angles, qboolea
 			VectorCopy( angles, ent->s.apos.trBase );
 			ent->s.apos.trTime = impactTime;
 			if ( pitchDeltaAbs < 80.0f ) {
-				ent->s.apos.trDelta[0] = -( ( rand() / 32768.0f * 0.3f + 0.85f ) * ent->s.apos.trDelta[0] );
+				ent->s.apos.trDelta[0] = -( ( rand() / RAND_DIVISOR * 0.3f + 0.85f ) * ent->s.apos.trDelta[0] );
 			} else {
-				ent->s.apos.trDelta[0] *= rand() / 32768.0f * 0.3f + 0.85f;
+				ent->s.apos.trDelta[0] *= rand() / RAND_DIVISOR * 0.3f + 0.85f;
 			}
 		}
 

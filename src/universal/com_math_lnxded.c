@@ -454,10 +454,10 @@ void vectosignedangles( const vec3_t value1, vec3_t angles ) {
 		yaw = 0.0f;
 		pitch = ( value1[2] > 0.0f ) ? -90.0f : 90.0f;
 	} else {
-		yaw = (float)( 180.0 * atan2( value1[1], value1[0] ) / (double)(float)M_PI );
+		yaw = (float)( 180.0 * atan2( value1[1], value1[0] ) / M_PI );
 
 		forward = (float)sqrt( value1[0] * value1[0] + value1[1] * value1[1] );
-		pitch = (float)( -180.0 * atan2( value1[2], forward ) / (double)(float)M_PI );
+		pitch = (float)( -180.0 * atan2( value1[2], forward ) / M_PI );
 	}
 
 	angles[0] = pitch;

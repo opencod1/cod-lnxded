@@ -972,8 +972,8 @@ qboolean StuckInClient( gentity_t *ent ) {
 
 		dir[0] = other->r.currentOrigin[0] - ent->r.currentOrigin[0];
 		dir[1] = other->r.currentOrigin[1] - ent->r.currentOrigin[1];
-		dir[0] += ( 2.0f * ( (float)rand() / 2147483648.0f ) - 1.0f );
-		dir[1] += ( 2.0f * ( (float)rand() / 2147483648.0f ) - 1.0f );
+		dir[0] += ( 2.0f * ( (float)rand() / RAND_DIVISOR ) - 1.0f );
+		dir[1] += ( 2.0f * ( (float)rand() / RAND_DIVISOR ) - 1.0f );
 		VectorNormalize2D( dir );
 
 		if ( FCAST( sqrt( other->client->ps.velocity[0] * other->client->ps.velocity[0]
