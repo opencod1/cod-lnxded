@@ -1437,24 +1437,27 @@ static float PM_ViewHeightTableLerp( int percent, float *originAdjust, const pmL
 	const pmLerpEntry_t *cur;
 	const pmLerpEntry_t *prev;
 
-	if ( percent ) {
-		// no end test before the first entry: every table has two
-		i = 1;
-		cur = &table[1];
-		do {
-			if ( cur->percent == percent ) {
-				*originAdjust = (float)cur->originAdjust;
-				return cur->height;
-			}
-			if ( cur->percent > percent ) {
-				prev = &table[i - 1];
-				frac = (float)( percent - prev->percent ) / (float)( cur->percent - prev->percent );
-				*originAdjust = ( cur->originAdjust - prev->originAdjust ) * frac + prev->originAdjust;
-				return frac * ( cur->height - prev->height ) + prev->height;
-			}
-			cur = &table[++i];
-		} while ( cur->percent != PM_LERP_TABLE_END );
+	if ( !percent ) {
+		*originAdjust = (float)table[0].originAdjust;
+		return table[0].height;
 	}
+
+	// no end test before the first entry: every table has two
+	cur = &table[1];
+	i = 1;
+	do {
+		if ( percent == cur->percent ) {
+			*originAdjust = (float)cur->originAdjust;
+			return cur->height;
+		}
+		if ( cur->percent > percent ) {
+			prev = &table[i - 1];
+			frac = (float)( percent - prev->percent ) / (float)( cur->percent - prev->percent );
+			*originAdjust = prev->originAdjust + ( cur->originAdjust - prev->originAdjust ) * frac;
+			return frac * ( cur->height - prev->height ) + prev->height;
+		}
+		cur = &table[++i];
+	} while ( cur->percent != PM_LERP_TABLE_END );
 
 	*originAdjust = (float)table[0].originAdjust;
 	return table[0].height;
@@ -1539,51 +1542,49 @@ static void PM_ViewHeightAdjust( void ) {
 	int target;
 	int percent;
 	int duration;
-	int lerpTarget;
-	float originAdjust;
-	float delta;
-	float speed;
-	vec3_t saveVelocity;
-	vec3_t dir;
+	playerState_t *ps;
 
-	target = pm->ps->viewHeightTarget;
+	ps = pm->ps;
+	target = ps->viewHeightTarget;
 
-	if ( !target || pm->ps->viewHeightCurrent == 0 ) {
-		if ( pm->ps->pm_type == PM_SPECTATOR ) {
-			pm->ps->viewHeightCurrent = 0;
+	if ( !target || ps->viewHeightCurrent == 0 ) {
+		if ( ps->pm_type == PM_SPECTATOR ) {
+			ps->viewHeightCurrent = 0;
 		} else {
-			pm->ps->viewHeightCurrent = (float)target;
+			ps->viewHeightCurrent = (float)target;
 		}
 		return;
 	}
 
-	if ( (float)target == pm->ps->viewHeightCurrent && !pm->ps->viewHeightLerpTime ) {
+	if ( (float)target == ps->viewHeightCurrent && !pm->ps->viewHeightLerpTime ) {
 		return;
 	}
 
 	percent = 0;
 
-	if ( target != pm->ps->proneViewHeight && target != pm->ps->crouchViewHeight
-		 && target != pm->ps->standViewHeight ) {
+	if ( pm->ps->viewHeightTarget != pm->ps->proneViewHeight && pm->ps->viewHeightTarget != pm->ps->crouchViewHeight
+		 && pm->ps->viewHeightTarget != pm->ps->standViewHeight ) {
 		// not a stance height: move at a flat 180 units/sec
 		pm->ps->viewHeightLerpTime = 0;
-		if ( (float)pm->ps->viewHeightTarget > pm->ps->viewHeightCurrent ) {
-			pm->ps->viewHeightCurrent += pml.frametime * 180.0f;
-			if ( (float)pm->ps->viewHeightTarget <= pm->ps->viewHeightCurrent ) {
+		if ( pm->ps->viewHeightCurrent < (float)pm->ps->viewHeightTarget ) {
+			pm->ps->viewHeightCurrent = pml.frametime * 180.0f + pm->ps->viewHeightCurrent;
+			if ( pm->ps->viewHeightCurrent >= (float)pm->ps->viewHeightTarget ) {
 				pm->ps->viewHeightCurrent = (float)pm->ps->viewHeightTarget;
 			}
 		} else {
-			pm->ps->viewHeightCurrent -= pml.frametime * 180.0f;
-			if ( (float)pm->ps->viewHeightTarget >= pm->ps->viewHeightCurrent ) {
+			pm->ps->viewHeightCurrent = pm->ps->viewHeightCurrent - pml.frametime * 180.0f;
+			if ( pm->ps->viewHeightCurrent <= (float)pm->ps->viewHeightTarget ) {
 				pm->ps->viewHeightCurrent = (float)pm->ps->viewHeightTarget;
 			}
 		}
 		return;
 	}
 
+	{
+	float originAdjust;
+
 	if ( pm->ps->viewHeightLerpTime ) {
-		lerpTarget = pm->ps->viewHeightLerpTarget;
-		duration = PM_GetViewHeightLerpTime( pm->ps, lerpTarget, pm->ps->viewHeightLerpDown );
+		duration = PM_GetViewHeightLerpTime( pm->ps, pm->ps->viewHeightLerpTarget, pm->ps->viewHeightLerpDown );
 		percent = 100 * ( pm->cmd.serverTime - pm->ps->viewHeightLerpTime ) / duration;
 		if ( percent < 0 ) {
 			percent = 0;
@@ -1592,18 +1593,18 @@ static void PM_ViewHeightAdjust( void ) {
 		}
 
 		if ( percent == 100 ) {
-			pm->ps->viewHeightCurrent = (float)lerpTarget;
+			pm->ps->viewHeightCurrent = (float)pm->ps->viewHeightLerpTarget;
 			pm->ps->viewHeightLerpTime = 0;
 			pm->ps->viewHeightLerpPosAdj = 0;
 		} else {
-			if ( lerpTarget == pm->ps->proneViewHeight ) {
+			if ( pm->ps->viewHeightLerpTarget == pm->ps->proneViewHeight ) {
 				if ( pm->ps->pm_flags & PMF_PRONE_DIVE ) {
 					pm->ps->viewHeightCurrent
 						= PM_ViewHeightTableLerp( percent, &originAdjust, pmViewHeightLerpProneDive );
 				} else {
 					pm->ps->viewHeightCurrent = PM_ViewHeightTableLerp( percent, &originAdjust, pmViewHeightLerpProne );
 				}
-			} else if ( lerpTarget == pm->ps->crouchViewHeight ) {
+			} else if ( pm->ps->viewHeightLerpTarget == pm->ps->crouchViewHeight ) {
 				if ( pm->ps->viewHeightLerpDown ) {
 					pm->ps->viewHeightCurrent
 						= PM_ViewHeightTableLerp( percent, &originAdjust, pmViewHeightLerpCrouchedRising );
@@ -1616,19 +1617,23 @@ static void PM_ViewHeightAdjust( void ) {
 			}
 
 			if ( fabs( pm->ps->viewHeightLerpPosAdj - originAdjust ) > 0.05f ) {
+				float delta;
+				vec3_t saveVelocity;
+				vec3_t dir;
+
 				VectorCopy( pm->ps->velocity, saveVelocity );
 				delta = originAdjust - pm->ps->viewHeightLerpPosAdj;
 				if ( pm->ps->groundEntityNum == ENTITYNUM_NONE ) {
 					delta = delta * 0.5f;
 				}
-				speed = delta / pml.frametime;
+				delta = delta / pml.frametime;
 				dir[0] = pml.forward[0];
 				dir[1] = pml.forward[1];
 				dir[2] = 0;
 				VectorNormalize( dir );
-				pm->ps->velocity[0] = dir[0] * speed;
-				pm->ps->velocity[1] = dir[1] * speed;
-				pm->ps->velocity[2] = dir[2] * speed;
+				pm->ps->velocity[0] = dir[0] * delta;
+				pm->ps->velocity[1] = dir[1] * delta;
+				pm->ps->velocity[2] = dir[2] * delta;
 				PM_StepSlideMove( qtrue );
 				VectorCopy( saveVelocity, pm->ps->velocity );
 				pm->ps->viewHeightLerpPosAdj = originAdjust;
@@ -1671,7 +1676,7 @@ static void PM_ViewHeightAdjust( void ) {
 			duration = PM_GetViewHeightLerpTime( pm->ps, pm->ps->viewHeightLerpTarget,
 												 pm->ps->viewHeightLerpDown );
 			pm->ps->viewHeightLerpTime = pm->cmd.serverTime
-										 - (int)( (float)duration * (float)percent * 0.0099999998f );
+										 - (int)( (float)percent * 0.0099999998f * (float)duration );
 
 			if ( pm->ps->viewHeightLerpTarget == pm->ps->proneViewHeight ) {
 				PM_ViewHeightTableLerp( percent, &originAdjust, pmViewHeightLerpProne );
@@ -1688,33 +1693,40 @@ static void PM_ViewHeightAdjust( void ) {
 		}
 	} else {
 		// start a new lerp
-		if ( (float)pm->ps->viewHeightTarget == pm->ps->viewHeightCurrent ) {
+		if ( pm->ps->viewHeightCurrent == (float)pm->ps->viewHeightTarget ) {
 			return;
 		}
 		pm->ps->viewHeightLerpTime = pm->cmd.serverTime;
-		target = pm->ps->viewHeightTarget;
-		if ( target == pm->ps->proneViewHeight ) {
-			pm->ps->viewHeightLerpDown = 1;
-			if ( (float)pm->ps->crouchViewHeight < pm->ps->viewHeightCurrent ) {
+		{
+		playerState_t *cur;
+		int want;
+
+		cur = pm->ps;
+		want = cur->viewHeightTarget;
+		if ( want == cur->proneViewHeight ) {
+			cur->viewHeightLerpDown = 1;
+			if ( pm->ps->viewHeightCurrent > (float)pm->ps->crouchViewHeight ) {
 				pm->ps->viewHeightLerpTarget = pm->ps->crouchViewHeight;
 			} else {
 				pm->ps->viewHeightLerpTarget = pm->ps->proneViewHeight;
 			}
-		} else if ( target == pm->ps->crouchViewHeight ) {
-			if ( (float)target < pm->ps->viewHeightCurrent ) {
+		} else if ( want == cur->crouchViewHeight ) {
+			if ( (float)want < cur->viewHeightCurrent ) {
 				pm->ps->viewHeightLerpDown = 1;
 			} else {
 				pm->ps->viewHeightLerpDown = 0;
 			}
 			pm->ps->viewHeightLerpTarget = pm->ps->crouchViewHeight;
-		} else if ( target == pm->ps->standViewHeight ) {
-			pm->ps->viewHeightLerpDown = 0;
-			if ( (float)pm->ps->crouchViewHeight > pm->ps->viewHeightCurrent ) {
+		} else if ( want == cur->standViewHeight ) {
+			cur->viewHeightLerpDown = 0;
+			if ( pm->ps->viewHeightCurrent < (float)pm->ps->crouchViewHeight ) {
 				pm->ps->viewHeightLerpTarget = pm->ps->crouchViewHeight;
 			} else {
 				pm->ps->viewHeightLerpTarget = pm->ps->standViewHeight;
 			}
 		}
+		}
+	}
 	}
 }
 

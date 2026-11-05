@@ -631,6 +631,7 @@ PM_UpdatePlayerWalkingFlag
 PM_UpdatePronePitch
 PM_UpdateViewAngles
 PM_VerifyPronePosition
+PM_ViewHeightAdjust
 PM_WalkMove
 PM_Weapon
 PM_WeaponAmmoAvailable
