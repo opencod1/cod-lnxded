@@ -545,6 +545,7 @@ InitScriptMover
 InitSentientTrigger
 InitTrigger
 IntermissionClientEndFrame
+IsBinaryMoverBlocked
 IsItemRegistered
 LaunchItem
 LerpAngle

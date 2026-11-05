@@ -867,35 +867,34 @@ qboolean IsBinaryMoverBlocked( gentity_t *ent, gentity_t *other, gentity_t *acti
 		return qfalse;
 	}
 
-	if ( ent->spawnflags & 32 ) {
+	if ( !( ent->spawnflags & 32 ) ) {
+			VectorAdd( ent->r.absmin, ent->r.absmax, pos );
+			VectorScale( pos, 0.5f, pos );
+
+			VectorSubtract( pos, ent->r.currentOrigin, dir );
+			vectoangles( dir, angles );
+
+			if ( ent->rotate[YAW] ) {
+				angles[YAW] += ent->angle;
+			} else if ( ent->rotate[PITCH] ) {
+				angles[PITCH] += ent->angle;
+			} else if ( ent->rotate[ROLL] ) {
+				angles[ROLL] += ent->angle;
+			}
+
+			AngleVectors( angles, forward, NULL, NULL );
+
+			VectorSubtract( activator->r.currentOrigin, pos, vec );
+
+			VectorNormalize( vec );
+			dot = DotProduct( vec, forward );
+
+		if ( dot >= 0 ) {
+			return qtrue;
+		}
 		return qfalse;
 	}
-
-	VectorAdd( ent->r.absmin, ent->r.absmax, pos );
-	VectorScale( pos, 0.5f, pos );
-
-	VectorSubtract( pos, ent->r.currentOrigin, dir );
-	vectoangles( dir, angles );
-
-	if ( ent->rotate[YAW] ) {
-		angles[YAW] += ent->angle;
-	} else if ( ent->rotate[PITCH] ) {
-		angles[PITCH] += ent->angle;
-	} else if ( ent->rotate[ROLL] ) {
-		angles[ROLL] += ent->angle;
-	}
-
-	AngleVectors( angles, forward, NULL, NULL );
-
-	VectorSubtract( activator->r.currentOrigin, pos, vec );
-
-	VectorNormalize( vec );
-	dot = DotProduct( vec, forward );
-
-	if ( !( dot >= 0 ) ) {
-		return qfalse;
-	}
-	return qtrue;
+	return qfalse;
 }
 
 /*
