@@ -1,5 +1,6 @@
 // q_shared.c -- stateless support routines that are included in each code dll
 
+#define DECL_ORDER_Q
 #include "../qcommon/qcommon.h"
 
 #include <string.h>
@@ -11,9 +12,11 @@
 
 // 64-bit integers for global rankings interface
 // implemented as a struct for qvm compatibility
+#ifndef DECL_ORDER_Q
 typedef struct {
 	byte b0, b1, b2, b3, b4, b5, b6, b7;
 } qint64;
+#endif
 
 const vec4_t colorBlack     = { 0.00f, 0.00f, 0.00f, 1.0f };
 const vec4_t colorRed       = { 1.00f, 0.00f, 0.00f, 1.0f };

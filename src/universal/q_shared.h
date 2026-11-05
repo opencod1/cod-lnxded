@@ -109,6 +109,14 @@ extern const vec4_t g_color_table[8];
 #define VectorNegate( a,b )         ( (b)[0]=-(a)[0],(b)[1]=-(a)[1],(b)[2]=-(a)[2] )
 #define VectorSet( v, x, y, z )     ( (v)[0]=(x),(v)[1]=(y),(v)[2]=(z) )
 
+#ifdef DECL_ORDER_Q
+typedef struct {
+	byte b0, b1, b2, b3, b4, b5, b6, b7;
+} qint64;
+
+#include "q_decl_order.h"
+#endif
+
 void CrossProduct( const vec3_t v1, const vec3_t v2, vec3_t cross );
 vec_t VectorLength( const vec3_t v );
 vec_t VectorNormalize( vec3_t v );

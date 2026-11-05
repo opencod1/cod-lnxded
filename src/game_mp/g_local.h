@@ -504,6 +504,10 @@ extern level_locals_t level;
 extern gentity_t g_entities[MAX_GENTITIES];
 extern gclient_t g_clients[MAX_CLIENTS];
 
+#ifndef DECL_ORDER_OFF
+#include "g_decl_order.h"
+#endif
+
 //
 // g_main_mp.c
 //

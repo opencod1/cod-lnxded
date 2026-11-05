@@ -1,5 +1,6 @@
 // q_parse.c -- script and text parsing shared by all program modules
 
+#define DECL_ORDER_Q
 #include "../qcommon/qcommon.h"
 
 #include <string.h>

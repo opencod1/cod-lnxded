@@ -1,5 +1,6 @@
 // bg_misc_items.c -- the item list
 
+#define DECL_ORDER_BG
 #include "g_public.h"
 #include "bg_public.h"
 

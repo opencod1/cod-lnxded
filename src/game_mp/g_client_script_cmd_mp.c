@@ -1,5 +1,6 @@
 // g_client_script_cmd_mp.c -- script methods that can be called on players
 
+#define DECL_ORDER_G_CLIENT_SCRIPT_CMD_MP
 #include <string.h>
 
 #include "g_local.h"

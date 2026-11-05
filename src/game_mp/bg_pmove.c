@@ -1,6 +1,7 @@
 // bg_pmove.c -- both games player movement code
 // takes a playerstate and a usercmd as input and returns a modifed playerstate
 
+#define DECL_ORDER_BG
 #include "bg_local.h"
 
 #include <math.h>

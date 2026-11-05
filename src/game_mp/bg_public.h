@@ -332,7 +332,9 @@ typedef struct pmove_t
 	int ( *pointcontents )( const vec3_t point, int passEntityNum, int contentMask );
 } pmove_t;
 
+#ifndef DECL_ORDER_BG
 void Pmove( pmove_t *pmove );
+#endif
 void PmoveSingle( pmove_t *pmove );
 
 /*
@@ -677,6 +679,7 @@ typedef struct weaponInfo_t
 	float adsTransOutRate;
 } weaponInfo_t;
 
+#ifndef DECL_ORDER_BG
 weaponInfo_t *BG_GetInfoForWeapon( int weaponIndex );
 int BG_GetNumWeapons( void );
 int BG_GetNumAmmoTypes( void );
@@ -692,6 +695,7 @@ int BG_AmmoForWeapon( int weaponIndex );
 int BG_ClipForWeapon( int weaponIndex );
 int BG_WeaponIsClipOnly( int weaponIndex );
 qboolean BG_IsAimDownSightWeapon( int weaponIndex );
+#endif
 
 /*
 =============================================================================
@@ -734,8 +738,10 @@ extern gitem_t bg_itemlist[];
 #define BG_NUM_ITEMS            70      // not counting the terminator
 extern const int bg_numItems;
 
+#ifndef DECL_ORDER_BG
 gitem_t *BG_FindItem( const char *pickupName );
 gitem_t *BG_FindItemForWeapon( int weaponIndex );
+#endif
 
 /*
 =============================================================================
@@ -1080,8 +1086,10 @@ void        BG_Player_DoControllers( struct gentity_s *ent, struct entityState_s
 									 clientInfo_t *ci );
 void        BG_UpdatePlayerDObj( struct gentity_s *ent, struct entityState_s *es,
 								 clientInfo_t *ci );
+#ifndef DECL_ORDER_BG
 void        BG_PlayerAnimation( struct gentity_s *ent, struct entityState_s *es,
                                 clientInfo_t *ci );
+#endif
 
 // anims is the caller's animation list (NULL when re-parsing)
 void        BG_AnimParseAnimScript( animScriptData_t *scriptData, void *anims, int *numAnims );
@@ -1094,8 +1102,10 @@ int         BG_AnimScriptEvent( playerState_t *ps, scriptAnimEventTypes_t event,
 // bg_misc.c
 //
 struct trajectory_t;
+#ifndef DECL_ORDER_BG
 void        BG_AddPredictableEventToPlayerstate( int newEvent, int eventParm,
                                                  playerState_t *ps );
+#endif
 void        BG_EvaluateTrajectory( const struct trajectory_t *tr, int atTime, vec3_t result );
 void        BG_EvaluateTrajectoryDelta( const struct trajectory_t *tr, int atTime, vec3_t result );
 void        BG_PlayerStateToEntityState( playerState_t *ps, struct entityState_s *s,
@@ -1109,6 +1119,7 @@ int         BG_CheckProneValid( int clientNum, const vec3_t origin, float radius
                                 void ( *traceFunc )( trace_t *, const vec3_t, const vec3_t, const vec3_t, const vec3_t, int, int ),
                                 void ( *traceDownFunc )( trace_t *, const vec3_t, const vec3_t, const vec3_t, const vec3_t, int, int ),
                                 qboolean useAltContentMask );
+#ifndef DECL_ORDER_BG
 int         BG_CheckProne( int clientNum, const vec3_t origin, float radius, float height,
                            float yaw, float *groundOffset, float *pitchDown, float *pitchUp,
                            qboolean skipInitialTrace, qboolean allowFallback,
@@ -1116,13 +1127,22 @@ int         BG_CheckProne( int clientNum, const vec3_t origin, float radius, flo
                            void ( *traceFunc )( trace_t *, const vec3_t, const vec3_t, const vec3_t, const vec3_t, int, int ),
                            void ( *traceDownFunc )( trace_t *, const vec3_t, const vec3_t, const vec3_t, const vec3_t, int, int ),
                            qboolean useAltContentMask );
+#endif
 
 qboolean    BG_GivePlayerWeapon( playerState_t *ps, int weapon );
 int         BG_TakePlayerWeapon( playerState_t *ps, int weapon );
+#ifndef DECL_ORDER_BG
 int         BG_IsPlayerWeaponInSlot( const playerState_t *ps, int weapon, qboolean includeAltWeapons );
 int         BG_GetEmptySlotForWeapon( const playerState_t *ps, int weapon );
 int         BG_GetStackSlotForWeapon( const playerState_t *ps, int weapon, int preferredSlot );
+#endif
 int         BG_GetMaxPickupableAmmo( const playerState_t *ps, int weapon );
+#ifndef DECL_ORDER_BG
 float       BG_GetMinSpreadForWeapon( const playerState_t *ps, int weaponIndex, int time );
+#endif
+
+#ifdef DECL_ORDER_BG
+#include "bg_decl_order.h"
+#endif
 
 #endif /* __BG_PUBLIC_H__ */

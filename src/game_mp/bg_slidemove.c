@@ -1,5 +1,6 @@
 // bg_slidemove.c -- part of bg_pmove functionality
 
+#define DECL_ORDER_BG
 #include "bg_local.h"
 
 #include <math.h>

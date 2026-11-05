@@ -12,6 +12,11 @@
 #define LNXDED_GAME_LOCAL
 #endif
 
+#if !defined( GAMEDLL ) || defined( DECL_ORDER_OFF )
+#undef DECL_ORDER_Q
+#undef DECL_ORDER_BG
+#endif
+
 #define PATH_SEP    '/'
 
 #if !defined( __i386__ )

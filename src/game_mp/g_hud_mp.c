@@ -1,6 +1,7 @@
 // g_hud_mp.c -- server-side hud elements, created and driven by script and
 // sent to each client that can see them through playerState_t.hud
 
+#define DECL_ORDER_G_HUD_MP
 #include <stdio.h>
 #include <string.h>
 

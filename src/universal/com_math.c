@@ -1,5 +1,6 @@
 // com_math.c -- stateless support routines that are included in each code module
 
+#define DECL_ORDER_Q
 #include "../qcommon/qcommon.h"
 
 #define M_PI_DIVISOR M_PI

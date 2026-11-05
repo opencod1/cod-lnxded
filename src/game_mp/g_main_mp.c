@@ -1,5 +1,6 @@
 // g_main_mp.c -- game module entry point, cvars and the per-frame loop
 
+#define DECL_ORDER_G_MAIN_MP
 #include "g_local.h"
 #include "bg_public.h"
 

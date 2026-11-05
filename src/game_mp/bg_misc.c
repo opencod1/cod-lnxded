@@ -5,6 +5,7 @@
  *
 */
 
+#define DECL_ORDER_BG
 #include <string.h>
 #include <math.h>
 

@@ -11,6 +11,7 @@
 //
 //===========================================================================
 
+#define DECL_ORDER_BG
 #include <string.h>
 #include <stdlib.h>
 #include <ctype.h>

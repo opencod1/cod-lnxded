@@ -1,6 +1,8 @@
 // bg_weapon.c -- both games weapon code: the weapon file parser, the weapon
 // half of Pmove and the first person weapon / view angles
 
+#define DECL_ORDER_BG_WEAPON
+#define DECL_ORDER_BG
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>

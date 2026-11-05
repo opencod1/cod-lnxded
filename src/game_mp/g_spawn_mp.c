@@ -1,6 +1,7 @@
 // g_spawn_mp.c -- spawning entities from the map's entity string, and the
 // script system's view of entity fields
 
+#define DECL_ORDER_G_SPAWN_MP
 #include <string.h>
 #include <stdlib.h>
 #include <stdio.h>

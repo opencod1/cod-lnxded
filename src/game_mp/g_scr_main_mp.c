@@ -6,6 +6,7 @@
 #define _CRT_SECURE_NO_WARNINGS
 #define _CRT_NONSTDC_NO_DEPRECATE
 
+#define DECL_ORDER_G_SCR_MAIN_MP
 #include <string.h>
 #include <stdlib.h>
 #include <stdio.h>
