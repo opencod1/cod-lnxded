@@ -437,6 +437,7 @@ G_PickTarget
 G_PlaySoundAlias
 G_PlaySoundAliasAtPoint
 G_PlayerController
+G_PlayerTurretPositionAndBlend
 G_Printf
 G_ProcessIPBans
 G_RadiusDamage

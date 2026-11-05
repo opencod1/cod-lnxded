@@ -286,15 +286,9 @@ static void Fire_Lead( gentity_t *self, gentity_t *activator, int damage, int un
 #define SET_TURRET_GOAL_WEIGHT( animTree, anim, weight ) \
 	{ \
 		rfloat      sgw_rate; \
-		float       sgw_time; \
-		sgw_rate = fabs( trap_XAnimGetWeight( ( animTree ), ( anim ) ) - ( weight ) ) \
+		sgw_rate = (float)fabs( trap_XAnimGetWeight( ( animTree ), ( anim ) ) - ( weight ) ) \
 				   * ( 1000.0f / level.frameTime ); \
-		if ( sgw_rate > 0 ) { \
-			sgw_time = FCAST( 1.0f / sgw_rate ); \
-		} else { \
-			sgw_time = 0; \
-		} \
-		trap_XAnimSetGoalWeight( ( animTree ), ( anim ), ( weight ), sgw_time, 1.0f, 0, 0 ); \
+		trap_XAnimSetGoalWeight( ( animTree ), ( anim ), ( weight ), sgw_rate > 0 ? 1.0f / sgw_rate : 0, 1.0f, 0, 0 ); \
 	}
 
 /*
@@ -317,33 +311,37 @@ one server frame.
 ==============
 */
 static void G_PlayerTurretPositionAndBlend( gentity_t *player, gentity_t *turret ) {
-	clientInfo_t        *ci;
-	const weaponInfo_t  *weapInfo;
-	XAnimTree           *animTree;
-	const float         *weaponMat;
-	scr_anim_t rootAnim;
-	scr_anim_t childAnim;
-	scr_anim_t grandChildAnim;
-	scr_anim_t nextGrandChildAnim;
+	vec3_t deltaMove;
+	float deltaRot[2];      /* XAnimGetAbsDelta_m writes two floats */
 	matrix43_t turretMat;
 	matrix43_t barrelMat;
 	matrix43_t playerMat;
-	trace_t tr;
-	vec3_t start, end;
-	float deltaRot[2];      /* XAnimGetAbsDelta_m writes two floats */
-	vec3_t deltaMove;
-	float weaponYaw;
-	float alongUp, targetAlongUp;
-	float frac, lastFrac;
-	float lastAlongUp, blend;
-	rfloat yawPos;
 	rfloat delta[3];
-	int yawIndex, lastYawIndex;
-	int i, numRootChildren, numChildren;
+	vec3_t start, end;
+	trace_t tr;
+	clientInfo_t        *ci;
+	int i, numRootChildren;
+	int lastYawIndex;
+	const weaponInfo_t  *weapInfo;
+	float weaponYaw;
+	float targetAlongUp;
+	float lastAlongUp, lastFrac;
+	float frac, blend;
+	float alongUp;
+	const float         *weaponMat;
+	XAnimTree           *animTree;
+	scr_anim_t rootAnim;
+	scr_anim_t nextGrandChildAnim;
+	scr_anim_t childAnim;
+	scr_anim_t grandChildAnim;
+	int yawIndex;
+	int numChildren;
 	int treeIndex;
 	double moveUp;
+	int clientNum;
 
-	ci = &bg_clientinfo[player->s.clientNum];
+	clientNum = player->s.clientNum;
+	ci = &bg_clientinfo[clientNum];
 
 	if ( !ci->legs.animationNumber ) {
 		return;
@@ -361,8 +359,8 @@ static void G_PlayerTurretPositionAndBlend( gentity_t *player, gentity_t *turret
 		return;
 	}
 
-	animTree = ci->animTree;
 	weapInfo = BG_GetInfoForWeapon( turret->s.weapon );
+	animTree = ci->animTree;
 	treeIndex = bgs_animScriptData.animTreeIndex;
 	rootAnim.anims = (unsigned short)Scr_GetAnimsIndex( treeIndex );
 	rootAnim.index = (unsigned short)( ci->legs.animationNumber & ~ANIM_TOGGLEBIT );
@@ -408,15 +406,16 @@ static void G_PlayerTurretPositionAndBlend( gentity_t *player, gentity_t *turret
 
 		/* The horizontal stops run either side of centre, one every
 		   animHorRotateInc degrees. */
-		yawPos = numChildren * 0.5f - (double)weaponYaw / weapInfo->animHorRotateInc;
-		if ( yawPos < 0 ) {
-			yawPos = 0;
-		} else if ( yawPos >= (float)( numChildren - 1 ) ) {
-			yawPos = (float)( numChildren - 1 );
+		frac = numChildren * 0.5f;
+		frac = frac - weaponYaw / weapInfo->animHorRotateInc;
+		if ( frac < 0 ) {
+			frac = 0;
+		} else if ( frac >= (float)( numChildren - 1 ) ) {
+			frac = (float)( numChildren - 1 );
 		}
 
-		yawIndex = (int)yawPos;
-		frac = (float)( yawPos - yawIndex );
+		yawIndex = (int)frac;
+		frac = frac - yawIndex;
 
 		grandChildAnim = trap_XAnimGetChildAt( childAnim, yawIndex );
 		trap_XAnimSetGoalWeight( animTree, grandChildAnim, 1.0f - frac,
@@ -447,7 +446,17 @@ static void G_PlayerTurretPositionAndBlend( gentity_t *player, gentity_t *turret
 		SET_TURRET_GOAL_WEIGHT( animTree, nextGrandChildAnim, frac );
 	}
 
-	if ( i != 0 && i != numRootChildren ) {
+	if ( i == 0 || i == numRootChildren ) {
+		/* The walk ran off either end: there is nothing to split, so the last
+		   child takes the whole weight.  The tag lookup is only here for the
+		   bone recalculation it does on the way. */
+		if ( !G_DObjGetLocalTagMatrix( turret, "tag_aim" ) ) {
+			Com_Printf( "WARNING: aborting player positioning on turret since 'tag_aim' does not exist\n" );
+			return;
+		}
+
+		SET_TURRET_GOAL_WEIGHT( animTree, childAnim, 1.0f );
+	} else {
 		/* The walk stopped on a child that overshoots: split the two vertical
 		   stops it sits between, and give the lower one the yaw pair the walk
 		   was holding when it left it. */
@@ -461,19 +470,9 @@ static void G_PlayerTurretPositionAndBlend( gentity_t *player, gentity_t *turret
 		SET_TURRET_GOAL_WEIGHT( animTree, grandChildAnim, 1.0f - lastFrac );
 
 		if ( lastFrac != 0 ) {
-			grandChildAnim = trap_XAnimGetChildAt( childAnim, lastYawIndex + 1 );
-			SET_TURRET_GOAL_WEIGHT( animTree, grandChildAnim, lastFrac );
+			nextGrandChildAnim = trap_XAnimGetChildAt( childAnim, lastYawIndex + 1 );
+			SET_TURRET_GOAL_WEIGHT( animTree, nextGrandChildAnim, lastFrac );
 		}
-	} else {
-		/* The walk ran off either end: there is nothing to split, so the last
-		   child takes the whole weight.  The tag lookup is only here for the
-		   bone recalculation it does on the way. */
-		if ( !G_DObjGetLocalTagMatrix( turret, "tag_aim" ) ) {
-			Com_Printf( "WARNING: aborting player positioning on turret since 'tag_aim' does not exist\n" );
-			return;
-		}
-
-		SET_TURRET_GOAL_WEIGHT( animTree, childAnim, 1.0f );
 	}
 
 	trap_XAnimCalcAbsDelta( animTree, rootAnim, deltaRot, deltaMove );
@@ -482,11 +481,16 @@ static void G_PlayerTurretPositionAndBlend( gentity_t *player, gentity_t *turret
 	   back into the turret's, and its origin puts it on the barrel.  The
 	   height stays the one the player already had. */
 	RotateVector2D( deltaMove, weaponYaw );
-	barrelMat.origin[2] = alongUp;
 	barrelMat.origin[0] = deltaMove[0] + weaponMat[DOBJ_TAG_ORIGIN + 0];
 	barrelMat.origin[1] = deltaMove[1] + weaponMat[DOBJ_TAG_ORIGIN + 1];
+	barrelMat.origin[2] = alongUp;
 
-	YawToAxis( RotationToYaw( deltaRot ) + weaponYaw, barrelMat.axis );
+	{
+		float yaw;
+
+		yaw = RotationToYaw( deltaRot ) + weaponYaw;
+		YawToAxis( yaw, barrelMat.axis );
+	}
 
 	MatrixMultiply43( &barrelMat, &turretMat, &playerMat );
 
