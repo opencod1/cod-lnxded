@@ -2486,7 +2486,9 @@ void PM_AdjustAimSpreadScale( void ) {
 	float increase;
 	float add;
 	int i;
+	float deadPool;
 
+	deadPool = 0.01f;
 	rate = pml.weaponInfo->hipSpreadDecayRate;
 	if ( rate != 0.0f ) {
 		if ( pm->ps->groundEntityNum == ENTITYNUM_NONE && pm->ps->pm_type != PM_NORMAL_LINKED ) {
@@ -3219,7 +3221,9 @@ static void BG_CalculateWeaponPosition_IdleAngles( pmWeaponAngleState_t *state, 
 	float amount;
 	float stanceScale;
 	float idle;
+	float deadPool;
 
+	deadPool = 0.5f;
 	ps = state->ps;
 	weaponInfo = BG_GetInfoForWeapon( ps->weapon );
 

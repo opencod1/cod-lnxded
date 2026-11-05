@@ -2213,6 +2213,8 @@ BG_PlayerAngles
   lean offset, and the swing speed comes from bg_swingSpeed.
 ==================
 */
+static const float bg_controllerLeanDegrees = 50.0f;
+
 static void BG_PlayerAngles( entityState_t *es, clientInfo_t *ci ) {
 	vec3_t legsAngles;
 	vec3_t torsoAngles;
@@ -2420,7 +2422,6 @@ BG_Player_DoControllers
 
 ==================
 */
-static const float bg_controllerLeanDegrees = 50.0f;
 
 #pragma optimize("p",on)
 void BG_Player_DoControllers( BG_DOBJ_PARM, entityState_t *es, int *partBits, clientInfo_t *ci )

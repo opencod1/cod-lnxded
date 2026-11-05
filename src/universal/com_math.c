@@ -422,13 +422,14 @@ void QuatMultiply( const float b[4], const float a[4], float out[4] ) {
 LNXDED_GAME_LOCAL __inline float __fsqrt( float number ) {
 	long i;
 	float x2, y;
+	const float threehalfs = 1.5f;
 
 	x2 = number * 0.5f;
 	y  = number;
 	i  = *(long *)&y;                        // evil floating point bit level hacking
 	i  = 0x5f3759df - ( i >> 1 );            // what the fuck?
 	y  = *(float *)&i;
-	y  = y * ( 1.5f - ( x2 * y * y ) );      // 1st iteration
+	y  = y * ( threehalfs - ( x2 * y * y ) );      // 1st iteration
 
 	return y;
 }

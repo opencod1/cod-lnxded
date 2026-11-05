@@ -43,7 +43,7 @@ def link_order(R, sources):
     """[(source, object)] sorted by where retail has each object's functions."""
     objs = []
     for src in sources:
-        obj = O.laid_out(src, R)
+        obj = M.compile_one(src, M.DEFAULT_FLAGS, False, None, ".whole")
         if not obj:
             print("failed:", src)
             continue

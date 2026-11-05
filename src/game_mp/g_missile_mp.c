@@ -56,7 +56,10 @@ void G_MissileLandAngles( gentity_t *ent, trace_t *trace, vec3_t angles, qboolea
 	float landPitch;
 	float pitchDelta;
 	float pitchDeltaAbs;
+	float deadPool;
 
+	deadPool = 45.0f;
+	deadPool = 80.0f;
 	impactTime = level.previousTime
 				 + (int)( (float)( level.time - level.previousTime ) * trace->fraction );
 	BG_EvaluateTrajectory( &ent->s.apos, impactTime, angles );

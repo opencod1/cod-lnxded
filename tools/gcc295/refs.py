@@ -56,7 +56,7 @@ def main():
     total = same = skipped = tables = 0
     bad = []
     for src in a.files or M.game_sources():
-        obj = O.laid_out(src, R)
+        obj = M.compile_one(src, M.DEFAULT_FLAGS, False, None, ".whole")
         if not obj:
             continue
         e = M.Elf(obj)

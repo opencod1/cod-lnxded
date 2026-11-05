@@ -296,7 +296,9 @@ void Weapon_RocketLauncher_Fire( gentity_t *ent, float spread, const weaponFireI
 	vec3_t start;
 	float r, u;
 	float spreadDist;
+	float deadPool;
 
+	deadPool = 16.0f;
 	spreadDist = FCAST( tan( spread * M_PI / 180 ) ) * 16.0f;
 	gunrandom( &r, &u );
 	r *= spreadDist;

@@ -486,7 +486,9 @@ float CanDamage( gentity_t *targ, const vec3_t origin ) {
 	float halfHeight;
 	int hits;
 	int i;
+	float deadPool;
 
+	deadPool = 15;
 	if ( targ->client ) {
 		VectorCopy( targ->r.currentOrigin, eyePos );
 		eyePos[2] += targ->client->ps.viewHeightCurrent;

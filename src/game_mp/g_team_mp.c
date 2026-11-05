@@ -113,6 +113,9 @@ void TeamplayInfoMessage( gentity_t *ent ) {
 	weaponFireInfo_t fireInfo;
 	int entityNum;
 	int health;
+	float deadPool;
+
+	deadPool = 8.0f;
 
 	if ( ent->client->sess.sessionState == STATE_PLAYING ) {
 		if ( ent->client->sess.sessionTeam == TEAM_FREE ) {
