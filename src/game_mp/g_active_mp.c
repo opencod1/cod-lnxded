@@ -537,11 +537,15 @@ void ClientThink_real( gentity_t *ent, usercmd_t *ucmd ) {
 	pm.ps = &client->ps;
 	pm.cmd = *ucmd;
 	pm.oldcmd = client->sess.oldcmd;
-	pm.tracemask = pm.ps->pm_type >= PM_DEAD ? MASK_DEADSOLID : MASK_CLIENTSOLID;
-	pm.pointcontents = trap_PointContents;
+	if ( pm.ps->pm_type >= PM_DEAD ) {
+		pm.tracemask = MASK_DEADSOLID;
+	} else {
+		pm.tracemask = MASK_CLIENTSOLID;
+	}
 	pm.trace = trap_TraceCapsule;
 	pm.trace2 = trap_TraceCapsule;
 	pm.trace3 = trap_TraceCapsule;
+	pm.pointcontents = trap_PointContents;
 	pm.debugLevel = g_debugMove.integer;
 	pm.pmove_fixed = pmove_fixed.integer | client->sess.pmoveFixed;
 	pm.pmove_msec = pmove_msec.integer;
@@ -551,10 +555,10 @@ void ClientThink_real( gentity_t *ent, usercmd_t *ucmd ) {
 	// swap and latch button actions
 	client->oldbuttons = client->buttons;
 	client->buttons = client->sess.cmd.buttons;
-	client->latched_buttons = client->buttons & ~client->oldbuttons;
+	client->latched_buttons = ~client->oldbuttons & client->buttons;
 	client->oldwbuttons = client->wbuttons;
 	client->wbuttons = client->sess.cmd.wbuttons;
-	client->latched_wbuttons = client->wbuttons & ~client->oldwbuttons;
+	client->latched_wbuttons = ~client->oldwbuttons & client->wbuttons;
 
 	// the damage kick the view inherits, and the weapon offsets and recoil the
 	// fire path aims down
@@ -572,14 +576,12 @@ void ClientThink_real( gentity_t *ent, usercmd_t *ucmd ) {
 	aimAngles[ROLL] = client->ps.viewangles[ROLL] + angles[ROLL];
 
 	BG_GetInfoForWeapon( client->ps.weapon );
-
-#if defined(GAMEDLL)
-	BG_CalculateWeaponPosition_Sway( &client->ps, client->previousViewAngles, client->swayOffsets,
-                                     client->swayAngles, 1.0f, msec );
-#else
-	BG_CalculateWeaponPosition_Sway( &client->ps, client->swayOffsets, client->swayAngles,
-									 client->previousViewAngles, 1.0f, msec );
-#endif
+	if ( client->ps.shellshockTime + client->ps.shellshockDuration - viewState.time > 0 ) {
+		pm.pmove_msec = pmove_msec.integer;
+	} else {
+		pm.pmove_msec = pmove_msec.integer;
+	}
+	BG_CalculateWeaponPosition_Sway( &client->ps, client->previousViewAngles, client->swayOffsets, client->swayAngles, 1.0f, msec );
 
 	weaponState.ps = viewState.ps;
 	weaponState.speed = viewState.speed;
@@ -678,7 +680,7 @@ void ClientThink_real( gentity_t *ent, usercmd_t *ucmd ) {
 	}
 
 	// activate is a latched event (occurs on keydown only)
-	if ( ent->client->latched_buttons & BUTTON_ACTIVATE ) {
+	if ( client->latched_buttons & BUTTON_ACTIVATE ) {
 		Cmd_Activate_f( ent );
 	}
 }
