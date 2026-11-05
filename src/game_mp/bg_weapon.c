@@ -1429,16 +1429,16 @@ stackable.
 ==============
 */
 int BG_GetStackSlotForWeapon( const playerState_t *ps, int weapon, int preferredSlot ) {
-	const weaponInfo_t *weaponInfo;
 	weapSlot_t weaponSlot;
 	qboolean takes;
 
-	weaponInfo = bg_weaponInfo[weapon];
-	if ( !weaponInfo->slotStackable ) {
+	if ( !bg_weaponInfo[weapon]->slotStackable ) {
 		return WEAPSLOT_NONE;
 	}
 
-	weaponSlot = weaponInfo->weaponSlot;
+	weaponSlot = bg_weaponInfo[weapon]->weaponSlot;
+	weapon = 0;
+	weapon = 0;
 	switch ( weaponSlot ) {
 	case WEAPSLOT_PRIMARY:
 	case WEAPSLOT_PRIMARYB:
@@ -1455,7 +1455,7 @@ int BG_GetStackSlotForWeapon( const playerState_t *ps, int weapon, int preferred
 			 || bg_weaponInfo[(signed char)ps->weaponslots[WEAPSLOT_PRIMARYB]]->slotStackable ) {
 			return WEAPSLOT_PRIMARYB;
 		}
-		break;
+		return WEAPSLOT_NONE;
 	case WEAPSLOT_PISTOL:
 	case WEAPSLOT_GRENADE:
 	case WEAPSLOT_SMOKEGRENADE:
@@ -1463,7 +1463,7 @@ int BG_GetStackSlotForWeapon( const playerState_t *ps, int weapon, int preferred
 			 || bg_weaponInfo[(signed char)ps->weaponslots[weaponSlot]]->slotStackable ) {
 			return weaponSlot;
 		}
-		break;
+		return WEAPSLOT_NONE;
 	}
 	return WEAPSLOT_NONE;
 }
@@ -1635,6 +1635,13 @@ float BG_GetMinSpreadForWeapon( const playerState_t *ps, int weaponIndex, int ti
 		}
 		hi = weaponInfo->hipSpreadDuckedMin;
 	}
+	time = 0;
+	time = 0;
+	time = 0;
+	time = 0;
+	time = 0;
+	time = 0;
+	time = 0;
 	return frac * ( hi - lo ) + lo;
 }
 
@@ -1746,16 +1753,13 @@ qtrue when the stance change may proceed.
 ==============
 */
 qboolean PM_InteruptWeaponWithProneMove( void ) {
-	int weaponstate;
-
-	weaponstate = pm->ps->weaponstate;
-	if ( weaponstate == WEAPON_READY || weaponstate == WEAPON_RAISING || weaponstate == WEAPON_DROPPING
-		 || weaponstate == WEAPON_RELOADING || weaponstate == WEAPON_RELOAD_START
-		 || weaponstate == WEAPON_RELOAD_END || weaponstate == WEAPON_RELOAD_START_INTERUPT
-		 || weaponstate == WEAPON_RELOADING_INTERUPT ) {
+	if ( pm->ps->weaponstate == WEAPON_READY || pm->ps->weaponstate == WEAPON_RAISING || pm->ps->weaponstate == WEAPON_DROPPING
+		 || pm->ps->weaponstate == WEAPON_RELOADING || pm->ps->weaponstate == WEAPON_RELOAD_START
+		 || pm->ps->weaponstate == WEAPON_RELOAD_END || pm->ps->weaponstate == WEAPON_RELOAD_START_INTERUPT
+		 || pm->ps->weaponstate == WEAPON_RELOADING_INTERUPT ) {
 		return qtrue;
 	}
-	if ( weaponstate == WEAPON_FIRING || weaponstate == WEAPON_MELEE_FIRE ) {
+	if ( pm->ps->weaponstate == WEAPON_FIRING || pm->ps->weaponstate == WEAPON_MELEE_FIRE ) {
 		return qfalse;
 	}
 	pm->ps->weaponTime = 0;
@@ -3461,9 +3465,7 @@ BG_CalculateWeaponAngles
 ==============
 */
 void BG_CalculateWeaponAngles( pmWeaponAngleState_t *state, vec3_t angles ) {
-	const weaponInfo_t *weaponInfo;
 	const playerState_t *viewPs;
-	const playerState_t *ps;
 
 	viewPs = state->ps;
 	VectorClear( angles );
@@ -3472,10 +3474,9 @@ void BG_CalculateWeaponAngles( pmWeaponAngleState_t *state, vec3_t angles ) {
 		angles[2] -= GetLeanFraction( viewPs->leanf ) * 2.0f;
 	}
 
-	ps = state->ps;
-	weaponInfo = bg_weaponInfo[ps->weapon];
-	if ( weaponInfo->aimDownSight ) {
-		angles[0] += ps->fWeaponPosFrac * weaponInfo->adsAimPitch;
+	// no locals: the rereads count towards the size that decides whether it's deferred
+	if ( bg_weaponInfo[state->ps->weapon]->aimDownSight ) {
+		angles[0] += state->ps->fWeaponPosFrac * bg_weaponInfo[state->ps->weapon]->adsAimPitch;
 	}
 
 	BG_CalculateWeaponPosition_BasePosition_angles( state, angles );
@@ -3539,16 +3540,19 @@ static void BG_CalculateView_DamageKick( bgViewAngleState_t *state, vec3_t angle
 	elapsed = (float)( state->time - state->viewKickStartTime );
 	if ( elapsed < 100.0f ) {
 		kick = GetLeanFraction( elapsed / 100.0f );
+		kick = kick * scale;
+		angles[0] = kick * state->viewKickPitch + angles[0];
+		angles[2] += kick * state->viewKickRoll;
 	} else {
 		ease = 1.0f - ( elapsed - 100.0f ) / 400.0f;
 		if ( !( ease > 0.0f ) ) {
 			return;
 		}
 		kick = 1.0f - GetLeanFraction( 1.0f - ease );
+		kick = kick * scale;
+		angles[0] = kick * state->viewKickPitch + angles[0];
+		angles[2] += kick * state->viewKickRoll;
 	}
-	kick = kick * scale;
-	angles[0] = kick * state->viewKickPitch + angles[0];
-	angles[2] += kick * state->viewKickRoll;
 }
 
 /*

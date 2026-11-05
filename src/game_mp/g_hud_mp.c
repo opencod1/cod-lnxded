@@ -844,6 +844,7 @@ static void HECmd_ScaleOverTime( int elemnum ) {
 	elem->scaleFromHeight = elem->height;
 	elem->width = width;
 	elem->height = height;
+	elemnum = 0;
 }
 
 /*

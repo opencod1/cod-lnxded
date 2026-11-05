@@ -28,13 +28,6 @@ int PM_GetViewHeightLerpTime( const playerState_t *ps, int viewheight, int viewH
 void PM_ClipVelocity( const vec3_t in, const vec3_t normal, vec3_t out, float overbounce );
 void PM_AddTouchEnt( int entityNum );
 void PM_AddEvent( int newEvent );
-int BG_GetStackSlotForWeapon( const playerState_t *ps, int weapon, int preferredSlot );
-float BG_GetMinSpreadForWeapon( const playerState_t *ps, int weaponIndex, int time );
-qboolean PM_InteruptWeaponWithProneMove( void );
-void BG_CalculateWeaponAngles( pmWeaponAngleState_t *state, vec3_t angles );
-#ifdef DECL_ORDER_BG_WEAPON
-static void BG_CalculateView_DamageKick( bgViewAngleState_t *state, vec3_t angles );
-#endif
 void BG_CalculateViewAngles( bgViewAngleState_t *state, vec3_t angles );
 qboolean BG_IsAimDownSightWeapon( int weaponIndex );
 qboolean BG_SetPlayerWeaponForSlot( playerState_t *ps, int slot, int weapon );

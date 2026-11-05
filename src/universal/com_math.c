@@ -383,23 +383,6 @@ void MatrixTranspose( const float in[9], float out[9] ) {
 	out[8] = in[8];
 }
 
-void MatrixInverse( const float in[9], float out[9] ) {
-	float inv;
-
-	inv = ( in[0] * ( in[8] * in[4] - in[7] * in[5] ) - ( in[8] * in[1] - in[7] * in[2] ) * in[3] + ( in[5] * in[1] - in[2] * in[4] ) * in[6] );
-	inv = 1.0f / inv;
-
-	out[0] = ( in[8] * in[4] - in[7] * in[5] ) * inv;
-	out[1] = -( in[8] * in[1] - in[7] * in[2] ) * inv;
-	out[2] = ( in[5] * in[1] - in[4] * in[2] ) * inv;
-	out[3] = -( in[8] * in[3] - in[6] * in[5] ) * inv;
-	out[4] = ( in[8] * in[0] - in[6] * in[2] ) * inv;
-	out[5] = -( in[5] * in[0] - in[3] * in[2] ) * inv;
-	out[6] = ( in[7] * in[3] - in[6] * in[4] ) * inv;
-	out[7] = -( in[7] * in[0] - in[6] * in[1] ) * inv;
-	out[8] = ( in[4] * in[0] - in[3] * in[1] ) * inv;
-}
-
 LNXDED_GAME_LOCAL void MatrixTransformVector33_m( const vec3_t in, const float m[9], vec3_t out ) {
 	out[0] = m[1] * in[1] + m[2] * in[2] + m[0] * in[0];
 	out[1] = m[3] * in[0] + m[4] * in[1] + m[5] * in[2];
@@ -1095,17 +1078,6 @@ void AngleVectors( const vec3_t angles, vec3_t forward, vec3_t right, vec3_t up 
 MatrixMultiply
 ================
 */
-void MatrixMultiply( float in1[3][3], float in2[3][3], float out[3][3] ) {
-	out[0][0] = in1[0][0] * in2[0][0] + in1[0][1] * in2[1][0] + in1[0][2] * in2[2][0];
-	out[0][1] = in1[0][0] * in2[0][1] + in1[0][1] * in2[1][1] + in1[0][2] * in2[2][1];
-	out[0][2] = in1[0][0] * in2[0][2] + in1[0][1] * in2[1][2] + in1[0][2] * in2[2][2];
-	out[1][0] = in1[1][0] * in2[0][0] + in1[1][1] * in2[1][0] + in1[1][2] * in2[2][0];
-	out[1][1] = in1[1][0] * in2[0][1] + in1[1][1] * in2[1][1] + in1[1][2] * in2[2][1];
-	out[1][2] = in1[1][0] * in2[0][2] + in1[1][1] * in2[1][2] + in1[1][2] * in2[2][2];
-	out[2][0] = in1[2][0] * in2[0][0] + in1[2][1] * in2[1][0] + in1[2][2] * in2[2][0];
-	out[2][1] = in1[2][0] * in2[0][1] + in1[2][1] * in2[1][1] + in1[2][2] * in2[2][1];
-	out[2][2] = in1[2][0] * in2[0][2] + in1[2][1] * in2[1][2] + in1[2][2] * in2[2][2];
-}
 
 float RotationToYaw( const float v[2] ) {
 	float xx, scale;
@@ -1124,35 +1096,12 @@ Returns false if the triangle is degenrate.
 The normal will point out of the clock for clockwise ordered points
 =====================
 */
-qboolean PlaneFromPoints( vec4_t plane, const vec3_t a, const vec3_t b, const vec3_t c ) {
-	vec3_t d1, d2;
-
-	VectorSubtract( b, a, d1 );
-	VectorSubtract( c, a, d2 );
-	CrossProduct( d2, d1, plane );
-
-	if ( VectorNormalize( plane ) == 0 ) {
-		return qfalse;
-	}
-
-	plane[3] = DotProduct( a, plane );
-	return qtrue;
-}
 
 /*
 ================
 ProjectPointOntoVector
 ================
 */
-void ProjectPointOntoVector( vec3_t point, vec3_t vStart, vec3_t vEnd, vec3_t vProj ) {
-	vec3_t pVec, vec;
-
-	VectorSubtract( point, vStart, pVec );
-	VectorSubtract( vEnd, vStart, vec );
-	VectorNormalize( vec );
-	// project onto the directional vector for this segment
-	VectorMA( vStart, DotProduct( pVec, vec ), vec, vProj );
-}
 
 /*
 ==================
@@ -1310,138 +1259,6 @@ LNXDED_GAME_LOCAL float Math_RoundFloat_m( float value ) {
 	return (float)floor( value + 0.5f );
 }
 
-void MatrixMultiply43( const float in1[4][3], const float in2[4][3], float out[4][3] ) {
-	out[0][0] = in1[0][0] * in2[0][0] + in1[0][1] * in2[1][0] + in1[0][2] * in2[2][0];
-	out[1][0] = in1[1][0] * in2[0][0] + in1[1][1] * in2[1][0] + in1[1][2] * in2[2][0];
-	out[2][0] = in1[2][0] * in2[0][0] + in1[2][1] * in2[1][0] + in1[2][2] * in2[2][0];
-	out[0][1] = in1[0][0] * in2[0][1] + in1[0][1] * in2[1][1] + in1[0][2] * in2[2][1];
-	out[1][1] = in1[1][0] * in2[0][1] + in1[1][1] * in2[1][1] + in1[1][2] * in2[2][1];
-	out[2][1] = in1[2][0] * in2[0][1] + in1[2][1] * in2[1][1] + in1[2][2] * in2[2][1];
-	out[0][2] = in1[0][0] * in2[0][2] + in1[0][1] * in2[1][2] + in1[0][2] * in2[2][2];
-	out[1][2] = in1[1][0] * in2[0][2] + in1[1][1] * in2[1][2] + in1[1][2] * in2[2][2];
-	out[2][2] = in1[2][0] * in2[0][2] + in1[2][1] * in2[1][2] + in1[2][2] * in2[2][2];
-	out[3][0] = in1[3][0] * in2[0][0] + in1[3][1] * in2[1][0] + in1[3][2] * in2[2][0] + in2[3][0];
-	out[3][1] = in1[3][0] * in2[0][1] + in1[3][1] * in2[1][1] + in1[3][2] * in2[2][1] + in2[3][1];
-	out[3][2] = in1[3][0] * in2[0][2] + in1[3][1] * in2[1][2] + in1[3][2] * in2[2][2] + in2[3][2];
-}
-
-void DObjSkelMatrixMultiply43( const float in2[16], float in1[12], float out[12] ) {
-	// concatenates in1 (compact 3x4) with in2 (padded 4x4) into the compact 3x4 out
-	out[0] = in2[0] * in1[0] + in2[1] * in1[3] + in2[2] * in1[6];
-	out[3] = in2[4] * in1[0] + in2[5] * in1[3] + in2[6] * in1[6];
-	out[6] = in2[8] * in1[0] + in2[9] * in1[3] + in2[10] * in1[6];
-	out[1] = in2[0] * in1[1] + in2[1] * in1[4] + in2[2] * in1[7];
-	out[4] = in2[4] * in1[1] + in2[5] * in1[4] + in2[6] * in1[7];
-	out[7] = in2[8] * in1[1] + in2[9] * in1[4] + in2[10] * in1[7];
-	out[2] = in2[0] * in1[2] + in2[1] * in1[5] + in2[2] * in1[8];
-	out[5] = in2[4] * in1[2] + in2[5] * in1[5] + in2[6] * in1[8];
-	out[8] = in2[8] * in1[2] + in2[9] * in1[5] + in2[10] * in1[8];
-	out[9] = in2[12] * in1[0] + in2[13] * in1[3] + in2[14] * in1[6] + in1[9];
-	out[10] = in2[12] * in1[1] + in2[13] * in1[4] + in2[14] * in1[7] + in1[10];
-	out[11] = in2[12] * in1[2] + in2[13] * in1[5] + in2[14] * in1[8] + in1[11];
-}
-
-void DObjSkel2MatrixMultiply43( const float in2[16], float in1[12], float out[16] ) {
-	// same as DObjSkelMatrixMultiply43, but out is a padded 4x4
-	out[0] = in2[0] * in1[0] + in2[1] * in1[3] + in2[2] * in1[6];
-	out[4] = in2[4] * in1[0] + in2[5] * in1[3] + in2[6] * in1[6];
-	out[8] = in2[8] * in1[0] + in2[9] * in1[3] + in2[10] * in1[6];
-	out[1] = in2[0] * in1[1] + in2[1] * in1[4] + in2[2] * in1[7];
-	out[5] = in2[4] * in1[1] + in2[5] * in1[4] + in2[6] * in1[7];
-	out[9] = in2[8] * in1[1] + in2[9] * in1[4] + in2[10] * in1[7];
-	out[2] = in2[0] * in1[2] + in2[1] * in1[5] + in2[2] * in1[8];
-	out[6] = in2[4] * in1[2] + in2[5] * in1[5] + in2[6] * in1[8];
-	out[10] = in2[8] * in1[2] + in2[9] * in1[5] + in2[10] * in1[8];
-	out[3] = 0.0f;
-	out[7] = 0.0f;
-	out[11] = 0.0f;
-	out[12] = in2[12] * in1[0] + in2[13] * in1[3] + in2[14] * in1[6] + in1[9];
-	out[13] = in2[12] * in1[1] + in2[13] * in1[4] + in2[14] * in1[7] + in1[10];
-	out[14] = in2[12] * in1[2] + in2[13] * in1[5] + in2[14] * in1[8] + in1[11];
-	out[15] = 1.0f;
-}
-
-// Intel's "Inverse of 4x4 Matrix" cofactor expansion (AP-928)
-void MatrixInverse44( const float in[16], float out[16] ) {
-	float tmp[12];   /* pairs */
-	float src[16];   /* transposed source */
-	float det;
-	int i;
-
-	for ( i = 0; i < 4; i++ ) {
-		src[i]      = in[i * 4];
-		src[i + 4]  = in[i * 4 + 1];
-		src[i + 8]  = in[i * 4 + 2];
-		src[i + 12] = in[i * 4 + 3];
-	}
-
-	tmp[0] = src[10] * src[15];
-	tmp[1] = src[11] * src[14];
-	tmp[2] = src[9] * src[15];
-	tmp[3] = src[11] * src[13];
-	tmp[4] = src[9] * src[14];
-	tmp[5] = src[10] * src[13];
-	tmp[6] = src[8] * src[15];
-	tmp[7] = src[11] * src[12];
-	tmp[8] = src[8] * src[14];
-	tmp[9] = src[10] * src[12];
-	tmp[10] = src[8] * src[13];
-	tmp[11] = src[9] * src[12];
-	out[0]  = tmp[0] * src[5] + tmp[3] * src[6] + tmp[4] * src[7];
-	out[0] -= tmp[1] * src[5] + tmp[2] * src[6] + tmp[5] * src[7];
-	out[1]  = tmp[1] * src[4] + tmp[6] * src[6] + tmp[9] * src[7];
-	out[1] -= tmp[0] * src[4] + tmp[7] * src[6] + tmp[8] * src[7];
-	out[2]  = tmp[2] * src[4] + tmp[7] * src[5] + tmp[10] * src[7];
-	out[2] -= tmp[3] * src[4] + tmp[6] * src[5] + tmp[11] * src[7];
-	out[3]  = tmp[5] * src[4] + tmp[8] * src[5] + tmp[11] * src[6];
-	out[3] -= tmp[4] * src[4] + tmp[9] * src[5] + tmp[10] * src[6];
-	out[4]  = tmp[1] * src[1] + tmp[2] * src[2] + tmp[5] * src[3];
-	out[4] -= tmp[0] * src[1] + tmp[3] * src[2] + tmp[4] * src[3];
-	out[5]  = tmp[0] * src[0] + tmp[7] * src[2] + tmp[8] * src[3];
-	out[5] -= tmp[1] * src[0] + tmp[6] * src[2] + tmp[9] * src[3];
-	out[6]  = tmp[3] * src[0] + tmp[6] * src[1] + tmp[11] * src[3];
-	out[6] -= tmp[2] * src[0] + tmp[7] * src[1] + tmp[10] * src[3];
-	out[7]  = tmp[4] * src[0] + tmp[9] * src[1] + tmp[10] * src[2];
-	out[7] -= tmp[5] * src[0] + tmp[8] * src[1] + tmp[11] * src[2];
-
-	tmp[0] = src[2] * src[7];
-	tmp[1] = src[3] * src[6];
-	tmp[2] = src[1] * src[7];
-	tmp[3] = src[3] * src[5];
-	tmp[4] = src[1] * src[6];
-	tmp[5] = src[2] * src[5];
-	tmp[6] = src[0] * src[7];
-	tmp[7] = src[3] * src[4];
-	tmp[8] = src[0] * src[6];
-	tmp[9] = src[2] * src[4];
-	tmp[10] = src[0] * src[5];
-	tmp[11] = src[1] * src[4];
-	out[8]  = tmp[0] * src[13] + tmp[3] * src[14] + tmp[4] * src[15];
-	out[8] -= tmp[1] * src[13] + tmp[2] * src[14] + tmp[5] * src[15];
-	out[9]  = tmp[1] * src[12] + tmp[6] * src[14] + tmp[9] * src[15];
-	out[9] -= tmp[0] * src[12] + tmp[7] * src[14] + tmp[8] * src[15];
-	out[10] = tmp[2] * src[12] + tmp[7] * src[13] + tmp[10] * src[15];
-	out[10]-= tmp[3] * src[12] + tmp[6] * src[13] + tmp[11] * src[15];
-	out[11] = tmp[5] * src[12] + tmp[8] * src[13] + tmp[11] * src[14];
-	out[11]-= tmp[4] * src[12] + tmp[9] * src[13] + tmp[10] * src[14];
-	out[12] = tmp[2] * src[10] + tmp[5] * src[11] + tmp[1] * src[9];
-	out[12]-= tmp[4] * src[11] + tmp[0] * src[9] + tmp[3] * src[10];
-	out[13] = tmp[8] * src[11] + tmp[0] * src[8] + tmp[7] * src[10];
-	out[13]-= tmp[6] * src[10] + tmp[9] * src[11] + tmp[1] * src[8];
-	out[14] = tmp[6] * src[9] + tmp[11] * src[11] + tmp[3] * src[8];
-	out[14]-= tmp[10] * src[11] + tmp[2] * src[8] + tmp[7] * src[9];
-	out[15] = tmp[10] * src[10] + tmp[4] * src[8] + tmp[9] * src[9];
-	out[15]-= tmp[8] * src[9] + tmp[11] * src[10] + tmp[5] * src[8];
-
-	det = src[0] * out[0] + src[1] * out[1] + src[2] * out[2] + src[3] * out[3];
-	goto inverseReciprocal;
-inverseReciprocal:
-	det = 1 / det;
-	for ( i = 0; i < 16; i++ ) {
-		out[i] *= det;
-	}
-}
-
 #ifdef GAMEDLL
 void MatrixTransposeTransformVector( const vec3_t in, const float m[9], vec3_t out ) {
 	out[0] = in[0] * m[0] + in[1] * m[1] + in[2] * m[2];
@@ -1473,60 +1290,5 @@ float *MatrixTransposeTransformVector( float m[12], const vec3_t in, vec3_t out 
 AxisToAngles
 =================
 */
-void AxisToAngles( const vec3_t axis[3], vec3_t angles ) {
-	vec3_t right;
-	float s, c, t, roll, angle;
-
-	// first get the pitch and yaw from the forward vector
-	vectoangles( axis[0], angles );
-
-	// now get the roll from the right vector, reverse-rotated by yaw then pitch
-	VectorCopy( axis[1], right );
-
-	angle = -angles[1] * M_PI / 180.0;
-	SinCos( angle, &s, &c );
-	t        = c * right[0] - s * right[1];
-	right[1] = s * right[0] + c * right[1];
-
-	angle = -angles[0] * M_PI / 180.0;
-	SinCos( angle, &s, &c );
-	right[0] = s * right[2] + c * t;
-	right[2] = c * right[2] - s * t;
-
-	roll = vectosignedpitch( right );
-	if ( right[1] < 0.0f ) {
-		angles[2] = ( roll < 0.0f ? 180.0f : -180.0f ) + roll;
-	} else {
-		angles[2] = -roll;
-	}
-}
-
-void Axis4ToAngles( const float matrix[3][4], vec3_t angles ) {
-	vec3_t right;
-	float s, c, t, roll, angle;
-
-	// first get the pitch and yaw from the forward vector
-	vectoangles( matrix[0], angles );
-
-	// now get the roll from the right vector, reverse-rotated by yaw then pitch
-	VectorCopy( matrix[1], right );
-
-	angle = -angles[1] * M_PI / 180.0;
-	SinCos( angle, &s, &c );
-	t        = c * right[0] - s * right[1];
-	right[1] = s * right[0] + c * right[1];
-
-	angle = -angles[0] * M_PI / 180.0;
-	SinCos( angle, &s, &c );
-	right[0] = s * right[2] + c * t;
-	right[2] = c * right[2] - s * t;
-
-	roll = vectosignedpitch( right );
-	if ( right[1] < 0.0f ) {
-		angles[2] = ( roll < 0.0f ? 180.0f : -180.0f ) + roll;
-	} else {
-		angles[2] = -roll;
-	}
-}
 
 #include "com_math_lnxded.c"

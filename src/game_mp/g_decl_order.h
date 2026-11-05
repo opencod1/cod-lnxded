@@ -27,6 +27,7 @@ void PlayerCmd_takeWeapon( unsigned int entnum );
 void PlayerCmd_takeAllWeapons( unsigned int entnum );
 void PlayerCmd_getCurrentWeapon( unsigned int entnum );
 void PlayerCmd_hasWeapon( unsigned int entnum );
+__inline void PlayerCmd_switchToWeapon( unsigned int entnum );
 void PlayerCmd_giveStartAmmo( unsigned int entnum );
 #ifdef DECL_ORDER_G_CLIENT_SCRIPT_CMD_MP
 static void PlayerCmd_setAngles( unsigned int entnum );
@@ -62,9 +63,6 @@ void G_DebugLine( const vec3_t start, const vec3_t end, const vec3_t color, int 
 void G_DebugBox( const vec3_t mins, const vec3_t maxs, const vec3_t color, int depthTest, int duration );
 void G_DebugCircle( const vec3_t org, float radius, const vec3_t color, int depthTest, qboolean flat, int duration );
 void G_DebugArc( const vec3_t org, float radius, float startAngle, float endAngle, const vec3_t color, int depthTest, int duration );
-#ifdef DECL_ORDER_G_HUD_MP
-static void HECmd_ScaleOverTime( int elemnum );
-#endif
 void GScr_AddFieldsForHudElems( void );
 void Scr_GetHudElemField( int elemnum, int fieldnum );
 void Scr_SetHudElemField( int elemnum, int fieldnum );
@@ -122,6 +120,7 @@ void SendScoreboardMessageToAllIntermissionClients( void );
 void CalculateRanks( void );
 void G_RunThink( struct gentity_s *ent );
 void G_UpdateCvars( void );
+int vmMain( int command, int arg0, int arg1, int arg2, int arg3, int arg4, int arg5, int arg6, int arg7, int arg8, int arg9, int arg10, int arg11 );
 #ifdef DECL_ORDER_G_MAIN_MP
 static int __attribute__(( cdecl )) G_CompareActivateEntScores( const void *a, const void *b );
 #endif
@@ -184,12 +183,6 @@ void SP_func_static( struct gentity_s *ent );
 void SP_func_rotating( struct gentity_s *ent );
 void SP_func_bobbing( struct gentity_s *ent );
 void use_trigger_use( struct gentity_s *ent, struct gentity_s *other, struct gentity_s *activator );
-#ifdef DECL_ORDER_G_SCR_MAIN_MP
-static void Scr_GrenadeExplosionEffect( void );
-#endif
-#ifdef DECL_ORDER_G_SCR_MAIN_MP
-static void GScr_SetTeamScore( void );
-#endif
 void Scr_LoadLevel( void );
 void GScr_FreeScripts( void );
 void Scr_SetOrigin( struct gentity_s *ent, int fieldnum );

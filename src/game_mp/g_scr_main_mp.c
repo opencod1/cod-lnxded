@@ -3309,9 +3309,8 @@ static void Scr_GrenadeExplosionEffect( void ) {
 	gentity_t   *tent;
 
 	Scr_GetVector( 0, origin );
-	start[0] = origin[0];
-	start[1] = origin[1];
-	start[2] = origin[2] + 1.0f;
+	VectorCopy( origin, start );
+	start[2] += 1.0f;
 
 	tent = G_TempEntity( start, EV_GRENADE_EXPLODE );
 
@@ -3320,9 +3319,8 @@ static void Scr_GrenadeExplosionEffect( void ) {
 	up[2] = 1.0;
 	tent->s.eventParm = DirToByte( up );
 
-	end[0] = start[0];
-	end[1] = start[1];
-	end[2] = start[2] - 17.0f;
+	VectorCopy( start, end );
+	end[2] -= 17.0f;
 
 	trap_Trace( &trace, start, vec3_origin, vec3_origin, end, ENTITYNUM_NONE, MASK_SOLID );
 	tent->s.surfType = SURF_TYPE( trace.surfaceFlags );
@@ -3887,10 +3885,10 @@ static void GScr_SetTeamScore( void ) {
 
 	if ( teamName == scr_const.allies ) {
 		level.teamScores[TEAM_ALLIES] = score;
-		trap_SetConfigstring( CS_TEAMSCORE_ALLIES, va( "%i", score ) );
+		trap_SetConfigstring( CS_TEAMSCORE_ALLIES, va( "%i", level.teamScores[TEAM_ALLIES] ) );
 	} else {
 		level.teamScores[TEAM_AXIS] = score;
-		trap_SetConfigstring( CS_TEAMSCORE_AXIS, va( "%i", score ) );
+		trap_SetConfigstring( CS_TEAMSCORE_AXIS, va( "%i", level.teamScores[TEAM_AXIS] ) );
 	}
 
 	level.scoreboardChanged = 1;
