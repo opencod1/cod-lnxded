@@ -1,6 +1,7 @@
 #include "g_local.h"
 
-scrImports_t scr_imports;
+static scrImports_t scr_imports;
+static void ( *scr_gameExports[5] )( void );
 
 int Scr_GetBool( unsigned int num ) {
 	return scr_imports.Scr_GetBool( num );
@@ -392,4 +393,23 @@ void        *MT_Alloc( int size, int type ) {
 
 void MT_Free( void *p, int size ) {
 	scr_imports.MT_Free( p, size );
+}
+
+typedef void ( *xfunction_t )( void );
+typedef void ( *xmethod_t )( unsigned int entnum );
+xfunction_t Scr_GetFunction( const char **pName, int *pDeveloper );
+xmethod_t   Scr_GetMethod( const char **pName, int *pDeveloper );
+
+void *Scr_FarHook( void *scrImports ) {
+	if ( scrImports ) {
+		memcpy( &scr_imports, scrImports, sizeof( scr_imports ) );
+	}
+
+	scr_gameExports[0] = (void ( * )( void ))Scr_GetFunction;
+	scr_gameExports[1] = (void ( * )( void ))Scr_GetMethod;
+	scr_gameExports[2] = (void ( * )( void ))Scr_SetObjectField;
+	scr_gameExports[3] = (void ( * )( void ))Scr_GetObjectField;
+	scr_gameExports[4] = (void ( * )( void ))Scr_LoadRead;
+
+	return scr_gameExports;
 }

@@ -116,9 +116,6 @@ extern vmCvar_t g_languagewarningsaserrors;
  * ---------------------------------------------------------------------------
  */
 
-/* the game callbacks Scr_FarHook hands back to the engine */
-void ( *scr_gameExports[5] )( void );
-
 /*
  * ---------------------------------------------------------------------------
  * g_scr_data -- the script handles and the game type list.

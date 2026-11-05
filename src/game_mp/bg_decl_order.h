@@ -20,6 +20,8 @@ gitem_t *BG_FindItemForWeapon( int weaponIndex );
 void BG_AddPredictableEventToPlayerstate( int newEvent, int eventParm, playerState_t *ps );
 int BG_CheckProne( int clientNum, const vec3_t origin, const float radius, const float height, const float yaw, float *groundOffset, float *pitchDown, float *pitchUp, const qboolean skipInitialTrace, const qboolean allowFallback, const vec3_t groundNormal, void ( *traceFunc )( trace_t *, const vec3_t, const vec3_t, const vec3_t, const vec3_t, int, int ), void ( *traceDownFunc )( trace_t *, const vec3_t, const vec3_t, const vec3_t, const vec3_t, int, int ), qboolean useAltContentMask );
 qboolean BG_PlayerTouchesItem( playerState_t *ps, struct entityState_s *item, int atTime );
+extern vmCvar_t bg_viewheight_crouched;
+extern vmCvar_t bg_viewheight_prone;
 void PM_SetProneMovementOverride( void );
 void Pmove( pmove_t *pmove );
 float BG_GetSpeed( const playerState_t *ps, int time );

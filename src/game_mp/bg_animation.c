@@ -137,13 +137,10 @@ void BG_UpdateConditionValue( int client, int condition, int value, qboolean che
 #define MAX_ANIM_DEFINES 16
 
 // this is used globally within this file to reduce redundant params
-static animScriptData_t *globalScriptData;
-static animScriptAnim_t *globalAnims;
-static int *globalNumAnims;
+static animScriptData_t *globalScriptData = NULL;
 
 static char *globalFilename = "mp/playeranim.script";   // to prevent redundant params
-static qboolean animScriptLoaded;
-static char globalScriptText[100000];
+static qboolean animScriptLoaded = qfalse;
 
 // these are used globally during script parsing
 static int numDefines[NUM_ANIM_CONDITIONS];
@@ -154,6 +151,9 @@ static int defineBits[NUM_ANIM_CONDITIONS][MAX_ANIM_DEFINES][2];
 
 static scriptAnimMoveTypes_t parseMovetype;
 static int parseEvent;
+static animScriptAnim_t *globalAnims;
+static int *globalNumAnims;
+static char globalScriptText[100000];
 
 animStringItem_t weaponStrings[MAX_WEAPONS];
 qboolean weaponStringsInited = qfalse;

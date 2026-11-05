@@ -28,12 +28,10 @@ static parseInfo_t parseInfo_stack[16] = {
 	{ "", 1, qfalse, qtrue, qfalse, qtrue, 1 }
 };
 LNXDED_GAME_LOCAL parseInfo_t *parseInfo = parseInfo_stack;
-static int parseInfo_level;
-
-static char *prevTokenPos;
-static char *lastTokenPos;
-
 static char com_lineBuffer[MAX_TOKEN_CHARS];
+static int parseInfo_level;
+static char *lastTokenPos;
+static char *prevTokenPos;
 
 void Com_BeginParseSession( const char *name ) {
 	if ( parseInfo_level == 15 ) {

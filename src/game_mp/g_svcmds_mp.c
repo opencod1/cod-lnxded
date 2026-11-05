@@ -7,7 +7,7 @@
 
 #define MAX_INFO_STRING         1024
 
-vmCvar_t g_filterBan;                           // never registered, so always 0
+extern vmCvar_t g_filterBan;
 
 /*
 ==============================================================================

@@ -82,6 +82,12 @@ static void HudElem_GetAlpha( struct g_hudelem_s *elem, int fieldnum );
 static void HudElem_SetFontScale( struct g_hudelem_s *elem, int fieldnum );
 #endif
 #ifdef DECL_ORDER_G_HUD_MP
+static void HudElem_SetFont( struct g_hudelem_s *elem, int fieldnum );
+#endif
+#ifdef DECL_ORDER_G_HUD_MP
+static void HudElem_GetFont( struct g_hudelem_s *elem, int fieldnum );
+#endif
+#ifdef DECL_ORDER_G_HUD_MP
 static void HudElem_SetAlignX( struct g_hudelem_s *elem, int fieldnum );
 #endif
 #ifdef DECL_ORDER_G_HUD_MP
@@ -92,12 +98,6 @@ static void HudElem_SetAlignY( struct g_hudelem_s *elem, int fieldnum );
 #endif
 #ifdef DECL_ORDER_G_HUD_MP
 static void HudElem_GetAlignY( struct g_hudelem_s *elem, int fieldnum );
-#endif
-#ifdef DECL_ORDER_G_HUD_MP
-static void HudElem_SetFont( struct g_hudelem_s *elem, int fieldnum );
-#endif
-#ifdef DECL_ORDER_G_HUD_MP
-static void HudElem_GetFont( struct g_hudelem_s *elem, int fieldnum );
 #endif
 #ifdef DECL_ORDER_G_HUD_MP
 static void HudElem_SetLocalizedString( struct g_hudelem_s *elem, int fieldnum );
@@ -119,6 +119,7 @@ void Use_Item( struct gentity_s *ent, struct gentity_s *other, struct gentity_s 
 void SendScoreboardMessageToAllIntermissionClients( void );
 void CalculateRanks( void );
 void G_RunThink( struct gentity_s *ent );
+extern vmCvar_t g_filterBan;
 void G_UpdateCvars( void );
 int vmMain( int command, int arg0, int arg1, int arg2, int arg3, int arg4, int arg5, int arg6, int arg7, int arg8, int arg9, int arg10, int arg11 );
 #ifdef DECL_ORDER_G_MAIN_MP

@@ -106,8 +106,6 @@ typedef struct scrImports_s {
 	void           ( *MT_Free )( void *p, int size );
 } scrImports_t;
 
-extern scrImports_t scr_imports;
-
 /* the forwarders (unprototyped where the import is) */
 int Scr_GetBool( unsigned int num );
 int Scr_GetInt( unsigned int num );

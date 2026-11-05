@@ -247,9 +247,6 @@ char *eventnames[] =
 	"EV_OBITUARY"
 };
 
-// CG_EntityEvent reads the names through this
-char **pEventNamesList = eventnames;
-
 // the events the client predicts for itself; BG_PlayerStateToEntityState
 // never copies them out of the playerState
 const int iSingleClientEvents[] =
@@ -257,6 +254,8 @@ const int iSingleClientEvents[] =
 	EV_STANCE_FORCE_STAND, EV_STANCE_FORCE_CROUCH, EV_STANCE_FORCE_PRONE,
 	EV_STEP_VIEW, EV_BULLET_HIT_CLIENT_SMALL, EV_BULLET_HIT_CLIENT_LARGE, -1
 };
+// CG_EntityEvent reads the names through this
+char **pEventNamesList = eventnames;
 const int *pEventSingleClientList = iSingleClientEvents;
 
 /*

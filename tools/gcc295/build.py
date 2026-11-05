@@ -276,22 +276,22 @@ BINBLD = os.path.join(BLD, "binutils")
 
 
 def configure_binutils():
-    """bfd and gas from binutils-2.9.1 (Red Hat 6.0 shipped 2.9.1.0.23). libiberty is GCC's."""
+    """bfd, gas and ld from binutils-2.9.1 (Red Hat 6.0 shipped 2.9.1.0.23). libiberty is GCC's."""
     hostcc = "/" + os.path.join(TC, "bin", "hostcc")[0].lower() + os.path.join(TC, "bin", "hostcc")[2:].replace("\\", "/")
     hostld = os.path.join(TC, "bin", "hostld")
     zig_sh = "/" + ZIG[0].lower() + ZIG[2:].replace("\\", "/")
     with open(hostld, "w", newline="\n") as f:
         f.write('#!/bin/sh\nexec "%s" ld.lld "$@"\n' % zig_sh)  # configure only checks it exists
     sh_hostld = hostcc[:-len("hostcc")] + "hostld"
-    for name in ("bfd", "gas"):
+    for name in ("bfd", "gas", "ld"):
         d = os.path.join(BINBLD, name)
         if os.path.exists(os.path.join(d, "Makefile")):
             continue
         os.makedirs(d, exist_ok=True)
         print("configuring binutils", name)
         script = os.path.join(BINSRC, name, "configure").replace("\\", "/")
-        # gas's configure insists on lex, which i386 gas doesn't use
-        env = dict(os.environ, CC=hostcc, LD=sh_hostld, CFLAGS="-O1 -g0", LEX="true",
+        # configure insists on lex: i386 gas doesn't use it, and ld ships ldlex.c
+        env = dict(os.environ, CC=hostcc, LD=sh_hostld, CFLAGS="-O1 -g0", LEX="true", YACC="true",
                    ac_cv_prog_lex_root="lex.yy", ac_cv_prog_lex_yytext_pointer="no")
         with open(os.path.join(d, "configure.log"), "w") as log:
             r = subprocess.run(["bash", script, "--build=i386-pc-mingw32", "--host=i386-pc-mingw32",
@@ -368,6 +368,31 @@ def build_gas(libiberty):
     link("as.exe", gobjs, gbld, [lib, libiberty])
 
 
+def build_ld(libiberty):
+    src, bld = os.path.join(BINSRC, "ld"), os.path.join(BINBLD, "ld")
+    bbld, bsrc = os.path.join(BINBLD, "bfd"), os.path.join(BINSRC, "bfd")
+    inc = os.path.join(BINSRC, "include")
+    sh_src = "/" + src[0].lower() + src[2:].replace("\\", "/")
+    # what the Makefile generates: the emulation (its linker scripts go in ldscripts/) and its list
+    if newer(os.path.join(bld, "eelf_i386.c"), os.path.join(src, "emultempl", "elf32.em")):
+        run(["bash", sh_src + "/genscripts.sh", sh_src, "/usr/local/lib", TARGET, TARGET, TARGET,
+             "elf_i386", "", "elf_i386", TARGET], bld)
+    with open(os.path.join(bld, "ldemul-list.h"), "w", newline="\n") as f:
+        f.write("extern ld_emulation_xfer_type ld_elf_i386_emulation;\n\n"
+                "#define EMULATION_LIST \\\n  &ld_elf_i386_emulation, \\\n  0\n")
+    objs = [n + ".o" for n in "ldgram ldlex lexsup ldlang mri ldctor ldmain ldwrite ldexp ldemul ldver ldmisc ldfile ldcref eelf_i386".split()]
+    flags = ["-DHAVE_CONFIG_H", "-DUSE_BINARY_FOPEN", "-D_GNU_SOURCE", "-DYY_NO_UNISTD_H", "-I.", "-I" + src, "-I" + bbld, "-I" + bsrc, "-I" + inc,
+             '-DSCRIPTDIR="ldscripts/.."', '-DBINDIR="."', '-DTOOLBINDIR="."',
+             '-DDEFAULT_EMULATION="elf_i386"', '-DTARGET="%s"' % TARGET, '-DVERSION="2.9.1"', '-DPACKAGE="ld"']
+
+    def ld_src(o):
+        name = o[:-2] + ".c"
+        return os.path.join(bld, name) if os.path.exists(os.path.join(bld, name)) else os.path.join(src, name)
+
+    compile_many([(ld_src(o), o, flags) for o in objs], bld)
+    link("ld.exe", objs, bld, [os.path.join(bbld, "libbfd.a"), libiberty])
+
+
 def install():
     bindir = os.path.join(PREFIX, "bin")
     lib = LIBSUBDIR
@@ -383,6 +408,13 @@ def install():
     if os.path.exists(gas):  # the driver looks for "as" in the gcc-lib dir
         shutil.copy2(gas, os.path.join(lib, "as.exe"))
         shutil.copy2(gas, os.path.join(bindir, TARGET + "-as.exe"))
+    ld = os.path.join(BINBLD, "ld", "ld.exe")
+    if os.path.exists(ld):
+        shutil.copy2(ld, os.path.join(bindir, TARGET + "-ld.exe"))
+        scripts = os.path.join(PREFIX, TARGET, "lib", "ldscripts")
+        if os.path.isdir(scripts):
+            shutil.rmtree(scripts)
+        shutil.copytree(os.path.join(BINBLD, "ld", "ldscripts"), scripts)
     # gcc's own headers (USER_H), as stmp-int-hdrs installs them
     gi = os.path.join(GSRC, "ginclude")
     for h in os.listdir(gi):
@@ -409,6 +441,7 @@ def main():
     if os.path.isdir(BINSRC):
         configure_binutils()
         build_gas(libiberty)
+        build_ld(libiberty)
     install()
 
 

@@ -33,6 +33,13 @@ BY_HAND = {
     ("bg_weapon.c", "PM_Weapon_ReloadClipAmmo"): 0x37500,
     ("bg_weapon.c", "PM_Weapon_AllowReload"): 0x3803c,
     ("g_misc_mp.c", "G_PlayerTurretPositionAndBlend"): 0x515a8,
+    # the same bytes with relocations masked: retail's field table says which is which
+    ("g_hud_mp.c", "HudElem_SetFont"): 0x4c2f8,
+    ("g_hud_mp.c", "HudElem_GetFont"): 0x4c320,
+    ("g_hud_mp.c", "HudElem_SetAlignX"): 0x4c350,
+    ("g_hud_mp.c", "HudElem_GetAlignX"): 0x4c378,
+    ("g_hud_mp.c", "HudElem_SetAlignY"): 0x4c3a8,
+    ("g_hud_mp.c", "HudElem_GetAlignY"): 0x4c3d0,
 }
 md = capstone.Cs(capstone.CS_ARCH_X86, capstone.CS_MODE_32)
 md.syntax = capstone.CS_OPT_SYNTAX_ATT

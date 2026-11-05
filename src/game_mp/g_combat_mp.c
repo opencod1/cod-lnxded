@@ -93,6 +93,20 @@ static void G_HitLocStrcpy( char *dest, const char *src ) {
 	strcpy( dest, src );
 }
 
+byte bulletPriorityMap[HITLOC_NUM] = {
+	1,
+	3, 3, 3, 3, 3, 3, 3, 3, 3,
+	3, 3, 3, 3, 3, 3, 3, 3,
+	0
+};
+
+byte riflePriorityMap[HITLOC_NUM] = {
+	1,
+	9, 9, 9, 8, 7, 6, 6, 6, 6,
+	5, 5, 4, 4, 4, 4, 3, 3,
+	0
+};
+
 /*
 ==================
 G_ParseHitLocDmgTable
@@ -155,20 +169,6 @@ void G_ParseHitLocDmgTable( void ) {
 		G_Error( "Error parsing hitloc damage table %s\n", path );
 	}
 }
-
-byte bulletPriorityMap[HITLOC_NUM] = {
-	1,
-	3, 3, 3, 3, 3, 3, 3, 3, 3,
-	3, 3, 3, 3, 3, 3, 3, 3,
-	0
-};
-
-byte riflePriorityMap[HITLOC_NUM] = {
-	1,
-	9, 9, 9, 8, 7, 6, 6, 6, 6,
-	5, 5, 4, 4, 4, 4, 3, 3,
-	0
-};
 
 // means of death names, as the script sees them
 const char *modNames[MOD_NUM_MODS] = {

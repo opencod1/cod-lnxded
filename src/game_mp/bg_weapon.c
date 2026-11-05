@@ -68,8 +68,8 @@ typedef enum weaponAnimNumber_t
 // size of the CS_HINTSTRINGS block
 #define CS_HINTSTRINGS_COUNT        32
 
-extern vmCvar_t bg_debugWeaponState;
-extern vmCvar_t bg_debugWeaponAnim;
+vmCvar_t bg_debugWeaponState;
+vmCvar_t bg_debugWeaponAnim;
 
 void BG_UpdateConditionValue( int client, int condition, int value, qboolean checkConversion );
 
@@ -121,8 +121,8 @@ static const char *bg_szDebugModule = "G";
 
 const char *bg_szWeaponsFolder = "weapons/mp";
 
-static int bg_zero0 = 0;
-static int bg_zero1 = 0;
+static int bg_numWeapons = 0;
+static weaponInfo_t **bg_weaponInfo = NULL;
 
 static const char *bg_weaponTypeNames[WEAPTYPE_NUM] =
 {
@@ -453,20 +453,17 @@ extern gitem_t bg_itemlist[];
 =============================================================================
 */
 
-static char *bg_ammoClipNames[MAX_WEAPONS];
+static char *bg_ammoTypeNames[MAX_WEAPONS];
 static int bg_ammoTypeMax[MAX_WEAPONS];
-static char *bg_sharedAmmoCapNames[MAX_WEAPONS];
-static int bg_numAmmoClips;
-static int bg_numSharedAmmoCaps;
 static int bg_numAmmoTypes;
+static char *bg_sharedAmmoCapNames[MAX_WEAPONS];
+static int bg_sharedAmmoCapSizes[MAX_WEAPONS];
+static int bg_numSharedAmmoCaps;
+static char *bg_ammoClipNames[MAX_WEAPONS];
+static int bg_ammoClipSizes[MAX_WEAPONS];
+static int bg_numAmmoClips;
 // one shared "" every unset string field points at
 static char *bg_szEmptyString;
-static int bg_sharedAmmoCapSizes[MAX_WEAPONS];
-static char *bg_ammoTypeNames[MAX_WEAPONS];
-static int bg_ammoClipSizes[MAX_WEAPONS];
-
-static int bg_numWeapons;
-static weaponInfo_t **bg_weaponInfo;
 
 /*
 ==============

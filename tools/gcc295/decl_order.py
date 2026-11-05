@@ -41,6 +41,11 @@ TAGS = {
 }
 # and a function pointer typedef local to the file
 SPELLED = {"Scr_GetMethod": "void ( *Scr_GetMethod( const char **pName, int *pDeveloper ) )( unsigned int entnum );"}
+# variables retail declared among its functions, which decides their place in .dynsym: name -> what they go before
+VARIABLES = {
+    "PM_SetProneMovementOverride": ["bg_viewheight_crouched", "bg_viewheight_prone"],
+    "G_UpdateCvars": ["g_filterBan"],
+}
 # without the blocks: they mustn't affect their own replacement
 OFF = M.DEFAULT_FLAGS + " -DDECL_ORDER_OFF"
 MARK = "\nextern void decl_order_call_(void);\nvoid decl_order_end_(void) {\n" + "decl_order_call_();\n" * 200 + "}\n"
@@ -164,6 +169,7 @@ def main():
                 if re.search(r"\b%s\b" % k, proto):
                     proto = re.sub(r"\b%s\b" % k, v, proto)
                     tags.add(v)
+            text += ["extern vmCvar_t %s;\n" % v for v in VARIABLES.get(name, [])]
             text.append("#ifdef %s\n%s\n#endif\n" % (macro, proto) if macro else proto + "\n")
         with open(os.path.join(M.REPO, path), "w", newline="\n", encoding="latin1") as f:
             f.write("/* Tree-only, written by tools/gcc295/decl_order.py. GCC writes small functions out in order of\n"
