@@ -1219,7 +1219,7 @@ LNXDED_GAME_LOCAL int BoxOnPlaneSide( const vec3_t emins, const vec3_t emaxs, cp
 
 // a second generator with one global seed, separate from RandomInt's; dll only
 #ifdef GAMEDLL
-int com_randSeed = 0x89ABCDEF;
+LNXDED_GAME_LOCAL int com_randSeed = 0x89ABCDEF;
 
 void Com_SRand( int seed ) {
 	com_randSeed = seed;

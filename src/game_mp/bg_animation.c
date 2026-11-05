@@ -155,7 +155,7 @@ static scriptAnimMoveTypes_t parseMovetype;
 static int parseEvent;
 
 animStringItem_t weaponStrings[MAX_WEAPONS];
-qboolean weaponStringsInited;
+qboolean weaponStringsInited = qfalse;
 
 animStringItem_t animStateStr[] =
 {

@@ -1442,7 +1442,6 @@ typedef struct scr_data_s {
 	int gameTypeCount;
 	scr_gameTypeEntry_t gameTypes[MAX_GAMETYPES];
 	scr_classStruct_t classMap[SCR_CLASS_NUM];
-	byte pad_0x1B4[12];
 } scr_data_t;
 
 extern scr_data_t g_scr_data;

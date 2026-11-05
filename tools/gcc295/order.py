@@ -55,14 +55,16 @@ def moved_functions(addresses):
 def reorder_asm(asm, address):
     """Rewrite an assembly file with its functions in retail's order, unknown ones last.
 
-    Each function moves with what the compiler put before it, its string constants included,
-    so .rodata follows as well. No inlining or register choice changes: only placement."""
+    GCC writes a function's strings when it expands the function, but its constant pool and code
+    when it writes the function out, which for an inline candidate is much later. So the pool moves
+    with the function, and everything else stays with the next function that doesn't move. No
+    inlining or register choice changes: only placement."""
     lines = open(asm, encoding="latin1").read().split("\n")
     blocks, cur = [], []
     section = at_start = ".text"
     for l in lines:
         cur.append(l)
-        if re.match(r"\s*\.(text|data|bss|section)\b", l):
+        if SECTION.match(l):
             section = l
         m = re.match(r"\s*\.size\s+(\S+?),", l)
         if m and m.group(1) in names_in(cur):
@@ -74,19 +76,77 @@ def reorder_asm(asm, address):
     if blocks:
         n, first, start = blocks[0]
         for i, l in enumerate(first):
-            if re.match(r"\s*\.(text|data|bss|section)\b", l):
+            if SECTION.match(l):
                 head, blocks[0] = first[:i], (n, first[i:], start)
                 break
-    known = sorted((address[n], k) for k, (n, b, s) in enumerate(blocks) if n in address)
-    unknown = [k for k, (n, b, s) in enumerate(blocks) if n not in address]
+    parts = [split_block(n, b, start) for n, b, start in blocks]
+    known = sorted((address[n], k) for k, (n, b, st) in enumerate(blocks) if n in address)
+    unknown = [k for k, (n, b, st) in enumerate(blocks) if n not in address]
+    natural = [k for k, (n, b, st) in enumerate(blocks) if n in address]
+    stay = {natural[i] for i in range(len(natural))} - {natural[i] for i in moved_functions([address[blocks[k][0]] for k in natural])}
+    # what was written before a function that moves goes with the next one that doesn't
+    attached = {}
+    pending = []
+    for k in range(len(blocks)):
+        pending += parts[k][0]
+        if blocks[k][0] not in address:
+            # data has its place in the stream; only a function we can't place goes last
+            if is_function(blocks[k][1], blocks[k][0]):
+                continue
+            pending += parts[k][1] + parts[k][2]
+        if k in stay:
+            attached[k] = pending
+            pending = []
     out = list(head)
-    # a block starts in whichever section the one before it ended in: put that back
     for a, k in known:
-        out += [blocks[k][2]] + blocks[k][1]
+        out += attached.get(k, []) + parts[k][1] + parts[k][2]
+    out += pending
     for k in unknown:
-        out += [blocks[k][2]] + blocks[k][1]
+        if is_function(blocks[k][1], blocks[k][0]):
+            out += parts[k][1] + parts[k][2]
     out += [section] + cur
     open(asm, "w", encoding="latin1", newline="\n").write("\n".join(out))
+
+
+def is_function(block, name):
+    return any(re.match(r"\s*\.type\s+%s,\s*@function" % re.escape(name), l) for l in block)
+
+
+SECTION = re.compile(r"\s*\.(text|data|bss|section)\b")
+
+
+def split_block(name, block, start):
+    """(written at expansion, constant pool, function) of one block of assembly."""
+    at = next(i for i, l in enumerate(block) if l == name + ":")
+    # the function's .align, .globl and .type come just before its label
+    while at and not SECTION.match(block[at - 1]) and not block[at - 1].startswith(".LC") and not re.match(r"\s*\.(long|byte|value|string|ascii)", block[at - 1]):
+        at -= 1
+    before, function = block[:at], block[at:]
+    early, pool = [start], []
+    i = 0
+    section = start
+    while i < len(before):
+        l = before[i]
+        if SECTION.match(l):
+            section = l
+            early.append(l)
+            i += 1
+            continue
+        # a constant: its alignment, its label and its data
+        k = i
+        while k < len(before) and re.match(r"\s*\.(align|p2align)\b", before[k]):
+            k += 1
+        if k < len(before) and re.match(r"\.LC\d+:$", before[k]):
+            e = k + 1
+            while e < len(before) and re.match(r"\s*\.(long|byte|value)\b", before[e]):
+                e += 1
+            if e > k + 1 and (e >= len(before) or not re.match(r"\s*\.(string|ascii)\b", before[e])):
+                pool += [section] + before[i:e]
+                i = e
+                continue
+        early.append(l)
+        i += 1
+    return early + [section], pool, [section] + function
 
 
 def names_in(block):

@@ -76,6 +76,8 @@ extern vmCvar_t g_debugProneCheck;
 pmove_t     *pm;
 pml_t pml;
 
+static const int pm_firstConstant = 71;
+
 // movement parameters
 const float pm_stopspeed        = 100;
 const float pm_ladderScale      = 0.5f;
@@ -94,17 +96,6 @@ const float pm_waterfriction    = 1;
 const float pm_ladderfriction   = 16;
 const float pm_spectatorfriction = 5.0f;
 const float pm_shellshockScale  = 0.4f;
-
-// the neighbours PM_CorrectAllSolid jitters through
-static const vec3_t pm_correctSolidOffsets[26] = {
-	{  0,  0,  1 }, { -1,  0,  1 }, {  0, -1,  1 }, {  1,  0,  1 },
-	{  0,  1,  1 }, { -1,  0,  0 }, {  0, -1,  0 }, {  1,  0,  0 },
-	{  0,  1,  0 }, {  0,  0, -1 }, { -1,  0, -1 }, {  0, -1, -1 },
-	{  1,  0, -1 }, {  0,  1, -1 }, { -1, -1,  1 }, {  1, -1,  1 },
-	{  1,  1,  1 }, { -1,  1,  1 }, { -1, -1,  0 }, {  1, -1,  0 },
-	{  1,  1,  0 }, { -1,  1,  0 }, { -1, -1, -1 }, {  1, -1, -1 },
-	{  1,  1, -1 }, { -1,  1, -1 }
-};
 
 int c_pmove = 0;
 
@@ -1194,6 +1185,15 @@ PM_CorrectAllSolid
 static qboolean PM_CorrectAllSolid( trace_t *trace ) {
 	unsigned int i;
 	vec3_t point;
+	static const vec3_t pm_correctSolidOffsets[26] = {
+		{  0,  0,  1 }, { -1,  0,  1 }, {  0, -1,  1 }, {  1,  0,  1 },
+		{  0,  1,  1 }, { -1,  0,  0 }, {  0, -1,  0 }, {  1,  0,  0 },
+		{  0,  1,  0 }, {  0,  0, -1 }, { -1,  0, -1 }, {  0, -1, -1 },
+		{  1,  0, -1 }, {  0,  1, -1 }, { -1, -1,  1 }, {  1, -1,  1 },
+		{  1,  1,  1 }, { -1,  1,  1 }, { -1, -1,  0 }, {  1, -1,  0 },
+		{  1,  1,  0 }, { -1,  1,  0 }, { -1, -1, -1 }, {  1, -1, -1 },
+		{  1,  1, -1 }, { -1,  1, -1 }
+	};
 
 	// jitter around
 	for ( i = 0 ; i < sizeof( pm_correctSolidOffsets ) / sizeof( pm_correctSolidOffsets[0] ) ; i++ ) {

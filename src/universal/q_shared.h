@@ -87,6 +87,8 @@ typedef float vec_t;
 typedef float vec3_t[3];
 typedef float vec4_t[4];
 
+#undef M_PI
+#define M_PI        3.14159265358979323846
 #ifndef M_PI
 #define M_PI        3.14159265358979323846f // matches value in gcc v2 math.h
 #endif

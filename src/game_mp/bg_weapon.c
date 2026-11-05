@@ -3023,7 +3023,7 @@ static void PM_Weapon_PrintWeaponAnim( void ) {
 	}
 }
 
-const char *bg_szDebugModuleUnused = "G";
+static const char *bg_szDebugModuleUnused = "G";
 
 /*
 =============================================================================

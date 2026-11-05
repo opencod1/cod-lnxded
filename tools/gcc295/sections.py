@@ -59,47 +59,57 @@ def link_order(R, sources):
     return [(s, o) for a, s, o in known]
 
 
+def ranges(b, data, at, mask):
+    """[(start, end)] of the offsets in B that differ from DATA at AT."""
+    out = []
+    i = 0
+    while i < len(b):
+        if i not in mask and (at + i >= len(data) or b[i] != data[at + i]):
+            k = i
+            while k < len(b) and k not in mask and (at + k >= len(data) or b[k] != data[at + k]):
+                k += 1
+            out.append((i, k))
+            i = k
+        else:
+            i += 1
+    return out
+
+
+def show(b):
+    return repr(bytes(b[:48]))[2:-1]
+
+
 def compare(name, objs, retail, R, verbose):
+    """Lay the objects out from where the first one starts in retail."""
     r = retail.sec(name)
-    if r[1] == 8:
-        data = None
-    else:
-        data = retail.d[r[4]:r[4] + r[5]]
-    total = r[5]
-    print("%s: retail %#x bytes" % (name, total))
+    data = None if r[1] == 8 else retail.d[r[4]:r[4] + r[5]]
+    print("%s: retail %#x bytes" % (name, r[5]))
     placed = same = 0
     cursor = None
-    rows = []
-    for src, obj in objs:
-        e = M.Elf(obj)
+    first = 0
+    for src, ordered in objs:
+        e = M.Elf(ordered)
         b, align, mask = contents(e, name)
         if not b:
             continue
         if cursor is None:
-            cursor = locate(data, b, mask) if data else 0
-            if cursor is None:
-                cursor = 0
-            first = cursor
+            cursor = first = (locate(data, b, mask) or 0) if data else 0
         cursor = (cursor + align - 1) & ~(align - 1)
         n = 0
+        diffs = []
         if data:
-            n = sum(1 for i in range(len(b)) if i in mask or (cursor + i < len(data) and b[i] == data[cursor + i]))
-        rows.append((os.path.basename(src), cursor, len(b), n))
-        if name == ".text":
-            lay = [(o, m) for o, m, sz, g in O.object_layout(obj) if m in R]
-            if lay and data:
-                o, m = lay[0]
-                drift = cursor + o - (R[m][0] - r[3])
-                if drift:
-                    rows[-1] = rows[-1] + ("drift %+d" % drift,)
+            diffs = ranges(b, data, cursor, mask)
+            n = len(b) - sum(k - i for i, k in diffs)
         placed += len(b)
         same += n
+        if verbose or n != len(b):
+            print("  %-28s at %#7x  %6d bytes  %6d same" % (os.path.basename(src), cursor, len(b), n))
+            if verbose:
+                for i, k in diffs[:12]:
+                    print("      %#6x..%#6x  ours %s" % (i, k, show(b[i:k])))
+                    print("      %16s  retail %s" % ("", show(data[cursor + i:cursor + k])))
         cursor += len(b)
-    for row in rows:
-        base, at, size, n = row[:4]
-        if verbose or n != size:
-            print("  %-28s at %#7x  %6d bytes  %6d same  %s %s" % (base, at, size, n, "" if n == size else "%.1f%%" % (100.0 * n / size), row[4] if len(row) > 4 else ""))
-    print("  objects cover %#x..%#x of %#x; %d of %d bytes the same (%.2f%%)" % (first, cursor, total, same, placed, 100.0 * same / max(placed, 1)))
+    print("  objects cover %#x..%#x of %#x; %d of %d bytes the same (%.2f%%)" % (first, cursor, r[5], same, placed, 100.0 * same / max(placed, 1)))
 
 
 def locate(data, b, mask):
