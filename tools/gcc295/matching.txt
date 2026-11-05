@@ -991,6 +991,7 @@ ScriptEntCmd_MoveZ
 ScriptEntCmd_NotSolid
 ScriptEntCmd_RotatePitch
 ScriptEntCmd_RotateRoll
+ScriptEntCmd_RotateTo
 ScriptEntCmd_RotateVelocity
 ScriptEntCmd_RotateYaw
 ScriptEntCmd_Solid

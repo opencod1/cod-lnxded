@@ -444,7 +444,6 @@ with.
 ================
 */
 #define GET_SCRIPT_MOVER( ent, entnum ) \
-	do { \
 		if ( (unsigned int)( entnum ) < MAX_GENTITIES ) { \
 			( ent ) = &g_entities[( entnum )]; \
 			if ( ( ent )->classname != scr_const.script_brushmodel \
@@ -455,8 +454,7 @@ with.
 		} else { \
 			Scr_Error( va( "%i is not a valid entity number", ( entnum ) ) ); \
 			( ent ) = NULL; \
-		} \
-	} while ( 0 )
+		}
 
 /*
 ================
@@ -617,11 +615,11 @@ seconds, taking the short way round on each axis.
 ================
 */
 void ScriptEntCmd_RotateTo( int entnum ) {
+	int i;
 	gentity_t   *ent;
 	vec3_t angles;
 	vec3_t dest;
 	float time, accelTime, decelTime;
-	int i;
 
 	GET_SCRIPT_MOVER( ent, entnum );
 
