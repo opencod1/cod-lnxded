@@ -30,6 +30,8 @@ BASELINE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "matching_ln
 # id's assembly: where retail has each one's .text. No .eh_frame, so it's compared as a whole.
 ASSEMBLY = {"unix/matha.s": 0x80c861c, "unix/snapvector.nasm": 0x80c8810}
 NASM = os.path.join(M.REPO, "toolchain", "gcc295", "bin", "nasm.exe")
+# retail built these the same for both binaries, so they get the game's define here too
+AS_IN_GAME = ("universal/com_math.c", "universal/q_shared.c", "universal/q_parse.c")
 # not part of retail, or included by another file
 EXCLUDE = ("qcommon/statmonitor.c", "universal/com_math_lnxded.c", "universal/memorytree.cpp")
 
@@ -49,7 +51,8 @@ def compile_one(src, flags):
     obj = os.path.join(OUT, base + ".o")
     lang = ["-xc"] if src.endswith(".cpp") and rel not in REAL_CXX else []
     inc = ["-I" + os.path.join(SRC, "qcommon")]
-    r = subprocess.run([M.GCC] + flags.split() + inc + lang + ["-S", src, "-o", asm], stderr=subprocess.PIPE, text=True)
+    extra = ["-DGAMEDLL"] if rel in AS_IN_GAME else []
+    r = subprocess.run([M.GCC] + flags.split() + extra + inc + lang + ["-S", src, "-o", asm], stderr=subprocess.PIPE, text=True)
     if r.returncode:
         errs = [l for l in r.stderr.splitlines() if "warning:" not in l and "In file included" not in l
                 and not l.strip().startswith("from ")]

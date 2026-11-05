@@ -138,6 +138,11 @@ if(NASM_EXE)
   list(APPEND SERVER_SOURCES ${SNAPVECTOR_OBJ})
 endif()
 
+# retail built these the same for both binaries
+foreach(f com_math q_shared q_parse)
+  set_property(SOURCE ${SRC}/universal/${f}.c APPEND PROPERTY COMPILE_DEFINITIONS GAMEDLL)
+endforeach()
+
 add_executable(cod_lnxded ${SERVER_SOURCES})
 lnxded_target_flags(cod_lnxded)
 target_compile_definitions(cod_lnxded PRIVATE DEDICATED)

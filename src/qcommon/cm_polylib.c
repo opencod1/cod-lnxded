@@ -1,6 +1,8 @@
 #include "qcommon.h"
 #include "cm_polylib.h"
 
+float _VectorLength( const vec3_t v );
+
 #define MAX_POINTS_ON_WINDING   64
 #define MAX_HULL_POINTS         128
 
@@ -466,7 +468,7 @@ void CheckWinding( winding_t *w ) {
 		p2 = w->p[j];
 		VectorSubtract( p2, p1, dir );
 
-		if ( VectorLength( dir ) < ON_EPSILON ) {
+		if ( _VectorLength( dir ) < ON_EPSILON ) {
 			Com_Error( ERR_DROP, "\x15" "CheckWinding: degenerate edge" );
 		}
 

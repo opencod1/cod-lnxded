@@ -648,7 +648,7 @@ static int SV_DObjGetTree( int entityNum ) {
 	return (int)obj->tree;
 }
 
-void MatrixTransformVector43( const vec3_t in, const float m[], vec3_t out ) {
+static void MatrixTransformVector43( const vec3_t in, const float m[], vec3_t out ) {
 	out[0] = m[8] * in[2] + m[4] * in[1] + in[0] * m[0] + m[12];
 	out[1] = m[1] * in[0] + m[9] * in[2] + m[5] * in[1] + m[13];
 	out[2] = m[2] * in[0] + m[10] * in[2] + m[6] * in[1] + m[14];

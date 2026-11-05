@@ -247,13 +247,7 @@ char *SV_GetMapRotationToken( void ) {
 
 	data_p = sv_mapRotationCurrent->string;
 
-	if ( parseInfo->ungetReady ) {
-		parseInfo->ungetReady = qfalse;
-		data_p = parseInfo->ungetTokenSave;
-		parseInfo->currentLine = parseInfo->ungetLineSave;
-	}
-
-	token = Com_ParseExt( &data_p, qtrue );
+	token = Com_Parse( &data_p );
 
 	if ( !data_p ) {
 		Cvar_Set2( "sv_mapRotationCurrent", "", qtrue );

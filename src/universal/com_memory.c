@@ -44,8 +44,6 @@ extern void *Hunk_AllocLowAlignInternal( int size, int align );
 #define HUNK_HIGH_TEMPMARK  ( hunk_high.tempMark )
 #define HUNK_LOW_TEMPMARK   ( hunk_low.tempMark )
 
-extern int com_randSeed_m;
-
 typedef struct hunkblock_s {
 	int                 size;
 	byte                printed;
@@ -79,25 +77,6 @@ typedef struct qtime_s {
 	int tm_isdst;
 } qtime_t;
 #endif
-
-int __cdecl Com_SRand_m( int seed ) {
-	com_randSeed_m = seed;
-	return seed;
-}
-
-double __cdecl Com_RandFloatRange_m( float lo, float hi ) {
-	float r;
-
-	com_randSeed_m = 214013 * com_randSeed_m + 2531011;
-	r = (float) ( (unsigned int) com_randSeed_m >> 17 );
-	r = ( hi - lo ) * r / 32768.0f + lo;
-	return r;
-}
-
-int __fastcall Com_RandIntRange_m( int maxValue, int minValue ) {
-	com_randSeed_m = 214013 * com_randSeed_m + 2531011;
-	return minValue + ( (int) ( ( maxValue - minValue ) * ( (unsigned int) com_randSeed_m >> 17 ) ) >> 15 );
-}
 
 const char *Com_StringContains( const char *str1, const char *str2, int casesensitive ) {
 	int len, i, j;
