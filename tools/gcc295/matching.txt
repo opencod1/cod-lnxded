@@ -596,6 +596,7 @@ PM_CheckLadderMove
 PM_ClearAimDownSightFlag
 PM_ClipVelocity
 PM_CmdScale
+PM_CmdScale_Walk
 PM_ContinueWeaponAnim
 PM_CorrectAllSolid
 PM_CrashLand
@@ -605,6 +606,7 @@ PM_FlyMove
 PM_FoliageSounds
 PM_FootstepEvent
 PM_Footsteps
+PM_Friction
 PM_GetEffectiveStance
 PM_GetViewHeightLerp
 PM_GetViewHeightLerpTime
@@ -613,6 +615,7 @@ PM_GroundTraceMissed
 PM_InteruptWeaponWithProneMove
 PM_LadderMove
 PM_NoclipMove
+PM_SetMovementDir
 PM_SetProneMovementOverride
 PM_SetReloadDelay
 PM_SetReloadingState

@@ -23,6 +23,17 @@ import statics as S
 import capstone
 
 MAP = os.path.join(os.path.dirname(os.path.abspath(__file__)), "statics_map.txt")
+
+# too unlike retail for the likeness step, so named by hand from position and instructions
+BY_HAND = {
+    ("bg_pmove.c", "PM_Friction"): 0x2e460,
+    ("bg_pmove.c", "PM_CmdScale_Walk"): 0x2e690,
+    ("bg_pmove.c", "PM_SetMovementDir"): 0x2e970,
+    ("bg_pmove.c", "PM_ViewHeightAdjust"): 0x309d8,
+    ("bg_weapon.c", "PM_Weapon_ReloadClipAmmo"): 0x37500,
+    ("bg_weapon.c", "PM_Weapon_AllowReload"): 0x3803c,
+    ("g_misc_mp.c", "G_PlayerTurretPositionAndBlend"): 0x515a8,
+}
 md = capstone.Cs(capstone.CS_ARCH_X86, capstone.CS_MODE_32)
 md.syntax = capstone.CS_OPT_SYNTAX_ATT
 
@@ -155,6 +166,7 @@ def main():
             if a not in used and (base, name) not in claimed and ratio >= 0.6:
                 claimed[(base, name)] = a
                 used.add(a)
+    claimed.update(BY_HAND)
     with open(MAP, "w", newline="\n") as f:
         for (base, name), a in sorted(claimed.items(), key=lambda kv: kv[1]):
             size = len(unnamed_at[a])

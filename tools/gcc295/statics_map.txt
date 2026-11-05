@@ -5,7 +5,10 @@ bg_animation.c BG_RunLerpFrameRate 0x2aba0 608
 bg_animation.c BG_SwingAngles 0x2ae00 376
 bg_animation.c BG_PlayerAngles 0x2af78 944
 bg_animation.c BG_AnimPlayerConditions 0x2b328 1232
+bg_pmove.c PM_Friction 0x2e460 348
 bg_pmove.c PM_CmdScale 0x2e5bc 212
+bg_pmove.c PM_CmdScale_Walk 0x2e690 736
+bg_pmove.c PM_SetMovementDir 0x2e970 552
 bg_pmove.c PM_CheckJump 0x2eb98 724
 bg_pmove.c PM_FlyMove 0x2ee6c 464
 bg_pmove.c PM_AirMove 0x2f03c 540
@@ -19,6 +22,7 @@ bg_pmove.c PM_GroundTraceMissed 0x3037c 248
 bg_pmove.c PM_GroundTrace 0x30474 772
 bg_pmove.c PM_SetWaterLevel 0x30778 340
 bg_pmove.c PM_GetViewHeightLerp 0x308cc 268
+bg_pmove.c PM_ViewHeightAdjust 0x309d8 3356
 bg_pmove.c PM_CheckDuck 0x316f4 2288
 bg_pmove.c PM_Footsteps 0x322c8 1540
 bg_pmove.c PM_FoliageSounds 0x328cc 376
@@ -28,12 +32,14 @@ bg_weapon.c BG_ParseWeaponInfoSpecificFieldType 0x35880 468
 bg_weapon.c SetConfigString 0x35a54 136
 bg_weapon.c BG_ParseWeaponInfoFiles 0x35adc 920
 bg_weapon.c BG_SetupWeaponAlts 0x3650c 360
+bg_weapon.c PM_Weapon_ReloadClipAmmo 0x37500 208
 bg_weapon.c PM_Weapon_CheckForRechamber 0x375d0 488
 bg_weapon.c PM_SetReloadDelay 0x377b8 260
 bg_weapon.c PM_SetReloadingState 0x378bc 252
 bg_weapon.c PM_BeginWeaponReload 0x379b8 228
 bg_weapon.c PM_BeginWeaponChange 0x37a9c 744
 bg_weapon.c PM_Weapon_FinishWeaponChange 0x37d84 696
+bg_weapon.c PM_Weapon_AllowReload 0x3803c 132
 bg_weapon.c PM_Weapon_ReloadDelayedAction 0x380c0 332
 bg_weapon.c PM_Weapon_FinishReload 0x3820c 716
 bg_weapon.c PM_Weapon_CheckForReload 0x384d8 272
@@ -143,6 +149,7 @@ g_main_mp.c SortRanks 0x50078 148
 g_main_mp.c G_RunFrameForEntity 0x502bc 444
 g_main_mp.c G_CompareActivateEntScores 0x50f88 52
 g_misc_mp.c Turret_FillWeaponParms 0x51488 288
+g_misc_mp.c G_PlayerTurretPositionAndBlend 0x515a8 2676
 g_misc_mp.c turret_clientaim 0x5201c 440
 g_misc_mp.c turret_track 0x521d4 364
 g_misc_mp.c turret_UpdateTargetAngles 0x524cc 448

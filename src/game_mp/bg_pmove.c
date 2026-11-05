@@ -215,7 +215,7 @@ static void PM_Friction( void ) {
 		vec[2] = 0; // ignore slope movement
 	}
 
-	speed = (rfloat)sqrt( (rfloat)vec[2] * vec[2] + (rfloat)vec[1] * vec[1] + (rfloat)vec[0] * vec[0] );
+	speed = (rfloat)sqrt( vec[0] * vec[0] + vec[1] * vec[1] + vec[2] * vec[2] );
 	if ( speed < 1 ) {
 		vel[0] = 0;
 		vel[1] = 0;     // allow sinking underwater
@@ -352,24 +352,19 @@ and per-weapon scales come out of the playerState.
 ============
 */
 static float PM_CmdScale_Walk( const usercmd_t *cmd ) {
-	int fmove, smove;
-	rfloat forwardTerm, moveMag;
-	float strafeTerm;
-	float base;
+	rfloat forwardTerm, strafeTerm, moveMag;
+	float total;
 	rfloat scale;
 	rfloat lerp;
 	int effectiveStance;
-	const weaponInfo_t *weaponInfo;
 
-	fmove = cmd->forwardmove;
 	if ( cmd->forwardmove < 0 ) {
-		forwardTerm = fabs( (rfloat)fmove * pm->ps->backSpeedScale );
+		forwardTerm = fabs( cmd->forwardmove * pm->ps->backSpeedScale );
 	} else {
-		forwardTerm = fabs( fmove );
+		forwardTerm = (float)fabs( cmd->forwardmove );
 	}
-	smove = cmd->rightmove;
 
-	strafeTerm = (float)fabs( (rfloat)smove * pm->ps->strafeSpeedScale );
+	strafeTerm = fabs( cmd->rightmove * pm->ps->strafeSpeedScale );
 
 	if ( forwardTerm > strafeTerm ) {
 		moveMag = forwardTerm;
@@ -380,52 +375,47 @@ static float PM_CmdScale_Walk( const usercmd_t *cmd ) {
 		return 0;
 	}
 
-	scale = (rfloat)pm->ps->speed * moveMag
-			/ ( FCAST( sqrt( (double)( fmove * fmove + smove * smove ) ) ) * 127.0f );
+	total = sqrt( cmd->forwardmove * cmd->forwardmove + cmd->rightmove * cmd->rightmove );
+	scale = (rfloat)pm->ps->speed * moveMag / ( total * 127.0f );
 
 	if ( pm->ps->pm_flags & PMF_WALKING ) {
-		base = (float)( scale * pm->ps->walkSpeedScale );
+		scale *= pm->ps->walkSpeedScale;
 	} else {
-		base = (float)( scale * pm->ps->runSpeedScale );
+		scale *= pm->ps->runSpeedScale;
 		if ( pm->ps->leanf != 0 ) {
-			base = base * pm->ps->leanSpeedScale;
+			scale *= pm->ps->leanSpeedScale;
 		}
 	}
 
 	if ( pm->ps->pm_type == PM_NOCLIP ) {
-		scale = (rfloat)base * 3;
+		scale *= 3;
 	} else if ( pm->ps->pm_type == PM_UFO ) {
-		scale = (rfloat)base * 6;
+		scale *= 6;
 	} else {
 		effectiveStance = PM_GetEffectiveStance( pm->ps );
 
 		lerp = PM_GetViewHeightLerp( pm->ps->crouchViewHeight, pm->ps->proneViewHeight );
 		if ( lerp != 0 ) {
-			scale = ( ( 1.0f - lerp ) * pm->ps->crouchSpeedScale
-					  + lerp * pm->ps->proneSpeedScale ) * base;
+			scale *= pm->ps->proneSpeedScale * lerp + ( 1.0f - lerp ) * pm->ps->crouchSpeedScale;
 		} else {
 			lerp = PM_GetViewHeightLerp( pm->ps->proneViewHeight, pm->ps->crouchViewHeight );
 			if ( lerp != 0 ) {
-				scale = ( ( 1.0f - lerp ) * pm->ps->proneSpeedScale
-						  + lerp * pm->ps->crouchSpeedScale ) * base;
+				scale *= pm->ps->crouchSpeedScale * lerp + ( 1.0f - lerp ) * pm->ps->proneSpeedScale;
 			} else if ( effectiveStance == PM_EFF_STANCE_PRONE ) {
-				scale = (rfloat)base * pm->ps->proneSpeedScale;
+				scale *= pm->ps->proneSpeedScale;
 			} else if ( effectiveStance == PM_EFF_STANCE_DUCKED ) {
-				scale = (rfloat)base * pm->ps->crouchSpeedScale;
-			} else {
-				scale = base;
+				scale *= pm->ps->crouchSpeedScale;
 			}
 		}
 
 		if ( pm->waterlevel ) {
-			scale *= 1.0f - FCAST( (rfloat)pm->waterlevel * 0.33333334f ) * ( 1.0f - pm_waterSwimScale );
+			scale *= 1.0f - pm->waterlevel / 3.0f * ( 1.0f - pm_waterSwimScale );
 		}
 	}
 
 	if ( pm->ps->weapon ) {
-		weaponInfo = BG_GetInfoForWeapon( pm->ps->weapon );
-		if ( weaponInfo->moveSpeedScale > 0 ) {
-			scale *= weaponInfo->moveSpeedScale;
+		if ( BG_GetInfoForWeapon( pm->ps->weapon )->moveSpeedScale > 0 ) {
+			scale *= BG_GetInfoForWeapon( pm->ps->weapon )->moveSpeedScale;
 		}
 	}
 
@@ -446,48 +436,63 @@ to the facing dir
 */
 static void PM_SetMovementDir( void ) {
 	vec3_t moved;
-	vec3_t dir;
-	float len;
 	int movementDir;
+	float yaw;
 
 	if ( ( pm->ps->pm_flags & PMF_PRONE ) && !( pm->ps->eFlags & EF_TURRET_ACTIVE ) ) {
-		movementDir = (int)AngleNormalize180( pm->ps->proneDirection - pm->ps->viewangles[YAW] );
+		movementDir = (int)AngleDelta( pm->ps->proneDirection, pm->ps->viewangles[YAW] );
 		if ( abs( movementDir ) > 90 ) {
-			movementDir = movementDir > 0 ? 90 : -90;
+			if ( movementDir > 0 ) {
+				movementDir = 90;
+			} else {
+				movementDir = -90;
+			}
 		}
 		pm->ps->movementDir = (signed char)movementDir;
 		return;
 	}
 
 	if ( pm->ps->pm_flags & PMF_LADDER ) {
-		movementDir = (int)AngleDelta( vectoyaw( pm->ps->vLadderVec ) + 180.0f, pm->ps->viewangles[YAW] );
+		yaw = vectoyaw( pm->ps->vLadderVec ) + 180.0f;
+		movementDir = (int)AngleDelta( yaw, pm->ps->viewangles[YAW] );
 		if ( abs( movementDir ) > 90 ) {
-			movementDir = movementDir > 0 ? 90 : -90;
+			if ( movementDir > 0 ) {
+				movementDir = 90;
+			} else {
+				movementDir = -90;
+			}
 		}
 		pm->ps->movementDir = (signed char)movementDir;
 		return;
 	}
 
 	VectorSubtract( pm->ps->origin, pml.previous_origin, moved );
-	if ( ( pm->cmd.forwardmove || pm->cmd.rightmove )
-		 && pm->ps->groundEntityNum != ENTITYNUM_NONE
-		 && ( len = FCAST( (float)sqrt( moved[0] * moved[0] + moved[1] * moved[1]
-										+ moved[2] * moved[2] ) ) ) != 0
-		 && pml.frametime * 5.0f < len ) {
-		VectorNormalize2( moved, dir );
-		vectoangles( dir, dir );
+	if ( ( pm->cmd.forwardmove || pm->cmd.rightmove ) && pm->ps->groundEntityNum != ENTITYNUM_NONE ) {
+		float len;
 
-		movementDir = (int)AngleNormalize180( dir[YAW] - pm->ps->viewangles[YAW] );
-		if ( pm->cmd.forwardmove < 0 ) {
-			movementDir = (int)AngleNormalize180( (float)movementDir + 180.0f );
+		len = sqrt( moved[0] * moved[0] + moved[1] * moved[1] + moved[2] * moved[2] );
+		if ( len != 0 && pml.frametime * 5.0f < len ) {
+			vec3_t dir;
+
+			VectorNormalize2( moved, dir );
+			vectoangles( dir, dir );
+
+			movementDir = (int)AngleDelta( dir[YAW], pm->ps->viewangles[YAW] );
+			if ( pm->cmd.forwardmove < 0 ) {
+				movementDir = (int)AngleNormalize180( (float)movementDir + 180.0f );
+			}
+			if ( abs( movementDir ) > 90 ) {
+				if ( movementDir > 0 ) {
+					movementDir = 90;
+				} else {
+					movementDir = -90;
+				}
+			}
+			pm->ps->movementDir = (signed char)movementDir;
+			return;
 		}
-		if ( abs( movementDir ) > 90 ) {
-			movementDir = movementDir > 0 ? 90 : -90;
-		}
-		pm->ps->movementDir = (signed char)movementDir;
-	} else {
-		pm->ps->movementDir = 0;
 	}
+	pm->ps->movementDir = 0;
 }
 
 /*
