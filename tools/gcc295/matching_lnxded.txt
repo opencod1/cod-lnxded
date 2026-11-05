@@ -487,6 +487,7 @@ universal/com_math.c:LerpAngle
 universal/com_math.c:MakeNormalVectors
 universal/com_math.c:Math_RoundFloat_m
 universal/com_math.c:MatrixInverse
+universal/com_math.c:MatrixInverse44
 universal/com_math.c:MatrixInverseOrthogonal43
 universal/com_math.c:MatrixMultiply
 universal/com_math.c:MatrixMultiply34

@@ -31,6 +31,7 @@ endif()
 
 set(CMAKE_C_COMPILER   ${ZIG_EXE} cc)
 set(CMAKE_CXX_COMPILER ${ZIG_EXE} c++)
+set(CMAKE_ASM_COMPILER ${ZIG_EXE} cc)
 set(CMAKE_AR     ${ZIG_EXE} CACHE FILEPATH "" FORCE)
 set(CMAKE_RANLIB ${ZIG_EXE} CACHE FILEPATH "" FORCE)
 set(CMAKE_C_ARCHIVE_CREATE   "<CMAKE_AR> ar qc <TARGET> <LINK_FLAGS> <OBJECTS>")
@@ -41,6 +42,7 @@ set(CMAKE_CXX_ARCHIVE_FINISH "<CMAKE_RANLIB> ranlib <TARGET>")
 # Zig turns on UBSan traps in unoptimised builds; reconstructed code trips them.
 set(CMAKE_C_FLAGS_INIT   "-target ${ZIG_TARGET} -fno-sanitize=all")
 set(CMAKE_CXX_FLAGS_INIT "-target ${ZIG_TARGET} -fno-sanitize=all")
+set(CMAKE_ASM_FLAGS_INIT "-target ${ZIG_TARGET}")
 set(CMAKE_EXE_LINKER_FLAGS_INIT    "-target ${ZIG_TARGET}")
 set(CMAKE_SHARED_LINKER_FLAGS_INIT "-target ${ZIG_TARGET}")
 

@@ -27,7 +27,7 @@ if(NOT CMAKE_TOOLCHAIN_FILE)
   set(CMAKE_SHARED_LINKER_FLAGS_INIT "-m32")
 endif()
 
-project(opencod_lnxded LANGUAGES C CXX)
+project(opencod_lnxded LANGUAGES C CXX ASM)
 
 if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
   set(CMAKE_BUILD_TYPE RelWithDebInfo CACHE STRING "Build type" FORCE)
@@ -111,6 +111,8 @@ file(GLOB SERVER_SOURCES CONFIGURE_DEPENDS
   ${SRC}/zlib/*.c
   ${SRC}/null/*.c
   ${SRC}/unix/*.c
+  # id's assembly: BoxOnPlaneSide, Invert24To16
+  ${SRC}/unix/matha.s
   # retail cod_lnxded links botlib's log, memory, libvar, precompiler and script
   # units (0x08072BF8-0x0807A2B3) although nothing in the server calls them
   ${SRC}/botlib/*.c
@@ -121,9 +123,26 @@ list(FILTER SERVER_SOURCES EXCLUDE REGEX "/qcommon/statmonitor\.c$")
 list(FILTER SERVER_SOURCES EXCLUDE REGEX "/universal/com_math_lnxded\.c$")
 lnxded_cpp_as_c("${SERVER_SOURCES}")
 
+# retail assembled matha.s through cpp, with -DELF
+set_source_files_properties(${SRC}/unix/matha.s PROPERTIES
+  COMPILE_OPTIONS "-DELF;-xassembler-with-cpp;-I${SRC}/unix")
+
+# Sys_SnapVector is id's NASM source. Without NASM, unix_shared.c has a C one.
+find_program(NASM_EXE nasm)
+if(NASM_EXE)
+  set(SNAPVECTOR_OBJ ${CMAKE_BINARY_DIR}/snapvector.o)
+  add_custom_command(OUTPUT ${SNAPVECTOR_OBJ}
+    COMMAND ${NASM_EXE} -f elf -o ${SNAPVECTOR_OBJ} ${SRC}/unix/snapvector.nasm
+    DEPENDS ${SRC}/unix/snapvector.nasm)
+  list(APPEND SERVER_SOURCES ${SNAPVECTOR_OBJ})
+endif()
+
 add_executable(cod_lnxded ${SERVER_SOURCES})
 lnxded_target_flags(cod_lnxded)
 target_compile_definitions(cod_lnxded PRIVATE DEDICATED)
+if(NOT NASM_EXE)
+  target_compile_definitions(cod_lnxded PRIVATE LNXDED_NO_NASM)
+endif()
 target_link_libraries(cod_lnxded PRIVATE dl m)
 set_target_properties(cod_lnxded PROPERTIES
   RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR})

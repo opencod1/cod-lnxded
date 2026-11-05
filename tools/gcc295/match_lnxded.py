@@ -27,6 +27,8 @@ FLAGS = "-O3 -DNDEBUG -DDEDICATED -fexceptions"
 SRC = os.path.join(M.REPO, "src")
 REAL_CXX = ("universal/memorytree.cpp", "universal/stl_comdats.cpp", "script/scr_vm.cpp")
 BASELINE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "matching_lnxded.txt")
+# id's assembly: where retail has each one's .text. No .eh_frame, so it's compared as a whole.
+ASSEMBLY = {"unix/matha.s": 0x80c861c}
 # not part of retail, or included by another file
 EXCLUDE = ("qcommon/statmonitor.c", "universal/com_math_lnxded.c")
 
@@ -54,6 +56,35 @@ def compile_one(src, flags):
     if M.gas.assemble(asm, obj):
         return None, ["assembler failed: " + asm]
     return obj, []
+
+
+def compile_assembly(rel):
+    """As Q3's Makefile does: through cpp, with -DELF."""
+    src = os.path.join(SRC, rel)
+    obj = os.path.join(OUT, os.path.splitext(rel)[0].replace("/", "_") + ".o")
+    r = subprocess.run([M.GCC, "-DELF", "-xassembler-with-cpp", "-I" + os.path.dirname(src), "-c", src, "-o", obj],
+                       stderr=subprocess.PIPE, text=True)
+    if r.returncode:
+        raise SystemExit("%s failed:\n%s" % (rel, r.stderr[-1500:]))
+    return obj
+
+
+def compare_assembly(retail):
+    """[(file, bytes the same, size)] for ASSEMBLY, our relocated fields masked."""
+    out = []
+    for rel, at in ASSEMBLY.items():
+        e = M.Elf(compile_assembly(rel))
+        s = e.sec(".text")
+        code = e.d[s[4]:s[4] + s[5]]
+        mask = set()
+        if ".rel.text" in e.names:
+            r = e.sec(".rel.text")
+            for i in range(0, r[5], 8):
+                off = struct.unpack_from("<I", e.d, r[4] + i)[0]
+                mask.update(range(off, off + 4))
+        theirs = retail.code(at, len(code))
+        out.append((rel, sum(1 for i in range(len(code)) if code[i] == theirs[i] or i in mask), len(code)))
+    return out
 
 
 def object_functions(path):
@@ -192,6 +223,9 @@ def main():
         for n, b, m, pc, st in rows:
             if n in a.diff and pc:
                 show_diff(n, b, retail, pc, dict(retail.groups[g])[pc])
+    if not a.files:
+        for rel, n, size in compare_assembly(retail):
+            print("%-30s %d of %d bytes the same" % (rel, n, size))
     print("\n%d functions compiled, %d match (%d bytes); retail has %d functions, %d files failed"
           % (tot, hit, nbytes, sum(len(f) for f in retail.groups), len(failed)))
     if failed:

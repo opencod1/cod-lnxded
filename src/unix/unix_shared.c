@@ -39,18 +39,13 @@ int Sys_Milliseconds( void ) {
 	return curtime;
 }
 
-/*
-================
-id's snapvector.nasm: fistp each component with the control word set to
-0x037F (round to nearest, extended precision), then restore it.  lrintf
-rounds the same way under the default control word.
-================
-*/
+#ifdef LNXDED_NO_NASM
 void Sys_SnapVector( float *v ) {
 	v[0] = (float)lrintf( v[0] );
 	v[1] = (float)lrintf( v[1] );
 	v[2] = (float)lrintf( v[2] );
 }
+#endif
 
 void Sys_Mkdir( const char *path ) {
 	mkdir( path, 0777 );
