@@ -361,6 +361,7 @@ int G_GetActivateEnt( gentity_t *ent, activateEnt_t *activateEnts ) {
 	int i, count, numHidden, numBlocked;
 	float dist, dot;
 
+	other = NULL;
 	count = 0;
 	numHidden = 0;
 	client = ent->client;
@@ -381,7 +382,7 @@ int G_GetActivateEnt( gentity_t *ent, activateEnt_t *activateEnts ) {
 			continue;
 		}
 		/* items, or anything the map marked with the activate contents bit */
-		if ( g_entities[entNum].s.eType != ET_ITEM && !( other->r.contents & 0x200000 ) ) {
+		if ( other->s.eType != ET_ITEM && !( other->r.contents & 0x200000 ) ) {
 			continue;
 		}
 
@@ -402,7 +403,7 @@ int G_GetActivateEnt( gentity_t *ent, activateEnt_t *activateEnts ) {
 		}
 
 		activateEnts[count].score = ( 1.0f - ( dot - 0.76f ) / 0.24000001f ) * 256.0f;
-		if ( g_entities[entNum].s.eType == ET_ITEM && !BG_CanItemBeGrabbed( &other->s, &ent->client->ps, 0 ) ) {
+		if ( other->s.eType == ET_ITEM && !BG_CanItemBeGrabbed( &other->s, &ent->client->ps, 0 ) ) {
 			activateEnts[count].score += 10000.0f;
 			numHidden++;
 		}
@@ -417,11 +418,11 @@ int G_GetActivateEnt( gentity_t *ent, activateEnt_t *activateEnts ) {
 
 	numBlocked = 0;
 	for ( i = 0; i < count; i++ ) {
-		other = activateEnts[i].ent;
+		ent = activateEnts[i].ent;
 
-		VectorAdd( other->r.absmin, other->r.absmax, center );
+		VectorAdd( ent->r.absmin, ent->r.absmax, center );
 		VectorScale( center, 0.5f, center );
-		if ( other->s.eType == ET_TURRET && G_DObjGetWorldTagMatrix( other, "tag_aim", tagMatrix ) ) {
+		if ( ent->s.eType == ET_TURRET && G_DObjGetWorldTagMatrix( ent, "tag_aim", tagMatrix ) ) {
 			center[0] = tagMatrix[3][0];
 			center[1] = tagMatrix[3][1];
 			center[2] = tagMatrix[3][2];

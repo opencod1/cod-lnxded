@@ -403,6 +403,7 @@ G_FreeEntity
 G_FreeEntityRefs
 G_FreeTurret
 G_GeneralLink
+G_GetActivateEnt
 G_GetGameId
 G_GetHintStringIndex
 G_GetHitLocationIndexFromString
