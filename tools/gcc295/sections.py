@@ -121,6 +121,49 @@ def locate(data, b, mask):
     return at - i if at >= i else None
 
 
+def frames(e):
+    """{.text offset: FDE bytes after its pc fields} of an object or retail's .eh_frame."""
+    if ".eh_frame" not in e.names:
+        return {}
+    sec = e.sec(".eh_frame")
+    d = e.d[sec[4]:sec[4] + sec[5]]
+    out = {}
+    at = 0
+    while at + 8 <= len(d):
+        n = struct.unpack_from("<I", d, at)[0]
+        if not n:
+            break
+        if struct.unpack_from("<I", d, at + 4)[0]:
+            pc, size = struct.unpack_from("<II", d, at + 8)
+            out[pc] = (size, d[at + 16:at + 4 + n])
+        at += 4 + n
+    return out
+
+
+def compare_frames(objs, retail, R):
+    """Every function's unwind frame against retail's: stack adjustments and register saves, byte for
+    byte, as it records where each one happens."""
+    theirs = frames(retail)
+    total = same = 0
+    bad = []
+    for src, obj in objs:
+        e = M.Elf(obj)
+        ours = frames(e)
+        for off, name, size, glob in O.object_layout(obj):
+            if name not in R:
+                continue
+            total += 1
+            f = ours.get(off)
+            g = theirs.get(R[name][0])
+            if f and g and f == g:
+                same += 1
+            else:
+                bad.append((os.path.basename(src), name, f[0] if f else None, g[0] if g else None))
+    print(".eh_frame: %d of %d functions' frames the same" % (same, total))
+    for b in bad[:30]:
+        print("  %-24s %-34s size ours %s retail %s" % b)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("files", nargs="*")
@@ -130,8 +173,11 @@ def main():
     R = M.retail_funcs()
     objs = link_order(R, a.files or M.game_sources())
     retail = M.Elf(M.RETAIL)
-    for name in a.section or [".text", ".rodata", ".data", ".bss"]:
-        compare(name, objs, retail, R, a.v)
+    for name in a.section or [".text", ".rodata", ".data", ".bss", ".eh_frame"]:
+        if name == ".eh_frame":
+            compare_frames(objs, retail, R)
+        else:
+            compare(name, objs, retail, R, a.v)
 
 
 if __name__ == "__main__":

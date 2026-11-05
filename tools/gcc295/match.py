@@ -37,7 +37,7 @@ STATICS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "statics_map.
 # Retail's flags as far as the code shows: -O3 (small functions inlined), frame pointer kept,
 # IEEE float compares (no -ffast-math; the inline fsqrt is glibc 2.1's <bits/mathinline.h>),
 # default -mcpu=pentiumpro of an i686-pc-linux-gnu compiler.
-DEFAULT_FLAGS = "-O3 -DNDEBUG -DGAMEDLL"
+DEFAULT_FLAGS = "-O3 -DNDEBUG -DGAMEDLL -fexceptions"
 
 
 def system_includes():

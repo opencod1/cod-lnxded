@@ -40,9 +40,6 @@ typedef struct {
 	float score;
 } activateEnt_t;
 
-// half-extents of the activate search box
-static const vec3_t activateRange = { 192.0f, 192.0f, 96.0f };
-
 vmCvar_t g_cheats;
 vmCvar_t g_gametype;
 vmCvar_t g_maxclients;
@@ -349,6 +346,7 @@ rather than dropped, so the caller can still see them in the list.
 ==============
 */
 int G_GetActivateEnt( gentity_t *ent, activateEnt_t *activateEnts ) {
+	static const vec3_t activateRange = { 192.0f, 192.0f, 96.0f };
 	trace_t trace;
 	vec3_t forward;
 	int entityList[MAX_GENTITIES];
