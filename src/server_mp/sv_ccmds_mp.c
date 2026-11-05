@@ -12,28 +12,28 @@ extern void MT_DumpTree( void );
 
 #define SV_SNAPFLAG_SERVERCOUNT     4
 
-client_t *SV_GetPlayerByName( void );
-client_t *SV_GetPlayerByNum( void );
-void SV_Map_f( void );
-void SV_MapRestart_f( void );
+static client_t *SV_GetPlayerByName( void );
+static client_t *SV_GetPlayerByNum( void );
+static void SV_Map_f( void );
+static void SV_MapRestart_f( void );
 char *SV_GetMapRotationToken( void );
 void SV_MapRotate_f( void );
-void SV_Kick_f( void );
-void SV_Ban_f( void );
-void SV_BanNum_f( void );
-void SV_KickNum_f( void );
-void SV_Status_f( void );
-void SV_ConSay_f( void );
+static void SV_Kick_f( void );
+static void SV_Ban_f( void );
+static void SV_BanNum_f( void );
+static void SV_KickNum_f( void );
+static void SV_Status_f( void );
+static void SV_ConSay_f( void );
 void SV_Heartbeat_f( void );
-void SV_Serverinfo_f( void );
-void SV_Systeminfo_f( void );
-void SV_DumpUser_f( void );
-void SV_KillServer_f( void );
+static void SV_Serverinfo_f( void );
+static void SV_Systeminfo_f( void );
+static void SV_DumpUser_f( void );
+static void SV_KillServer_f( void );
 void SV_ScriptUsage_f( void );
 void SV_StringUsage_f( void );
 void SV_RemoveOperatorCommands( void );
 
-client_t *SV_GetPlayerByName( void ) {
+static client_t *SV_GetPlayerByName( void ) {
 	client_t    *cl;
 	int i;
 	const char  *s;
@@ -71,7 +71,7 @@ client_t *SV_GetPlayerByName( void ) {
 	return NULL;
 }
 
-client_t *SV_GetPlayerByNum( void ) {
+static client_t *SV_GetPlayerByNum( void ) {
 	client_t    *cl;
 	int i;
 	int idnum;
@@ -109,7 +109,7 @@ client_t *SV_GetPlayerByNum( void ) {
 	return cl;
 }
 
-void SV_Map_f( void ) {
+static void SV_Map_f( void ) {
 	const char  *map;
 	qboolean cheats;
 	char expanded[MAX_QPATH];
@@ -154,7 +154,7 @@ void SV_Map_f( void ) {
 	}
 }
 
-void SV_MapRestart_f( void ) {
+static void SV_MapRestart_f( void ) {
 	int i;
 	client_t    *client;
 	const char  *denied;
@@ -331,7 +331,7 @@ void SV_MapRotate_f( void ) {
 	}
 }
 
-void SV_Kick_f( void ) {
+static void SV_Kick_f( void ) {
 	client_t    *cl;
 	int i;
 
@@ -370,7 +370,7 @@ void SV_Kick_f( void ) {
 	cl->lastPacketTime = svs.time;
 }
 
-void SV_Ban_f( void ) {
+static void SV_Ban_f( void ) {
 	client_t    *cl;
 
 	if ( !com_sv_running->integer ) {
@@ -418,7 +418,7 @@ void SV_Ban_f( void ) {
 	}
 }
 
-void SV_BanNum_f( void ) {
+static void SV_BanNum_f( void ) {
 	client_t    *cl;
 
 	if ( !com_sv_running->integer ) {
@@ -466,7 +466,7 @@ void SV_BanNum_f( void ) {
 	}
 }
 
-void SV_KickNum_f( void ) {
+static void SV_KickNum_f( void ) {
 	client_t    *cl;
 
 	if ( !com_sv_running->integer ) {
@@ -493,7 +493,7 @@ void SV_KickNum_f( void ) {
 	cl->lastPacketTime = svs.time;
 }
 
-void SV_Status_f( void ) {
+static void SV_Status_f( void ) {
 	int i;
 	int j;
 	int l;
@@ -556,7 +556,7 @@ void SV_Status_f( void ) {
 	Com_Printf( "\n" );
 }
 
-void SV_ConSay_f( void ) {
+static void SV_ConSay_f( void ) {
 	char    *p;
 	char text[1024];
 
@@ -586,17 +586,17 @@ void SV_Heartbeat_f( void ) {
 	svs.nextHeartbeatTime = -9999999;
 }
 
-void SV_Serverinfo_f( void ) {
+static void SV_Serverinfo_f( void ) {
 	Com_Printf( "Server info settings:\n" );
 	Info_Print( Cvar_InfoString( CVAR_SERVERINFO ) );
 }
 
-void SV_Systeminfo_f( void ) {
+static void SV_Systeminfo_f( void ) {
 	Com_Printf( "System info settings:\n" );
 	Info_Print( Cvar_InfoString( CVAR_SYSTEMINFO ) );
 }
 
-void SV_DumpUser_f( void ) {
+static void SV_DumpUser_f( void ) {
 	client_t    *cl;
 
 	if ( !com_sv_running->integer ) {
@@ -619,7 +619,7 @@ void SV_DumpUser_f( void ) {
 	Info_Print( cl->userinfo );
 }
 
-void SV_KillServer_f( void ) {
+static void SV_KillServer_f( void ) {
 	Com_Shutdown( "EXE_SERVERKILLED" );
 }
 

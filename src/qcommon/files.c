@@ -130,8 +130,8 @@ extern char *fs_serverPakNames[];
 char *FS_ShiftStr( const char *string, int shift );
 int FS_FileIsInPAK( const char *filename, int *pChecksum );
 int FS_ExtractFromPakFile_m( char *ospath, int game, char *qpath );
-int Sys_CountFileList( char **list );
-char **Sys_ConcatenateFileLists( char **list0, char **list1, char **list2 );
+static int Sys_CountFileList( char **list );
+static char **Sys_ConcatenateFileLists( char **list0, char **list1, char **list2 );
 qboolean FS_idPak( const char *pak, const char *base );
 qboolean FS_ComparePaks( char *neededpaks, int len, qboolean dlstring );
 void FS_SetRestrictions( void );
@@ -384,7 +384,7 @@ int FS_FileIsInPAK( const char *filename, int *pChecksum ) {
 	return -1;
 }
 
-int Sys_CountFileList( char **list ) {
+static int Sys_CountFileList( char **list ) {
 	int i = 0;
 
 	if ( list ) {
@@ -396,7 +396,7 @@ int Sys_CountFileList( char **list ) {
 	return i;
 }
 
-char **Sys_ConcatenateFileLists( char **list0, char **list1, char **list2 ) {
+static char **Sys_ConcatenateFileLists( char **list0, char **list1, char **list2 ) {
 	int totalLength;
 	char **cat;
 	char **dst;

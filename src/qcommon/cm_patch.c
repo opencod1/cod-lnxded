@@ -92,41 +92,41 @@ int c_totalPatchSurfaces;
 int c_totalPatchEdges;
 
 int CM_FindPlane2( const vec4_t plane, int *flipped );
-int CM_FindPlane( const vec3_t p1, const vec3_t p2, const vec3_t p3 );
-int CM_PointOnPlaneSide( const vec3_t p, int planeNum );
-int CM_GridPlane( int gridPlanes[MAX_GRID_SIZE][MAX_GRID_SIZE][2],
+static int CM_FindPlane( const vec3_t p1, const vec3_t p2, const vec3_t p3 );
+static int CM_PointOnPlaneSide( const vec3_t p, int planeNum );
+static int CM_GridPlane( int gridPlanes[MAX_GRID_SIZE][MAX_GRID_SIZE][2],
 				  int i, int j, int tri );
-int CM_EdgePlaneNum( const cGrid_t *grid,
+static int CM_EdgePlaneNum( const cGrid_t *grid,
 					 int gridPlanes[MAX_GRID_SIZE][MAX_GRID_SIZE][2],
 					 int i, int j, int k );
-void CM_SetBorderInward( facet_t *facet, const cGrid_t *grid,
+static void CM_SetBorderInward( facet_t *facet, const cGrid_t *grid,
 						 int gridPlanes[MAX_GRID_SIZE][MAX_GRID_SIZE][2],
 						 int i, int j, int which );
-qboolean CM_ValidateFacet( const facet_t *facet );
+static qboolean CM_ValidateFacet( const facet_t *facet );
 void CM_AddFacetBevels( facet_t *facet );
-void CM_PatchCollideFromGrid( const cGrid_t *grid, patchCollide_t *pf );
-qboolean CM_PlaneEqual( float *p, float *plane, int *flipped );
-int CM_SignbitsForNormal( const vec3_t normal );
-qboolean CM_PlaneFromPoints( vec4_t plane, const vec3_t a, const vec3_t b,
+static void CM_PatchCollideFromGrid( const cGrid_t *grid, patchCollide_t *pf );
+static qboolean CM_PlaneEqual( float *p, float *plane, int *flipped );
+static int CM_SignbitsForNormal( const vec3_t normal );
+static qboolean CM_PlaneFromPoints( vec4_t plane, const vec3_t a, const vec3_t b,
 							 const vec3_t c );
-void CM_SnapVector( vec3_t normal );
-qboolean CM_NeedsSubdivision( const vec3_t a, const vec3_t b, const vec3_t c,
+static void CM_SnapVector( vec3_t normal );
+static qboolean CM_NeedsSubdivision( const vec3_t a, const vec3_t b, const vec3_t c,
 							  int maxError );
-void CM_Subdivide( const vec3_t a, const vec3_t b, const vec3_t c,
+static void CM_Subdivide( const vec3_t a, const vec3_t b, const vec3_t c,
 				   vec3_t out1, vec3_t out2, vec3_t out3 );
-void CM_TransposeGrid( cGrid_t *grid );
-void CM_SetGridWrapWidth( cGrid_t *grid );
-void CM_SubdivideGridColumns( cGrid_t *grid, int maxError );
-void CM_RemoveDegenerateColumns( cGrid_t *grid );
+static void CM_TransposeGrid( cGrid_t *grid );
+static void CM_SetGridWrapWidth( cGrid_t *grid );
+static void CM_SubdivideGridColumns( cGrid_t *grid, int maxError );
+static void CM_RemoveDegenerateColumns( cGrid_t *grid );
 void CM_TracePointThroughPatchCollide( cmPatchTrace_t *tw,
 									   const patchCollide_t *pc );
 qboolean CM_SightTracePointThroughPatchCollide( cmPatchTrace_t *tw,
 												const patchCollide_t *pc );
-int CM_CheckFacetPlane( const float *plane, const vec3_t start,
+static int CM_CheckFacetPlane( const float *plane, const vec3_t start,
 						const vec3_t end, float *enterFrac, float *leaveFrac,
 						int *hit );
 
-int __cdecl CM_SignbitsForNormal( const vec3_t normal )
+static int __cdecl CM_SignbitsForNormal( const vec3_t normal )
 {
 	int bits, j;
 
@@ -139,7 +139,7 @@ int __cdecl CM_SignbitsForNormal( const vec3_t normal )
 	return bits;
 }
 
-qboolean CM_PlaneFromPoints( vec4_t plane, const vec3_t a, const vec3_t b,
+static qboolean CM_PlaneFromPoints( vec4_t plane, const vec3_t a, const vec3_t b,
 							 const vec3_t c )
 {
 	vec3_t d1, d2;
@@ -156,7 +156,7 @@ qboolean CM_PlaneFromPoints( vec4_t plane, const vec3_t a, const vec3_t b,
 	return qtrue;
 }
 
-qboolean CM_NeedsSubdivision(const vec3_t a, const vec3_t b, const vec3_t c,
+static qboolean CM_NeedsSubdivision(const vec3_t a, const vec3_t b, const vec3_t c,
                              int maxError)
 {
   rfloat delta[3];
@@ -172,7 +172,7 @@ qboolean CM_NeedsSubdivision(const vec3_t a, const vec3_t b, const vec3_t c,
   return ( dist * 0.25f > (float)maxError );
 }
 
-void CM_Subdivide(const vec3_t a, const vec3_t b, const vec3_t c,
+static void CM_Subdivide(const vec3_t a, const vec3_t b, const vec3_t c,
                   vec3_t out1, vec3_t out2, vec3_t out3)
 {
   int i;
@@ -186,7 +186,7 @@ void CM_Subdivide(const vec3_t a, const vec3_t b, const vec3_t c,
   }
 }
 
-void CM_TransposeGrid( cGrid_t *grid )
+static void CM_TransposeGrid( cGrid_t *grid )
 {
 	int i, j, l;
 	vec3_t temp;
@@ -227,7 +227,7 @@ void CM_TransposeGrid( cGrid_t *grid )
 	grid->wrapHeight = tempWrap;
 }
 
-void CM_SetGridWrapWidth( cGrid_t *grid )
+static void CM_SetGridWrapWidth( cGrid_t *grid )
 {
 	int i, j;
 	rfloat d;
@@ -247,7 +247,7 @@ void CM_SetGridWrapWidth( cGrid_t *grid )
 	grid->wrapWidth = ( i == grid->height );
 }
 
-void CM_SubdivideGridColumns( cGrid_t *grid, int maxError )
+static void CM_SubdivideGridColumns( cGrid_t *grid, int maxError )
 {
 	int i, j, k;
 	vec3_t prev, mid, next;
@@ -283,7 +283,7 @@ void CM_SubdivideGridColumns( cGrid_t *grid, int maxError )
 	}
 }
 
-qboolean __cdecl CM_ComparePoints( const vec3_t a, const vec3_t b )
+static qboolean __cdecl CM_ComparePoints( const vec3_t a, const vec3_t b )
 {
 	rfloat d;
 
@@ -302,7 +302,7 @@ qboolean __cdecl CM_ComparePoints( const vec3_t a, const vec3_t b )
 	return qtrue;
 }
 
-void CM_RemoveDegenerateColumns( cGrid_t *grid )
+static void CM_RemoveDegenerateColumns( cGrid_t *grid )
 {
 	int i, j, k;
 
@@ -329,7 +329,7 @@ void CM_RemoveDegenerateColumns( cGrid_t *grid )
 	}
 }
 
-qboolean __cdecl CM_PlaneEqual( float *p, float *plane, int *flipped )
+static qboolean __cdecl CM_PlaneEqual( float *p, float *plane, int *flipped )
 {
 	vec4_t invplane;
 
@@ -355,7 +355,7 @@ qboolean __cdecl CM_PlaneEqual( float *p, float *plane, int *flipped )
 	return qfalse;
 }
 
-void __cdecl CM_SnapVector( vec3_t normal )
+static void __cdecl CM_SnapVector( vec3_t normal )
 {
 	int i;
 
@@ -401,7 +401,7 @@ int CM_FindPlane2( const vec4_t plane, int *flipped )
 	return cm_numPatchPlanes - 1;
 }
 
-int CM_FindPlane( const vec3_t p1, const vec3_t p2, const vec3_t p3 )
+static int CM_FindPlane( const vec3_t p1, const vec3_t p2, const vec3_t p3 )
 {
 	float plane[4];
 	int i;
@@ -452,7 +452,7 @@ int CM_FindPlane( const vec3_t p1, const vec3_t p2, const vec3_t p3 )
 	return cm_numPatchPlanes - 1;
 }
 
-int CM_PointOnPlaneSide( const vec3_t p, int planeNum )
+static int CM_PointOnPlaneSide( const vec3_t p, int planeNum )
 {
 	const float *plane;
 	rfloat d;
@@ -474,7 +474,7 @@ int CM_PointOnPlaneSide( const vec3_t p, int planeNum )
 	return CM_SIDE_ON;
 }
 
-int CM_GridPlane(int gridPlanes[MAX_GRID_SIZE][MAX_GRID_SIZE][2],
+static int CM_GridPlane(int gridPlanes[MAX_GRID_SIZE][MAX_GRID_SIZE][2],
                  int i, int j, int tri)
 {
   int p;
@@ -492,7 +492,7 @@ int CM_GridPlane(int gridPlanes[MAX_GRID_SIZE][MAX_GRID_SIZE][2],
   return -1;
 }
 
-int CM_EdgePlaneNum( const cGrid_t *grid,
+static int CM_EdgePlaneNum( const cGrid_t *grid,
 					 int gridPlanes[MAX_GRID_SIZE][MAX_GRID_SIZE][2],
 					 int i, int j, int k )
 {
@@ -566,7 +566,7 @@ int CM_EdgePlaneNum( const cGrid_t *grid,
 	return -1;
 }
 
-void CM_SetBorderInward( facet_t *facet, const cGrid_t *grid,
+static void CM_SetBorderInward( facet_t *facet, const cGrid_t *grid,
 						 int gridPlanes[MAX_GRID_SIZE][MAX_GRID_SIZE][2],
 						 int i, int j, int which )
 {
@@ -632,7 +632,7 @@ void CM_SetBorderInward( facet_t *facet, const cGrid_t *grid,
 	}
 }
 
-qboolean CM_ValidateFacet( const facet_t *facet )
+static qboolean CM_ValidateFacet( const facet_t *facet )
 {
 	vec4_t plane;
 	vec3_t bounds[2];
@@ -870,7 +870,7 @@ void CM_AddFacetBevels( facet_t *facet )
 	facet->numBorders++;
 }
 
-void CM_PatchCollideFromGrid( const cGrid_t *grid, patchCollide_t *pf )
+static void CM_PatchCollideFromGrid( const cGrid_t *grid, patchCollide_t *pf )
 {
 	int i, j;
 	const float *p1, *p2, *p3;
@@ -1266,7 +1266,7 @@ qboolean CM_SightTracePointThroughPatchCollide( cmPatchTrace_t *tw,
 	return qtrue;
 }
 
-int CM_CheckFacetPlane(const float *plane, const vec3_t start, const vec3_t end,
+static int CM_CheckFacetPlane(const float *plane, const vec3_t start, const vec3_t end,
                        float *enterFrac, float *leaveFrac, int *hit)
 {
   float d1, d2;

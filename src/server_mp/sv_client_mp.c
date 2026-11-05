@@ -23,7 +23,7 @@ void Netchan_Setup( netchan_t *chan, netsrc_t sock, netadr_t adr, int qport );
 qboolean NET_CompareAdr( netadr_t a, netadr_t b );
 qboolean NET_IsLocalAddress( netadr_t adr );
 
-void SV_CloseDownload( client_t *cl );
+static void SV_CloseDownload( client_t *cl );
 void SV_UserinfoChanged( client_t *cl );
 
 int Com_HashKey( const char *string, int maxlen );
@@ -559,7 +559,7 @@ void SV_ClientEnterWorld( client_t *cl, usercmd_t *cmd ) {
 	VM_Call( vm, GAME_CLIENT_BEGIN, (int)( cl - svs.clients ) );
 }
 
-void SV_CloseDownload( client_t *cl ) {
+static void SV_CloseDownload( client_t *cl ) {
 	int i;
 
 	if ( cl->download ) {
@@ -770,11 +770,11 @@ void SV_WriteDownloadToClient( client_t *cl, msg_t *msg ) {
 	}
 }
 
-void SV_Disconnect_f( client_t *cl ) {
+static void SV_Disconnect_f( client_t *cl ) {
 	SV_DropClient( cl, "EXE_DISCONNECTED" );
 }
 
-void SV_VerifyPaks_f( client_t *cl ) {
+static void SV_VerifyPaks_f( client_t *cl ) {
 	int nChkSum1, nChkSum2, nClientPaks, nServerPaks, i, j, nCurArg;
 	int nClientChkSum[1024];
 	int nServerChkSum[1024];
@@ -882,7 +882,7 @@ void SV_VerifyPaks_f( client_t *cl ) {
 	}
 }
 
-void SV_ResetPureClient_f( client_t *cl ) {
+static void SV_ResetPureClient_f( client_t *cl ) {
 	cl->pureAuthentic = 0;
 }
 
@@ -932,7 +932,7 @@ void SV_UserinfoChanged( client_t *cl ) {
 	}
 }
 
-void SV_UpdateUserinfo_f( client_t *cl ) {
+static void SV_UpdateUserinfo_f( client_t *cl ) {
 	Q_strncpyz( cl->userinfo, Cmd_Argv( 1 ), sizeof( cl->userinfo ) );
 
 	SV_UserinfoChanged( cl );
@@ -978,7 +978,7 @@ qboolean SV_ExecuteClientCommand( const char *cmd, client_t *cl, qboolean client
 	return clientOK;
 }
 
-qboolean SV_ClientCommand( msg_t *msg, client_t *cl ) {
+static qboolean SV_ClientCommand( msg_t *msg, client_t *cl ) {
 	int seq;
 	const char  *s;
 	qboolean clientOk;
@@ -1044,7 +1044,7 @@ void SV_ClientThink( client_t *cl, usercmd_t *cmd ) {
 	VM_Call( vm, GAME_CLIENT_THINK, (int)( cl - svs.clients ) );
 }
 
-void SV_UserMove( qboolean delta, client_t *cl, msg_t *msg ) {
+static void SV_UserMove( qboolean delta, client_t *cl, msg_t *msg ) {
 	int i;
 	int key;
 	int cmdCount;

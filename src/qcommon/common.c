@@ -686,7 +686,7 @@ int Com_Milliseconds( void ) {
 	return ev.evTime;
 }
 
-void Com_Error_f( void ) {
+static void Com_Error_f( void ) {
 	if ( Cmd_Argc() > 1 ) {
 		Com_Error( ERR_DROP, "\x15" "Testing drop error" );
 	} else {
@@ -694,7 +694,7 @@ void Com_Error_f( void ) {
 	}
 }
 
-void Com_Freeze_f( void ) {
+static void Com_Freeze_f( void ) {
 	float s;
 	int start, now;
 
@@ -714,7 +714,7 @@ void Com_Freeze_f( void ) {
 	}
 }
 
-void Com_Crash_f( void ) {
+static void Com_Crash_f( void ) {
 	*(int *)0 = 0x12345678;
 }
 

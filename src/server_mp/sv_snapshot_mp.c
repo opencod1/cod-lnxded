@@ -44,7 +44,7 @@ qboolean CM_AreasConnected( int area1, int area2 );
 
 extern cvar_t   *cl_shownet;
 
-void SV_AddEntToSnapshot( int *eNums, int gEntNum );
+static void SV_AddEntToSnapshot( int *eNums, int gEntNum );
 void SV_AddArchivedEntToSnapshot( int *eNums, int gEntNum );
 svEntity_t *SV_SvEntityForGentity( gentity_t *gent );
 cachedSnapshot_t *SV_GetCachedSnapshotInternal( int frameNum );
@@ -103,7 +103,7 @@ gentity_t *SV_GentityNum( int num );
 
 #define SV_SvEntityNum( num )   ( &sv.svEntities[num] )
 
-void SV_EmitPacketEntities( int from_num_entities, int from_first_entity,
+static void SV_EmitPacketEntities( int from_num_entities, int from_first_entity,
 							int to_num_entities, int to_first_entity,
 							msg_t *msg ) {
 	entityState_t   *oldent, *newent;
@@ -219,7 +219,7 @@ void SV_EmitPacketClients( int from_num_clients, int from_first_client,
 	MSG_WriteBit0( msg );
 }
 
-void SV_WriteSnapshotToClient( client_t *client, msg_t *msg ) {
+static void SV_WriteSnapshotToClient( client_t *client, msg_t *msg ) {
 	clientSnapshot_t    *frame;
 	clientSnapshot_t    *oldframe;
 	int lastframe;
@@ -348,7 +348,7 @@ void SV_PrintServerCommandsForClient( client_t *client ) {
 	Com_Printf( "----------" );
 }
 
-void SV_AddEntToSnapshot( int *eNums, int gEntNum ) {
+static void SV_AddEntToSnapshot( int *eNums, int gEntNum ) {
 	if ( eNums[0] == MAX_SNAPSHOT_ENTITIES ) {
 		return;
 	}
@@ -364,7 +364,7 @@ void SV_AddArchivedEntToSnapshot( int *eNums, int gEntNum ) {
 	eNums[0]++;
 }
 
-void SV_AddEntitiesVisibleFromPoint( int leafnum, int clientNum, int *eNums ) {
+static void SV_AddEntitiesVisibleFromPoint( int leafnum, int clientNum, int *eNums ) {
 	int e, i;
 	gentity_t   *ent;
 	svEntity_t     *svEnt;
@@ -890,7 +890,7 @@ qboolean SV_GetArchivedClientInfo( int *frameTime, void *clientInfo, int clientN
 	return qfalse;
 }
 
-void SV_BuildClientSnapshot( client_t *cl ) {
+static void SV_BuildClientSnapshot( client_t *cl ) {
 	clientSnapshot_t    *frame;
 	const cachedSnapshot_t  *cache;
 	const cachedClient_t    *cc;
@@ -1025,7 +1025,7 @@ void SV_BuildClientSnapshot( client_t *cl ) {
 	}
 }
 
-int SV_RateMsec( client_t *client, int messageSize ) {
+static int SV_RateMsec( client_t *client, int messageSize ) {
 	int rate;
 
 	if ( messageSize > 1500 ) {

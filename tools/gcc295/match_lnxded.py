@@ -6,7 +6,9 @@ function whose bytes match (our relocated fields masked), then with the same-siz
 closest, then with what's left by position. Those last pairings are guesses: --list shows them.
 
 usage:
-    python tools/gcc295/match_lnxded.py [files] [-v] [--list] [--diff NAME] [--flags ...]
+    python tools/gcc295/match_lnxded.py [files] [-v] [--list] [--diff NAME] [--flags ...] [--save]
+
+matching_lnxded.txt lists what matched at the last --save; losing one is reported as REGRESSED.
 """
 import argparse
 import difflib
@@ -24,6 +26,7 @@ OUT = os.path.join(M.OUT, "lnxded")
 FLAGS = "-O3 -DNDEBUG -DDEDICATED -fexceptions"
 SRC = os.path.join(M.REPO, "src")
 REAL_CXX = ("universal/memorytree.cpp", "universal/stl_comdats.cpp", "script/scr_vm.cpp")
+BASELINE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "matching_lnxded.txt")
 # not part of retail, or included by another file
 EXCLUDE = ("qcommon/statmonitor.c", "universal/com_math_lnxded.c")
 
@@ -143,6 +146,7 @@ def main():
     ap.add_argument("--list", action="store_true", help="list each file's functions that don't match")
     ap.add_argument("--diff", action="append", default=[])
     ap.add_argument("--flags", default=FLAGS)
+    ap.add_argument("--save", action="store_true", help="record what matches (needs a full run)")
     a = ap.parse_args()
     os.makedirs(OUT, exist_ok=True)
     retail = Retail()
@@ -153,6 +157,7 @@ def main():
             index.setdefault(size, []).append((pc, g))
     tot = hit = nbytes = rbytes = 0
     failed = []
+    matched, compared = set(), set()
     for src in [os.path.abspath(f) for f in a.files] or sources():
         rel = os.path.relpath(src, SRC).replace("\\", "/")
         obj, errs = compile_one(src, a.flags)
@@ -171,6 +176,8 @@ def main():
         g = max(votes, key=votes.get) if votes else None
         rows, left = pair(funcs, retail, g)
         hits = sum(1 for r in rows if r[4] == "match")
+        compared.update(rel + ":" + r[0] for r in rows)
+        matched.update(rel + ":" + r[0] for r in rows if r[4] == "match")
         tot += len(funcs)
         hit += hits
         nbytes += sum(len(r[1]) for r in rows if r[4] == "match")
@@ -189,6 +196,15 @@ def main():
           % (tot, hit, nbytes, sum(len(f) for f in retail.groups), len(failed)))
     if failed:
         print("failed:", " ".join(failed))
+    base = set(open(BASELINE).read().split()) if os.path.isfile(BASELINE) else set()
+    lost = sorted((base & compared) - matched)
+    if lost:
+        print("\nREGRESSED (matched before): " + " ".join(lost))
+    if a.save:
+        if a.files:
+            raise SystemExit("--save needs a full run (no file arguments)")
+        open(BASELINE, "w", newline="\n").write("\n".join(sorted(matched)) + "\n")
+        print("saved %d matching functions" % len(matched))
 
 
 if __name__ == "__main__":

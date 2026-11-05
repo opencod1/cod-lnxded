@@ -89,7 +89,16 @@ unsigned int            scrVarPub_time;
 extern int              scr_loading;
 extern int              scrVarPub_error_index;
 
+#if __GNUC__ == 2
+static __inline int Scr_ReadTsc( void ) {
+	int lo;
+
+	__asm__ __volatile__ ( "rdtsc" : "=a" ( lo ) : : "edx" );
+	return lo;
+}
+#else
 #define Scr_ReadTsc()   ( (int)__builtin_ia32_rdtsc() )
+#endif
 
 extern int  Scr_GetAnims( int slot );
 extern VariableUnion AllocVector__FPCf( const float *v );
@@ -1592,7 +1601,11 @@ typedef void (*scrBuiltinMethod_t)( int entnum );
 
 /* ---- VM_Execute's local expansions ---- */
 
+#if __GNUC__ == 2
+#define VM_FISTP( i, f, bias )  { ( i ) = (int)( (double)( f ) + ( bias ) ); }
+#else
 #define VM_FISTP( i, f, bias )  { ( i ) = Q_FISTP( (double)( f ) + ( bias ) ); }
+#endif
 #define VM_FAST_ROUND( out, value ) \
 	{ float vmF_ = ( value ); double vmBias_ = 9.313225746154785e-10; int vmI_; \
 	  VM_FISTP( vmI_, vmF_, vmBias_ ) \

@@ -147,7 +147,7 @@ int __cdecl uncompress(
   return err;
 }
 
-int __cdecl unzlocal_getShort(FILE *fin, unsigned long *pX)
+static int __cdecl unzlocal_getShort(FILE *fin, unsigned long *pX)
 {
   short v;
 
@@ -157,7 +157,7 @@ int __cdecl unzlocal_getShort(FILE *fin, unsigned long *pX)
   return 0;
 }
 
-int __cdecl unzlocal_getLong(FILE *fin, unsigned long *pX)
+static int __cdecl unzlocal_getLong(FILE *fin, unsigned long *pX)
 {
   int v;
 
@@ -167,7 +167,7 @@ int __cdecl unzlocal_getLong(FILE *fin, unsigned long *pX)
   return 0;
 }
 
-int __cdecl strcmpcasenosensitive_internal(const char *fileName1, const char *fileName2)
+static int __cdecl strcmpcasenosensitive_internal(const char *fileName1, const char *fileName2)
 {
   for ( ;; )
   {
@@ -396,7 +396,7 @@ int __cdecl unzGetGlobalInfo(unzFile file, unz_global_info *pglobal_info)
   return 0;
 }
 
-void __cdecl unzlocal_DosDateToTmuDate(uLong ulDosDate, tm_unz *ptm)
+static void __cdecl unzlocal_DosDateToTmuDate(uLong ulDosDate, tm_unz *ptm)
 {
   uLong uDate;
 
@@ -415,7 +415,7 @@ void __cdecl unzlocal_DosDateToTmuDate(uLong ulDosDate, tm_unz *ptm)
  * see the note on unzlocal_getShort.  Consistent with the binary; a filename
  * longer than 32,767 bytes would go negative, which the ZIP format forbids.
  */
-int __cdecl unzlocal_GetCurrentFileInfoInternal(
+static int __cdecl unzlocal_GetCurrentFileInfoInternal(
         unzFile file,
         unz_file_info *pfile_info,
         unz_file_info_internal *pfile_info_internal,
@@ -693,7 +693,7 @@ int __cdecl unzLocateFile(unzFile file, const char *szFileName, int iCaseSensiti
   return err;
 }
 
-int __cdecl unzlocal_CheckCurrentFileCoherencyHeader(unz_s *s, uInt *piSizeVar,
+static int __cdecl unzlocal_CheckCurrentFileCoherencyHeader(unz_s *s, uInt *piSizeVar,
                                                      uLong *poffset_local_extrafield,
                                                      uInt *psize_local_extrafield)
 {

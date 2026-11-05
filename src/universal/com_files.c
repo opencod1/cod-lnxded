@@ -173,7 +173,7 @@ fileHandle_t FS_HandleForFile( int streamed ) {
 	return -1;
 }
 
-FILE *FS_FileForHandle( fileHandle_t f ) {
+static FILE *FS_FileForHandle( fileHandle_t f ) {
 	return fsh[f].handleFiles.file.o;
 }
 
@@ -203,7 +203,7 @@ int FS_filelength( fileHandle_t f ) {
 	return end;
 }
 
-void FS_ReplaceSeparators( char *path ) {
+static void FS_ReplaceSeparators( char *path ) {
 	char *s;
 
 	for ( s = path ; *s ; s++ ) {
@@ -1151,7 +1151,7 @@ int      unzGoToFirstFile( unzFile file );
 int      unzGoToNextFile( unzFile file );
 int      unzGetCurrentFileInfoPosition( unzFile file, unsigned long *pos );
 
-pack_t *FS_LoadZipFile( char *zipfile, const char *basename ) {
+static pack_t *FS_LoadZipFile( char *zipfile, const char *basename ) {
 	fileInPack_t    *buildBuffer;
 	pack_t          *pack;
 	unzFile         uf;
@@ -1258,7 +1258,7 @@ pack_t *FS_LoadZipFile( char *zipfile, const char *basename ) {
 	return pack;
 }
 
-int FS_ReturnPath( const char *zname, char *zpath, int *depth ) {
+static int FS_ReturnPath( const char *zname, char *zpath, int *depth ) {
 	int len, at, newdep;
 
 	newdep = 0;
@@ -1617,7 +1617,7 @@ char *PakFileLanguage( const char *pakName ) {
 	return buffers[index];
 }
 
-int paksort( const void *a, const void *b ) {
+static int paksort( const void *a, const void *b ) {
 	char        *aa, *bb;
 	char        *langA, *langB;
 
@@ -1765,7 +1765,7 @@ void FS_AddPakFilesForGameDirectory( const char *path, const char *dir ) {
 	Sys_FreeFileList( pakfiles );
 }
 
-void FS_AddGameDirectory( const char *path, const char *gameName, qboolean localized, int language ) {
+static void FS_AddGameDirectory( const char *path, const char *gameName, qboolean localized, int language ) {
 	searchpath_t *sp;
 	searchpath_t *search;
 	directory_t *d;

@@ -9,13 +9,13 @@ void Sys_UnableToLoadDllError_m( void );
 
 #define MAX_VM  3
 
-typedef struct vm_s {
+struct vm_s {
 	int ( *systemCall )( int *parms );
 	char name[64];
 	char fqpath[68];
 	void            *dllHandle;
 	int ( *entryPoint )( int callnum, ... );
-} vm_t;
+};
 
 vm_t    *currentVM = NULL;
 static vm_t vmTable[MAX_VM];

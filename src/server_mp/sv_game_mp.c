@@ -1505,7 +1505,7 @@ void SV_ShutdownGameProgs( void ) {
 	Com_UnloadSoundAliases( SND_LOCALE_LOCALIZED );
 }
 
-void SV_InitGameVM( qboolean restart, int matchState ) {
+static void SV_InitGameVM( qboolean restart, int matchState ) {
 	void    *engineCallbacks;
 	void    *gameCallbacks;
 	int i;

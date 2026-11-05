@@ -169,7 +169,6 @@ long FS_HashFileName( const char *fname, int hashSize );
 
 fileHandle_t FS_HandleForFile( int streamed );
 
-FILE *FS_FileForHandle( fileHandle_t f );
 qboolean FS_PakIsPure( pack_t *pack );
 qboolean FS_FilenameCompare( const char *s1, const char *s2 );
 
