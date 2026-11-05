@@ -607,7 +607,7 @@ Overwrite one bone of the pose with an explicit origin/angles.
 Not static: g_misc_mp.c calls it.
 ================
 */
-void G_DObjSetLocalTagInternal( gentity_t *ent, const vec3_t origin, const vec3_t angles,
+static void G_DObjSetLocalTagInternal( gentity_t *ent, const vec3_t origin, const vec3_t angles,
 								int boneIndex ) {
 	DObjAnimMat *rotTrans;
 	vec4_t yaw;

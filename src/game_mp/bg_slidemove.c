@@ -28,14 +28,6 @@ Q_ftol
 Rounds to the nearest integer, with halves going up
 ==================
 */
-int Q_ftol( float f ) {
-	double  bias = 9.313225746154785e-10;
-	int     i;
-
-	i = Q_FISTP( (double)f + bias );
-
-	return i;
-}
 
 /*
 ==================

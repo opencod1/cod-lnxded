@@ -61,7 +61,6 @@ float RotationToYaw( const float v[2] );
 qboolean PlaneFromPoints( vec4_t plane, const vec3_t a, const vec3_t b, const vec3_t c );
 void ProjectPointOntoVector( vec3_t point, vec3_t vStart, vec3_t vEnd, vec3_t vProj );
 void ProjectPointOnPlane( vec3_t dst, const vec3_t p, const vec3_t normal );
-LNXDED_GAME_LOCAL int BoxOnPlaneSide( const vec3_t emins, const vec3_t emaxs, cplane_t *p );
 
 void RotatePointByAngles_m( const vec3_t in, const vec3_t angles, vec3_t out );
 void PolarToVector_m( vec3_t out, float radius, float angle );
@@ -723,9 +722,11 @@ void ByteToDir( int b, vec3_t dir ) {
 	VectorCopy( bytedirs[b], dir );
 }
 
+#ifndef GAMEDLL
 vec_t VectorLength( const vec3_t v ) {
 	return (vec_t)sqrt( v[0] * v[0] + v[1] * v[1] + v[2] * v[2] );
 }
+#endif
 
 void CrossProduct( const vec3_t v1, const vec3_t v2, vec3_t cross ) {
 	cross[0] = v1[1] * v2[2] - v1[2] * v2[1];
@@ -1157,6 +1158,7 @@ BoxOnPlaneSide
 Returns 1, 2, or 1 + 2
 ==================
 */
+#ifndef GAMEDLL
 LNXDED_GAME_LOCAL int BoxOnPlaneSide( const vec3_t emins, const vec3_t emaxs, cplane_t *p ) {
 	float dist1, dist2;
 	int sides;
@@ -1211,6 +1213,7 @@ LNXDED_GAME_LOCAL int BoxOnPlaneSide( const vec3_t emins, const vec3_t emaxs, cp
 
 	return sides;
 }
+#endif
 
 //============================================================================
 
