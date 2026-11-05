@@ -1,9 +1,13 @@
 """Compile the engine with GCC 2.95.2 and compare its functions with retail cod_lnxded.
 
 Retail has no symbols, so functions pair up by object: lnxded_map.py's .eh_frame groups are objects,
-OBJECTS says which group each file is, and within a group a function pairs with the same-sized
-function whose bytes match (our relocated fields masked), then with the same-sized one that is
-closest, then with what's left by position. Those last pairings are guesses: --list shows them.
+and the group most of a file's functions match is its object. Within a group a function pairs with the
+same-sized function whose bytes match (our relocated fields masked), then with the same-sized one
+that is closest, then with the nearest in size. Those last pairings are guesses: --list shows them.
+
+Padding inside a function depends on its address, so each function is then compiled at its pair's
+address mod 16, as match.py does, and compared again. That pairs functions whose only difference
+was their place, which also corrects the guesses.
 
 usage:
     python tools/gcc295/match_lnxded.py [files] [-v] [--list] [--diff NAME] [--flags ...] [--save]
@@ -159,11 +163,16 @@ def pair(funcs, retail, g):
         if best:
             out[name] = (best[2], "differs")
             del left[best[1]]
-    # by position for the rest: the k-th unpaired of ours against the k-th unpaired of retail
+    # nearest in size for the rest, closest pairs first
     rest = [f for f in funcs if f[0] not in out]
-    for f, (pc, size) in zip(rest, left):
-        out[f[0]] = (pc, "size")
-    return [(n, b, m) + out.get(n, (None, "extra")) for n, b, m in funcs], left[len(rest):]
+    pairs = sorted((abs(len(f[1]) - size), i, k) for i, f in enumerate(rest) for k, (pc, size) in enumerate(left))
+    took_f, took_r = set(), set()
+    for d, i, k in pairs:
+        if i not in took_f and k not in took_r:
+            took_f.add(i)
+            took_r.add(k)
+            out[rest[i][0]] = (left[k][0], "size")
+    return [(n, b, m) + out.get(n, (None, "extra")) for n, b, m in funcs], [x for k, x in enumerate(left) if k not in took_r]
 
 
 def show_diff(name, body, retail, pc, size):
@@ -213,6 +222,14 @@ def main():
                     votes[g] = votes.get(g, 0) + len(body)
         g = max(votes, key=votes.get) if votes else None
         rows, left = pair(funcs, retail, g)
+        # again with each function at its pair's address
+        base = os.path.splitext(rel)[0].replace("/", "_")
+        placed = {r[0]: (r[3],) for r in rows if r[3]}
+        asm, obj2 = os.path.join(OUT, base + ".s"), os.path.join(OUT, base + ".placed.o")
+        M.place_like_retail(asm, placed)
+        if placed and not M.gas.assemble(asm, obj2):
+            funcs = object_functions(obj2)
+            rows, left = pair(funcs, retail, g)
         hits = sum(1 for r in rows if r[4] == "match")
         compared.update(rel + ":" + r[0] for r in rows)
         matched.update(rel + ":" + r[0] for r in rows if r[4] == "match")
