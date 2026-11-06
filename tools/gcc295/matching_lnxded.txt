@@ -868,11 +868,15 @@ server_mp/sv_init_mp.c:SV_SetExpectedHunkUsage
 server_mp/sv_init_mp.c:SV_SetUserinfo
 server_mp/sv_init_mp.c:SV_Shutdown
 server_mp/sv_init_mp.c:SV_Startup
+server_mp/sv_main_mp.c:SVC_GameCompleteStatus
+server_mp/sv_main_mp.c:SVC_Info
 server_mp/sv_main_mp.c:SVC_RemoteCommand
+server_mp/sv_main_mp.c:SVC_Status
 server_mp/sv_main_mp.c:SV_AddServerCommand
 server_mp/sv_main_mp.c:SV_BotUserMove
 server_mp/sv_main_mp.c:SV_CheckPaused
 server_mp/sv_main_mp.c:SV_CheckTimeouts
+server_mp/sv_main_mp.c:SV_ConnectionlessPacket
 server_mp/sv_main_mp.c:SV_ExpandNewlines
 server_mp/sv_main_mp.c:SV_FlushRedirect
 server_mp/sv_main_mp.c:SV_Frame
@@ -881,6 +885,7 @@ server_mp/sv_main_mp.c:SV_GetClientScore
 server_mp/sv_main_mp.c:SV_MasterGameCompleteStatus
 server_mp/sv_main_mp.c:SV_MasterHeartbeat
 server_mp/sv_main_mp.c:SV_MasterShutdown
+server_mp/sv_main_mp.c:SV_PacketEvent
 server_mp/sv_main_mp.c:SV_RunFrame
 server_mp/sv_main_mp.c:SV_SendServerCommand
 server_mp/sv_net_chan_mp.c:SV_Netchan_AddOOBProfilePacket

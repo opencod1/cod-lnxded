@@ -43,6 +43,16 @@ int      sv_rconLastTime;
 
 void Hunk_ClearTempMemory( void );
 
+playerState_t   *SV_GameClientNum( int clientNum );
+void SV_Netchan_AddOOBProfilePacket( int iSize );
+
+int SV_GetClientScore( client_t *client ) {
+	if ( vm ) {
+		return VM_Call( vm, GAME_GET_CLIENT_SCORE, (int)( client - svs.clients ) );
+	}
+	return 0;
+}
+
 void SVC_Status( netadr_t from ) {
 	char player[1024];
 	char status[MAX_MSGLEN];
@@ -52,14 +62,13 @@ void SVC_Status( netadr_t from ) {
 	int playerLength;
 	char infostring[MAX_INFO_STRING];
 	char keywords[MAX_INFO_STRING];
-	cvar_t      *var;
+	const char  *password;
 
 	strcpy( infostring, Cvar_InfoString( CVAR_SERVERINFO ) );
 
 	Info_SetValueForKey( infostring, "challenge", Cmd_Argv( 1 ) );
 
-	var = Cvar_FindVar( "fs_restrict" );
-	if ( var && var->value != 0.0f ) {
+	if ( Cvar_VariableValue( "fs_restrict" ) ) {
 		Com_sprintf( keywords, sizeof( keywords ), "demo %s",
 					 Info_ValueForKey( infostring, "sv_keywords" ) );
 		Info_SetValueForKey( infostring, "sv_keywords", keywords );
@@ -73,6 +82,7 @@ void SVC_Status( netadr_t from ) {
 		if ( cl->state < CS_CONNECTED ) {
 			continue;
 		}
+		SV_GameClientNum( i );
 		Com_sprintf( player, sizeof( player ), "%i %i \"%s\"\n",
 					 SV_GetClientScore( cl ), cl->ping, cl->name );
 		playerLength = (int)strlen( player );
@@ -83,8 +93,8 @@ void SVC_Status( netadr_t from ) {
 		statusLength += playerLength;
 	}
 
-	var = Cvar_FindVar( "g_password" );
-	if ( var && var->string && var->string[0] ) {
+	password = Cvar_VariableString( "g_password" );
+	if ( password && password[0] ) {
 		Info_SetValueForKey( infostring, "pswrd", "1" );
 	} else {
 		Info_SetValueForKey( infostring, "pswrd", "0" );
@@ -103,14 +113,12 @@ void SVC_GameCompleteStatus( netadr_t from ) {
 	int playerLength;
 	char infostring[MAX_INFO_STRING];
 	char keywords[MAX_INFO_STRING];
-	cvar_t      *var;
 
 	strcpy( infostring, Cvar_InfoString( CVAR_SERVERINFO ) );
 
 	Info_SetValueForKey( infostring, "challenge", Cmd_Argv( 1 ) );
 
-	var = Cvar_FindVar( "fs_restrict" );
-	if ( var && var->value != 0.0f ) {
+	if ( Cvar_VariableValue( "fs_restrict" ) ) {
 		Com_sprintf( keywords, sizeof( keywords ), "demo %s",
 					 Info_ValueForKey( infostring, "sv_keywords" ) );
 		Info_SetValueForKey( infostring, "sv_keywords", keywords );
@@ -124,6 +132,7 @@ void SVC_GameCompleteStatus( netadr_t from ) {
 		if ( cl->state < CS_CONNECTED ) {
 			continue;
 		}
+		SV_GameClientNum( i );
 		Com_sprintf( player, sizeof( player ), "%i %i \"%s\"\n",
 					 SV_GetClientScore( cl ), cl->ping, cl->name );
 		playerLength = (int)strlen( player );
@@ -142,7 +151,8 @@ void SVC_Info( netadr_t from ) {
 	int i;
 	int count;
 	char infostring[MAX_INFO_STRING];
-	cvar_t      *var;
+	const char  *gamedir;
+	const char  *password;
 
 	count = 0;
 	for ( i = sv_privateClients->integer ; i < sv_maxclients->integer ; i++ ) {
@@ -172,16 +182,16 @@ void SVC_Info( netadr_t from ) {
 		Info_SetValueForKey( infostring, "maxPing", va( "%i", sv_maxPing->integer ) );
 	}
 
-	var = Cvar_FindVar( "fs_game" );
-	if ( var && var->string[0] ) {
-		Info_SetValueForKey( infostring, "game", var->string );
+	gamedir = Cvar_VariableString( "fs_game" );
+	if ( *gamedir ) {
+		Info_SetValueForKey( infostring, "game", gamedir );
 	}
 
 	Info_SetValueForKey( infostring, "sv_allowAnonymous",
 						 va( "%i", sv_allowAnonymous->integer ) );
 
-	var = Cvar_FindVar( "g_password" );
-	if ( var && var->string && var->string[0] ) {
+	password = Cvar_VariableString( "g_password" );
+	if ( password && password[0] ) {
 		Info_SetValueForKey( infostring, "pswrd", "1" );
 	} else {
 		Info_SetValueForKey( infostring, "pswrd", "0" );
@@ -549,13 +559,6 @@ void SV_MasterShutdown( void ) {
 	SV_MasterHeartbeat( "flatline" );
 }
 
-int SV_GetClientScore( client_t *client ) {
-	if ( vm ) {
-		return VM_Call( vm, GAME_GET_CLIENT_SCORE, (int)( client - svs.clients ) );
-	}
-	return 0;
-}
-
 void SV_FlushRedirect( char *outputbuf ) {
 	NET_OutOfBandPrint( NS_SERVER, svs.redirectAddress, "print\n%s", outputbuf );
 }
@@ -563,23 +566,18 @@ void SV_FlushRedirect( char *outputbuf ) {
 void SV_ConnectionlessPacket( netadr_t from, msg_t *msg ) {
 	char    *s;
 	char    *c;
-	int     size;
 
-	size = msg->cursize;
 	MSG_BeginReading( msg );
 	MSG_ReadLong( msg );
 
-	if ( net_profile->integer ) {
-		NetProf_PrepProfiling( &svs.pOOBProf );
-		NetProf_AddPacket( &( (netProfileInfo_t *)svs.pOOBProf )->send, size, 0 );
-	}
+	SV_Netchan_AddOOBProfilePacket( msg->cursize );
 
 	if ( !Q_strncmp( "connect", (const char *)msg->data + 4, 7 ) ) {
 		Huff_Decompress( msg, 12 );
 	}
 
 	s = MSG_ReadStringLine( msg );
-	Cmd_TokenizeString2( s, 0 );
+	Cmd_TokenizeString( s );
 	c = Cmd_Argv( 0 );
 
 	Com_DPrintf( "SV packet %s : %s\n", NET_AdrToString( from ), c );
@@ -617,11 +615,8 @@ void SV_PacketEvent( netadr_t from, msg_t *msg ) {
 	}
 	com_skelInvalidated = 1;
 
-	msg->readcount = 0;
-	msg->bit = 0;
-	if ( msg->cursize >= 4 ) {
-		msg->readcount = 4;
-	}
+	MSG_BeginReading( msg );
+	MSG_ReadLong( msg );
 	qport = MSG_ReadShort( msg ) & 0xffff;
 
 	for ( i = 0, cl = svs.clients ; i < sv_maxclients->integer ; i++, cl++ ) {
