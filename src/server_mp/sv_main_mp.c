@@ -374,9 +374,10 @@ void SV_AddServerCommand( client_t *client, int isReliable, const char *cmd ) {
 		client->reliableSequence++;
 	}
 
-	if ( client->reliableSequence - client->reliableAcknowledge == 65 ) {
+	if ( client->reliableAcknowledge == client->reliableSequence - 65 ) {
 		Com_Printf( "===== pending server commands =====\n" );
-		for ( j = client->reliableAcknowledge + 1 ; j <= client->reliableSequence ; j++ ) {
+		j = client->reliableAcknowledge;
+		while ( ++j <= client->reliableSequence ) {
 			Com_Printf( "cmd %5d: %8d: %s\n", j,
 						client->reliableCommands[j & ( MAX_RELIABLE_COMMANDS - 1 )].cmdTime,
 						client->reliableCommands[j & ( MAX_RELIABLE_COMMANDS - 1 )].command );
@@ -384,16 +385,14 @@ void SV_AddServerCommand( client_t *client, int isReliable, const char *cmd ) {
 		Com_Printf( "cmd %5d: %8d: %s\n", j, svs.time, cmd );
 
 		NET_OutOfBandPrint( NS_SERVER, client->netchan.remoteAddress, "disconnect" );
-		if ( client->state != CS_ZOMBIE && !client->dropReason ) {
-			client->dropReason = "EXE_SERVERCOMMANDOVERFLOW";
-		}
+		SV_DelayDropClient( client, "EXE_SERVERCOMMANDOVERFLOW" );
 		isReliable = 1;
 		cmd = "w \"EXE_SERVERCOMMANDOVERFLOW\"";
 	}
 
 	replace = client->reliableSequence & ( MAX_RELIABLE_COMMANDS - 1 );
-	MSG_WriteReliableCommandToBuffer( cmd, sizeof( client->reliableCommands[replace].command ),
-									  client->reliableCommands[replace].command );
+	MSG_WriteReliableCommandToBuffer( cmd, client->reliableCommands[replace].command,
+									  sizeof( client->reliableCommands[replace].command ) );
 	client->reliableCommands[replace].cmdTime = svs.time;
 	client->reliableCommands[replace].cmdType = isReliable;
 }

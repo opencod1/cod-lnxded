@@ -926,8 +926,7 @@ int Sys_DeleteInstanceMarker( void ) {
 	return 0;
 }
 
-unsigned Sys_LoadingKeepAlive( void ) {
-	return 0;
+void Sys_LoadingKeepAlive( void ) {
 }
 
 void Sys_GetInfo( sysInfo_t *info ) {

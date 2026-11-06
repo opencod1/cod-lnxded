@@ -836,11 +836,14 @@ void Com_Init( char *commandLine ) {
 
 	Swap_Init();
 	Cbuf_Init();
+	Com_InitZoneMemory();
 
 	Cmd_Init();
 
 	Com_StartupVariable( NULL );
 	Com_StartupVariable( "developer" );
+
+	CL_InitKeyCommands();
 
 	FS_InitFilesystem();
 

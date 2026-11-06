@@ -670,7 +670,7 @@ int MSG_ReadByte( msg_t *msg );
 int MSG_ReadShort( msg_t *msg );
 int MSG_ReadLong( msg_t *msg );
 char *MSG_ReadStringLine( msg_t *msg );
-void MSG_WriteReliableCommandToBuffer( const char *pszCommand, int iBufferSize, char *pszBuffer );
+void MSG_WriteReliableCommandToBuffer( const char *pszCommand, char *pszBuffer, int iBufferSize );
 
 qboolean Netchan_Process( netchan_t *chan, msg_t *msg );
 qboolean NET_CompareBaseAdr( netadr_t a, netadr_t b );
@@ -686,6 +686,7 @@ void *Hunk_AllocAlignInternal( int size, int align );
 void Cmd_TokenizeString2( const char *text_in, int max_tokens );
 void CL_MapLoading( void );
 void SV_Heartbeat_f( void );
+void SV_DelayDropClient( client_t *cl, const char *reason );
 void SV_RemoveOperatorCommands( void );
 void CIN_StopCinematic( int handle );
 void CM_LoadMap( const char *name, qboolean clientload, int *checksum );

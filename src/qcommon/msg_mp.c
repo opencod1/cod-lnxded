@@ -779,7 +779,7 @@ int MSG_ReadDeltaKeyShort( msg_t *msg, int key, int oldV ) {
 	return oldV;
 }
 
-void MSG_WriteReliableCommandToBuffer( const char *pszCommand, int iBufferSize, char *pszBuffer ) {
+void MSG_WriteReliableCommandToBuffer( const char *pszCommand, char *pszBuffer, int iBufferSize ) {
 	int len, i;
 
 	len = strlen( pszCommand );

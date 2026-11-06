@@ -1,7 +1,7 @@
 #include "cm_local.h"
 
 extern qboolean FS_MakeReadOnly( const char *path, qboolean readOnly );
-extern unsigned Sys_LoadingKeepAlive( void );
+extern void Sys_LoadingKeepAlive( void );
 extern void __cdecl Z_FreeInternal( void *block );
 
 clipMap_t cm;

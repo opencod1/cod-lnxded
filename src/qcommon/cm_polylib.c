@@ -2,6 +2,9 @@
 #include "cm_polylib.h"
 
 float _VectorLength( const vec3_t v );
+static __inline vec_t Winding_VectorLength( const vec3_t v ) {
+	return (vec_t)sqrt( v[0] * v[0] + v[1] * v[1] + v[2] * v[2] );
+}
 
 #define MAX_POINTS_ON_WINDING   64
 #define MAX_HULL_POINTS         128
@@ -470,7 +473,7 @@ void CheckWinding( winding_t *w ) {
 		p2 = w->p[j];
 		VectorSubtract( p2, p1, dir );
 
-		if ( _VectorLength( dir ) < ON_EPSILON ) {
+		if ( Winding_VectorLength( dir ) < ON_EPSILON ) {
 			Com_Error( ERR_DROP, "\x15" "CheckWinding: degenerate edge" );
 		}
 
