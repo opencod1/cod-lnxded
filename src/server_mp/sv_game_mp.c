@@ -108,7 +108,7 @@ extern int DObjBuildPartCollisionTable( int dobj, void *out );
 extern int DObjNumBones( void *dobj );
 
 extern int XAnimClearAnimNode_m( void *tree, int node, float blend );
-extern int XAnimClearAnim_m( int node, void *tree, float blend );
+extern int XAnimClearAnim_m( void *tree, int node, float blend );
 extern int XAnimClearAnimChildSubtrees_m( void *tree, int node, float blend );
 extern int XAnimGetRelDelta_m( void *tree, int node, float *dirDelta, void *posDelta, int deltaRootNode );
 extern int XAnimGetAbsDelta_m( void *tree, int node, float *dirDelta, void *posDelta );
@@ -122,7 +122,7 @@ extern int XAnimSetAnimLimited_m( void *tree, int node, float weight, float blen
 					   short notifyName, int notifyType, int animFlags );
 extern int XAnimClearTree( void *tree );
 extern void XAnimSetTime_m( void *tree, int node, float time );
-extern int XAnimSetAnimInternalLimited_m( int notifyType, short notifyName, int tree, int node, float weight, int blendTime,
+extern int XAnimSetAnimInternalLimited_m( short notifyName, int notifyType, int tree, int node, float weight, int blendTime,
 					   float rate, int animFlags );
 extern int XAnimSetAnimKnobInternal_m( void *tree, int node, float weight, float blendTime, float rate,
 					   short notifyName, int notifyType, int animFlags );
@@ -630,15 +630,17 @@ void SV_DObjDisplayAnim( int entityNum ) {
 	DObjDisplayAnim( (int **)obj );
 }
 
-qboolean SV_DObjSetRotTransIndex( int entityNum, int boneIndex, const int *partBits ) {
-	return DObjMarkRotTransIndex( Com_GetServerDObj( entityNum ),
-								  (const unsigned char *)partBits, boneIndex );
+qboolean SV_DObjSetRotTransIndex( int entityNum, const int *partBits, int boneIndex ) {
+	void *obj = Com_GetServerDObj( entityNum );
+
+	return DObjMarkRotTransIndex( obj, (const unsigned char *)partBits, boneIndex );
 }
 
-qboolean SV_DObjSetControlRotTransIndex( int entityNum, int boneIndex,
-										 const int *partBits ) {
-	return DObjMarkControlRotTransIndex( Com_GetServerDObj( entityNum ),
-										 (const unsigned char *)partBits, boneIndex );
+qboolean SV_DObjSetControlRotTransIndex( int entityNum, const int *partBits,
+										 int boneIndex ) {
+	void *obj = Com_GetServerDObj( entityNum );
+
+	return DObjMarkControlRotTransIndex( obj, (const unsigned char *)partBits, boneIndex );
 }
 
 static int SV_DObjGetTree( int entityNum ) {
@@ -1273,7 +1275,7 @@ int SV_GameSystemCalls( int *args ) {
 		return *(int *)args[1];
 
 	case G_XANIM_CLEAR_ANIM:
-		XAnimClearAnim_m( args[2], (void *)args[1], *(const float *)&args[3] );
+		XAnimClearAnim_m( (void *)args[1], args[2], *(const float *)&args[3] );
 		return 0;
 
 	case G_XANIM_CLEAR_ANIM_NODE:
@@ -1338,7 +1340,7 @@ int SV_GameSystemCalls( int *args ) {
 		return 0;
 
 	case G_XANIM_SET_ANIM_INT_LIMITED:
-		XAnimSetAnimInternalLimited_m( 0, (short)args[6], args[1], args[2],
+		XAnimSetAnimInternalLimited_m( (short)args[6], 0, args[1], args[2],
 					*(const float *)&args[3], args[4], *(const float *)&args[5],
 					args[7] );
 		return 0;
@@ -1450,11 +1452,10 @@ int SV_GameSystemCalls( int *args ) {
 		return (int)SV_DObjGetSkelEnd( args[1] );
 
 	case G_DOBJ_SET_ROT_TRANS_INDEX:
-		return SV_DObjSetRotTransIndex( args[1], args[3], (const int *)args[2] );
+		return SV_DObjSetRotTransIndex( args[1], (const int *)args[2], args[3] );
 
 	case G_DOBJ_SET_CONTROL_ROT_TRANS_INDEX:
-		return SV_DObjSetControlRotTransIndex( args[1], args[3],
-											   (const int *)args[2] );
+		return SV_DObjSetControlRotTransIndex( args[1], (const int *)args[2], args[3] );
 
 	case G_XANIM_GET_ANIM_NAME:
 		return (int)XAnimGetAnimName( (const void *)SV_XANIM_TREE( args[1] ), args[2] );
@@ -1506,15 +1507,11 @@ void SV_ShutdownGameProgs( void ) {
 }
 
 static void SV_InitGameVM( qboolean restart, int matchState ) {
-	void    *engineCallbacks;
-	void    *gameCallbacks;
 	int i;
 
 	sv.entityParsePoint = CM_EntityString();
 
-	engineCallbacks = Scr_NearHook( NULL );
-	gameCallbacks = (void *)VM_Call( vm, GAME_SCRIPT_FAR_HOOK, engineCallbacks );
-	Scr_NearHook( gameCallbacks );
+	Scr_NearHook( (void *)VM_Call( vm, GAME_SCRIPT_FAR_HOOK, Scr_NearHook( NULL ) ) );
 
 	Sys_LoadingKeepAlive();
 	VM_Call( vm, GAME_INIT, svs.time, Com_Milliseconds(), restart, matchState );

@@ -631,6 +631,8 @@ server_mp/sv_game_mp.c:SV_DObjCalcSkel
 server_mp/sv_game_mp.c:SV_DObjDisplayAnim
 server_mp/sv_game_mp.c:SV_DObjDumpInfo
 server_mp/sv_game_mp.c:SV_DObjGetHierarchyBits_m
+server_mp/sv_game_mp.c:SV_DObjSetControlRotTransIndex
+server_mp/sv_game_mp.c:SV_DObjSetRotTransIndex
 server_mp/sv_game_mp.c:SV_GEntityForSvEntity
 server_mp/sv_game_mp.c:SV_GameClientNum
 server_mp/sv_game_mp.c:SV_GameDropClient
@@ -1069,8 +1071,10 @@ xanim/xanim.cpp:XAnimGetTime
 xanim/xanim.cpp:XAnimInit
 xanim/xanim.cpp:XAnimIsLeafNode_m
 xanim/xanim.cpp:XAnimIsPrimitive
+xanim/xanim.cpp:XAnimNotetrackExists_m
 xanim/xanim.cpp:XAnimProcessServerNotify
 xanim/xanim.cpp:XAnimRuntimeTreeSourceTree
+xanim/xanim.cpp:XAnimSetAnimRate_m
 xanim/xanim.cpp:XAnimSetParentNode
 xanim/xanim.cpp:XAnimSetUser
 xanim/xanim.cpp:XAnimSetupSyncNodes
