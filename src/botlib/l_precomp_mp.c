@@ -2138,6 +2138,8 @@ int PC_ReadDollarDirective( void *source ) {
 	return 0;
 }
 
+void PC_UnreadToken( source_t *source, token_t *token );
+
 int __cdecl PC_ReadToken(source_t *source, token_t *token)
 {
   define_t *define;
@@ -2178,7 +2180,7 @@ int __cdecl PC_ReadToken(source_t *source, token_t *token)
         }
         else
         {
-          PC_UnreadSourceToken(source,&newtoken);
+          PC_UnreadToken(source,&newtoken);
         }
       }
     }

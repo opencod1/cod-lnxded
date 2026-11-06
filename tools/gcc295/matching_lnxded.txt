@@ -81,6 +81,7 @@ botlib/l_precomp_mp.c:PC_ReadDirective
 botlib/l_precomp_mp.c:PC_ReadDollarDirective
 botlib/l_precomp_mp.c:PC_ReadLine
 botlib/l_precomp_mp.c:PC_ReadSourceToken
+botlib/l_precomp_mp.c:PC_ReadToken
 botlib/l_precomp_mp.c:PC_ReadTokenHandle
 botlib/l_precomp_mp.c:PC_RemoveAllGlobalDefines
 botlib/l_precomp_mp.c:PC_RemoveGlobalDefine
