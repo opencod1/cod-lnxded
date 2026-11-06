@@ -171,6 +171,16 @@ typedef struct XAnimModelPartNameTable_s {
 #define XANIM_REMAP_SENTINEL        127
 #define XANIM_REMAP_STRING_TYPE     11
 
+#include "../script/scr_local.h"
+#define XANIM_FILENAME_STRING_TYPE   7
+extern int xanim_pendingFilesHandle;
+extern int xanim_poolUsedCount;
+extern int xanim_poolHighWaterCount;
+extern void *FS_GetDataForFile( const char *dir, const char *name, const char *ext );
+extern int ReadQuat( const short *packed, short *out );
+extern int ReadQuat2( const short *packed, short *out );
+#include "xanim_load.inc"
+
 XAnim *__cdecl XAnimAllocTree( int nodeCount, const char *name, void *(__cdecl *alloc)(int) )
 {
     XAnim *tree = (XAnim *)alloc( 8 * nodeCount + 8 );
@@ -2839,6 +2849,28 @@ void __cdecl DObjCalcAnim( DObj *dobj, unsigned int *requestBits )
     }
     return;
 }
+
+#define XANIM_NOTIFY_ARG( x )   ( x )
+extern int __cdecl XAnimSetAnimInternal_m( int nodeIndex, float weight, float blendTime,
+                        float rate, char force, unsigned __int16 notifyName,
+                        __int16 notifyType );
+extern int currentPos;
+extern char *scrSave_readPos;
+extern void *Hunk_ReallocateTempMemory( int size );
+extern void WriteString( unsigned short id );
+extern void __cdecl XAnimUpdateNotifyIndex_m( int node );
+extern void __cdecl XAnimReseedTiming_m( int nodeIndex, int forceClear );
+extern void __cdecl cand_XAnimSeedParentChain( int node, float blendTime );
+extern void __cdecl XAnimSetAnimKnobInternal_m( XAnimTree *tree, int node,
+                                   float weight, float blendTime, float rate,
+                                   unsigned __int16 notifyName,
+                                   __int16 notifyType, int animFlags );
+typedef struct XAnimParts_min_s {
+    unsigned short  pad00[6];
+    unsigned short *partNameHandles;
+} XAnimParts_min;
+
+#include "xanim_tree.inc"
 
 #ifdef __cplusplus
 }

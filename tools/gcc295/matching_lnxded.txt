@@ -923,8 +923,7 @@ xanim/dobj.cpp:DObjNumBones
 xanim/dobj.cpp:DObjRefreshEvalStorageKey
 xanim/dobj.cpp:DObjSkelIsBoneUpToDate
 xanim/dobj.cpp:Scr_FreeGameStringRef_m
-xanim/dobj.cpp:XAnimInit
-xanim/dobj.cpp:XAnimShutdown
+xanim/xanim.cpp:DObjDisplayAnim
 xanim/xanim.cpp:DObjInitServerTime
 xanim/xanim.cpp:XAnimGetAnimName
 xanim/xanim.cpp:XAnimGetAnimTreeDebugName_m
@@ -932,11 +931,17 @@ xanim/xanim.cpp:XAnimGetAnimTreeSize
 xanim/xanim.cpp:XAnimGetChildIndex_m
 xanim/xanim.cpp:XAnimGetClientNotifies_m
 xanim/xanim.cpp:XAnimGetNumChildren_m
+xanim/xanim.cpp:XAnimGetPoolHighWaterBytes
+xanim/xanim.cpp:XAnimGetPoolUsedBytes
+xanim/xanim.cpp:XAnimInit
+xanim/xanim.cpp:XAnimIsLeafNode_m
+xanim/xanim.cpp:XAnimIsPrimitive
 xanim/xanim.cpp:XAnimProcessServerNotify
 xanim/xanim.cpp:XAnimRuntimeTreeSourceTree
-xanim/xmodel.cpp:DObjDisplayAnim
-xanim/xmodel.cpp:XAnimIsLeafNode_m
-xanim/xmodel.cpp:XAnimSetUser
+xanim/xanim.cpp:XAnimSetUser
+xanim/xanim.cpp:XAnimSetupSyncNodes
+xanim/xanim.cpp:XAnimShutdown
+xanim/xanim.cpp:cand_XAnimWriteInfo
 xanim/xmodel.cpp:XModelBad
 xanim/xmodel.cpp:XModelBoneNames
 xanim/xmodel.cpp:XModelEnforceExist
@@ -952,6 +957,7 @@ xanim/xmodel.cpp:XModelPartsFree
 xanim/xmodel.cpp:XModelSetTestLodDist
 xanim/xmodel.cpp:XModelSetTestLods
 xanim/xmodel.cpp:XModelSurfsFree
+xanim/xmodel.cpp:XModel_SetAnimCheck
 xanim/xmodel.cpp:XSurfaceCloneSurface
 xanim/xmodel.cpp:XSurfaceGetBoneIndex
 xanim/xmodel.cpp:XSurfaceGetNumTris
@@ -960,7 +966,6 @@ xanim/xmodel.cpp:XSurfaceGetTexCoordArray
 xanim/xmodel.cpp:XSurfaceGetVertexInfoArray
 xanim/xmodel.cpp:XSurfaceTileMode
 xanim/xmodel.cpp:XSurfaceUnstrip
-xanim/xmodel.cpp:cand_XAnimWriteInfo
 zlib/zlib-1.1.4/adler32.c:adler32
 zlib/zlib-1.1.4/compress.c:compress
 zlib/zlib-1.1.4/compress.c:compress2
