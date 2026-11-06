@@ -960,7 +960,7 @@ qboolean SV_ExecuteClientCommand( const char *cmd, client_t *cl, qboolean client
 		{ NULL,         NULL }
 	};
 
-	xanim_activePoolSlot = 1;
+	XAnimSetUser( 1 );
 
 	Cmd_TokenizeString2( cmd, 0 );
 
@@ -978,7 +978,7 @@ qboolean SV_ExecuteClientCommand( const char *cmd, client_t *cl, qboolean client
 	return clientOK;
 }
 
-static qboolean SV_ClientCommand( msg_t *msg, client_t *cl ) {
+static qboolean SV_ClientCommand( client_t *cl, msg_t *msg ) {
 	int seq;
 	const char  *s;
 	qboolean clientOk;
@@ -1040,7 +1040,7 @@ void SV_ClientThink( client_t *cl, usercmd_t *cmd ) {
 		return;
 	}
 
-	xanim_activePoolSlot = 1;
+	XAnimSetUser( 1 );
 	VM_Call( vm, GAME_CLIENT_THINK, (int)( cl - svs.clients ) );
 }
 
@@ -1098,7 +1098,7 @@ static void SV_UserMove( qboolean delta, client_t *cl, msg_t *msg ) {
 	cl->frames[cl->messageAcknowledge & PACKET_MASK].messageAcked = svs.time;
 
 	if ( cl->state == CS_PRIMED ) {
-		xanim_activePoolSlot = 1;
+		XAnimSetUser( 1 );
 		SV_ClientEnterWorld( cl, &cmds[0] );
 	}
 
@@ -1166,7 +1166,7 @@ int SV_AddTestClient( void ) {
 		return -1;
 	}
 
-	xanim_activePoolSlot = 1;
+	XAnimSetUser( 1 );
 	cl->bIsTestClient = 1;
 	SV_SendClientGameState( cl );
 
@@ -1187,7 +1187,7 @@ void SV_ExecuteClientMessage( client_t *cl, msg_t *msg ) {
 	if ( cl->serverId != sv_rollingServerId && !cl->downloadName[0] ) {
 		if ( ( cl->serverId & 0xF0 ) == ( sv_rollingServerId & 0xF0 ) ) {
 			if ( cl->state == CS_PRIMED ) {
-				xanim_activePoolSlot = 1;
+				XAnimSetUser( 1 );
 				SV_ClientEnterWorld( cl, &cl->lastUsercmd );
 			}
 		} else if ( cl->messageAcknowledge > cl->gamestateMessageNum ) {
@@ -1205,7 +1205,7 @@ void SV_ExecuteClientMessage( client_t *cl, msg_t *msg ) {
 		if ( c != 2 ) {
 			break;
 		}
-		if ( !SV_ClientCommand( &decoded, cl ) ) {
+		if ( !SV_ClientCommand( cl, &decoded ) ) {
 			return;
 		}
 		if ( cl->state == CS_ZOMBIE ) {

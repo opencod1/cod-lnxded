@@ -1496,7 +1496,7 @@ void SV_ShutdownGameProgs( void ) {
 		return;
 	}
 
-	xanim_activePoolSlot = SV_XANIM_POOL_SERVER;
+	XAnimSetUser( 1 );
 	VM_Call( vm, GAME_SHUTDOWN, qfalse );
 	Hunk_ClearToLowMark();
 
@@ -1549,6 +1549,6 @@ qboolean SV_GameCommand( void ) {
 		return qfalse;
 	}
 
-	xanim_activePoolSlot = SV_XANIM_POOL_SERVER;
+	XAnimSetUser( 1 );
 	return VM_Call( vm, GAME_CONSOLE_COMMAND_SV );
 }

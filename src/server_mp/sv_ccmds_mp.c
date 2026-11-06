@@ -208,7 +208,7 @@ static void SV_MapRestart_f( void ) {
 	sv.restarting = qtrue;
 	Cvar_Set( "sv_serverRestarting", "1" );
 
-	xanim_activePoolSlot = 1;
+	XAnimSetUser( 1 );
 	SV_RestartGameProgs( matchState );
 
 	for ( i = 0 ; i < 3 ; i++ ) {

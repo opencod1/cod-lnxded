@@ -480,12 +480,14 @@ int MSG_ReadBit( msg_t *msg ) {
 	return value;
 }
 
-int MSG_WriteBitsCompress( const byte *datasrc, int bytecount, byte *buffdest ) {
+int MSG_WriteBitsCompress( const byte *datasrc, byte *buffdest, int bytecount ) {
 	int offset;
 
 	offset = 0;
-	while ( bytecount-- ) {
-		Huff_offsetTransmit( &msgHuff.compressor, *datasrc++, buffdest, &offset );
+	while ( bytecount ) {
+		Huff_offsetTransmit( &msgHuff.compressor, *datasrc, buffdest, &offset );
+		datasrc++;
+		bytecount--;
 	}
 	return ( offset + 7 ) >> 3;
 }

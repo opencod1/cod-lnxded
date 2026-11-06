@@ -613,6 +613,7 @@ server_mp/sv_ccmds_mp.c:SV_StringUsage_f
 server_mp/sv_ccmds_mp.c:SV_Systeminfo_f
 server_mp/sv_client_mp.c:SV_BeginDownload_f
 server_mp/sv_client_mp.c:SV_ClientEnterWorld
+server_mp/sv_client_mp.c:SV_ClientThink
 server_mp/sv_client_mp.c:SV_CloseDownload
 server_mp/sv_client_mp.c:SV_DelayDropClient
 server_mp/sv_client_mp.c:SV_Disconnect_f
@@ -635,6 +636,7 @@ server_mp/sv_game_mp.c:SV_DObjSetControlRotTransIndex
 server_mp/sv_game_mp.c:SV_DObjSetRotTransIndex
 server_mp/sv_game_mp.c:SV_GEntityForSvEntity
 server_mp/sv_game_mp.c:SV_GameClientNum
+server_mp/sv_game_mp.c:SV_GameCommand
 server_mp/sv_game_mp.c:SV_GameDropClient
 server_mp/sv_game_mp.c:SV_GameSendServerCommand
 server_mp/sv_game_mp.c:SV_GentityNum
@@ -645,6 +647,7 @@ server_mp/sv_game_mp.c:SV_Hunk_AllocInternal
 server_mp/sv_game_mp.c:SV_Hunk_AllocLowAlignInternal
 server_mp/sv_game_mp.c:SV_LocateGameData
 server_mp/sv_game_mp.c:SV_NumForGentity
+server_mp/sv_game_mp.c:SV_ShutdownGameProgs
 server_mp/sv_game_mp.c:SV_SvEntityForGentity
 server_mp/sv_game_mp.c:SV_inPVS
 server_mp/sv_game_mp.c:SV_inPVSIgnorePortals
@@ -657,6 +660,7 @@ server_mp/sv_init_mp.c:SV_GetConfigstring
 server_mp/sv_init_mp.c:SV_GetConfigstringConstPtr_m
 server_mp/sv_init_mp.c:SV_Init
 server_mp/sv_init_mp.c:SV_InitArchivedSnapshot
+server_mp/sv_init_mp.c:SV_SetConfigValueForKey
 server_mp/sv_init_mp.c:SV_SetExpectedHunkUsage
 server_mp/sv_init_mp.c:SV_SetUserinfo
 server_mp/sv_main_mp.c:SV_BotUserMove

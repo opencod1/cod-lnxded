@@ -123,7 +123,7 @@ void SV_SetConfigValueForKey( int start, int max, const char *key, const char *v
 		Com_Error( ERR_DROP, "\x15SV_SetConfigValueForKey: overflow" );
 	}
 
-	SV_SetConfigstring( max + start + i, value );
+	SV_SetConfigstring( start + max + i, value );
 }
 
 void SV_SetUserinfo( int index, const char *userinfo ) {
@@ -462,7 +462,7 @@ void SV_SpawnServer( const char *server ) {
 
 	Com_LoadSoundAliases( va( "maps/mp/%s.bsp", server ), 2 );
 
-	xanim_activePoolSlot = 1;
+	XAnimSetUser( 1 );
 	SV_InitGameProgs( matchState );
 
 	for ( i = 0 ; i < 3 ; i++ ) {

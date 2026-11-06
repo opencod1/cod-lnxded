@@ -923,7 +923,7 @@ void SV_Frame( int msec ) {
 		return;
 	}
 
-	xanim_activePoolSlot = 1;
+	XAnimSetUser( 1 );
 
 	if ( cvar_modifiedFlags & CVAR_SERVERINFO ) {
 		SV_SetConfigstring( CS_SERVERINFO, Cvar_InfoString( CVAR_SERVERINFO ) );

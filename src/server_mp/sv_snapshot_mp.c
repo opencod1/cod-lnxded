@@ -8,7 +8,7 @@ void MSG_WriteBits( msg_t *msg, int value, int bits );
 void MSG_WriteBit0( msg_t *msg );
 void MSG_WriteBit1( msg_t *msg );
 void MSG_WriteString( msg_t *sb, const char *s );
-int MSG_WriteBitsCompress( const byte *datasrc, int bytecount, byte *buffdest );
+int MSG_WriteBitsCompress( const byte *datasrc, byte *buffdest, int bytecount );
 void MSG_WriteDeltaEntity( msg_t *msg, const byte *from, const byte *to, qboolean force );
 void MSG_WriteDeltaClient( msg_t *msg, const byte *from, const byte *to, qboolean force );
 void MSG_WriteDeltaPlayerstate( msg_t *msg, const byte *from, const byte *to );
@@ -1051,7 +1051,7 @@ void SV_SendMessageToClient( msg_t *msg, client_t *client ) {
 	byte outBuf[MAX_MSGLEN];
 
 	*(int *)outBuf = *(const int *)msg->data;
-	len = 4 + MSG_WriteBitsCompress( msg->data + 4, msg->cursize - 4, outBuf + 4 );
+	len = 4 + MSG_WriteBitsCompress( msg->data + 4, outBuf + 4, msg->cursize - 4 );
 
 	if ( client->dropReason ) {
 		SV_DropClient( client, client->dropReason );
