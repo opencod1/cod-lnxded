@@ -154,7 +154,7 @@ static jmp_buf         *scrVmErrorFrame;
 #endif
 
 #define VAR_NODE( id )          ( &scrVarNodes[ (id) ] )
-#define VAR_TYPEOF( id )        ( (int)( scrVarNodes[ (id) ].status & VAR_STATUS_TYPE_MASK ) )
+#define VAR_TYPEOF( id )        GetVarType( id )
 #define VAR_NAMEOF( id )        ( scrVarNodes[ (id) ].status >> VAR_STATUS_NAME_SHIFT )
 
 #define SCR_REFSTRING( h )      ( (scrStringEntry_t *)( (scrMemBlock_t *)GetRefString_var + (h) ) )
@@ -267,10 +267,10 @@ typedef void (*scrBuiltinMethod_t)( int entnum );
 #else
 #define VM_FISTP( i, f, bias )  { ( i ) = Q_FISTP( (double)( f ) + ( bias ) ); }
 #endif
-#define VM_FAST_ROUND( out, value ) \
-	{ float vmF_ = ( value ); double vmBias_ = 9.313225746154785e-10; int vmI_; \
-	  VM_FISTP( vmI_, vmF_, vmBias_ ) \
-	  ( out ) = vmI_; }
+static __inline int FastRound( float f ) {
+	return (int)( f + 9.313225746154785e-10f );
+}
+#define VM_FAST_ROUND( out, value ) ( out ) = FastRound( value )
 
 /* VM_ReleaseInParams: the builtin's parameters, through scrVmPub_top */
 #define VM_RELEASE_TOP()    RemoveRefToValue__FP13VariableValue( scrVmPub_top )
@@ -591,7 +591,7 @@ static void ClearVector( VariableValue *values ) {
 	int i;
 
 	for ( i = 2; i >= 0; --i ) {
-		RemoveRefToValue( values[i].type, values[i].u );
+		RemoveRefToValue__FP13VariableValue( &values[i] );
 	}
 	values[0].type = VAR_UNDEFINED;
 }
@@ -745,15 +745,15 @@ bool CheckEquality( VariableValue *left, VariableValue *right ) {
 static unsigned short VM_Execute( VariableValue * VM_VOLATILE top, const char * VM_VOLATILE codePos,
 								  unsigned short VM_VOLATILE thread, unsigned short currentObject,
 								  VariableValue *stackBase ) {
-	VM_VOLATILE int             devDepth = 0;
-	VM_VOLATILE char            opcode;
-	VM_VOLATILE unsigned short  fieldValueId;
-	VM_VOLATILE int             caseCount;
+	unsigned short              fieldValueId;
+	int                         caseCount;
 	VariableValue               tempValue;
 	VariableValue              *startTop;
+	unsigned int                caseValue;
+	char                        opcode;
+	int                         devDepth = 0;
 	const char                 *target;
 	unsigned short              id;
-	unsigned int                caseValue;
 	int                         count;
 	float                      *vec;
 	float                       waitTime;
@@ -762,7 +762,7 @@ static unsigned short VM_Execute( VariableValue * VM_VOLATILE top, const char * 
 
 	VM_ERROR_FRAME_PUSH();
 
-	for ( ;; ) {
+	retry:
 		VM_TRY {
 	next_opcode:
 		opcode = *codePos++;
@@ -787,16 +787,38 @@ static unsigned short VM_Execute( VariableValue * VM_VOLATILE top, const char * 
 			top--;
 			thread = top->u.halfword.lo;
 			top->type = VAR_UNDEFINED;
-			if ( !IsFieldObject( GetSelf( thread ) ) ) {
-				goto thread_end;
+			if ( IsFieldObject( GetSelf( thread ) ) ) {
+				goto next_opcode;
 			}
-			goto next_opcode;
+
+		thread_end:
+			/* shared with OP_Return and the infinite loop check, when the caller's self is dead.
+			   Every frame down to stackBase is killed, with no self check on the lower frames. */
+			KillThread( thread );
+			while ( top->type != VAR_CODEPOS ) {
+				RemoveRefToValue__FP13VariableValue( top );
+				top--;
+			}
+			scrVmGlob_funcCount--;
+			if ( top == stackBase ) {
+				stackBase[1].type = VAR_UNDEFINED;
+				VM_ERROR_FRAME_POP();
+				return thread;
+			}
+			RemoveRefToObject( thread );
+			codePos = top->u.codePosValue;
+			top--;
+			thread = top->u.halfword.lo;
+			top->type = VAR_UNDEFINED;
+			goto thread_end;
 
 		case OP_Return:
 			KillThread( thread );
 			tempValue = *top;
-			while ( ( --top )->type != VAR_CODEPOS ) {
+			top--;
+			while ( top->type != VAR_CODEPOS ) {
 				RemoveRefToValue__FP13VariableValue( top );
+				top--;
 			}
 			scrVmGlob_funcCount--;
 			if ( top == stackBase ) {
@@ -829,7 +851,7 @@ static unsigned short VM_Execute( VariableValue * VM_VOLATILE top, const char * 
 		case OP_GetFloat:
 			top++;
 			top->type = VAR_FLOAT;
-			top->u.intValue = *(const int *)codePos;
+			top->u.floatValue = *(const float *)codePos;
 			codePos += 4;
 			goto next_opcode;
 
@@ -945,8 +967,7 @@ static unsigned short VM_Execute( VariableValue * VM_VOLATILE top, const char * 
 
 		case OP_EmptyArray:
 			top++;
-			top->type = VAR_OBJECT;
-			top->u.halfword.lo = Scr_AllocArray();
+			GetEmptyArray( top );
 			goto next_opcode;
 
 		case OP_GetField:
@@ -1023,7 +1044,13 @@ static unsigned short VM_Execute( VariableValue * VM_VOLATILE top, const char * 
 					top--;
 				} while ( --count );
 			}
-			goto builtin_return;
+			if ( scrVmPub_inparamcount ) {
+				scrVmPub_inparamcount = 0;
+			} else {
+				top++;
+				top->type = VAR_UNDEFINED;
+			}
+			goto next_opcode;
 
 		case OP_CallBuiltinMethod:
 			scrVmPub_outparamcount = *(const unsigned char *)codePos;
@@ -1101,7 +1128,8 @@ builtin_return:
 		case OP_CallFunction:
 			RemoveRefToObject( thread );
 			if ( scrVmGlob_funcCount < SCR_VM_MAX_CALL_DEPTH ) {
-				scrVmGlob_callStack[ scrVmGlob_funcCount++ ] = codePos;
+				scrVmGlob_callStack[ scrVmGlob_funcCount ] = codePos;
+				scrVmGlob_funcCount++;
 				fieldValueId = GetSelf( thread );
 				AddRefToObject( fieldValueId );
 				thread = AllocThread( fieldValueId );
@@ -1138,7 +1166,8 @@ builtin_return:
 			if ( top->type == VAR_OBJECT ) {
 				if ( IsFieldObject( top->u.halfword.lo ) ) {
 					if ( scrVmGlob_funcCount < SCR_VM_MAX_CALL_DEPTH ) {
-						scrVmGlob_callStack[ scrVmGlob_funcCount++ ] = codePos;
+						scrVmGlob_callStack[ scrVmGlob_funcCount ] = codePos;
+						scrVmGlob_funcCount++;
 						thread = AllocThread( top->u.halfword.lo );
 						top--;
 						( top - *(const int *)( codePos + 4 ) )->type = VAR_CODEPOS;
@@ -1161,7 +1190,8 @@ builtin_return:
 				if ( top->type == VAR_OBJECT ) {
 					if ( IsFieldObject( top->u.halfword.lo ) ) {
 						if ( scrVmGlob_funcCount < SCR_VM_MAX_CALL_DEPTH ) {
-							scrVmGlob_callStack[ scrVmGlob_funcCount++ ] = codePos;
+							scrVmGlob_callStack[ scrVmGlob_funcCount ] = codePos;
+							scrVmGlob_funcCount++;
 							thread = AllocThread( top->u.halfword.lo );
 							top--;
 							( top - *(const int *)codePos )->type = VAR_CODEPOS;
@@ -1184,15 +1214,15 @@ builtin_return:
 
 		case OP_ThreadCallFunction:
 			if ( scrVmGlob_funcCount < SCR_VM_MAX_CALL_DEPTH ) {
-				scrVmGlob_callStack[ scrVmGlob_funcCount++ ] = codePos;
+				scrVmGlob_callStack[ scrVmGlob_funcCount ] = codePos;
+				scrVmGlob_funcCount++;
 				fieldValueId = GetSelf( thread );
 				AddRefToObject( fieldValueId );
 				fieldValueId = AllocThread( fieldValueId );
 				startTop = top - *(const int *)( codePos + 4 );
 				caseCount = startTop->type;
 				startTop->type = VAR_CODEPOS;
-				id = VM_Execute( top, *(const char * const *)codePos, fieldValueId, fieldValueId, startTop );
-				RemoveRefToObject( id );
+				RemoveRefToObject( VM_Execute( top, *(const char * const *)codePos, fieldValueId, fieldValueId, startTop ) );
 				startTop->type = caseCount;
 				top = startTop + 1;
 				codePos += 8;
@@ -1204,7 +1234,8 @@ builtin_return:
 		case OP_ThreadCallPointer:
 			if ( top->type == VAR_FUNCTION ) {
 				if ( scrVmGlob_funcCount < SCR_VM_MAX_CALL_DEPTH ) {
-					scrVmGlob_callStack[ scrVmGlob_funcCount++ ] = codePos;
+					scrVmGlob_callStack[ scrVmGlob_funcCount ] = codePos;
+					scrVmGlob_funcCount++;
 					target = top->u.codePosValue;
 					top--;
 					fieldValueId = GetSelf( thread );
@@ -1213,8 +1244,7 @@ builtin_return:
 					startTop = top - *(const int *)codePos;
 					caseCount = startTop->type;
 					startTop->type = VAR_CODEPOS;
-					id = VM_Execute( top, target, fieldValueId, fieldValueId, startTop );
-					RemoveRefToObject( id );
+					RemoveRefToObject( VM_Execute( top, target, fieldValueId, fieldValueId, startTop ) );
 					startTop->type = caseCount;
 					top = startTop + 1;
 					codePos += 4;
@@ -1229,14 +1259,14 @@ builtin_return:
 			if ( top->type == VAR_OBJECT ) {
 				if ( IsFieldObject( top->u.halfword.lo ) ) {
 					if ( scrVmGlob_funcCount < SCR_VM_MAX_CALL_DEPTH ) {
-						scrVmGlob_callStack[ scrVmGlob_funcCount++ ] = codePos;
+						scrVmGlob_callStack[ scrVmGlob_funcCount ] = codePos;
+						scrVmGlob_funcCount++;
 						fieldValueId = AllocThread( top->u.halfword.lo );
 						top--;
 						startTop = top - *(const int *)( codePos + 4 );
 						caseCount = startTop->type;
 						startTop->type = VAR_CODEPOS;
-						id = VM_Execute( top, *(const char * const *)codePos, fieldValueId, fieldValueId, startTop );
-						RemoveRefToObject( id );
+						RemoveRefToObject( VM_Execute( top, *(const char * const *)codePos, fieldValueId, fieldValueId, startTop ) );
 						startTop->type = caseCount;
 						top = startTop + 1;
 						codePos += 8;
@@ -1256,16 +1286,16 @@ builtin_return:
 				target = top->u.codePosValue;
 				top--;
 				if ( top->type == VAR_OBJECT ) {
-					if ( (qboolean)( ( scrVarNodes[ top->u.halfword.lo ].status & VAR_STATUS_TYPE_MASK ) < VAR_ARRAY ) ) {
+					if ( IsFieldObject( top->u.halfword.lo ) ) {
 						if ( scrVmGlob_funcCount < SCR_VM_MAX_CALL_DEPTH ) {
-							scrVmGlob_callStack[ scrVmGlob_funcCount++ ] = codePos;
+							scrVmGlob_callStack[ scrVmGlob_funcCount ] = codePos;
+							scrVmGlob_funcCount++;
 							fieldValueId = AllocThread( top->u.halfword.lo );
 							top--;
 							startTop = top - *(const int *)codePos;
 							caseCount = startTop->type;
 							startTop->type = VAR_CODEPOS;
-							id = VM_Execute( top, target, fieldValueId, fieldValueId, startTop );
-							RemoveRefToObject( id );
+							RemoveRefToObject( VM_Execute( top, target, fieldValueId, fieldValueId, startTop ) );
 							startTop->type = caseCount;
 							top = startTop + 1;
 							codePos += 4;
@@ -1384,6 +1414,10 @@ builtin_return:
 			}
 			Scr_ErrorNoArg_m();
 
+		case OP_Jump:
+			codePos += *(const int *)codePos;
+			goto next_opcode;
+
 		case OP_JumpBack:
 		jump_back:
 			if ( (int)( Scr_ReadTsc() - scrVmGlob_loopTick ) >= 0 ) {
@@ -1402,26 +1436,7 @@ builtin_return:
 				Scr_PrintPrevCodePos( codePos, 0 );
 				scrVmGlob_loopTick = Scr_ReadTsc();
 
-		thread_end:
-				for ( ;; ) {
-					KillThread( thread );
-					while ( top->type != VAR_CODEPOS ) {
-						RemoveRefToValue__FP13VariableValue( top );
-						top--;
-					}
-					scrVmGlob_funcCount--;
-					if ( top == stackBase ) {
-						stackBase[1].type = VAR_UNDEFINED;
-						VM_ERROR_FRAME_POP();
-						return thread;
-					}
-					RemoveRefToObject( thread );
-					codePos = top->u.codePosValue;
-					top--;
-					thread = top->u.halfword.lo;
-					top->type = VAR_UNDEFINED;
-					continue;
-				}
+				goto thread_end;
 			}
 			Scr_TerminalError( "potential infinite loop in script" );
 
@@ -1476,7 +1491,6 @@ builtin_return:
 				goto next_opcode;
 			}
 			Scr_ErrorNoArg_m();
-			goto op_jump;
 
 		case OP_Inequality:
 			top--;
@@ -1491,12 +1505,12 @@ builtin_return:
 					goto next_opcode;
 				case VAR_FLOAT:
 					top->type = VAR_INTEGER;
-					top->u.intValue = CM_Q_fabs( top->u.floatValue - top[1].u.floatValue ) >= SCR_FLOAT_EQ_EPSILON;
+					top->u.intValue = (float)fabs( top->u.floatValue - top[1].u.floatValue ) >= SCR_FLOAT_EQ_EPSILON;
 					goto next_opcode;
 				case VAR_STRING:
 				case VAR_ISTRING:
-					caseCount = top->u.stringValue != top[1].u.stringValue;
 					top->type = VAR_INTEGER;
+					caseCount = top->u.stringValue != top[1].u.stringValue;
 					SL_RemoveRefToString( top->u.stringValue );
 					SL_RemoveRefToString( top[1].u.stringValue );
 					top->u.intValue = caseCount;
@@ -1511,8 +1525,8 @@ builtin_return:
 					top->u.intValue = caseCount;
 					goto next_opcode;
 				case VAR_OBJECT:
-					caseCount = top->u.halfword.lo != top[1].u.halfword.lo;
 					top->type = VAR_INTEGER;
+					caseCount = top->u.halfword.lo != top[1].u.halfword.lo;
 					RemoveRefToObject( top->u.halfword.lo );
 					RemoveRefToObject( top[1].u.halfword.lo );
 					top->u.intValue = caseCount;
@@ -1616,10 +1630,13 @@ builtin_return:
 				top->u.floatValue += top[1].u.floatValue;
 				goto next_opcode;
 			case VAR_STRING:
-				count = VM_ConcatenateStrings( top );
-				SL_RemoveRefToString( top->u.stringValue );
-				SL_RemoveRefToString( top[1].u.stringValue );
-				top->u.stringValue = count;
+				{
+					unsigned short stringValue = VM_ConcatenateStrings( top );
+
+					SL_RemoveRefToString( top->u.stringValue );
+					SL_RemoveRefToString( top[1].u.stringValue );
+					top->u.stringValue = stringValue;
+				}
 				goto next_opcode;
 			case VAR_VECTOR:
 				vec = AllocVector();
@@ -1633,11 +1650,6 @@ builtin_return:
 			default:
 				goto unmatching_types;
 			}
-
-		case OP_Jump:
-		op_jump:
-			codePos += *(const int *)codePos;
-			goto next_opcode;
 
 		case OP_Minus:
 			top--;
@@ -1692,7 +1704,7 @@ builtin_return:
 					top->u.floatValue /= top[1].u.floatValue;
 					goto next_opcode;
 				}
-				top->u.intValue = 0;
+				top->u.floatValue = 0.0f;
 				Scr_Error( "divide by 0" );
 			default:
 				goto unmatching_types;
@@ -1721,13 +1733,12 @@ builtin_return:
 				Scr_Error( "waittill not allowed in /# ... #/ comment (call as a thread to fix)" );
 			}
 			if ( top->type == VAR_OBJECT ) {
-				id = top->u.halfword.lo;
-				if ( IsFieldObject( id ) ) {
+				if ( IsFieldObject( top->u.halfword.lo ) ) {
 					if ( top[-1].type == VAR_STRING ) {
 						unsigned short stringValue = top[-1].u.stringValue;
-						id = GetArray( GetVariable( GetArray( GetVariable( id, SCR_NAME_NOTIFY_LIST ) ),
-														stringValue ) );
-						GetObjectVariable( id, currentObject );
+
+						GetObjectVariable( GetArray( GetVariable( GetArray( GetVariable( top->u.halfword.lo, SCR_NAME_NOTIFY_LIST ) ),
+																  stringValue ) ), currentObject );
 						tempValue.type = VAR_OBJECT;
 						tempValue.u.halfword.lo = top->u.halfword.lo;
 						SetNewVariableValue( GetObjectVariable(
@@ -1752,10 +1763,9 @@ builtin_return:
 
 		case OP_Notify:
 			if ( top->type == VAR_OBJECT ) {
-				id = top->u.halfword.lo;
-				if ( IsFieldObject( id ) ) {
+				if ( IsFieldObject( top->u.halfword.lo ) ) {
 					if ( top[-1].type == VAR_STRING ) {
-						VM_Notify( id, top[-1].u.stringValue, top - 2 );
+						VM_Notify( top->u.halfword.lo, top[-1].u.stringValue, top - 2 );
 						while ( top->type != VAR_CODEPOS ) {
 							RemoveRefToValue__FP13VariableValue( top );
 							top--;
@@ -1776,20 +1786,22 @@ builtin_return:
 			if ( top->type == VAR_OBJECT ) {
 				if ( IsFieldObject( top->u.halfword.lo ) ) {
 					if ( top[-1].type == VAR_STRING ) {
-						fieldValueId = top[-1].u.stringValue;
+						short stringValue = top[-1].u.stringValue;
+						unsigned int idl;
+
 						AddRefToObject( currentObject );
-						id = AllocThread( currentObject );
+						idl = AllocThread( currentObject );
 						GetObjectVariable( GetArray( GetVariable( GetArray( GetVariable( top->u.halfword.lo,
 																						 SCR_NAME_NOTIFY_LIST ) ),
-																fieldValueId ) ), id );
-						RemoveRefToObject( id );
+																stringValue ) ), idl );
+						RemoveRefToObject( idl );
 						tempValue.type = VAR_OBJECT;
 						tempValue.u.halfword.lo = top->u.halfword.lo;
 						SetNewVariableValue( GetObjectVariable( GetArray( GetObjectVariable( scrVarPub_pauseArrayId,
-																							 currentObject ) ), id ),
+																							 currentObject ) ), idl ),
 											 &tempValue );
-						SetThreadNotifyName( id, fieldValueId );
-						SL_RemoveRefToString( fieldValueId );
+						SetThreadNotifyName( idl, stringValue );
+						SL_RemoveRefToString( stringValue );
 						top -= 2;
 						goto next_opcode;
 					}
@@ -1854,9 +1866,9 @@ builtin_return:
 
 		case OP_DevBlockBegin:
 			scrVmGlob_devCallStack[ scrVmGlob_funcCount ] = codePos;
-			target = (const char *)SCR_DEV_PATCH_TABLE[ codePos - SCR_PROGRAM_BASE - 1 ];
-			scrVmGlob_devOpcode[ scrVmGlob_funcCount ] = *target;
-			codePos = target + 1;
+			codePos = (const char *)SCR_DEV_PATCH_TABLE[ codePos - 1 - SCR_PROGRAM_BASE ];
+			scrVmGlob_devOpcode[ scrVmGlob_funcCount ] = *codePos;
+			codePos++;
 			devDepth++;
 			goto next_opcode;
 
@@ -1914,13 +1926,15 @@ builtin_return:
 
 		case OP_StoreRef:
 			VM_RELEASE_IN_PARAMS();
-			scrVarPub_error_index = 0;
 			top--;
+			scrVarPub_error_index = 0;
 			break;
 
 		case OP_CallBuiltin:
 			if ( scrVarPub_error_index > 0 ) {
-				scrVarPub_error_index = scrVmPub_outparamcount - scrVarPub_error_index + 1;
+				int i = scrVarPub_error_index - 1;
+
+				scrVarPub_error_index = scrVmPub_outparamcount - i;
 			}
 			codePos += sizeof( scrBuiltinFunc_t );
 			VM_RELEASE_IN_PARAMS();
@@ -1930,7 +1944,9 @@ builtin_return:
 
 		case OP_CallBuiltinMethod:
 			if ( scrVarPub_error_index > 0 ) {
-				scrVarPub_error_index = scrVmPub_outparamcount - scrVarPub_error_index + 2;
+				int i = scrVarPub_error_index - 2;
+
+				scrVarPub_error_index = scrVmPub_outparamcount - i;
 			} else if ( scrVarPub_error_index < 0 ) {
 				scrVarPub_error_index = 1;
 			}
@@ -2007,8 +2023,8 @@ builtin_return:
 			break;
 
 		case OP_Wait:
-			scrVarPub_error_index = 1;
 			top--;
+			scrVarPub_error_index = 1;
 			break;
 
 		case OP_BitNot:
@@ -2048,8 +2064,8 @@ builtin_return:
 
 		case OP_Switch:
 			RemoveRefToValue__FP13VariableValue( top );
-			codePos += caseCount * SCR_SWITCH_ENTRY;
 			top--;
+			codePos += caseCount * SCR_SWITCH_ENTRY;
 			break;
 
 		default:
@@ -2061,7 +2077,7 @@ builtin_return:
 		scrVarPub_error_message = NULL;
 		scrVmGlob_dialog_error_message = NULL;
 		scrVarPub_error_index = 0;
-	}
+		goto retry;
 }
 
 void VM_ArchiveStack( int count, const char *codePos, unsigned short thread,

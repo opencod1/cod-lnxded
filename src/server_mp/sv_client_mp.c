@@ -1145,7 +1145,7 @@ int SV_AddTestClient( void ) {
 			 "\\color\\4\\head\\default\\model\\multi\\snaps\\20\\rate\\5000"
 			 "\\name\\bot%d\\protocol\\%d\"",
 			 sv_testClientCounter, PROTOCOL_VERSION );
-	Cmd_TokenizeString2( userinfo, 0 );
+	Cmd_TokenizeString( userinfo );
 
 	memset( &adr, 0, sizeof( adr ) );
 	adr.type = NA_BOT;
