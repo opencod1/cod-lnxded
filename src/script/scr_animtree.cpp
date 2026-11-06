@@ -186,11 +186,13 @@ void Scr_EmitAnimation( char *animRef, unsigned short animName, unsigned int sou
 	Scr_EmitAnimationInternal( animRef, animName, scrAnimPub_currentUsingTree, sourcePos );
 }
 
+#ifndef __cplusplus
 int Scr_EmitAnimation__FPcUsUi( char *animRef, unsigned short animName,
 								unsigned int sourcePos ) {
 	Scr_EmitAnimation( animRef, animName, sourcePos );
 	return 0;
 }
+#endif
 
 static const unsigned int animTreeHighByteAlnum[4] = {
 	0xFEF6BFFF, 0x6BFFBDBF, 0xDDFF9FFF, 0x0FDE77F9

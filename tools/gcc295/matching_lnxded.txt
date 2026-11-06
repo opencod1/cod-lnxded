@@ -478,6 +478,7 @@ script/scr_compiler.cpp:EmitPostScriptFunction
 script/scr_compiler.cpp:EmitPostScriptFunctionPointer
 script/scr_compiler.cpp:EmitPostScriptThread
 script/scr_compiler.cpp:EmitPostScriptThreadPointer
+script/scr_compiler.cpp:EmitPrimitiveExpression
 script/scr_compiler.cpp:EmitPrimitiveExpressionFieldObject
 script/scr_compiler.cpp:EmitPrimitiveExpressionList
 script/scr_compiler.cpp:EmitSafeSetVariableField
@@ -492,6 +493,7 @@ script/scr_compiler.cpp:EmitWaittillStatement
 script/scr_compiler.cpp:EmitWaittillmatchStatement
 script/scr_compiler.cpp:EmitWhileStatement
 script/scr_compiler.cpp:Scr_InitDeveloperOpcodes__Fv
+script/scr_compiler.cpp:Scr_InsertDeveloperOpcodes__Fv
 script/scr_compiler.cpp:Scr_ShutdownDeveloperOpcodes__Fv
 script/scr_compiler.cpp:Scr_TransferStatementListToDeveloperBuffer
 script/scr_compiler.cpp:SpecifyThread
@@ -570,6 +572,7 @@ script/scr_variable.cpp:AddRefToValue
 script/scr_variable.cpp:AddRefToVector
 script/scr_variable.cpp:AllocVector
 script/scr_variable.cpp:FindArrayVariable
+script/scr_variable.cpp:FindEntityId
 script/scr_variable.cpp:FindObject
 script/scr_variable.cpp:FindObjectVariable
 script/scr_variable.cpp:FindVariable
@@ -584,6 +587,7 @@ script/scr_variable.cpp:GetObjectVariable
 script/scr_variable.cpp:GetSelf
 script/scr_variable.cpp:GetThreadNotifyName
 script/scr_variable.cpp:GetVarType
+script/scr_variable.cpp:GetVariable
 script/scr_variable.cpp:GetVariableKeyObject
 script/scr_variable.cpp:GetVariableName
 script/scr_variable.cpp:GetVariableValue

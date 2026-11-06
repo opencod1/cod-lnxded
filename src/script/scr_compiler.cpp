@@ -340,6 +340,7 @@ extern bool Scr_IsIdentifier( const char *name );
 extern void         *Scr_GetFunction( const char **name, int *developerOnly );
 extern void         *Scr_GetMethod( const char **name, int *developerOnly );
 
+extern void          Scr_EmitAnimation( char *animRef, unsigned short animName, unsigned int sourcePos );
 extern void          Scr_EmitAnimationInternal( char *animRef, unsigned short animName,
 												unsigned short tree, unsigned int sourcePos );
 extern unsigned short Scr_UsingTreeInternal( const char *name, int *animTreeValue );
@@ -668,19 +669,19 @@ static void EmitClearArray( sval_pos_t arraySourcePos, sval_pos_t indexSourcePos
 }
 
 static void EmitAnimation( sval_u string, sval_u sourcePos ) {
+	char   *pos;
+	sval_u  name;
+	sval_u  src;
+
 	EmitOpcode( OP_GetAnimation, 1, LOCALDEPTH_NONE );
 	EmitInteger( -1 );
 	AddOpcodePos( sourcePos.sourcePosValue );
 
-	if ( !scrAnimPub_currentAnimTree ) {
-		CompileError( sourcePos.sourcePosValue, "#using_animtree was not specified" );
-	} else {
-		Scr_EmitAnimationInternal( (char *)scrCompileGlob_codePos,
-								   (unsigned short)string.stringValue,
-								   scrAnimPub_currentAnimTree,
-								   sourcePos.sourcePosValue );
-	}
-	CompileRemoveRefToString( (unsigned short)string.stringValue );
+	pos = (char *)scrCompileGlob_codePos;
+	name = string;
+	src = sourcePos;
+	Scr_EmitAnimation( pos, name.stringValue, src.sourcePosValue );
+	CompileRemoveRefToString( name.stringValue );
 }
 
 static void EmitFieldVariable( sval_u objectNode, sval_u string, sval_u sourcePos ) {
@@ -1418,8 +1419,7 @@ static void EmitPrimitiveExpression( sval_arg_t node ) {
 		EmitGetInteger( -(int)n[1] );
 		break;
 	case SVAL_NEG_FLOAT_LITERAL:
-		f = -*(float *)&n[1];
-		EmitGetFloat( f );
+		EmitGetFloat( -*(float *)&n[1] );
 		break;
 	case SVAL_STRING:
 		EmitGetString( (unsigned short)n[1] );
@@ -2216,6 +2216,7 @@ static void EmitSwitchStatement( sval_u valueNode, sval_u bodyNode, sval_u sourc
 	scrCaseTableEntry_t    *table;
 	scrCaseRecord_t        *record;
 	int                     caseCount;
+	scrCaseTableEntry_t    *next;
 	int                     index;
 
 	caseAllowed    = scrCompileGlob_caseAllowed;
@@ -2265,18 +2266,20 @@ static void EmitSwitchStatement( sval_u valueNode, sval_u bodyNode, sval_u sourc
 	}
 
 	*(unsigned short *)( (char *)table - 2 ) = (unsigned short)caseCount;
-	qsort_m( table, (unsigned int)caseCount, sizeof( scrCaseTableEntry_t ), CompareCaseInfo );
+	qsort( table, (unsigned int)caseCount, sizeof( scrCaseTableEntry_t ), CompareCaseInfo );
 
-	for ( index = 1; index < caseCount; index++, table++ ) {
-		if ( table[0].value != table[1].value ) {
-			continue;
-		}
-		for ( record = (scrCaseRecord_t *)scrCompileGlob_caseList;
-			  record; record = record->next ) {
-			if ( record->value == table[0].value ) {
-				CompileError( record->sourcePos, "duplicate case expression" );
+	while ( caseCount > 1 ) {
+		caseCount--;
+		next = table + 1;
+		if ( table->value == next->value ) {
+			for ( record = (scrCaseRecord_t *)scrCompileGlob_caseList;
+				  record; record = record->next ) {
+				if ( record->value == table->value ) {
+					CompileError( record->sourcePos, "duplicate case expression" );
+				}
 			}
 		}
+		table = next;
 	}
 
 	ConnectBreakStatements();
@@ -2549,12 +2552,12 @@ void Scr_InsertDeveloperOpcodes__Fv( void ) {
 	}
 
 	while ( scrCompileGlob_stringFixups ) {
-		fixup = (scrStringFixup_t *)scrCompileGlob_stringFixups;
-		if ( *fixup->codePos ) {
-			*fixup->codePos = SL_TransferToCanonicalString( *fixup->codePos );
+		if ( *( (scrStringFixup_t *)scrCompileGlob_stringFixups )->codePos ) {
+			*( (scrStringFixup_t *)scrCompileGlob_stringFixups )->codePos =
+				SL_TransferToCanonicalString( *( (scrStringFixup_t *)scrCompileGlob_stringFixups )->codePos );
 		}
-		next = fixup->next;
-		free( fixup );
+		next = ( (scrStringFixup_t *)scrCompileGlob_stringFixups )->next;
+		free( scrCompileGlob_stringFixups );
 		scrCompileGlob_stringFixups = (void *)next;
 	}
 }

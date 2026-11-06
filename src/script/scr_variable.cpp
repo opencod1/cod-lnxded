@@ -669,7 +669,7 @@ unsigned short FindArrayVariableIndex( unsigned short parentId, unsigned int ind
 }
 
 unsigned short FindArrayVariable( unsigned short parentId, int index ) {
-	return scrVarIndirections[ FindArrayVariableIndex( parentId, (unsigned int)index ) ].id;
+	return scrVarIndirections[ FindVariableIndexInternal( parentId, GetInternalVariableIndex( (unsigned int)index ) ) ].id;
 }
 
 unsigned short FindVariable( unsigned short parentId, unsigned int name ) {
@@ -686,7 +686,7 @@ unsigned short GetArrayVariableIndex( unsigned short parentId, unsigned int inde
 }
 
 unsigned short GetArrayVariable( unsigned short parentId, int index ) {
-	return scrVarIndirections[ GetArrayVariableIndex( parentId, (unsigned int)index ) ].id;
+	return scrVarIndirections[ GetVariableIndexInternal( parentId, GetInternalVariableIndex( (unsigned int)index ) ) ].id;
 }
 
 unsigned short GetVariable( unsigned short parentId, unsigned int name ) {
