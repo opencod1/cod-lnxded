@@ -16,7 +16,7 @@ int allocatedmemory;
 int totalmemorysize;
 int numblocks;
 
-extern void *Hunk_AllocAlignInternal( int size, int align );
+extern void *Hunk_AllocInternal( int size );
 
 /*
 =================
@@ -54,7 +54,7 @@ void *GetHunkMemory( unsigned long size ) {
 	void *ptr;
 	unsigned long *memid;
 
-	ptr = (void *) Hunk_AllocAlignInternal( size + sizeof( unsigned long ), 32 );
+	ptr = (void *) Hunk_AllocInternal( size + sizeof( unsigned long ) );
 	if ( !ptr ) {
 		return NULL;
 	}

@@ -264,7 +264,7 @@ char *SV_ExpandNewlines( const char *string ) {
 		}
 		string++;
 	}
-	*( buf + l ) = 0;
+	buf[l] = 0;
 
 	return buf;
 }

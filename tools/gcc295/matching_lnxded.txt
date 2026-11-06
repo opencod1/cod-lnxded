@@ -19,7 +19,9 @@ botlib/l_log_mp.c:Log_Open
 botlib/l_log_mp.c:Log_Shutdown
 botlib/l_log_mp.c:Log_Write
 botlib/l_memory_mp.c:FreeMemory
+botlib/l_memory_mp.c:GetClearedHunkMemory
 botlib/l_memory_mp.c:GetClearedMemory
+botlib/l_memory_mp.c:GetHunkMemory
 botlib/l_memory_mp.c:GetMemory
 botlib/l_memory_mp.c:PrintMemoryLabels
 botlib/l_memory_mp.c:PrintUsedMemorySize
@@ -236,7 +238,9 @@ qcommon/common.c:Com_PrintMessage
 qcommon/common.c:Com_Printf
 qcommon/common.c:Com_PushEvent
 qcommon/common.c:Com_RunAndTimeServerPacket
+qcommon/common.c:Com_SafeClientDObjFree
 qcommon/common.c:Com_SafeMode
+qcommon/common.c:Com_SafeServerDObjFree
 qcommon/common.c:Com_ServerDObjCreate
 qcommon/common.c:Com_ShutdownDObj
 qcommon/common.c:Com_StartupVariable
@@ -314,6 +318,7 @@ qcommon/msg_mp.c:MSG_ReadAngle16
 qcommon/msg_mp.c:MSG_ReadBit
 qcommon/msg_mp.c:MSG_ReadBits
 qcommon/msg_mp.c:MSG_ReadByte
+qcommon/msg_mp.c:MSG_ReadData
 qcommon/msg_mp.c:MSG_ReadDeltaArchivedEntity
 qcommon/msg_mp.c:MSG_ReadDeltaClient
 qcommon/msg_mp.c:MSG_ReadDeltaEntity
@@ -324,6 +329,7 @@ qcommon/msg_mp.c:MSG_ReadDeltaKeyShort
 qcommon/msg_mp.c:MSG_ReadDeltaUsercmdKey
 qcommon/msg_mp.c:MSG_ReadKey
 qcommon/msg_mp.c:MSG_ReadLong
+qcommon/msg_mp.c:MSG_ReadString
 qcommon/msg_mp.c:MSG_WriteAngle
 qcommon/msg_mp.c:MSG_WriteAngle16
 qcommon/msg_mp.c:MSG_WriteBit0
@@ -332,6 +338,8 @@ qcommon/msg_mp.c:MSG_WriteByte
 qcommon/msg_mp.c:MSG_WriteDeltaArchivedEntity
 qcommon/msg_mp.c:MSG_WriteDeltaClient
 qcommon/msg_mp.c:MSG_WriteDeltaEntity
+qcommon/msg_mp.c:MSG_WriteDeltaKeyByte
+qcommon/msg_mp.c:MSG_WriteDeltaKeyShort
 qcommon/msg_mp.c:MSG_WriteLong
 qcommon/msg_mp.c:MSG_WriteShort
 qcommon/msg_mp.c:MSG_initHuffman
@@ -553,6 +561,7 @@ server_mp/sv_init_mp.c:SV_GetConfigstringConstPtr_m
 server_mp/sv_init_mp.c:SV_Init
 server_mp/sv_init_mp.c:SV_InitArchivedSnapshot
 server_mp/sv_init_mp.c:SV_SetUserinfo
+server_mp/sv_main_mp.c:SV_ExpandNewlines
 server_mp/sv_main_mp.c:SV_FlushRedirect
 server_mp/sv_main_mp.c:SV_FreeClientScriptId
 server_mp/sv_main_mp.c:SV_GetClientScore
@@ -560,6 +569,7 @@ server_mp/sv_main_mp.c:SV_MasterGameCompleteStatus
 server_mp/sv_main_mp.c:SV_MasterShutdown
 server_mp/sv_net_chan_mp.c:SV_Netchan_AddOOBProfilePacket
 server_mp/sv_net_chan_mp.c:SV_Netchan_SendOOBPacket
+server_mp/sv_net_chan_mp.c:SV_Netchan_Transmit
 server_mp/sv_net_chan_mp.c:SV_Netchan_TransmitNextFragment
 server_mp/sv_net_chan_mp.c:SV_Netchan_UpdateProfileStats
 server_mp/sv_snapshot_mp.c:SV_GetClientArchiveTime
@@ -583,6 +593,7 @@ universal/com_files.c:FS_FreeFileList
 universal/com_files.c:FS_FullPath_f
 universal/com_files.c:FS_GetFileList
 universal/com_files.c:FS_HandleForFile
+universal/com_files.c:FS_HashFileName
 universal/com_files.c:FS_InitFilesystem
 universal/com_files.c:FS_Initialized
 universal/com_files.c:FS_LanguageHasAssets
@@ -964,6 +975,7 @@ xanim/xmodel.cpp:XSurfaceGetNumTris
 xanim/xmodel.cpp:XSurfaceGetNumVerts
 xanim/xmodel.cpp:XSurfaceGetTexCoordArray
 xanim/xmodel.cpp:XSurfaceGetVertexInfoArray
+xanim/xmodel.cpp:XSurfaceRemapTextureCoordinates
 xanim/xmodel.cpp:XSurfaceTileMode
 xanim/xmodel.cpp:XSurfaceUnstrip
 zlib/zlib-1.1.4/adler32.c:adler32

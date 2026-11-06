@@ -1462,8 +1462,8 @@ void __cdecl XSurfaceRemapTextureCoordinates(XSurface *surface,
         float sourceU = texCoords[sourceUIndex];
         float sourceV = texCoords[sourceVIndex];
 
-        texCoords[0] = sourceU * scale[0] + offset[0];
-        texCoords[1] = sourceV * scale[1] + offset[1];
+        texCoords[0] = scale[0] * sourceU + offset[0];
+        texCoords[1] = scale[1] * sourceV + offset[1];
         texCoords += 2;
     }
 }

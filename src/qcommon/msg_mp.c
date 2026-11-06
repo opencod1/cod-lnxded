@@ -654,7 +654,7 @@ char *MSG_ReadString( msg_t *msg ) {
 		msg_stringBuf[i] = Q_CleanCharacter( (char)c );
 		i++;
 	} while ( i < MAX_STRING_CHARS - 1 );
-	*( msg_stringBuf + i ) = 0;
+	msg_stringBuf[i] = 0;
 	return msg_stringBuf;
 }
 
@@ -706,7 +706,7 @@ void MSG_ReadData( msg_t *msg, void *data, int len ) {
 		memcpy( data, &msg->data[msg->readcount], (size_t)(unsigned int)len );
 		msg->readcount = newcount;
 	} else {
-		memset( data, 0xFF, (size_t)(unsigned int)len );
+		memset( data, -1, (size_t)(unsigned int)len );
 	}
 }
 
@@ -756,7 +756,7 @@ void MSG_WriteDeltaKeyByte( msg_t *msg, int key, int oldV, int newV ) {
 		return;
 	}
 	MSG_WriteBit1( msg );
-	MSG_WriteByte( msg, key ^ newV );
+	MSG_WriteByte( msg, newV ^ key );
 }
 
 int MSG_ReadDeltaKeyByte( msg_t *msg, int key, int oldV ) {
@@ -772,7 +772,7 @@ void MSG_WriteDeltaKeyShort( msg_t *msg, int key, int oldV, int newV ) {
 		return;
 	}
 	MSG_WriteBit1( msg );
-	MSG_WriteShort( msg, key ^ newV );
+	MSG_WriteShort( msg, newV ^ key );
 }
 
 int MSG_ReadDeltaKeyShort( msg_t *msg, int key, int oldV ) {

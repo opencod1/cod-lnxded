@@ -143,7 +143,7 @@ long FS_HashFileName( const char *fname, int hashSize ) {
 		hash += (long)( letter ) * ( i + 119 );
 		i++;
 	}
-	hash = hash ^ ( ( hash ^ ( hash >> 10 ) ) >> 10 );
+	hash = ( hash ^ ( hash >> 10 ) ^ ( hash >> 20 ) );
 	hash &= ( hashSize - 1 );
 	return hash;
 }

@@ -1431,7 +1431,7 @@ void Com_SafeClientDObjFree( int handle, unsigned int releaseTree ) {
 	if ( !index ) {
 		return;
 	}
-	*( com_clientDObjHandles + handle ) = 0;
+	com_clientDObjHandles[handle] = 0;
 
 	com_dobjAllocBits[index >> 2] &= ~( 1 << ( 2 * ( index & 3 ) ) );
 	if ( !( com_dobjAllocBits[index >> 2] & ( 3 << ( 2 * ( index & 3 ) ) ) ) ) {
@@ -1446,7 +1446,7 @@ void Com_SafeServerDObjFree( int handle, unsigned int releaseTree ) {
 	if ( !index ) {
 		return;
 	}
-	*( com_serverDObjHandles + handle ) = 0;
+	com_serverDObjHandles[handle] = 0;
 
 	com_dobjAllocBits[index >> 2] &= ~( 2 << ( 2 * ( index & 3 ) ) );
 	if ( !( com_dobjAllocBits[index >> 2] & ( 3 << ( 2 * ( index & 3 ) ) ) ) ) {

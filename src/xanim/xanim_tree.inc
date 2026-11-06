@@ -346,7 +346,7 @@ void __cdecl XAnimSetGoalWeight_m( XAnimTree *tree, int nodeIndex, float goalWei
 
 void __cdecl XAnimSetAnimKnob_m( unsigned int *tree, int node, float weight,
                                     float blendTime, float rate,
-                                    __int16 notifyName, __int16 notifyType,
+                                    unsigned __int16 notifyName, __int16 notifyType,
                                     int animFlags )
 {
   if ( weight < 0.001f )

@@ -15,7 +15,7 @@ extern void NetProf_UpdateStatistics( netProfileStream_t *pStream );
 #define CG_PROFILE_DRAW_TRAP        15
 
 void SV_Netchan_Encode( client_t *client, byte *data, int length ) {
-	const char  *string;
+	const byte  *string;
 	int i;
 	int index;
 	byte key;
@@ -35,7 +35,7 @@ void SV_Netchan_Encode( client_t *client, byte *data, int length ) {
 }
 
 void SV_Netchan_Decode( client_t *client, byte *data, int length ) {
-	const char  *string;
+	const byte  *string;
 	int i;
 	int index;
 	byte key;

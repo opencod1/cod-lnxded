@@ -522,7 +522,7 @@ int FS_GetModList( char *listbuf, int bufsize ) {
 			Com_Memset( descPath, 0, sizeof( descPath ) );
 			nDescLen = fread( descPath, 1, 48, file );
 			if ( nDescLen >= 0 ) {
-				*( descPath + nDescLen ) = '\0';
+				descPath[nDescLen] = '\0';
 			}
 			FS_FCloseFile( descHandle );
 		} else {
