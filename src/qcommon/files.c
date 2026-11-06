@@ -676,7 +676,7 @@ void FS_SetRestrictions( void ) {
 		return;
 	}
 
-	Cvar_Set2( "fs_restrict", "1", qtrue );
+	Cvar_Set( "fs_restrict", "1" );
 	Com_Printf( "\nRunning in restricted demo mode.\n\n" );
 
 	FS_Shutdown( qfalse );

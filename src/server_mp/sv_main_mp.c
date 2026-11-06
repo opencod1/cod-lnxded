@@ -439,7 +439,7 @@ static qboolean SV_ResolveMaster( cvar_t *master, netadr_t *adr ) {
 	Com_Printf( "Resolving %s\n", master->string );
 	if ( !NET_StringToAdr( master->string, adr ) ) {
 		Com_Printf( "Couldn't resolve address: %s\n", master->string );
-		Cvar_Set2( master->name, "", qtrue );
+		Cvar_Set( master->name, "" );
 		master->modified = qfalse;
 		return qfalse;
 	}
@@ -474,7 +474,7 @@ void SV_MasterHeartbeat( const char *hbname ) {
 			Com_Printf( "Resolving %s\n", sv_master[i]->string );
 			if ( !NET_StringToAdr( sv_master[i]->string, &sv_masterAdr[i] ) ) {
 				Com_Printf( "Couldn't resolve address: %s\n", sv_master[i]->string );
-				Cvar_Set2( sv_master[i]->name, "", qtrue );
+				Cvar_Set( sv_master[i]->name, "" );
 				sv_master[i]->modified = qfalse;
 				continue;
 			}
@@ -844,7 +844,7 @@ void SV_Frame( int msec ) {
 
 	if ( sv_killserver->integer ) {
 		Com_Shutdown( "EXE_SERVERKILLED" );
-		Cvar_Set2( "sv_killserver", "0", qtrue );
+		Cvar_Set( "sv_killserver", "0" );
 		return;
 	}
 
@@ -856,7 +856,7 @@ void SV_Frame( int msec ) {
 	}
 
 	if ( sv_fps->integer < 1 ) {
-		Cvar_Set2( "sv_fps", "10", qtrue );
+		Cvar_Set( "sv_fps", "10" );
 	}
 	frameMsec = 1000 / sv_fps->integer;
 

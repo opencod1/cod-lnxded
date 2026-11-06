@@ -391,7 +391,7 @@ void *SV_Hunk_AllocInternal( int size ) {
 		Com_Error( ERR_DROP, "\x15trap_Hunk_Alloc can only be called in "
 							 "G_InitGame and the first few frames of G_RunFrame\n" );
 	}
-	return Hunk_AllocAlignInternal( size, 32 );
+	return Hunk_AllocInternal( size );
 }
 
 void *SV_Hunk_AllocLowInternal( int size ) {
@@ -911,7 +911,7 @@ int SV_GameSystemCalls( int *args ) {
 		return 0;
 
 	case G_CVAR_SET:
-		Cvar_Set2( (const char *)args[1], (const char *)args[2], qtrue );
+		Cvar_Set( (const char *)args[1], (const char *)args[2] );
 		return 0;
 
 	case G_CVAR_VARIABLE_INTEGER_VALUE:

@@ -263,20 +263,20 @@ void Com_SetErrorMessage( const char *errorMessage ) {
 	Cvar_Get( "com_errorMessage", "", CVAR_ROM );
 
 	(void)localized;
-	Cvar_Set2( "com_errorMessage", errorMessage, qtrue );
+	Cvar_Set( "com_errorMessage", errorMessage );
 	return;
 
 	if ( !errorMessage || !errorMessage[0] ) {
-		Cvar_Set2( "com_errorMessage", "", qtrue );
+		Cvar_Set( "com_errorMessage", "" );
 		return;
 	}
 
 	localized = SEH_LocalizeTextMessage( errorMessage, "error message", 1 );
 	if ( localized ) {
-		Cvar_Set2( "com_errorMessage", localized, qtrue );
+		Cvar_Set( "com_errorMessage", localized );
 		Q_strncpyz( com_errorMessage, localized, sizeof( com_errorMessage ) );
 	} else {
-		Cvar_Set2( "com_errorMessage", errorMessage, qtrue );
+		Cvar_Set( "com_errorMessage", errorMessage );
 	}
 }
 
@@ -858,7 +858,7 @@ void Com_Init( char *commandLine ) {
 
 	com_recommendedSet = Cvar_Get( "com_recommendedSet", "0", CVAR_ARCHIVE );
 	if ( !com_recommendedSet->integer || Com_ConfigureFileChanged() ) {
-		Cvar_Set2( "com_recommendedSet", "1", qtrue );
+		Cvar_Set( "com_recommendedSet", "1" );
 	}
 	Sys_ShouldReconfigure();
 
@@ -889,7 +889,7 @@ void Com_Init( char *commandLine ) {
 	com_hunkMeminfoRunningTotal = 0;
 
 	if ( com_dedicated->integer && !com_viewlog->integer ) {
-		Cvar_Set2( "viewlog", "1", qtrue );
+		Cvar_Set( "viewlog", "1" );
 	}
 
 	if ( com_developer && com_developer->integer ) {
@@ -936,7 +936,7 @@ void Com_Init( char *commandLine ) {
 
 	Com_AddStartupCommands();
 
-	Cvar_Set2( "r_uiFullScreen", "1", qtrue );
+	Cvar_Set( "r_uiFullScreen", "1" );
 
 	CL_StartHunkUsers();
 
@@ -945,12 +945,12 @@ void Com_Init( char *commandLine ) {
 	}
 
 	if ( !com_dedicated->integer && !com_introplayed->integer ) {
-		Cvar_Set2( com_introplayed->name, "1", qtrue );
+		Cvar_Set( com_introplayed->name, "1" );
 		Cbuf_AddText( "cinematic atvi.RoQ\n" );
-		Cvar_Set2( "nextmap", "cinematic iw_logo.roq", qtrue );
+		Cvar_Set( "nextmap", "cinematic iw_logo.roq" );
 	}
 
-	Cvar_Set2( "com_statmon", "0", qtrue );
+	Cvar_Set( "com_statmon", "0" );
 
 	com_fullyInitialized = qtrue;
 	Com_Printf( "--- Common Initialization Complete ---\n" );
@@ -1484,12 +1484,12 @@ void *__cdecl Hunk_AllocXAnimCreateTree(int size)
 
 void *__cdecl Hunk_AllocXModelPrecache(unsigned int size)
 {
-  return Hunk_AllocAlignInternal(size, 32);
+  return Hunk_AllocInternal(size );
 }
 
 void *__cdecl Hunk_AllocXModelPrecacheMesh(unsigned int size)
 {
-  return Hunk_AllocAlignInternal(size, 32);
+  return Hunk_AllocInternal(size );
 }
 
 typedef struct comXAnim_s {
@@ -1609,7 +1609,7 @@ qboolean __cdecl Com_LoadCvarsFromBuffer( const char **cvarNames, int cvarCount,
 
 		for ( i = 0; i < cvarCount; i++ ) {
 			if ( !_stricmp( token, cvarNames[i] ) ) {
-				Cvar_Set2( cvarNames[i], Com_ParseOnLine( &text ), qtrue );
+				Cvar_Set( cvarNames[i], Com_ParseOnLine( &text ) );
 				if ( !seen[i] ) {
 					seen[i] = 1;
 					found++;

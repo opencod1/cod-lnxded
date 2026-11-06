@@ -25,11 +25,11 @@ void *XModelPrecache( const char *name, int loadSurfaces, XModelAllocFn alloc,
 int XModelGetStaticBounds( void *model, const float *axis, float *mins, float *maxs );
 
 void *CM_Hunk_AllocXModel( int size ) {
-	return Hunk_AllocAlignInternal( size, 32 );
+	return Hunk_AllocInternal( size );
 }
 
 void *CM_Hunk_AllocXModelMesh( int size ) {
-	return Hunk_AllocAlignInternal( size, 32 );
+	return Hunk_AllocInternal( size );
 }
 
 int XModelGetContents( const void *model );

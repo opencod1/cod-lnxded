@@ -478,7 +478,7 @@ const char *NET_AdrToString( netadr_t a ) {
 	return net_string;
 }
 
-qboolean NET_CompareAdr( netadr_t a, netadr_t b ) {
+qboolean    NET_CompareAdr( netadr_t a, netadr_t b ) {
 	if ( a.type != b.type ) {
 		return qfalse;
 	}
@@ -486,13 +486,19 @@ qboolean NET_CompareAdr( netadr_t a, netadr_t b ) {
 	if ( a.type == NA_LOOPBACK ) {
 		return qtrue;
 	}
+
 	if ( a.type == NA_IP ) {
-		return (qboolean)( a.ip[0] == b.ip[0] && a.ip[1] == b.ip[1]
-						   && a.ip[2] == b.ip[2] && a.ip[3] == b.ip[3]
-						   && a.port == b.port );
+		if ( a.ip[0] == b.ip[0] && a.ip[1] == b.ip[1] && a.ip[2] == b.ip[2] && a.ip[3] == b.ip[3] && a.port == b.port ) {
+			return qtrue;
+		}
+		return qfalse;
 	}
+
 	if ( a.type == NA_IPX ) {
-		return (qboolean)( memcmp( a.ipx, b.ipx, 10 ) == 0 && a.port == b.port );
+		if ( ( memcmp( a.ipx, b.ipx, 10 ) == 0 ) && a.port == b.port ) {
+			return qtrue;
+		}
+		return qfalse;
 	}
 
 	Com_Printf( "NET_CompareAdr: bad address type\n" );

@@ -2241,11 +2241,11 @@ void FS_Restart( int checksumFeed ) {
 	if ( FS_ReadFile( "default_mp.cfg", NULL ) <= 0 ) {
 		if ( lastValidBase[0] ) {
 			FS_PureServerSetLoadedPaks( "", "" );
-			Cvar_Set2( "fs_basepath", lastValidBase, qtrue );
-			Cvar_Set2( "fs_gamedirvar", lastValidGame, qtrue );
+			Cvar_Set( "fs_basepath", lastValidBase );
+			Cvar_Set( "fs_gamedirvar", lastValidGame );
 			lastValidBase[0] = 0;
 			lastValidGame[0] = 0;
-			Cvar_Set2( "fs_restrict", "0", qtrue );
+			Cvar_Set( "fs_restrict", "0" );
 			FS_Restart( checksumFeed );
 			Com_Error( ERR_DROP, "Invalid game folder\n" );
 		}

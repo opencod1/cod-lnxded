@@ -151,9 +151,9 @@ static void SV_Map_f( void ) {
 	}
 
 	if ( cheats ) {
-		Cvar_Set2( "sv_cheats", "1", qtrue );
+		Cvar_Set( "sv_cheats", "1" );
 	} else {
-		Cvar_Set2( "sv_cheats", "0", qtrue );
+		Cvar_Set( "sv_cheats", "0" );
 	}
 }
 
@@ -201,12 +201,12 @@ static void SV_MapRestart_f( void ) {
 	svs.snapFlagServerBit ^= SV_SNAPFLAG_SERVERCOUNT;
 
 	sv_rollingServerId = ( sv_rollingServerId & 0xF0 ) + ( ( sv_rollingServerId + 1 ) & 0x0F );
-	Cvar_Set2( "sv_serverid", va( "%i", sv_rollingServerId ), qtrue );
+	Cvar_Set( "sv_serverid", va( "%i", sv_rollingServerId ) );
 
 	sv.serverId = com_frameTime;
 	sv.state = SS_LOADING;
 	sv.restarting = qtrue;
-	Cvar_Set2( "sv_serverRestarting", "1", qtrue );
+	Cvar_Set( "sv_serverRestarting", "1" );
 
 	xanim_activePoolSlot = 1;
 	SV_RestartGameProgs( matchState );
@@ -240,7 +240,7 @@ static void SV_MapRestart_f( void ) {
 
 	sv.state = SS_GAME;
 	sv.restarting = qfalse;
-	Cvar_Set2( "sv_serverRestarting", "0", qtrue );
+	Cvar_Set( "sv_serverRestarting", "0" );
 }
 
 char *SV_GetMapRotationToken( void ) {
@@ -253,13 +253,13 @@ char *SV_GetMapRotationToken( void ) {
 	token = Com_Parse( &data_p );
 
 	if ( !data_p ) {
-		Cvar_Set2( "sv_mapRotationCurrent", "", qtrue );
+		Cvar_Set( "sv_mapRotationCurrent", "" );
 		return NULL;
 	}
 
 	remainder = (char *)_alloca( strlen( data_p ) + 1 );
 	strcpy( remainder, data_p );
-	Cvar_Set2( "sv_mapRotationCurrent", remainder, qtrue );
+	Cvar_Set( "sv_mapRotationCurrent", remainder );
 	return token;
 }
 
@@ -273,12 +273,12 @@ void SV_MapRotate_f( void ) {
 				sv_mapRotationCurrent->string );
 
 	if ( !sv_mapRotationCurrent->string[0] ) {
-		Cvar_Set2( "sv_mapRotationCurrent", sv_mapRotation->string, qtrue );
+		Cvar_Set( "sv_mapRotationCurrent", sv_mapRotation->string );
 	}
 
 	token = SV_GetMapRotationToken();
 	if ( !token ) {
-		Cvar_Set2( "sv_mapRotationCurrent", sv_mapRotation->string, qtrue );
+		Cvar_Set( "sv_mapRotationCurrent", sv_mapRotation->string );
 		token = SV_GetMapRotationToken();
 	}
 
@@ -303,7 +303,7 @@ void SV_MapRotate_f( void ) {
 				 && _stricmp( sv_gametype->string, value ) ) {
 				VM_Call( vm, 15, 0 );
 			}
-			Cvar_Set2( "g_gametype", value, qtrue );
+			Cvar_Set( "g_gametype", value );
 
 			token = SV_GetMapRotationToken();
 			continue;

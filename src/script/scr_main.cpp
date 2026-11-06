@@ -83,7 +83,7 @@ int Scr_GetFunctionHandle( const char *filename, const char *funcname ) {
 void SL_BeginLoadScripts( void ) {
 	Hunk_SetHighTempMark();
 
-	scrString_canonicalMap = (unsigned short *)Hunk_AllocAlignInternal( SCR_CANONICAL_MAP_BYTES, 32 );
+	scrString_canonicalMap = (unsigned short *)Hunk_AllocInternal( SCR_CANONICAL_MAP_BYTES );
 	scrString_canonicalCount = 0;
 }
 

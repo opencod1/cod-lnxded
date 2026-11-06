@@ -178,9 +178,9 @@ void *__cdecl CM_GenerateTerrainCollide( int numIndexes, const short *indexes,
 	}
 
 	/* ---- Allocate the collide and its two side arrays. ---- */
-	tc = Hunk_AllocAlignInternal( 72 * numFacets + 4, 32 );
-	vertSpheres = Hunk_AllocAlignInternal( 16 * numSpheres, 32 );
-	edgeCylinders = Hunk_AllocAlignInternal( 56 * numEdges, 32 );
+	tc = Hunk_AllocInternal( 72 * numFacets + 4 );
+	vertSpheres = Hunk_AllocInternal( 16 * numSpheres );
+	edgeCylinders = Hunk_AllocInternal( 56 * numEdges );
 
 	hasDownFacing = 0;
 	hasUpFacing = 0;

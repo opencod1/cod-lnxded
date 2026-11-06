@@ -1035,7 +1035,7 @@ static int SV_RateMsec( client_t *client, int messageSize ) {
 	rate = client->rate;
 	if ( sv_maxRate->integer ) {
 		if ( sv_maxRate->integer < 1000 ) {
-			Cvar_Set2( "sv_MaxRate", "1000", qtrue );
+			Cvar_Set( "sv_MaxRate", "1000" );
 		}
 		if ( sv_maxRate->integer < rate ) {
 			rate = sv_maxRate->integer;

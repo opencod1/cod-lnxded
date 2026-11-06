@@ -169,6 +169,7 @@ qcommon/cm_load.c:CM_NumInlineModels
 qcommon/cm_load.c:CM_SetTempBoxModelContents
 qcommon/cm_patch.c:CM_EdgePlaneNum
 qcommon/cm_patch.c:CM_FindPlane2
+qcommon/cm_patch.c:CM_PatchCollideFromGrid
 qcommon/cm_patch.c:CM_TransposeGrid
 qcommon/cm_patch.c:CM_ValidateFacet
 qcommon/cm_polylib.c:ChopWinding
@@ -185,6 +186,9 @@ qcommon/cm_staticmodel.c:CM_Hunk_AllocXModelMesh
 qcommon/cm_terrain.c:CM_PositionTestInTerrainCollide
 qcommon/cm_terrain.c:CM_SightTraceThroughTerrainCollide
 qcommon/cm_test.c:CM_AreasConnected
+qcommon/cm_test.c:CM_BoxBrushes
+qcommon/cm_test.c:CM_BoxLeafnums
+qcommon/cm_test.c:CM_BoxLeafnums_r
 qcommon/cm_test.c:CM_ClusterPVS
 qcommon/cm_test.c:CM_FloodAreaConnections
 qcommon/cm_test.c:CM_FloodArea_r
@@ -267,6 +271,7 @@ qcommon/common.c:Com_SafeMode
 qcommon/common.c:Com_SafeServerDObjFree
 qcommon/common.c:Com_SaveCvarsToBuffer
 qcommon/common.c:Com_ServerDObjCreate
+qcommon/common.c:Com_SetErrorMessage
 qcommon/common.c:Com_ShutdownDObj
 qcommon/common.c:Com_StartupVariable
 qcommon/common.c:Com_WriteConfigToFile
@@ -280,10 +285,10 @@ qcommon/common.c:ConcatRemaining
 qcommon/common.c:Field_Clear
 qcommon/common.c:Field_CompleteCommand
 qcommon/common.c:FindMatches
+qcommon/common.c:Hunk_AllocXModelPrecache
+qcommon/common.c:Hunk_AllocXModelPrecacheMesh
 qcommon/common.c:Info_Print
 qcommon/common.c:PrintMatches
-qcommon/crt_thunks.c:crt_operator_new
-qcommon/crt_thunks.c:j__free
 qcommon/cvar_cmds.c:Com_CvarDump
 qcommon/cvar_cmds.c:Cvar_AddCommands
 qcommon/cvar_cmds.c:Cvar_Command
@@ -316,6 +321,7 @@ qcommon/files.c:FS_NewDir_f
 qcommon/files.c:FS_ReferencedPakChecksums
 qcommon/files.c:FS_ReferencedPakNames
 qcommon/files.c:FS_RemoveCommands
+qcommon/files.c:FS_SetRestrictions
 qcommon/files.c:FS_ShiftStr
 qcommon/files.c:FS_TouchFile_f
 qcommon/files.c:Sys_ConcatenateFileLists
@@ -377,6 +383,7 @@ qcommon/msg_mp.c:MSG_WriteShort
 qcommon/msg_mp.c:MSG_WriteString
 qcommon/msg_mp.c:MSG_initHuffman
 qcommon/net_chan_mp.c:NET_AdrToString
+qcommon/net_chan_mp.c:NET_CompareAdr
 qcommon/net_chan_mp.c:NET_GetLoopPacket
 qcommon/net_chan_mp.c:NET_IsLocalAddress
 qcommon/net_chan_mp.c:NET_SendLoopPacket
@@ -427,6 +434,7 @@ script/scr_import.c:Scr_GetObjectField
 script/scr_import.c:Scr_LoadRead
 script/scr_import.c:Scr_NearHook
 script/scr_import.c:Scr_SetObjectField
+script/scr_main.cpp:SL_BeginLoadScripts
 script/scr_main.cpp:SL_EndLoadScripts
 script/scr_main.cpp:Scr_EndLoadScripts
 script/scr_main.cpp:Scr_PrecacheAnimTrees
@@ -560,6 +568,7 @@ server_mp/sv_ccmds_mp.c:SV_Ban_f
 server_mp/sv_ccmds_mp.c:SV_ConSay_f
 server_mp/sv_ccmds_mp.c:SV_DumpUser_f
 server_mp/sv_ccmds_mp.c:SV_GameCompleteStatus_f
+server_mp/sv_ccmds_mp.c:SV_GetMapRotationToken
 server_mp/sv_ccmds_mp.c:SV_GetPlayerByName
 server_mp/sv_ccmds_mp.c:SV_GetPlayerByNum
 server_mp/sv_ccmds_mp.c:SV_Heartbeat_f
@@ -577,12 +586,14 @@ server_mp/sv_client_mp.c:SV_CloseDownload
 server_mp/sv_client_mp.c:SV_DelayDropClient
 server_mp/sv_client_mp.c:SV_Disconnect_f
 server_mp/sv_client_mp.c:SV_DoneDownload_f
+server_mp/sv_client_mp.c:SV_FreeClientScriptPers
 server_mp/sv_client_mp.c:SV_NextDownload_f
 server_mp/sv_client_mp.c:SV_ResetPureClient_f
 server_mp/sv_client_mp.c:SV_RetransmitDownload_f
 server_mp/sv_client_mp.c:SV_StopDownload_f
 server_mp/sv_client_mp.c:SV_UpdateUserinfo_f
 server_mp/sv_client_mp.c:SV_UserinfoChanged
+server_mp/sv_client_mp.c:SV_WriteDownloadToClient
 server_mp/sv_game_mp.c:SV_AdjustAreaPortalState
 server_mp/sv_game_mp.c:SV_DObjCalcAnim
 server_mp/sv_game_mp.c:SV_DObjCalcSkel
@@ -597,6 +608,7 @@ server_mp/sv_game_mp.c:SV_GentityNum
 server_mp/sv_game_mp.c:SV_GetServerinfo
 server_mp/sv_game_mp.c:SV_GetUsercmd
 server_mp/sv_game_mp.c:SV_Hunk_AllocAlignInternal
+server_mp/sv_game_mp.c:SV_Hunk_AllocInternal
 server_mp/sv_game_mp.c:SV_Hunk_AllocLowAlignInternal
 server_mp/sv_game_mp.c:SV_LocateGameData
 server_mp/sv_game_mp.c:SV_NumForGentity
@@ -606,15 +618,21 @@ server_mp/sv_game_mp.c:SV_inPVSIgnorePortals
 server_mp/sv_init_mp.c:SV_BoundMaxClients
 server_mp/sv_init_mp.c:SV_ClearServer
 server_mp/sv_init_mp.c:SV_EnableArchivedSnapshot
+server_mp/sv_init_mp.c:SV_FinalMessage
+server_mp/sv_init_mp.c:SV_FreeClients
 server_mp/sv_init_mp.c:SV_GetConfigstringConstPtr_m
 server_mp/sv_init_mp.c:SV_Init
 server_mp/sv_init_mp.c:SV_InitArchivedSnapshot
+server_mp/sv_init_mp.c:SV_SetExpectedHunkUsage
 server_mp/sv_init_mp.c:SV_SetUserinfo
+server_mp/sv_main_mp.c:SV_CheckPaused
+server_mp/sv_main_mp.c:SV_CheckTimeouts
 server_mp/sv_main_mp.c:SV_ExpandNewlines
 server_mp/sv_main_mp.c:SV_FlushRedirect
 server_mp/sv_main_mp.c:SV_FreeClientScriptId
 server_mp/sv_main_mp.c:SV_GetClientScore
 server_mp/sv_main_mp.c:SV_MasterGameCompleteStatus
+server_mp/sv_main_mp.c:SV_MasterHeartbeat
 server_mp/sv_main_mp.c:SV_MasterShutdown
 server_mp/sv_net_chan_mp.c:SV_Netchan_AddOOBProfilePacket
 server_mp/sv_net_chan_mp.c:SV_Netchan_Decode
@@ -653,6 +671,7 @@ universal/com_files.c:FS_PakIsPure
 universal/com_files.c:FS_Read
 universal/com_files.c:FS_Remove
 universal/com_files.c:FS_ResetFiles
+universal/com_files.c:FS_Restart
 universal/com_files.c:FS_ReturnPath
 universal/com_files.c:FS_ShiftedStrStr
 universal/com_files.c:FS_ShutdownServerPakNames
@@ -787,7 +806,9 @@ universal/com_memory.c:Com_StringContains
 universal/com_memory.c:Com_TouchMemoryBlock_m
 universal/com_memory.c:CopyStringInternal
 universal/com_memory.c:Hunk_AllocAlignInternal
+universal/com_memory.c:Hunk_AllocInternal
 universal/com_memory.c:Hunk_AllocLowAlignInternal
+universal/com_memory.c:Hunk_AllocLowInternal
 universal/com_memory.c:Hunk_AllocateTempMemoryHighInternal
 universal/com_memory.c:Hunk_CheckHighMark
 universal/com_memory.c:Hunk_ClearTempMemory

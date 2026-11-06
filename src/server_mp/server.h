@@ -416,7 +416,7 @@ typedef struct reliableCommands_t {
 } reliableCommands_t;
 
 typedef struct client_t {
-	clientConnectState_t state;
+	int state;
 	qboolean sendAsActive;
 	const char      *dropReason;
 	char userinfo[MAX_INFO_STRING];

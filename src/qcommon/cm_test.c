@@ -80,26 +80,30 @@ void CM_StoreBrushes( leafList_t *ll, int nodenum ) {
 }
 
 void CM_BoxLeafnums_r( leafList_t *ll, int nodenum ) {
-	cplane_t *plane;
-	cNode_t *node;
+	cplane_t    *plane;
+	cNode_t     *node;
 	int s;
 
-	while ( nodenum >= 0 ) {
-		node = &cm_nodes[nodenum];
-		plane = node->plane;
+	while ( 1 ) {
+		if ( nodenum < 0 ) {
+			ll->storeLeafs( ll, nodenum );
+			return;
+		}
 
+		node = &cm.nodes[nodenum];
+		plane = node->plane;
 		s = BoxOnPlaneSide( ll->bounds[0], ll->bounds[1], plane );
 		if ( s == 1 ) {
 			nodenum = node->children[0];
 		} else if ( s == 2 ) {
 			nodenum = node->children[1];
 		} else {
+			// go down both
 			CM_BoxLeafnums_r( ll, node->children[0] );
 			nodenum = node->children[1];
 		}
-	}
 
-	ll->storeLeafs( ll, nodenum );
+	}
 }
 
 int CM_BoxLeafnums( const vec3_t mins, const vec3_t maxs,

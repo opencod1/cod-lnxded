@@ -1024,9 +1024,9 @@ static void CM_PatchCollideFromGrid( const cGrid_t *grid, patchCollide_t *pf )
 	// copy the results out
 	pf->numPlanes = cm_numPatchPlanes;
 	pf->numFacets = numFacets;
-	pf->facets = ( facet_t * ) Hunk_AllocAlignInternal( numFacets * sizeof( *pf->facets ), 32 );
+	pf->facets = ( facet_t * ) Hunk_AllocInternal( numFacets * sizeof( *pf->facets ) );
 	Com_Memcpy( pf->facets, facets, numFacets * sizeof( *pf->facets ) );
-	pf->planes = ( patchPlane_t * ) Hunk_AllocAlignInternal( cm_numPatchPlanes * sizeof( *pf->planes ), 32 );
+	pf->planes = ( patchPlane_t * ) Hunk_AllocInternal( cm_numPatchPlanes * sizeof( *pf->planes ) );
 	Com_Memcpy( pf->planes, cm_patchPlanes, cm_numPatchPlanes * sizeof( *pf->planes ) );
 }
 
@@ -1079,7 +1079,7 @@ patchCollide_t *CM_GeneratePatchCollide( int width, int height, int maxError,
 	// we now have a grid of points exactly on the curve
 	// the aproximate surface defined by these points will be
 	// collided against
-	pf = ( patchCollide_t * ) Hunk_AllocAlignInternal( sizeof( *pf ), 32 );
+	pf = ( patchCollide_t * ) Hunk_AllocInternal( sizeof( *pf ) );
 	ClearBounds( bounds[0], bounds[1] );
 	for ( i = 0; i < grid.width; i++ ) {
 		for ( j = 0; j < grid.height; j++ ) {

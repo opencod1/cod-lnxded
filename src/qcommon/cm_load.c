@@ -29,8 +29,8 @@ static void CMod_LoadShaders( lump_t *l ) {
 		Com_Error( ERR_DROP, "\x15" "Map with no shaders" );
 	}
 
-	cm_materials = (dmaterial_t *)Hunk_AllocAlignInternal(
-		sizeof( dmaterial_t ) * count + sizeof( dmaterial_t ), 32 ) + 1;
+	cm_materials = (dmaterial_t *)Hunk_AllocInternal(
+		sizeof( dmaterial_t ) * count + sizeof( dmaterial_t ) ) + 1;
 	cm_numMaterials = count;
 
 	Com_Memcpy( cm_materials, in, count * sizeof( dmaterial_t ) );
@@ -51,7 +51,7 @@ static void CMod_LoadSubmodels( lump_t *l ) {
 		Com_Error( ERR_DROP, "\x15" "Map with no models" );
 	}
 
-	cm_cmodels = (cmodel_t *)Hunk_AllocAlignInternal( count * sizeof( cmodel_t ), 32 );
+	cm_cmodels = (cmodel_t *)Hunk_AllocInternal( count * sizeof( cmodel_t ) );
 	cm_numSubModels = count;
 
 	if ( count > MAX_SUBMODELS ) {
@@ -80,7 +80,7 @@ static void CMod_LoadSubmodels( lump_t *l ) {
 			Com_Error( ERR_DROP, "\x15" "CMod_LoadSubmodels: numLeafBrushes exceeded" );
 		}
 
-		indexes = (int *)Hunk_AllocAlignInternal( n * sizeof( int ), 32 );
+		indexes = (int *)Hunk_AllocInternal( n * sizeof( int ) );
 		out->leaf.firstLeafBrush = indexes - cm_leafbrushes;
 		for ( j = 0; j < n; j++ ) {
 			indexes[j] = ini[10] + j;
@@ -113,7 +113,7 @@ static void CMod_LoadNodes( lump_t *l ) {
 		Com_Error( ERR_DROP, "\x15" "Map has no nodes" );
 	}
 
-	cm_nodes = (cNode_t *)Hunk_AllocAlignInternal( count * sizeof( cNode_t ), 32 );
+	cm_nodes = (cNode_t *)Hunk_AllocInternal( count * sizeof( cNode_t ) );
 	cm_numNodes = count;
 
 	out = cm_nodes;
@@ -153,13 +153,13 @@ static void CMod_LoadBrushes( lump_t *brushLump, lump_t *sidesLump ) {
 		Com_Error( ERR_DROP, "\x15" "CMod_LoadBrushes: bad side count" );
 	}
 
-	cm_brushsides = numSides ? (cbrushside_t *)Hunk_AllocAlignInternal(
-		numSides * sizeof( cbrushside_t ), 32 ) : NULL;
+	cm_brushsides = numSides ? (cbrushside_t *)Hunk_AllocInternal(
+		numSides * sizeof( cbrushside_t ) ) : NULL;
 	side = cm_brushsides;
 	cm_numBrushSides = numSides;
 
-	cm_brushes = (cbrush_t *)Hunk_AllocAlignInternal(
-		( numBrushes + 1 ) * sizeof( cbrush_t ), 32 );
+	cm_brushes = (cbrush_t *)Hunk_AllocInternal(
+		( numBrushes + 1 ) * sizeof( cbrush_t ) );
 	cm_numBrushes = numBrushes;
 
 	out = cm_brushes;
@@ -222,7 +222,7 @@ static void CMod_LoadLeafs( lump_t *l ) {
 		Com_Error( ERR_DROP, "\x15" "Map with no leafs" );
 	}
 
-	cm_leafs = (cLeaf_t *)Hunk_AllocAlignInternal( count * sizeof( cLeaf_t ), 32 );
+	cm_leafs = (cLeaf_t *)Hunk_AllocInternal( count * sizeof( cLeaf_t ) );
 	cm_numLeafs = count;
 
 	out = cm_leafs;
@@ -267,10 +267,10 @@ static void CMod_LoadLeafs( lump_t *l ) {
 		}
 	}
 
-	cm_areas = (cArea_t *)Hunk_AllocAlignInternal(
-		cm_numAreas * sizeof( cArea_t ), 32 );
-	cm_areaPortals = (int *)Hunk_AllocAlignInternal(
-		cm_numAreas * cm_numAreas * sizeof( int ), 32 );
+	cm_areas = (cArea_t *)Hunk_AllocInternal(
+		cm_numAreas * sizeof( cArea_t ) );
+	cm_areaPortals = (int *)Hunk_AllocInternal(
+		cm_numAreas * cm_numAreas * sizeof( int ) );
 }
 
 static void CMod_LoadPlanes( lump_t *l ) {
@@ -290,7 +290,7 @@ static void CMod_LoadPlanes( lump_t *l ) {
 		Com_Error( ERR_DROP, "\x15" "Map with no planes" );
 	}
 
-	cm_planes = (cplane_t *)Hunk_AllocAlignInternal( count * sizeof( cplane_t ), 32 );
+	cm_planes = (cplane_t *)Hunk_AllocInternal( count * sizeof( cplane_t ) );
 	cm_numPlanes = count;
 
 	out = cm_planes;
@@ -320,7 +320,7 @@ static void CMod_LoadLeafBrushes( lump_t *l ) {
 	}
 	count = (unsigned int)l->filelen >> 2;
 
-	cm_leafbrushes = (int *)Hunk_AllocAlignInternal( count * sizeof( int ) + sizeof( int ), 32 );
+	cm_leafbrushes = (int *)Hunk_AllocInternal( count * sizeof( int ) + sizeof( int ) );
 	cm_numLeafBrushes = count;
 
 	out = cm_leafbrushes;
@@ -340,7 +340,7 @@ static void CMod_LoadLeafSurfaces( lump_t *l ) {
 	}
 	count = (unsigned int)l->filelen >> 2;
 
-	cm_leafsurfaces = (int *)Hunk_AllocAlignInternal( count * sizeof( int ), 32 );
+	cm_leafsurfaces = (int *)Hunk_AllocInternal( count * sizeof( int ) );
 	cm_numLeafSurfaces = count;
 
 	out = cm_leafsurfaces;
@@ -379,7 +379,7 @@ static void CMod_LoadLeafCurvesAndTerrain( lump_t *surfLump, lump_t *vertLump,
 	}
 
 	cm_numPatches = count;
-	cm_patches = (cPatch_t *)Hunk_AllocAlignInternal( count * sizeof( cPatch_t ), 32 );
+	cm_patches = (cPatch_t *)Hunk_AllocInternal( count * sizeof( cPatch_t ) );
 
 	out = cm_patches;
 	for ( i = 0; i < count; i++, in++, out++ ) {
@@ -455,7 +455,7 @@ static void CMod_LoadLeafCurvesAndTerrain( lump_t *surfLump, lump_t *vertLump,
 }
 
 static void CMod_LoadEntityString( lump_t *l ) {
-	const byte *entitySource; int entityOffset; cm_entityString = (char *)Hunk_AllocAlignInternal( l->filelen, 32 );
+	const byte *entitySource; int entityOffset; cm_entityString = (char *)Hunk_AllocInternal( l->filelen );
 	cm_entityStringLen = l->filelen;
 	entitySource=cmod_base; entityOffset=l->fileofs; Com_Memcpy( cm_entityString, entitySource + entityOffset, l->filelen );
 }
@@ -467,14 +467,14 @@ static void CMod_LoadVisibility( lump_t *l ) {
 	len = l->filelen;
 	if ( !len ) {
 		cm_clusterBytes = ( cm_numClusters + 31 ) & ~31;
-		cm_visibility = (byte *)Hunk_AllocAlignInternal( cm_clusterBytes, 32 );
+		cm_visibility = (byte *)Hunk_AllocInternal( cm_clusterBytes );
 		Com_Memset( cm_visibility, 255, cm_clusterBytes );
 		return;
 	}
 
 	in = (const int *)( cmod_base + l->fileofs );
 	cm_vised = qtrue;
-	cm_visibility = (byte *)Hunk_AllocAlignInternal( len, 32 );
+	cm_visibility = (byte *)Hunk_AllocInternal( len );
 	cm_numClusters = in[0];
 	cm_clusterBytes = in[1];
 	Com_Memcpy( cm_visibility, in + 2, len - 8 );

@@ -208,7 +208,7 @@ void SV_Startup( void ) {
 		svs.numSnapshotClients = sv_maxclients->integer * sv_maxclients->integer * 4;
 	}
 	svs.initialized = qtrue;
-	Cvar_Set2( "sv_running", "1", qtrue );
+	Cvar_Set( "sv_running", "1" );
 }
 
 void SV_ChangeMaxClients( void ) {
@@ -294,7 +294,7 @@ void SV_SetExpectedHunkUsage( const char *mapname ) {
 
 			token = Com_Parse( &parse );
 			if ( token && token[0] ) {
-				Cvar_Set2( "com_expectedhunkusage", token, qtrue );
+				Cvar_Set( "com_expectedhunkusage", token );
 				free( buf );
 				return;
 			}
@@ -302,7 +302,7 @@ void SV_SetExpectedHunkUsage( const char *mapname ) {
 
 		free( buf );
 	}
-	Cvar_Set2( "com_expectedhunkusage", "-1", qtrue );
+	Cvar_Set( "com_expectedhunkusage", "-1" );
 }
 
 void SV_ClearServer( void ) {
@@ -432,32 +432,32 @@ void SV_SpawnServer( const char *server ) {
 		}
 	}
 
-	svs.snapshotEntities = (entityState_t *)Hunk_AllocAlignInternal(
-		sizeof( entityState_t ) * svs.numSnapshotEntities, 32 );
+	svs.snapshotEntities = (entityState_t *)Hunk_AllocInternal(
+		sizeof( entityState_t ) * svs.numSnapshotEntities );
 	svs.nextSnapshotEntities = 0;
-	svs.snapshotClients = Hunk_AllocAlignInternal(
-		SV_SNAPSHOT_CLIENT_SIZE * svs.numSnapshotClients, 32 );
+	svs.snapshotClients = Hunk_AllocInternal(
+		SV_SNAPSHOT_CLIENT_SIZE * svs.numSnapshotClients );
 	svs.nextSnapshotClients = 0;
 	SV_InitArchivedSnapshot();
 
 	svs.snapFlagServerBit ^= 4;
 
-	Cvar_Set2( "nextmap", "map_restart", qtrue );
+	Cvar_Set( "nextmap", "map_restart" );
 	SV_SetExpectedHunkUsage( va( "maps/mp/%s.bsp", server ) );
-	Cvar_Set2( "cl_paused", "0", qtrue );
+	Cvar_Set( "cl_paused", "0" );
 
 	CM_LoadMap( va( "maps/mp/%s.bsp", server ), qfalse, &checksum );
-	Cvar_Set2( "mapname", server, qtrue );
+	Cvar_Set( "mapname", server );
 
 	sv_rollingServerId = (unsigned char)( sv_rollingServerId + 16 );
 	if ( ( sv_rollingServerId & 0xF0 ) == 0 ) {
 		sv_rollingServerId += 16;
 	}
-	Cvar_Set2( "sv_serverid", va( "%i", sv_rollingServerId ), qtrue );
+	Cvar_Set( "sv_serverid", va( "%i", sv_rollingServerId ) );
 
 	sv.serverId = com_frameTime;
 	sv.state = SS_LOADING;
-	Cvar_Set2( "sv_serverRestarting", "1", qtrue );
+	Cvar_Set( "sv_serverRestarting", "1" );
 
 	Com_LoadSoundAliases( va( "maps/mp/%s.bsp", server ), 2 );
 
@@ -496,18 +496,18 @@ void SV_SpawnServer( const char *server ) {
 	if ( sv_pure->integer ) {
 		const char  *sums = FS_LoadedPakChecksums();
 
-		Cvar_Set2( "sv_paks", sums, qtrue );
+		Cvar_Set( "sv_paks", sums );
 		if ( strlen( sums ) == 0 ) {
 			Com_Printf( "WARNING: sv_pure set but no PK3 files loaded\n" );
 		}
-		Cvar_Set2( "sv_pakNames", FS_LoadedPakNames(), qtrue );
+		Cvar_Set( "sv_pakNames", FS_LoadedPakNames() );
 	} else {
-		Cvar_Set2( "sv_paks", sv_emptyString, qtrue );
-		Cvar_Set2( "sv_pakNames", sv_emptyString, qtrue );
+		Cvar_Set( "sv_paks", sv_emptyString );
+		Cvar_Set( "sv_pakNames", sv_emptyString );
 	}
 
-	Cvar_Set2( "sv_referencedPaks", FS_ReferencedPakChecksums(), qtrue );
-	Cvar_Set2( "sv_referencedPakNames", FS_ReferencedPakNames(), qtrue );
+	Cvar_Set( "sv_referencedPaks", FS_ReferencedPakChecksums() );
+	Cvar_Set( "sv_referencedPakNames", FS_ReferencedPakNames() );
 
 	Q_strncpyz( systemInfo, Cvar_InfoString_Big( CVAR_SYSTEMINFO ), sizeof( systemInfo ) );
 	cvar_modifiedFlags &= ~CVAR_SYSTEMINFO;
@@ -521,7 +521,7 @@ void SV_SpawnServer( const char *server ) {
 
 	sv.state = SS_GAME;
 	svs.nextHeartbeatTime = -9999999;
-	Cvar_Set2( "sv_serverRestarting", "0", qtrue );
+	Cvar_Set( "sv_serverRestarting", "0" );
 	Com_Printf( "-----------------------------------\n" );
 }
 
@@ -635,7 +635,7 @@ void SV_Shutdown( const char *finalmsg ) {
 
 	memset( &svs, 0, sizeof( svs ) );
 
-	Cvar_Set2( "sv_running", "0", qtrue );
+	Cvar_Set( "sv_running", "0" );
 	Com_Printf( "---------------------------\n" );
 
 	CL_Disconnect( qfalse );

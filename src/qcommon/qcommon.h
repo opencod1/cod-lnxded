@@ -806,6 +806,7 @@ int MSG_ReadBits( msg_t *msg, int bits );
 #define CONSOLE_MP_LOG_NAME "console_mp_server.log"
 
 void MSG_BeginReading( msg_t *msg );
+void *Hunk_AllocInternal( int size );
 void MSG_WriteData( msg_t *msg, const void *data, int length );
 void MSG_WriteShort( msg_t *msg, int c );
 void MSG_WriteLong( msg_t *msg, int c );
