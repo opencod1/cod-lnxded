@@ -295,7 +295,7 @@ extern void __cdecl cand_XAnimSeedParentChain( int node, float blendTime );
 extern void __cdecl XAnimSetAnimKnobInternal_m( XAnimTree *tree, int node,
                                    float weight, float blendTime, float rate,
                                    unsigned __int16 notifyName,
-                                   __int16 notifyType, int animFlags );
+                                   unsigned __int16 notifyType, int animFlags );
 
 typedef void *(*XModelAllocFn)(int size);
 

@@ -50,10 +50,12 @@ void XAnimBeginLoadFiles( void )
 void __cdecl XAnimLoadPendingFiles( int (__cdecl *allocFn)(int) )
 {
   unsigned short id;
+  unsigned int name;
 
   for ( id = FindNextSibling( (unsigned short)xanim_pendingFilesHandle ); id; id = FindNextSibling( id ) )
   {
-    XAnimPrecacheAnimTree_m( SL_ConvertToString( (unsigned short)GetVariableName( id ) ), allocFn );
+    name = GetVariableName( id );
+    XAnimPrecacheAnimTree_m( SL_ConvertToString( (unsigned short)name ), allocFn );
   }
 
   RemoveRefToObject( (unsigned short)xanim_pendingFilesHandle );
@@ -103,7 +105,7 @@ void __cdecl XAnimFreeMemory( XAnimFileEntry *entry )
     }
 }
 
-char *__cdecl ReadNoteTracks( unsigned char *cursor, int unused, XAnimParts *parts,
+static char *__cdecl ReadNoteTracks( unsigned char *cursor, int unused, XAnimParts *parts,
                           int (__cdecl *alloc)(int) )
 {
     int              count;
@@ -524,7 +526,7 @@ void __cdecl XAnimPrecacheAnimTree_m( const char *animName, int (__cdecl *alloc)
     }
 }
 
-void __cdecl XAnimSetLeafNode(const char *animName, XAnim *tree, unsigned __int16 index)
+void __cdecl XAnimSetLeafNode(XAnim *tree, unsigned __int16 index, const char *animName)
 {
   void *result;
   XAnimEntry *entry;

@@ -298,7 +298,7 @@ __int16 __cdecl XAnimSetModel(int a1, int a2, int a3)
                                        XANIM_REMAP_STRING_TYPE );
 }
 
-int __cdecl XAnimFindByteKey( float frameFrac, const unsigned char *keys, int targetKey, int keyCount )
+static int __cdecl XAnimFindByteKey( float frameFrac, const unsigned char *keys, int targetKey, int keyCount )
 {
     /* keyCount doubles as the upper search bound */
     int lo  = 0;
@@ -339,7 +339,7 @@ int __cdecl XAnimFindByteKey( float frameFrac, const unsigned char *keys, int ta
     }
 }
 
-int __cdecl XAnimFindShortKey( float frameFrac, const unsigned short *keys, int targetKey, int keyCount )
+static int __cdecl XAnimFindShortKey( float frameFrac, const unsigned short *keys, int targetKey, int keyCount )
 {
     /* keyCount doubles as the upper search bound */
     int lo  = 0;
@@ -799,7 +799,7 @@ DObjAnimMat *__cdecl XAnimClearData( DObjAnimMat *mats )
     return mats;
 }
 
-void __cdecl XAnimCalcData( unsigned int *remapBitset, DObjAnimMat *animMats,
+static void __cdecl XAnimCalcData( unsigned int *remapBitset, DObjAnimMat *animMats,
                         void *leafAsset, float weight, float frameFrac )
 {
     XAnimParts    *parts;
@@ -1018,7 +1018,7 @@ void __cdecl XAnimCalcDeltaParts( const XAnimParts *parts, float *rotDelta, floa
     }
 }
 
-void __cdecl TransformToQuatRefFrame( const float *quat, float *vec )
+static void __cdecl TransformToQuatRefFrame( const float *quat, float *vec )
 {
     rfloat q0sq = (rfloat)quat[0] * quat[0];
     rfloat q1sq = (rfloat)quat[1] * quat[1];
@@ -1087,7 +1087,7 @@ void __cdecl XAnimCalcRelDeltaParts(float *result, int parts, float weight, floa
   result[5] = delta[2] * weight + result[5];
 }
 
-void __cdecl XAnimCalcAbsDeltaParts(float *result_acc, unsigned __int16 *parts, float weight, float time)
+static void __cdecl XAnimCalcAbsDeltaParts(float *result_acc, unsigned __int16 *parts, float weight, float time)
 {
   rfloat scale;
   float rot[2];
@@ -1103,22 +1103,19 @@ void __cdecl XAnimCalcAbsDeltaParts(float *result_acc, unsigned __int16 *parts, 
   result_acc[5] = trans[2] * weight + result_acc[5];
 }
 
-void __cdecl XAnimClearServerInfo_m( XAnimInfo *node )
+static void __cdecl XAnimClearServerInfo_m( XAnimInfo *node )
 {
-    unsigned short handle = node->notifyName;
-
-    if ( handle ) {
-        SL_RemoveRefToString( handle );
+    if ( node->notifyName ) {
+        SL_RemoveRefToString( node->notifyName );
     }
 }
 
-int __cdecl XAnimFreeInfo( unsigned __int16 a1 )
+static int __cdecl XAnimFreeInfo( unsigned __int16 a1 )
 {
     XAnimInfo      *node = &xanim_pool[a1];
-    unsigned short  handle = node->notifyName;
 
-    if ( handle ) {
-        SL_RemoveRefToString( handle );
+    if ( node->notifyName ) {
+        SL_RemoveRefToString( node->notifyName );
     }
 
     node->freePrev = 0;
@@ -1226,7 +1223,7 @@ char __cdecl XAnimUpdateInfoNoWeightClient( int nodeIndex )
     return 1;
 }
 
-int __cdecl XAnimGetNextNotifyTime( XAnimEntry *entry, int deadArg, float time )
+static int __cdecl XAnimGetNextNotifyTime( XAnimEntry *entry, int deadArg, float time )
 {
     XAnimParts      *parts   = *(XAnimParts **)( (char *)entry->u.leafAsset + 4 );
     int              addr    = 0;
@@ -1246,7 +1243,7 @@ int __cdecl XAnimGetNextNotifyTime( XAnimEntry *entry, int deadArg, float time )
     return (addr - (int)parts->notify) >> 3;
 }
 
-float __cdecl XAnimGetNotifyFracLeaf(float notifyTime)
+static float __cdecl XAnimGetNotifyFracLeaf(float notifyTime)
 {
   int cycles;
 
@@ -1304,7 +1301,7 @@ rfloat __fastcall XAnimGetNotifyFracServer( XAnimInfo *node, XAnimEntry *entry )
 #define SL_REFSTRING(h)   ( (char *)(void *)GetRefString_var + 8 * (unsigned int)(unsigned short)(h) )
 #define SL_STRING(h)      ( (h) ? SL_REFSTRING(h) + 4 : (char *)0 )
 
-void __cdecl XAnimAddClientNotify_m( unsigned short name, int a2, int a3,
+static void __cdecl XAnimAddClientNotify_m( unsigned short name, int a2, int a3,
                          float timeFrac, __int16 notify )
 {
   int                  i;
@@ -1782,25 +1779,23 @@ void __cdecl XAnimInitServerTime_m( int nodeIndex )
     }
 }
 
-void __cdecl XAnimClearServerNotify( XAnimInfo *node )
+static void __cdecl XAnimClearServerNotify( XAnimInfo *node )
 {
-    unsigned short handle = node->notifyName;
-
-    if ( handle ) {
-        SL_RemoveRefToString( handle );
+    if ( node->notifyName ) {
+        SL_RemoveRefToString( node->notifyName );
         node->notifyName = 0;
     }
     node->notifyIndex = -1;
 }
 
-void __cdecl NotifyServerNotetrack( unsigned __int16 notifyName, unsigned __int16 entId,
+static void __cdecl NotifyServerNotetrack( unsigned __int16 notifyName, unsigned __int16 entId,
                          unsigned __int16 notifyId )
 {
     Scr_AddConstString( notifyName );
     Scr_NotifyId( entId, notifyId, 1 );
 }
 
-float __cdecl XAnimGetServerNotifyFracSyncTotal( XAnimInfo *node, XAnimEntry *entry )
+static float __cdecl XAnimGetServerNotifyFracSyncTotal( XAnimInfo *node, XAnimEntry *entry )
 {
     float          frac;
     int            childCount;
@@ -2064,9 +2059,12 @@ void __cdecl XAnimStampSecondaryWindowStart_m( int nodeIndex )
         return;
     }
 
-    state             = &xanim_pool[handle].states[1];
-    state->time       = xanim_evalCurrentTime;
-    state->cycleCount = xanim_evalCurrentFrame;
+    {
+        XAnimInfo *info = &xanim_pool[handle];
+
+        info->states[1].time       = xanim_evalCurrentTime;
+        info->states[1].cycleCount = xanim_evalCurrentFrame;
+    }
 
     entry = &tree->sourceTree->entries[nodeIndex];
     for ( child = 0; child < (int)entry->childCount; ++child ) {
@@ -2628,8 +2626,8 @@ foundSecond:
 
 double __cdecl XAnimGetLength( const XAnim *sourceTree, int nodeIndex )
 {
-    void       *leafAsset = sourceTree->entries[nodeIndex].u.leafAsset;
-    XAnimParts *parts     = *(XAnimParts **)( (char *)leafAsset + 4 );
+    const XAnimEntry *entry = &sourceTree->entries[nodeIndex];
+    XAnimParts *parts = *(XAnimParts **)( (char *)entry->u.leafAsset + 4 );
 
     return (double)parts->frameCountMinusOne / parts->frameRate;
 }
@@ -2641,9 +2639,7 @@ float __cdecl XAnimGetTime( XAnimTree *tree, int nodeIndex )
 
 float __cdecl XAnimGetWeight( XAnimTree *tree, int nodeIndex )
 {
-    unsigned short handle = tree->poolNodeHandles[nodeIndex];
-
-    return handle ? XANIM_LANE( handle ).currentWeight : 0.0f;
+    return tree->poolNodeHandles[nodeIndex] ? XANIM_LANE( tree->poolNodeHandles[nodeIndex] ).currentWeight : 0.0f;
 }
 
 int __cdecl XAnimHasTime( XAnimTree *tree, int nodeIndex )
@@ -2657,7 +2653,7 @@ int __cdecl XAnimHasTime( XAnimTree *tree, int nodeIndex )
     lane = &XANIM_LANE( handle );
 
     return lane->time < lane->oldTime
-      || *(const int *)&lane->time == 1065353216
+      || lane->time == 1.0f
       || (short)lane->cycleCount > (short)lane->oldCycleCount;
 }
 
@@ -2870,7 +2866,7 @@ extern void __cdecl cand_XAnimSeedParentChain( int node, float blendTime );
 extern void __cdecl XAnimSetAnimKnobInternal_m( XAnimTree *tree, int node,
                                    float weight, float blendTime, float rate,
                                    unsigned __int16 notifyName,
-                                   __int16 notifyType, int animFlags );
+                                   unsigned __int16 notifyType, int animFlags );
 typedef struct XAnimParts_min_s {
     unsigned short  pad00[6];
     unsigned short *partNameHandles;

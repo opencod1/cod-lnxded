@@ -150,7 +150,7 @@ void __cdecl XAnimGetAbsDeltaForTime_m( const XAnim *sourceTree, int node, float
   posDelta[2] = 0.0f;
 }
 
-XAnimInfo *__cdecl XAnimAllocInfo( XAnimTree *tree, int nodeIndex )
+static XAnimInfo *__cdecl XAnimAllocInfo( XAnimTree *tree, int nodeIndex )
 {
     unsigned short handle;
 
@@ -171,7 +171,7 @@ XAnimInfo *__cdecl XAnimAllocInfo( XAnimTree *tree, int nodeIndex )
     return &xanim_pool[handle];
 }
 
-char __cdecl XAnimParentChainHasWeight_m( int nodeIndex, XAnimTree *tree )
+static char __cdecl XAnimParentChainHasWeight_m( int nodeIndex, XAnimTree *tree )
 {
     while ( nodeIndex ) {
         nodeIndex = tree->sourceTree->entries[nodeIndex].parentIndex;
@@ -183,7 +183,7 @@ char __cdecl XAnimParentChainHasWeight_m( int nodeIndex, XAnimTree *tree )
     return 1;
 }
 
-char __cdecl XAnimSubtreeHasWeight_m( XAnimTree *tree, int nodeIndex )
+bool __cdecl XAnimSubtreeHasWeight_m( XAnimTree *tree, int nodeIndex )
 {
     unsigned short  handle;
     XAnimEntry     *entry;
@@ -212,7 +212,7 @@ char __cdecl XAnimSubtreeHasWeight_m( XAnimTree *tree, int nodeIndex )
     return 0;
 }
 
-int __cdecl XAnimNodeIsActive_m( unsigned int *tree, int node )
+bool __cdecl XAnimNodeIsActive_m( unsigned int *tree, int node )
 {
   return XAnimParentChainHasWeight_m( node, (XAnimTree *)tree )
       && XAnimSubtreeHasWeight_m( (XAnimTree *)tree, node );
@@ -346,7 +346,7 @@ void __cdecl XAnimSetGoalWeight_m( XAnimTree *tree, int nodeIndex, float goalWei
 
 void __cdecl XAnimSetAnimKnob_m( unsigned int *tree, int node, float weight,
                                     float blendTime, float rate,
-                                    unsigned __int16 notifyName, __int16 notifyType,
+                                    unsigned __int16 notifyName, unsigned __int16 notifyType,
                                     int animFlags )
 {
   if ( weight < 0.001f )
@@ -392,8 +392,8 @@ int __cdecl XAnimSetAnimKnobAll_m( int node, unsigned int *treePtr, int stopNode
   return 1;
 }
 
-extern int __cdecl XAnimSetAnimInternalLimited_m( unsigned __int16 a1, unsigned __int16 a2, int a3, int a4,
-                               float a5, float a6, float a7, int a8 );
+extern int __cdecl XAnimSetAnimInternalLimited_m( int a3, int a4, float a5, float a6, float a7,
+                               unsigned __int16 a1, unsigned __int16 a2, int a8 );
 
 int __cdecl XAnimSetAnimLimited_m( unsigned int *tree, int node, float weight,
                                    float blendTime, float rate,
@@ -403,8 +403,8 @@ int __cdecl XAnimSetAnimLimited_m( unsigned int *tree, int node, float weight,
   if ( weight < 0.001f )
     weight = 0.0f;
   XAnimSetGoalWeight_m( (XAnimTree *)tree, node, weight, blendTime );
-  return XAnimSetAnimInternalLimited_m( notifyName, notifyType, (int)tree, node,
-                                        weight, blendTime, rate, animFlags );
+  return XAnimSetAnimInternalLimited_m( (int)tree, node, weight, blendTime, rate,
+                                        notifyName, notifyType, animFlags );
 }
 
 void __cdecl XAnimClearAnimChildren_m( unsigned int *treePtr, int node, float blendTime )
@@ -478,7 +478,7 @@ void __cdecl XAnimClearTree( XAnimTree *tree )
     }
 }
 
-int __cdecl cand_XAnimClearSecondaryTiming( int info )
+static int __cdecl cand_XAnimClearSecondaryTiming( int info )
 {
   XAnimState *state = &( (XAnimInfo *)info )->states[1];
 
@@ -489,7 +489,7 @@ int __cdecl cand_XAnimClearSecondaryTiming( int info )
   return info;
 }
 
-int __cdecl cand_XAnimClearPrimaryTiming( int info )
+static int __cdecl cand_XAnimClearPrimaryTiming( int info )
 {
   XAnimState *state = &( (XAnimInfo *)info )->states[0];
 
@@ -612,7 +612,7 @@ int __cdecl XAnimSetAnimInternal_m( int nodeIndex, float weight, float blendTime
     return 0;
 }
 
-void __cdecl XAnimSetRate_m(int nodeIndex, float rate)
+static void __cdecl XAnimSetRate_m(int nodeIndex, float rate)
 {
     XAnimTree     *tree = (XAnimTree *)xanim_currentTree;
     unsigned short handle = tree->poolNodeHandles[nodeIndex];
@@ -704,7 +704,8 @@ void __cdecl XAnimSetTime_m( XAnimTree *tree, int node, float time )
     unsigned short handle = tree->poolNodeHandles[node];
 
     if ( handle ) {
-        XAnimState *lane = &XANIM_LANE( handle );
+        XAnimInfo  *info = &xanim_pool[handle];
+        XAnimState *lane = &info->states[xanim_activePoolSlot];
 
         lane->time          = time;
         lane->cycleCount    = 0;
@@ -713,7 +714,7 @@ void __cdecl XAnimSetTime_m( XAnimTree *tree, int node, float time )
     }
 }
 
-int __cdecl cand_XAnimCopyTiming( int srcInfo, int dstInfo )
+static int __cdecl cand_XAnimCopyTiming( int srcInfo, int dstInfo )
 {
   int        slot = xanim_activePoolSlot;
   XAnimInfo *dst  = (XAnimInfo *)dstInfo;
@@ -873,9 +874,10 @@ void __cdecl cand_XAnimSeedParentChain( int node, float blendTime )
   }
 }
 
-int __cdecl XAnimSetAnimInternalLimited_m( unsigned __int16 notifyName, unsigned __int16 notifyType,
-                                           int tree, int node, float weight,
-                                           float blendTime, float rate, int animFlags )
+int __cdecl XAnimSetAnimInternalLimited_m( int tree, int node, float weight,
+                                           float blendTime, float rate,
+                                           unsigned __int16 notifyName, unsigned __int16 notifyType,
+                                           int animFlags )
 {
   int result;
 
@@ -920,7 +922,7 @@ int XAnimNotetrackExists_m(const XAnim *tree,unsigned int index,unsigned short n
 
 void __cdecl XAnimSetAnimKnobInternal_m( XAnimTree *tree, int node, float weight,
                             float blendTime, float rate, unsigned __int16 notifyName,
-                            __int16 notifyType, int animFlags )
+                            unsigned __int16 notifyType, int animFlags )
 {
     int ancestor;
 
@@ -956,7 +958,7 @@ void __cdecl XAnimSetAnimKnobInternal_m( XAnimTree *tree, int node, float weight
  *   [+12]targetWeight [+16]rateScale [+20]weightBlendTimeRemaining [+24]currentWeight
  */
 
-float *__cdecl cand_XAnimReadTransform( float *dstState )
+static float *__cdecl cand_XAnimReadTransform( float *dstState )
 {
   extern float ReadFloat(void);
   extern __int16 ReadShort(void);
@@ -972,7 +974,7 @@ float *__cdecl cand_XAnimReadTransform( float *dstState )
   return (float *)scrSave_readPos;
 }
 
-void __cdecl cand_XAnimWriteState( const XAnimState *state )
+static void __cdecl cand_XAnimWriteState( const XAnimState *state )
 {
   extern void WriteShort(unsigned short value);
   extern void WriteFloat(float value);
@@ -987,7 +989,7 @@ void __cdecl cand_XAnimWriteState( const XAnimState *state )
   WriteFloat( state->currentWeight );
 }
 
-void __cdecl cand_XAnimReadString( int infoPtr )
+static void __cdecl cand_XAnimReadString( int infoPtr )
 {
   extern __int16 ReadShort(void);
   extern __int16 SafeReadString(void);

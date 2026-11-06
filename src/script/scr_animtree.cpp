@@ -71,8 +71,7 @@ typedef struct scrXAnim_s {
 	scrXAnimEntry_t  entries[1];
 } scrXAnim_t;
 
-extern void __cdecl XAnimSetLeafNode( const char *animName, scrXAnim_t *tree,
-									  unsigned short index );
+extern void __cdecl XAnimSetLeafNode( scrXAnim_t *tree, unsigned short index, const char *animName );
 /* xanim/dobj.cpp */
 void __cdecl XAnimSetParentNode( scrXAnim_t *tree, unsigned short index, int unused,
 									  unsigned short firstChildIndex, unsigned short childCount,
@@ -496,8 +495,7 @@ unsigned int Scr_CreateAnimationTree( unsigned short sourceHandle,
 									nodeIndex, treeName, treeIndex );
 		} else {
 			scrAnimPub_checksum = nodeIndex + 31u * scrAnimPub_checksum;
-			XAnimSetLeafNode( SL_ConvertToString( animName ), tree,
-							  (unsigned short)nodeIndex );
+			XAnimSetLeafNode( tree, (unsigned short)nodeIndex, SL_ConvertToString( animName ) );
 		}
 		nodeIndex++;
 	}
