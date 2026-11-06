@@ -622,6 +622,7 @@ server_mp/sv_client_mp.c:SV_CloseDownload
 server_mp/sv_client_mp.c:SV_DelayDropClient
 server_mp/sv_client_mp.c:SV_Disconnect_f
 server_mp/sv_client_mp.c:SV_DoneDownload_f
+server_mp/sv_client_mp.c:SV_DropClient
 server_mp/sv_client_mp.c:SV_FreeClientScriptPers
 server_mp/sv_client_mp.c:SV_NextDownload_f
 server_mp/sv_client_mp.c:SV_ResetPureClient_f
@@ -667,6 +668,7 @@ server_mp/sv_init_mp.c:SV_InitArchivedSnapshot
 server_mp/sv_init_mp.c:SV_SetConfigValueForKey
 server_mp/sv_init_mp.c:SV_SetExpectedHunkUsage
 server_mp/sv_init_mp.c:SV_SetUserinfo
+server_mp/sv_init_mp.c:SV_Shutdown
 server_mp/sv_main_mp.c:SV_BotUserMove
 server_mp/sv_main_mp.c:SV_CheckPaused
 server_mp/sv_main_mp.c:SV_CheckTimeouts

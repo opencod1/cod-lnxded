@@ -469,7 +469,7 @@ void SV_DropClient( client_t *drop, const char *reason ) {
 		}
 	}
 	if ( i == sv_maxclients->integer ) {
-		svs.nextHeartbeatTime = -9999999;
+		SV_Heartbeat_f();
 	}
 }
 

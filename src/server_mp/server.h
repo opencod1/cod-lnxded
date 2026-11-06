@@ -685,6 +685,8 @@ void NET_Sleep( int msec );
 void *Hunk_AllocAlignInternal( int size, int align );
 void Cmd_TokenizeString2( const char *text_in, int max_tokens );
 void CL_MapLoading( void );
+void SV_Heartbeat_f( void );
+void SV_RemoveOperatorCommands( void );
 void CIN_StopCinematic( int handle );
 void CM_LoadMap( const char *name, qboolean clientload, int *checksum );
 void Com_LoadSoundAliases( const char *name, int localized );
