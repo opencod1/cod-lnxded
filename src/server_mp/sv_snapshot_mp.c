@@ -45,11 +45,9 @@ qboolean CM_AreasConnected( int area1, int area2 );
 extern cvar_t   *cl_shownet;
 
 static void SV_AddEntToSnapshot( int *eNums, int gEntNum );
-void SV_AddArchivedEntToSnapshot( int *eNums, int gEntNum );
 svEntity_t *SV_SvEntityForGentity( gentity_t *gent );
 cachedSnapshot_t *SV_GetCachedSnapshotInternal( int frameNum );
 cachedSnapshot_t *SV_GetCachedSnapshot( int *frameTime );
-void *SV_GetClientState( int clientNum );
 static void SV_UpdateAverageBPS( int numclients );
 void SV_Netchan_TransmitNextFragment( netchan_t *chan );
 
@@ -161,7 +159,7 @@ static void SV_EmitPacketEntities( int from_num_entities, int from_first_entity,
 	MSG_WriteBits( msg, ENTITYNUM_NONE, 10 );
 }
 
-void SV_EmitPacketClients( int from_num_clients, int from_first_client,
+static void SV_EmitPacketClients( int from_num_clients, int from_first_client,
 						   int to_num_clients, int to_first_client,
 						   msg_t *msg ) {
 	const byte  *oldclient;
@@ -356,7 +354,7 @@ static void SV_AddEntToSnapshot( int *eNums, int gEntNum ) {
 	eNums[0]++;
 }
 
-void SV_AddArchivedEntToSnapshot( int *eNums, int gEntNum ) {
+static void SV_AddArchivedEntToSnapshot( int *eNums, int gEntNum ) {
 	if ( eNums[0] == MAX_SNAPSHOT_ENTITIES ) {
 		return;
 	}
@@ -532,11 +530,11 @@ void SV_AddCachedEntitiesVisibleFromPoint( int leafnum, int count, int firstEnt,
 	}
 }
 
-void *SV_GetClientState( int clientNum ) {
+static void *SV_GetClientState( int clientNum ) {
 	return (void *)VM_Call( vm, GAME_GET_CLIENT_STATE, clientNum );
 }
 
-void SV_SetClientArchiveTime( int clientNum, int time ) {
+static void SV_SetClientArchiveTime( int clientNum, int time ) {
 	VM_Call( vm, GAME_SET_ARCHIVE_TIME, clientNum, time );
 }
 
@@ -795,11 +793,11 @@ cachedSnapshot_t *SV_GetCachedSnapshot( int *frameTime ) {
 	return NULL;
 }
 
-void *SV_GetFollowPlayerState( int clientNum, void *playerState ) {
+static void *SV_GetFollowPlayerState( int clientNum, void *playerState ) {
 	return (void *)VM_Call( vm, GAME_GET_CLIENT_INFO, clientNum, playerState );
 }
 
-void *SV_GetCurrentClientInfo( int clientNum, void *clientInfo ) {
+static void *SV_GetCurrentClientInfo( int clientNum, void *clientInfo ) {
 	if ( svs.clients[clientNum].state != CS_ACTIVE ) {
 		return NULL;
 	}

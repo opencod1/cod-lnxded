@@ -342,7 +342,7 @@ void SV_InitArchivedSnapshot( void ) {
 	svs.nextCachedSnapshotFrames = 0;
 }
 
-void SV_FreeArchivedSnapshot( void ) {
+static void SV_FreeArchivedSnapshot( void ) {
 	if ( svs.cachedSnapshotFrames ) {
 		free( svs.cachedSnapshotFrames );
 		svs.cachedSnapshotFrames = NULL;

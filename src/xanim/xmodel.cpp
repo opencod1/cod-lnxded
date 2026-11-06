@@ -366,7 +366,6 @@ static XModelSurfs *XModelSurfsCloneSurfs(const XModelSurfs *entry,
 static XModelPartsEntry *XModelCreateDefaultParts(void);
 static XModelSurfs *XModelCreateDefaultSurfs(void);
 void XModelCreateDefault(XModel *entry);
-XModel *XModelCreateDefault_(void);
 void XModelPartsFree(XModelPartsEntry *entry);
 void XModelFree(XModel *entry);
 void XModelSurfsFree(XModelSurfs *entry);
@@ -779,7 +778,7 @@ void __cdecl XModelCreateDefault(XModel *entry)
     xmodel_defaultCollision.modelFileCount = 0;
 }
 
-XModel *XModelCreateDefault_(void)
+static XModel *XModelCreateDefault_(void)
 {
     XModelCreateDefault(&xmodel_defaultModelEntry);
     xmodel_defaultModelEntry.name = "DEFAULT";
@@ -1477,7 +1476,7 @@ int __cdecl XModelGetContents(const XModel *model)
     return model->info->contents;
 }
 
-void __cdecl XSurfaceTransformPoint43(const float *point,
+static void __cdecl XSurfaceTransformPoint43(const float *point,
                                       const DObjSkelMat *matrix, float *out)
 {
     out[0] = matrix->axis[2][0] * point[2] + matrix->axis[1][0] * point[1]
@@ -1500,7 +1499,7 @@ void __cdecl XSurfaceAccumulateWeightedPoint43(const float *point, float *out,
              + matrix->axis[0][2] * point[0] + matrix->origin[2]) * weight;
 }
 
-void __cdecl XSurfaceTransformNormal43(const float *normal,
+static void __cdecl XSurfaceTransformNormal43(const float *normal,
                                        const DObjSkelMat *matrix, float *out)
 {
     out[0] = matrix->axis[2][0] * normal[2] + matrix->axis[1][0] * normal[1]
@@ -1511,7 +1510,7 @@ void __cdecl XSurfaceTransformNormal43(const float *normal,
            + matrix->axis[1][2] * normal[1];
 }
 
-void __cdecl XSurfaceTransformVectorRows43(const float *vector,
+static void __cdecl XSurfaceTransformVectorRows43(const float *vector,
                                            const DObjSkelMat *matrix, float *out)
 {
     out[0] = matrix->axis[0][1] * vector[1] + matrix->axis[0][2] * vector[2]

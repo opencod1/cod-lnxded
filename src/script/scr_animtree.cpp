@@ -771,7 +771,7 @@ scr_animtree_t __cdecl Scr_FindAnimTree( const char *name )
 	if ( !entryNode ) {
 		return tree;
 	}
-	GetVarType( entryNode );
+	GetVariableName( entryNode );
 	entryNode = FindObject( entryNode );
 	treeNode = FindVariable( entryNode, 1 );
 	if ( !treeNode ) {

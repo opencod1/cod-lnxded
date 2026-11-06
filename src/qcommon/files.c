@@ -129,7 +129,6 @@ extern char *fs_serverPakNames[];
 
 char *FS_ShiftStr( const char *string, int shift );
 int FS_FileIsInPAK( const char *filename, int *pChecksum );
-int FS_ExtractFromPakFile_m( char *ospath, int game, char *qpath );
 static int Sys_CountFileList( char **list );
 static char **Sys_ConcatenateFileLists( char **list0, char **list1, char **list2 );
 qboolean FS_idPak( const char *pak, const char *base );
@@ -286,7 +285,7 @@ char *FS_ShiftStr( const char *string, int shift ) {
 	return buf;
 }
 
-int FS_ExtractFromPakFile_m( char *ospath, int game, char *qpath ) {
+static int FS_ExtractFromPakFile_m( char *ospath, int game, char *qpath ) {
 	void *fsData;
 	int fsLen;
 	FILE *f;

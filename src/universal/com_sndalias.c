@@ -1003,7 +1003,7 @@ void Com_UnloadSoundAliases( int source ) {
 
 }
 
-const char *Com_SoundAliasString( const char *name, int source ) {
+static const char *Com_SoundAliasString( const char *name, int source ) {
 	snd_alias_t *alias;
 
 	alias = Com_FindSoundAlias( name, source );

@@ -129,8 +129,6 @@ YY_BUFFER_STATE			yy_scan_bytes( const char *bytes, int len );
 
 short					TextValue( int length, const char *text );
 void					StringValue( const char *str, int len );
-int						IntegerValue( const char *text );
-int						FloatValue( const char *text );
 
 void					*yy_flex_alloc( size_t size );
 void					*yy_flex_realloc( void *ptr, size_t size );
@@ -794,6 +792,56 @@ static int yy_get_next_buffer( void )
 		g_sourceCharPos += yyleng; \
 	} while ( 0 )
 
+short TextValue( int length, const char *text )
+{
+	short	id = (short)SL_GetLowercaseStringOfLen( text, 0, length + 1, 13 );
+
+	*(unsigned short *)&yylval.val = (unsigned short)id;
+	return id;
+}
+
+void StringValue( const char *str, int len )
+{
+	char	*buf;
+	char	*s;
+
+	buf = (char *)_alloca( len + 1 );
+	s = buf;
+	while ( len ) {
+		if ( *str != '\\' ) {
+			--len;
+			*s++ = *str;
+		} else {
+			--len;
+			if ( !len ) {
+				break;
+			}
+			++str;
+			switch ( *str ) {
+			case 'n':	*s++ = '\n'; break;
+			case 'r':	*s++ = '\r'; break;
+			case 't':	*s++ = '\t'; break;
+			default:	*s++ = *str; break;
+			}
+			--len;
+		}
+		++str;
+	}
+	*s = '\0';
+
+	*(unsigned short *)&yylval.val = SL_GetStringOfLen( buf, 0, strlen( buf ) + 1, 13 );
+}
+
+static int IntegerValue( const char *text )
+{
+	return sscanf( text, "%d", &yylval.val );
+}
+
+static int FloatValue( const char *text )
+{
+	return sscanf( text, "%f", &yylval.val );
+}
+
 int yylex( void )
 {
 	register int	yy_current_state;
@@ -1042,56 +1090,6 @@ do_action:
 			yy_fatal_error( "fatal flex scanner internal error--no action found" );
 		}
 	}
-}
-
-short TextValue( int length, const char *text )
-{
-	short	id = (short)SL_GetLowercaseStringOfLen( text, 0, length + 1, 13 );
-
-	*(unsigned short *)&yylval.val = (unsigned short)id;
-	return id;
-}
-
-void StringValue( const char *str, int len )
-{
-	char	*buf;
-	char	*s;
-
-	buf = (char *)_alloca( len + 1 );
-	s = buf;
-	while ( len ) {
-		if ( *str != '\\' ) {
-			--len;
-			*s++ = *str;
-		} else {
-			--len;
-			if ( !len ) {
-				break;
-			}
-			++str;
-			switch ( *str ) {
-			case 'n':	*s++ = '\n'; break;
-			case 'r':	*s++ = '\r'; break;
-			case 't':	*s++ = '\t'; break;
-			default:	*s++ = *str; break;
-			}
-			--len;
-		}
-		++str;
-	}
-	*s = '\0';
-
-	*(unsigned short *)&yylval.val = SL_GetStringOfLen( buf, 0, strlen( buf ) + 1, 13 );
-}
-
-int IntegerValue( const char *text )
-{
-	return sscanf( text, "%d", &yylval.val );
-}
-
-int FloatValue( const char *text )
-{
-	return sscanf( text, "%f", &yylval.val );
 }
 
 static int input( void )

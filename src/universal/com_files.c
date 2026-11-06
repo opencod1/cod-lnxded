@@ -1652,7 +1652,7 @@ static int paksort( const void *a, const void *b ) {
 	return FS_PathCmp( aa, bb );
 }
 
-void FS_AddSearchPath( searchpath_t *sp ) {
+static void FS_AddSearchPath( searchpath_t *sp ) {
 	searchpath_t *s;
 
 	if ( sp->localized && fs_searchpaths ) {

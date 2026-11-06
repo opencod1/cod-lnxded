@@ -855,7 +855,7 @@ void MSG_SetDefaultUserCmd( const byte *ps, usercmd_t *ucmd ) {
 #define UCMD_MOVE_POSITIVE   127
 #define UCMD_MOVE_NEGATIVE   ( -127 )
 
-int MSG_HorMoveTo( int forwardmove, int rightmove ) {
+static int MSG_HorMoveTo( int forwardmove, int rightmove ) {
 	int flags = 0;
 
 	if ( forwardmove > UCMD_MOVE_THRESHOLD ) {
@@ -871,7 +871,7 @@ int MSG_HorMoveTo( int forwardmove, int rightmove ) {
 	return flags;
 }
 
-int MSG_VertMoveTo( int upmove ) {
+static int MSG_VertMoveTo( int upmove ) {
 	int flags = 0;
 
 	if ( upmove > UCMD_MOVE_THRESHOLD ) {
@@ -882,7 +882,7 @@ int MSG_VertMoveTo( int upmove ) {
 	return flags;
 }
 
-void MSG_HorMoveFrom( int flags, signed char *forwardmove, signed char *rightmove ) {
+static void MSG_HorMoveFrom( int flags, signed char *forwardmove, signed char *rightmove ) {
 	if ( flags & 1 ) {
 		*forwardmove = UCMD_MOVE_POSITIVE;
 	} else if ( flags & 2 ) {
@@ -900,7 +900,7 @@ void MSG_HorMoveFrom( int flags, signed char *forwardmove, signed char *rightmov
 	}
 }
 
-void MSG_VertMoveFrom( int flags, signed char *upmove ) {
+static void MSG_VertMoveFrom( int flags, signed char *upmove ) {
 	if ( flags & 1 ) {
 		*upmove = UCMD_MOVE_POSITIVE;
 	} else if ( flags & 2 ) {
@@ -1069,7 +1069,7 @@ void MSG_WriteDeltaField( msg_t *msg, const byte *from, const byte *to, const ne
 	}
 }
 
-void MSG_WriteDeltaFields_0( int force, msg_t *msg, const byte *from, const byte *to,
+static void MSG_WriteDeltaFields_0( int force, msg_t *msg, const byte *from, const byte *to,
 							 int numFields, const netField_t *stateFields ) {
 	int i;
 
@@ -1219,7 +1219,7 @@ void MSG_ReadDeltaField( msg_t *msg, const byte *from, byte *to,
 	}
 }
 
-void MSG_ReadDeltaFields( msg_t *msg, int numFields, const byte *from, byte *to,
+static void MSG_ReadDeltaFields( msg_t *msg, int numFields, const byte *from, byte *to,
 						  const netField_t *stateFields ) {
 	int i;
 

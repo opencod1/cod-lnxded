@@ -113,7 +113,7 @@ void SV_Netchan_UpdateProfileStats( void ) {
 	}
 }
 
-void SV_ProfDraw( int y, const char *text ) {
+static void SV_ProfDraw( int y, const char *text ) {
 	if ( !cgvm ) {
 		return;
 	}

@@ -57,7 +57,7 @@ typedef struct terrainCollide_t
 
 #define CM_CHECKCOUNT           cm_checkcount
 
-int __cdecl FindEdge( short ( *edges )[2], int numEdges, short p1, short p2 )
+static int __cdecl FindEdge( short ( *edges )[2], int numEdges, short p1, short p2 )
 {
 	int i;
 

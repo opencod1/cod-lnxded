@@ -211,7 +211,7 @@ void Net_DumpProfile_f( void ) {
 #endif
 }
 
-void Net_DisplayProfile( void ) {
+static void Net_DisplayProfile( void ) {
 	if ( !net_iProfilingOn ) {
 		return;
 	}

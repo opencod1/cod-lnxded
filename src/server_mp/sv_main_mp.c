@@ -812,7 +812,7 @@ void SV_BotUserMove( client_t *client ) {
 	SV_ClientThink( client, &cmd );
 }
 
-void SV_UpdateBots( void ) {
+static void SV_UpdateBots( void ) {
 	int i;
 	client_t    *cl;
 

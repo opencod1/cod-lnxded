@@ -214,7 +214,7 @@ void Scr_FreeGameStringRef_m( void )
     }
 }
 
-int QuatToMatrix_m( const float *quat, float *mat )
+static int QuatToMatrix_m( const float *quat, float *mat )
 {
   float  xx;
   float  yy;
@@ -337,7 +337,7 @@ void __cdecl DObjDumpInfo( DObj *dobj )
     Com_Printf( "\n" );
 }
 
-float *__cdecl DObjMatrixTransformVector43InPlace( float *vec, float *mat )
+static float *__cdecl DObjMatrixTransformVector43InPlace( float *vec, float *mat )
 {
   float outX;
   float outY;
@@ -350,7 +350,7 @@ float *__cdecl DObjMatrixTransformVector43InPlace( float *vec, float *mat )
   return mat;
 }
 
-float *__cdecl DObjQuatMultiplyIntoFirst( float *q, float *by )
+static float *__cdecl DObjQuatMultiplyIntoFirst( float *q, float *by )
 {
   float temp[3];
 
@@ -364,7 +364,7 @@ float *__cdecl DObjQuatMultiplyIntoFirst( float *q, float *by )
   return q;
 }
 
-float *__cdecl DObjQuatMultiplyIntoSecond( float *by, float *q )
+static float *__cdecl DObjQuatMultiplyIntoSecond( float *by, float *q )
 {
   float temp[3];
 
@@ -1306,7 +1306,7 @@ int __cdecl DObjNumBones(DObj *dobj)
   return dobj->partCount;
 }
 
-float *__cdecl DObjMatrixTransformVector43( const float *vec, float *mat, float *out )
+static float *__cdecl DObjMatrixTransformVector43( const float *vec, float *mat, float *out )
 {
   out[0] = mat[8] * vec[2] + mat[4] * vec[1] + vec[0] * mat[0] + mat[12];
   out[1] = mat[1] * vec[0] + mat[9] * vec[2] + mat[5] * vec[1] + mat[13];

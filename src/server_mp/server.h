@@ -615,7 +615,6 @@ void SV_SetExpectedHunkUsage( const char *mapname );
 void SV_ClearServer( void );
 void SV_EnableArchivedSnapshot( qboolean enable );
 void SV_InitArchivedSnapshot( void );
-void SV_FreeArchivedSnapshot( void );
 void SV_SpawnServer( const char *server );
 void SV_Init( void );
 void SV_FinalMessage( const char *message );
@@ -641,7 +640,6 @@ void SV_CheckTimeouts( void );
 qboolean SV_CheckPaused( void );
 void SV_RunFrame( void );
 void SV_BotUserMove( client_t *client );
-void SV_UpdateBots( void );
 void SV_Frame( int msec );
 
 void SV_AddOperatorCommands( void );

@@ -456,7 +456,7 @@ int Hunk_MemoryRemaining( void ) {
 	return HUNK_TOTAL - ( HUNK_LOW_TEMP + HUNK_HIGH_TEMP );
 }
 
-void Hunk_RetouchMemory( void ) {
+static void Hunk_RetouchMemory( void ) {
 	char *low, *high;
 
 	low  = (char *) s_hunkData + HUNK_LOW_PERM;
@@ -502,7 +502,7 @@ void Hunk_ClearToHighTempMark( void ) {
 	FS_ClearDataForFiles( low, high );
 }
 
-qboolean Hunk_HighMarkIsSet( void ) {
+static qboolean Hunk_HighMarkIsSet( void ) {
 	return (qboolean) ( HUNK_HIGH_MARK != 0 );
 }
 
@@ -717,7 +717,7 @@ int __cdecl Hunk_SetLowUsedInternal( int lowUsed ) {
 	return lowUsed;
 }
 
-void Hunk_Trash( void ) {
+static void Hunk_Trash( void ) {
 }
 
 void memset32( unsigned int *dest, unsigned int constant, unsigned int count ) {
@@ -728,7 +728,7 @@ void memset32( unsigned int *dest, unsigned int constant, unsigned int count ) {
 	}
 }
 
-int __cdecl Com_Memcmp_m( const void *src0, const void *src1, const unsigned int count ) {
+static int __cdecl Com_Memcmp_m( const void *src0, const void *src1, const unsigned int count ) {
 	unsigned int i;
 
 	if ( count >= 16 ) {
