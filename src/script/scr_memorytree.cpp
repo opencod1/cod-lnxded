@@ -55,19 +55,21 @@ static void MT_InitBits( void ) {
 
 static int MT_GetScore( int blockIndex ) {
 	int distance;
+	unsigned char *bytes;
 	int lowByte;
 	int highByte;
 	int score;
 	int trailingZeros;
 
 	distance = SCR_MT_BLOCK_COUNT - blockIndex;
-	lowByte  = (unsigned char)distance;
-	highByte = ( distance >> 8 ) & 0xFF;
+	bytes = (unsigned char *)&distance;
+	lowByte = bytes[0];
+	highByte = bytes[1];
 
-	score = distance - mt_popcount[highByte] - mt_popcount[lowByte];
+	score = distance - ( mt_popcount[lowByte] + mt_popcount[highByte] );
 
 	trailingZeros = mt_trailingZeroBits[lowByte];
-	if ( lowByte == 0 ) {
+	if ( !lowByte ) {
 		trailingZeros += mt_trailingZeroBits[highByte];
 	}
 
@@ -78,8 +80,8 @@ static int MT_GetSubTreeSize( int blockIndex ) {
 	if ( blockIndex == 0 ) {
 		return 0;
 	}
-	return MT_GetSubTreeSize( scrMemTree_blocks[blockIndex].node.right )
-		 + MT_GetSubTreeSize( scrMemTree_blocks[blockIndex].node.left )
+	return MT_GetSubTreeSize( scrMemTree_blocks[blockIndex].node.left )
+		 + MT_GetSubTreeSize( scrMemTree_blocks[blockIndex].node.right )
 		 + 1;
 }
 
@@ -117,9 +119,11 @@ static int MT_GetSize( int size ) {
 	if ( size < SCR_MT_MAX_ALLOC_SIZE ) {
 		blocks = ( size + SCR_MT_BLOCK_SIZE - 1 ) / SCR_MT_BLOCK_SIZE - 1;
 		if ( blocks <= 255 ) {
-			return mt_bitWidth[blocks];
+			blocks = mt_bitWidth[blocks];
+		} else {
+			blocks = mt_bitWidth[blocks >> 8] + 8;
 		}
-		return mt_bitWidth[blocks >> 8] + 8;
+		return blocks;
 	}
 	MT_Error( "MT_GetSize: max allocation exceeded", size );
 	return 0;
@@ -180,7 +184,7 @@ static void MT_AddMemoryNode( int blockIndex, int bucket ) {
 	scrMemTree_blocks[blockIndex].node.right = 0;
 }
 
-static unsigned char MT_RemoveMemoryNode( int blockIndex, int bucket ) {
+static bool MT_RemoveMemoryNode( int blockIndex, int bucket ) {
 	unsigned short *link;
 	int             current;
 	int             next;
@@ -195,13 +199,43 @@ static unsigned char MT_RemoveMemoryNode( int blockIndex, int bucket ) {
 	span = SCR_MT_BLOCK_COUNT;
 	link = &scrMemTree_freeRoots[bucket];
 
-	for ( ;; ) {
-		current = *link;
-		if ( current == 0 ) {
-			return qfalse;
-		}
+	current = *link;
+	if ( current == 0 ) {
+		return qfalse;
+	}
+	do {
 		if ( blockIndex == current ) {
-			break;
+			replacement = scrMemTree_blocks[current].node;
+			for ( ;; ) {
+				if ( replacement.left == 0 ) {
+					next = replacement.right;
+					*link = (unsigned short)next;
+					if ( next == 0 ) {
+						return qtrue;
+					}
+					link = &scrMemTree_blocks[next].node.right;
+				} else if ( replacement.right == 0 ) {
+					next = replacement.left;
+					*link = (unsigned short)next;
+					link = &scrMemTree_blocks[next].node.left;
+				} else {
+					leftScore = MT_GetScore( replacement.left );
+					rightScore = MT_GetScore( replacement.right );
+					if ( leftScore < rightScore ) {
+						next = replacement.right;
+						*link = (unsigned short)next;
+						link = &scrMemTree_blocks[next].node.right;
+					} else {
+						next = replacement.left;
+						*link = (unsigned short)next;
+						link = &scrMemTree_blocks[next].node.left;
+					}
+				}
+
+				moved = replacement;
+				replacement = scrMemTree_blocks[next].node;
+				scrMemTree_blocks[next].node = moved;
+			}
 		}
 		if ( blockIndex == centre ) {
 			return qfalse;
@@ -215,39 +249,10 @@ static unsigned char MT_RemoveMemoryNode( int blockIndex, int bucket ) {
 			link = &scrMemTree_blocks[current].node.right;
 			centre += span;
 		}
-	}
+		current = *link;
+	} while ( current != 0 );
 
-	replacement = scrMemTree_blocks[blockIndex].node;
-	for ( ;; ) {
-		if ( replacement.left == 0 ) {
-			next = replacement.right;
-			*link = (unsigned short)next;
-			if ( next == 0 ) {
-				return qtrue;
-			}
-			link = &scrMemTree_blocks[next].node.right;
-		} else if ( replacement.right == 0 ) {
-			next = replacement.left;
-			*link = (unsigned short)next;
-			link = &scrMemTree_blocks[next].node.left;
-		} else {
-			leftScore = MT_GetScore( replacement.left );
-			rightScore = MT_GetScore( replacement.right );
-			if ( leftScore < rightScore ) {
-				next = replacement.right;
-				*link = (unsigned short)next;
-				link = &scrMemTree_blocks[next].node.right;
-			} else {
-				next = replacement.left;
-				*link = (unsigned short)next;
-				link = &scrMemTree_blocks[next].node.left;
-			}
-		}
-
-		moved = replacement;
-		replacement = scrMemTree_blocks[next].node;
-		scrMemTree_blocks[next].node = moved;
-	}
+	return qfalse;
 }
 
 static void MT_RemoveHeadMemoryNode( int bucket ) {
@@ -259,7 +264,8 @@ static void MT_RemoveHeadMemoryNode( int bucket ) {
 	scrMemNode_t    moved;
 
 	link = &scrMemTree_freeRoots[bucket];
-	replacement = scrMemTree_blocks[*link].node;
+	next = *link;
+	replacement = scrMemTree_blocks[next].node;
 
 	for ( ;; ) {
 		if ( replacement.left == 0 ) {
@@ -358,14 +364,13 @@ void MT_FreeIndex( unsigned short blockIndex, unsigned int size ) {
 	scrMemTree_allocInstances--;
 	scrMemTree_allocBuckets -= 1 << bucket;
 
-	bucketSize = 1 << bucket;
-	while ( bucket != SCR_MT_MAX_BUCKET ) {
-		if ( !MT_RemoveMemoryNode( blockIndex ^ bucketSize, bucket ) ) {
+	for ( ;; ) {
+		bucketSize = 1 << bucket;
+		if ( bucket == SCR_MT_MAX_BUCKET || !MT_RemoveMemoryNode( blockIndex ^ bucketSize, bucket ) ) {
 			break;
 		}
 		blockIndex = (unsigned short)( blockIndex & ~bucketSize );
 		bucket++;
-		bucketSize = 1 << bucket;
 	}
 
 	MT_AddMemoryNode( blockIndex, bucket );

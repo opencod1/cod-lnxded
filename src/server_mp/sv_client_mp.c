@@ -945,7 +945,7 @@ typedef struct {
 	void ( *func )( client_t *cl );
 } ucmd_t;
 
-qboolean SV_ExecuteClientCommand( const char *cmd, client_t *cl, qboolean clientOK ) {
+qboolean SV_ExecuteClientCommand( client_t *cl, const char *cmd, qboolean clientOK ) {
 	ucmd_t  *u;
 	static ucmd_t ucmds[] = {
 		{ "userinfo",   SV_UpdateUserinfo_f },
@@ -1024,7 +1024,7 @@ static qboolean SV_ClientCommand( client_t *cl, msg_t *msg ) {
 		cl->nextReliableTime = svs.time + 800;
 	}
 
-	SV_ExecuteClientCommand( s, cl, clientOk );
+	SV_ExecuteClientCommand( cl, s, clientOk );
 
 	cl->lastClientCommand = seq;
 	Com_sprintf( cl->lastClientCommandString,
@@ -1044,7 +1044,7 @@ void SV_ClientThink( client_t *cl, usercmd_t *cmd ) {
 	VM_Call( vm, GAME_CLIENT_THINK, (int)( cl - svs.clients ) );
 }
 
-static void SV_UserMove( qboolean delta, client_t *cl, msg_t *msg ) {
+static void SV_UserMove( client_t *cl, msg_t *msg, qboolean delta ) {
 	int i;
 	int key;
 	int cmdCount;
@@ -1221,9 +1221,9 @@ void SV_ExecuteClientMessage( client_t *cl, msg_t *msg ) {
 	}
 
 	if ( c == 0 ) {
-		SV_UserMove( qtrue, cl, &decoded );
+		SV_UserMove( cl, &decoded, qtrue );
 	} else if ( c == 1 ) {
-		SV_UserMove( qfalse, cl, &decoded );
+		SV_UserMove( cl, &decoded, qfalse );
 	} else if ( c != 3 ) {
 		Com_Printf( "WARNING: bad command byte %i for client %i\n",
 					c, (int)( cl - svs.clients ) );

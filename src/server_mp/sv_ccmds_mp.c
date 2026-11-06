@@ -192,12 +192,7 @@ static void SV_MapRestart_f( void ) {
 		}
 	}
 
-	svs.archiveEnabled = qfalse;
-	svs.nextArchivedSnapshotFrames = 0;
-	svs.nextArchivedSnapshotBuffer = 0;
-	svs.nextCachedSnapshotEntities = 0;
-	svs.nextCachedSnapshotClients = 0;
-	svs.nextCachedSnapshotFrames = 0;
+	SV_InitArchivedSnapshot();
 	svs.snapFlagServerBit ^= SV_SNAPFLAG_SERVERCOUNT;
 
 	sv_rollingServerId = ( sv_rollingServerId & 0xF0 ) + ( ( sv_rollingServerId + 1 ) & 0x0F );

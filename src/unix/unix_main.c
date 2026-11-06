@@ -19,6 +19,7 @@
 #include <sys/stat.h>
 #include <sys/time.h>
 #include <sys/select.h>
+#include <fpu_control.h>
 
 #include "unix_local.h"
 
@@ -64,7 +65,7 @@ static field_t ttyEditLines[TTY_HISTORY];
 static int hist_current = -1, hist_count = 0;
 
 // flush stdin, I suspect some terminals are sending a LOT of shit
-static void tty_FlushIn( void ) {
+void tty_FlushIn( void ) {
 	char key;
 	while ( read( 0, &key, 1 ) != -1 ) {
 	}
@@ -73,7 +74,7 @@ static void tty_FlushIn( void ) {
 // do a backspace
 // TTimo NOTE: it seems on some terminals just sending '\b' is not enough
 //   so for now, in any case we send "\b \b" .. yeah well ..
-static void tty_Back( void ) {
+void tty_Back( void ) {
 	char key;
 	key = '\b';
 	write( 1, &key, 1 );
@@ -85,7 +86,7 @@ static void tty_Back( void ) {
 
 // clear the display of the line currently edited
 // bring cursor back to beginning of line
-static void tty_Hide( void ) {
+void tty_Hide( void ) {
 	int i;
 
 	if ( ttycon_hide ) {
@@ -101,7 +102,7 @@ static void tty_Hide( void ) {
 }
 
 // show the current line
-static void tty_Show( void ) {
+void tty_Show( void ) {
 	int i;
 
 	ttycon_hide--;
@@ -122,7 +123,7 @@ void Sys_ConsoleInputShutdown( void ) {
 	}
 }
 
-static void Hist_Add( field_t *field ) {
+void Hist_Add( field_t *field ) {
 	int i;
 
 	// make some room
@@ -136,7 +137,7 @@ static void Hist_Add( field_t *field ) {
 	hist_current = -1; // re-init
 }
 
-static field_t *Hist_Prev( void ) {
+field_t *Hist_Prev( void ) {
 	int hist_prev;
 
 	hist_prev = hist_current + 1;
@@ -147,7 +148,7 @@ static field_t *Hist_Prev( void ) {
 	return &( ttyEditLines[hist_current] );
 }
 
-static field_t *Hist_Next( void ) {
+field_t *Hist_Next( void ) {
 	if ( hist_current >= 0 ) {
 		hist_current--;
 	}
@@ -219,7 +220,7 @@ char *Sys_ConsoleInput( void ) {
 	static char text[256];
 	int i;
 	int avail;
-	char key;
+	char key = 0;
 	field_t *history;
 
 	if ( ttycon && ttycon->value ) {
@@ -241,7 +242,7 @@ char *Sys_ConsoleInput( void ) {
 				if ( key == '\n' ) {
 					// push it in history
 					Hist_Add( &tty_con );
-					Q_strncpyz( text, tty_con.buffer, sizeof( text ) );
+					strcpy( text, tty_con.buffer );
 					Field_Clear( &tty_con );
 					key = '\n';
 					write( 1, &key, 1 );
@@ -381,6 +382,38 @@ GENERAL SYS ROUTINES
 #define MAX_CMD 1024
 static char exit_cmdline[MAX_CMD] = "";
 
+void Sys_DoStartProcess( char *cmdline );
+
+/*
+==================
+single exit point (regular exit or in case of signal fault)
+==================
+*/
+void Sys_Exit( int ex ) {
+	Sys_ConsoleInputShutdown();
+
+	// we may be exiting to spawn another process
+	if ( exit_cmdline[0] != '\0' ) {
+		// possible race conditions?
+		// buggy kernels / buggy GL driver, I don't know for sure
+		// but it's safer to wait an eternity before and after the fork
+		sleep( 1 );
+		Sys_DoStartProcess( exit_cmdline );
+		sleep( 1 );
+	}
+
+	exit( ex );
+}
+
+void Sys_Quit( void ) {
+	CL_Shutdown();
+	Cvar_Shutdown();
+	Cmd_Shutdown();
+	Com_ShutdownHunkMemory();
+	fcntl( 0, F_SETFL, fcntl( 0, F_GETFL, 0 ) & ~FNDELAY );
+	Sys_Exit( 0 );
+}
+
 /*
 ==================
 actually forks and starts a process
@@ -488,7 +521,7 @@ void Sys_Chmod( char *file, int mode ) {
 	if ( chmod( file, perm ) != 0 ) {
 		Com_Printf( "chmod('%s', %d) failed: errno %d\n", file, perm, errno );
 	}
-	Com_DPrintf( "chmod +%d '%s'\n", mode, file );
+	Com_DPrintf( "chmod +%d '%s'\n", file );
 }
 
 void Sys_Warn( char *warning, ... ) {
@@ -512,32 +545,17 @@ void Sys_Warn( char *warning, ... ) {
 
 /*
 ==================
-single exit point (regular exit or in case of signal fault)
+returns -1 if not present
 ==================
 */
-void Sys_Exit( int ex ) {
-	Sys_ConsoleInputShutdown();
+int Sys_FileTime( char *path ) {
+	struct stat buf;
 
-	// we may be exiting to spawn another process
-	if ( exit_cmdline[0] != '\0' ) {
-		// possible race conditions?
-		// buggy kernels / buggy GL driver, I don't know for sure
-		// but it's safer to wait an eternity before and after the fork
-		sleep( 1 );
-		Sys_DoStartProcess( exit_cmdline );
-		sleep( 1 );
+	if ( stat( path, &buf ) == -1 ) {
+		return -1;
 	}
 
-	_exit( ex );
-}
-
-void Sys_Quit( void ) {
-	CL_Shutdown();
-	Cvar_Shutdown();
-	Cmd_Shutdown();
-	Com_ShutdownHunkMemory();
-	fcntl( 0, F_SETFL, fcntl( 0, F_GETFL, 0 ) & ~FNDELAY );
-	Sys_Exit( 0 );
+	return buf.st_mtime;
 }
 
 /*
@@ -628,11 +646,17 @@ void *Sys_LoadDll( const char *name, char *fqpath,
 
 		if ( !libHandle ) {
 			Com_Printf( "\nSys_LoadDll(%s) failed:\n\"%s\"\n", fn, dlerror() );
+		} else {
+			Com_Printf( "ok\n" );
+		}
+
+		if ( !libHandle ) {
 			Com_Printf( "Sys_LoadDll(%s) failed dlopen() completely!\n", name );
 			return NULL;
 		}
+	} else {
+		Com_Printf( "ok\n" );
 	}
-	Com_Printf( "ok\n" );
 
 	Q_strncpyz( fqpath, fn, MAX_QPATH );
 
@@ -815,7 +839,7 @@ MAIN
 ========================================================================
 */
 
-static void Sys_PrintBinVersion( const char *name ) {
+void Sys_PrintBinVersion( const char *name ) {
 	const char *sep = "==============================================================";
 
 	fprintf( stdout, "\n\n%s\n", sep );
@@ -824,13 +848,19 @@ static void Sys_PrintBinVersion( const char *name ) {
 	fprintf( stdout, "%s\n\n", sep );
 }
 
-static void Sys_ParseArgs( int argc, char *argv[] ) {
+void Sys_ParseArgs( int argc, char *argv[] ) {
 	if ( argc == 2 ) {
 		if ( !strcmp( argv[1], "--version" ) || !strcmp( argv[1], "-v" ) ) {
 			Sys_PrintBinVersion( argv[0] );
 			Sys_Exit( 0 );
 		}
 	}
+}
+
+void Sys_ConfigureFPU( void ) {
+	static int fpu_word = _FPU_DEFAULT;
+
+	_FPU_SETCW( fpu_word );
 }
 
 int main( int argc, char *argv[] ) {
@@ -870,6 +900,7 @@ int main( int argc, char *argv[] ) {
 	fcntl( 0, F_SETFL, fcntl( 0, F_GETFL, 0 ) | FNDELAY );
 
 	while ( 1 ) {
+		Sys_ConfigureFPU();
 		usleep( 5000 );
 		Com_Frame();
 	}
