@@ -66,8 +66,8 @@ int __cdecl XAnimGetAbsDelta_m( void *tree, int node, float *dirDelta, int *posD
  * anim-parts "has delta" flag (parts[+3]) is clear, yields the degenerate delta.
  */
 
-void __cdecl XAnimGetRelDeltaForTime_m( int sourceTree, int node, float *posDelta,
-                                        float *dirDelta, float time0, float time1 )
+void __cdecl XAnimGetRelDeltaForTime_m( int sourceTree, int node, float *dirDelta,
+                                        float *posDelta, float time0, float time1 )
 {
   const XAnim *source = (const XAnim *)sourceTree;
   const char  *parts;
@@ -109,7 +109,7 @@ void __cdecl XAnimGetRelDeltaForTime_m( int sourceTree, int node, float *posDelt
   posDelta[2] = 0.0f;
 }
 
-void __cdecl XAnimGetAbsDeltaForTime_m( const XAnim *sourceTree, int node, float *posDelta, float *dirDelta, float time )
+void __cdecl XAnimGetAbsDeltaForTime_m( const XAnim *sourceTree, int node, float *dirDelta, float *posDelta, float time )
 {
   const char *parts;
   float       delta[6];
@@ -356,9 +356,9 @@ void __cdecl XAnimSetAnimKnob_m( unsigned int *tree, int node, float weight,
                               notifyName, notifyType, animFlags );
 }
 
-int __cdecl XAnimSetAnimKnobAll_m( int node, unsigned int *treePtr, int stopNode,
+int __cdecl XAnimSetAnimKnobAll_m( unsigned int *treePtr, int node, int stopNode,
                                    float weight, float blendTime, float rate,
-                                   __int16 notifyName, __int16 notifyType,
+                                   unsigned __int16 notifyName, unsigned __int16 notifyType,
                                    int animFlags )
 {
   XAnimTree *tree = (XAnimTree *)treePtr;

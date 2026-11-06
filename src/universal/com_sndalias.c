@@ -184,7 +184,7 @@ qboolean Com_IsValidAliasName( const char *name ) {
 	return qtrue;
 }
 
-snd_alias_t *Com_FindSoundAlias( const char *name, int source ) {
+static snd_alias_t *Com_FindSoundAlias( const char *name, int source ) {
 	snd_alias_t *alias;
 	int         hash;
 
@@ -201,6 +201,12 @@ snd_alias_t *Com_FindSoundAlias( const char *name, int source ) {
 		}
 	}
 	return NULL;
+}
+
+const char *Com_FindSoundAliasName( const char *name, int source ) {
+	snd_alias_t *alias = Com_FindSoundAlias( name, source );
+
+	return alias ? alias->name : NULL;
 }
 
 static void Com_LoadSoundAliasDefaults( snd_aliasBuild_t *node, qboolean defaultLoadspec ) {

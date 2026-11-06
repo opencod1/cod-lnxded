@@ -1511,22 +1511,10 @@ void *__cdecl Com_XAnimCreateSmallTree( void *anims, void *tag ) {
 	return XAnimAllocRuntimeTree( anims, MT_AllocAnimTree );
 }
 
+extern void MT_Free( void *p, unsigned int size );
+extern int XAnimCopyRuntimeTree( void *tree, void (*copy)( void *, unsigned int ) );
 void __cdecl Com_XAnimFreeSmallTree( void *tree ) {
-	const comXAnimTree_t *t = (const comXAnimTree_t *)tree;
-	int nodeCount = t->sourceTree->nodeCount;
-	struct {
-		int headerSize;
-		int remapCount;
-	} layout;
-	int size;
-
-	layout.headerSize = 2 * nodeCount + 8;
-	layout.remapCount = 3 * nodeCount + 1;
-	size = layout.headerSize + 2 * layout.remapCount;
-
-	MT_FreeIndex(
-		(unsigned short)( ( (unsigned char *)tree - scrMemTree_blocks ) >> 3 ),
-		size );
+	XAnimCopyRuntimeTree( tree, MT_Free );
 }
 
 void *__cdecl Com_GetWeaponInfoMemory( int size, int *pPrevOwner, int owner )

@@ -57,7 +57,7 @@ int sv_archiveCachedClientInfos;
 int sv_archiveCachedInfoChecks;
 extern cvar_t   *sv_archiveForceTime;
 #endif
-qboolean SV_GetArchivedClientInfo( int *frameTime, void *clientInfo, int clientNum );
+qboolean SV_GetArchivedClientInfo( int clientNum, int *frameTime, void *clientInfo );
 
 #define svc_nop                 1
 #define svc_serverCommand       5
@@ -813,7 +813,7 @@ static void *SV_GetCurrentClientInfo( int clientNum, void *clientInfo ) {
 		} \
 	} while ( 0 )
 
-qboolean SV_GetArchivedClientInfo( int *frameTime, void *clientInfo, int clientNum ) {
+qboolean SV_GetArchivedClientInfo( int clientNum, int *frameTime, void *clientInfo ) {
 	const cachedSnapshot_t  *cache;
 	const cachedClient_t    *cc;
 	playerState_t   *ps;
@@ -1405,7 +1405,7 @@ static void SV_ArchiveSelfTest( int frameNum ) {
 
 			askTime = sv_archiveForceTime->integer;
 			memset( &probePs, 0, sizeof( probePs ) );
-			if ( !SV_GetArchivedClientInfo( &askTime, &probePs, i ) ) {
+			if ( !SV_GetArchivedClientInfo( i, &askTime, &probePs ) ) {
 				Com_Printf( "archiveSelfTest %d: FAIL -- GetArchivedClientInfo"
 							" refused client %d\n", frameNum, i );
 				bad++;

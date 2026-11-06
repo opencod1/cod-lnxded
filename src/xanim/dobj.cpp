@@ -1041,7 +1041,7 @@ int __cdecl DObjEvalStorageIsCurrent(DObj *dobj, int skelCacheKey)
   return dobj->skelCacheKey == skelCacheKey && dobj->evalStorage != 0;
 }
 
-void __cdecl DObjBindEvalStorage(void *storage, DObj *dobj)
+void __cdecl DObjBindEvalStorage(DObj *dobj, void *storage)
 {
   XAnimEvalStorage *s = (XAnimEvalStorage *)storage;
   int i;
@@ -1253,7 +1253,7 @@ void __cdecl DObjGetSurfaces( unsigned int *partBits, DObj *dobj, DObjSurfaceRef
     return;
 }
 
-int __cdecl DObjGetBoneIndex( const char *tagName, DObj *dobj )
+int __cdecl DObjGetBoneIndex( DObj *dobj, const char *tagName )
 {
     unsigned short handle = SL_FindLowercaseString( tagName );
 

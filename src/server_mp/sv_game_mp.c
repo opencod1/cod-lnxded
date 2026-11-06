@@ -3,6 +3,7 @@
 #include <string.h>
 #include <stdlib.h>
 #include <math.h>
+#include <ctype.h>
 
 typedef struct DObj_s
 {
@@ -35,9 +36,34 @@ extern int xanim_currentTime;
 
 #include "../universal/com_sndalias.h"
 
-extern int scrAnimPub_trees;
-#define SV_XANIM_TREE( idx ) \
-	( (int)( &scrAnimPub_trees )[ 128 * xanim_activePoolSlot + ( idx ) ] )
+extern int Scr_GetAnims( int slot );
+#define SV_XANIM_TREE( idx )	Scr_GetAnims( idx )
+
+extern void *XAnimRuntimeTreeSourceTree( void *tree );
+extern int XAnimIsPrimitive( int anims, int animIndex );
+extern float XAnimGetLength( const void *sourceTree, int nodeIndex );
+extern int XAnimGetNumChildren_m( const void *sourceTree, int nodeIndex );
+extern int XAnimGetChildIndex_m( const void *sourceTree, int nodeIndex, int childIndex );
+extern int XAnimGetAnimTreeSize( const void *sourceTree );
+extern int XModelNumBones( const void *model );
+extern unsigned short *XModelBoneNames( const void *model );
+extern int DObjSkelIsBoneUpToDate( void *dobj, int boneIndex );
+extern int DObjEvalStorageSize( void *dobj );
+extern void DObjBindEvalStorage( void *dobj, void *storage );
+extern void DObjInitServerTime( void *dobj, float serverTime );
+extern int DObjNumBones( void *dobj );
+extern void *DObjBasePoseForChild( void *dobj, int childIndex );
+extern void *DObjEvalStorageSeedOutput( void *dobj );
+extern void *DObjGetTree( void *dobj );
+extern int DObjGetBoneIndex( void *dobj, const char *tagName );
+extern clipHandle_t CM_InlineModel( int index );
+extern void CM_ModelBounds( clipHandle_t model, vec3_t mins, vec3_t maxs );
+extern void CM_TransformedBoxTraceExternal( trace_t *results, const vec3_t start, const vec3_t end,
+											const vec3_t mins, const vec3_t maxs, clipHandle_t model,
+											int brushmask, const vec3_t origin, const vec3_t angles,
+											int capsule );
+extern void *Hunk_AllocLowInternal( int size );
+extern void Z_FreeInternal( void *ptr );
 
 #define SV_XANIM_POOL_SERVER    1
 
@@ -76,7 +102,7 @@ extern void FS_ClearDataForFiles( void *lowEnd, void *highEnd );
 extern void Hunk_ClearToLowMark( void );
 extern int Hunk_SetLowMark( void );
 
-extern int *Com_FindSoundAlias( const char *name, int source );
+extern const char *Com_FindSoundAliasName( const char *name, int source );
 extern int Com_PickSoundAlias( const char *name, int source );
 extern int Com_SoundAliasIndex( void *alias, int source );
 extern void Com_ServerDObjCreate( void *models, unsigned short modelCount,
@@ -112,20 +138,21 @@ extern int XAnimClearAnim_m( void *tree, int node, float blend );
 extern int XAnimClearAnimChildSubtrees_m( void *tree, int node, float blend );
 extern int XAnimGetRelDelta_m( void *tree, int node, float *dirDelta, void *posDelta, int deltaRootNode );
 extern int XAnimGetAbsDelta_m( void *tree, int node, float *dirDelta, void *posDelta );
-extern int XAnimGetRelDeltaForTime_m( int sourceTree, int node, void *posDelta, float *dirDelta, float time0, float time1 );
-extern void XAnimGetAbsDeltaForTime_m( const void *sourceTree, int node, float *posDelta, float *dirDelta, float time );
-extern int XAnimSetAnimKnob_m( void *tree, int node, float weight, int blendTime, float rate,
-					   short notifyName, int notifyType, int animFlags );
-extern int XAnimSetAnimKnobAll_m( int node, void *tree, int stopNode, float weight, int blendTime, float rate,
-					   short notifyName, int notifyType, int animFlags );
+extern int XAnimGetRelDeltaForTime_m( int sourceTree, int node, float *dirDelta, void *posDelta, float time0, float time1 );
+extern void XAnimGetAbsDeltaForTime_m( const void *sourceTree, int node, float *dirDelta, float *posDelta, float time );
+#define SV_NOTIFY_T		unsigned short
+extern int XAnimSetAnimKnob_m( void *tree, int node, float weight, float blendTime, float rate,
+					   SV_NOTIFY_T notifyName, int notifyType, int animFlags );
+extern int XAnimSetAnimKnobAll_m( void *tree, int node, int stopNode, float weight, float blendTime, float rate,
+					   SV_NOTIFY_T notifyName, int notifyType, int animFlags );
 extern int XAnimSetAnimLimited_m( void *tree, int node, float weight, float blendTime, float rate,
-					   short notifyName, int notifyType, int animFlags );
+					   SV_NOTIFY_T notifyName, int notifyType, int animFlags );
 extern int XAnimClearTree( void *tree );
 extern void XAnimSetTime_m( void *tree, int node, float time );
-extern int XAnimSetAnimInternalLimited_m( short notifyName, int notifyType, int tree, int node, float weight, int blendTime,
-					   float rate, int animFlags );
+extern int XAnimSetAnimInternalLimited_m( void *tree, int node, float weight, float blendTime, float rate,
+					   SV_NOTIFY_T notifyName, int notifyType, int animFlags );
 extern int XAnimSetAnimKnobInternal_m( void *tree, int node, float weight, float blendTime, float rate,
-					   short notifyName, int notifyType, int animFlags );
+					   SV_NOTIFY_T notifyName, int notifyType, int animFlags );
 extern int XAnimSetAnimRate_m( int tree, int node, float rate );
 extern int XAnimIsLooped_m(const void *source, int node);
 extern float       XAnimGetTime( void *tree, int nodeIndex );
@@ -142,8 +169,7 @@ extern void XAnimCopyTree( const void *from, void *to );
 
 extern int SV_AddTestClient( void );
 extern void SV_FreeClientScriptPers( void );
-extern qboolean SV_GetArchivedClientInfo( int *frameTime, void *clientInfo,
-										  int clientNum );
+extern qboolean SV_GetArchivedClientInfo( int clientNum, int *frameTime, void *clientInfo );
 extern clipHandle_t SV_ClipHandleForEntity( gentity_t *gent );
 extern void SV_LinkEntity( gentity_t *gent );
 extern void SV_UnlinkEntity( gentity_t *gent );
@@ -207,23 +233,11 @@ void SV_GameDropClient( int clientNum, const char *reason ) {
 }
 
 void SV_SetBrushModel( gentity_t *gent ) {
-	const float *bounds;
+	clipHandle_t h;
 	vec3_t mins, maxs;
-	int index;
 
-	index = gent->s.index;
-	if ( index < 0 || index >= CM_NumInlineModels() ) {
-		Com_Error( ERR_DROP, "\x15" "CM_InlineModel: bad number" );
-	}
-
-	bounds = CM_ClipHandleToModel( index );
-
-	mins[0] = bounds[0];
-	mins[1] = bounds[1];
-	mins[2] = bounds[2];
-	maxs[0] = bounds[3];
-	maxs[1] = bounds[4];
-	maxs[2] = bounds[5];
+	h = CM_InlineModel( gent->s.index );
+	CM_ModelBounds( h, mins, maxs );
 
 	gent->r.mins[0] = mins[0];
 	gent->r.mins[1] = mins[1];
@@ -365,16 +379,18 @@ void SV_AdjustAreaPortalState( gentity_t *gent, qboolean open ) {
 							  svEnt->areanum2, open );
 }
 
-qboolean SV_EntityContact( gentity_t *gent, const vec3_t mins, const vec3_t maxs, int capsule ) {
+qboolean SV_EntityContact( const vec3_t mins, const vec3_t maxs, gentity_t *gent, int capsule ) {
+	const float *origin, *angles;
 	clipHandle_t ch;
 	trace_t trace;
 
+	origin = gent->r.currentOrigin;
+	angles = gent->r.currentAngles;
+
 	ch = SV_ClipHandleForEntity( gent );
 
-	trace.fraction = 1.0f;
-	CM_TransformedBoxTrace( &trace, vec3_origin, vec3_origin, mins, maxs,
-							ch, -1, gent->r.currentOrigin,
-							gent->r.currentAngles, capsule );
+	CM_TransformedBoxTraceExternal( &trace, vec3_origin, vec3_origin, mins, maxs,
+									ch, -1, origin, angles, capsule );
 
 	return trace.startsolid;
 }
@@ -399,7 +415,7 @@ void *SV_Hunk_AllocLowInternal( int size ) {
 		Com_Error( ERR_DROP, "\x15trap_Hunk_AllocLow can only be called in "
 							 "G_InitGame and the first few frames of G_RunFrame\n" );
 	}
-	return Hunk_AllocLowAlignInternal( size, 32 );
+	return Hunk_AllocLowInternal( size );
 }
 
 void *SV_Hunk_AllocAlignInternal( int size, int align ) {
@@ -450,6 +466,30 @@ int FloatAsInt_1( float f ) {
 	return temp;
 }
 
+static __inline int SV_strnicmp( const char *s1, const char *s2, int n ) {
+	char c1, c2;
+
+	while ( *s1 && n ) {
+		n--;
+		c1 = (char)tolower( *s1 );
+		c2 = (char)tolower( *s2 );
+		s1++;
+		s2++;
+		if ( c1 < c2 ) {
+			return -1;
+		}
+		if ( c1 > c2 ) {
+			return 1;
+		}
+	}
+	if ( *s1 != *s2 && n ) {
+		return -1;
+	}
+	return 0;
+}
+#undef _strnicmp
+#define _strnicmp SV_strnicmp
+
 void *SV_XModelGet( const char *name ) {
 	if ( _strnicmp( name, "xmodel", 6 )
 		 || ( name[6] != '/' && name[6] != '\\' ) ) {
@@ -479,24 +519,17 @@ extern int DObjRefreshEvalStorageKey( void *dobj, int skelCacheKey );
 qboolean SV_DObjCreateSkelForBone( int entityNum, int boneIndex ) {
 	DObj_t  *obj;
 	byte    *storage;
-	int i;
+	int size;
 
 	obj = (DObj_t *)Com_GetServerDObj( entityNum );
 
 	if ( DObjRefreshEvalStorageKey( obj, com_skelTimeStamp ) ) {
-		storage = obj->evalStorage;
-		return ( ((signed char *)storage)[32 + ( boneIndex >> 3 )]
-			 & ( 1 << ( boneIndex & 7 ) ) ) != 0;
+		return DObjSkelIsBoneUpToDate( obj, boneIndex );
 	}
 
-	i = 96 * obj->partCount + 48;
-	storage = (byte *)Hunk_AllocateTempMemoryInternal( i );
-	obj->evalStorage = storage;
-	for ( i = 0; i < 4; ++i ) {
-		((int *)storage)[i] = 0;
-		((int *)storage)[i + 4] = 0;
-		((int *)storage)[i + 8] = 0;
-	}
+	size = DObjEvalStorageSize( obj );
+	storage = Hunk_AllocateTempMemoryInternal( size );
+	DObjBindEvalStorage( obj, storage );
 
 	return qfalse;
 }
@@ -506,41 +539,23 @@ extern int DObjSkelAreBonesUpToDate( void *dobj, const int *partBits );
 /* The same body as CL_DObjCreateSkelForBones, on the server DObj (no NULL test). */
 static qboolean SV_DObjIsSkelUpToDate( int entityNum, const int *partBits ) {
 	DObj_t  *obj;
-	int     *p;
-	int i;
-	qboolean exists;
+	byte    *storage;
+	int size;
 
 	obj = (DObj_t *)Com_GetServerDObj( entityNum );
 
-	do {
-		if ( obj->skelCacheKey == com_skelTimeStamp ) {
-			exists = obj->evalStorage != NULL;
-			break;
-		}
-		obj->skelCacheKey = com_skelTimeStamp;
-		obj->unknownState10 = 0;
-		obj->evalStorage = NULL;
-		exists = qfalse;
-	} while ( 0 );
-
-	if ( exists ) {
+	if ( DObjRefreshEvalStorageKey( obj, com_skelTimeStamp ) ) {
 		return DObjSkelAreBonesUpToDate( obj, partBits );
 	}
 
-	i = 96 * obj->partCount + 48;
-	obj->evalStorage = (byte *)Hunk_AllocateTempMemoryInternal( i );
-
-	p = (int *)( obj->evalStorage + 32 );
-	for ( i = 4; i; i-- ) {
-		*( p - 8 ) = 0;
-		*( p - 4 ) = 0;
-		*p++ = 0;
-	}
+	size = DObjEvalStorageSize( obj );
+	storage = Hunk_AllocateTempMemoryInternal( size );
+	DObjBindEvalStorage( obj, storage );
 
 	return qfalse;
 }
 
-int SV_DObjUpdateServerTime( int entityNum, int stopOnNotetrack, float serverTime ) {
+int SV_DObjUpdateServerTime( int entityNum, float serverTime, int stopOnNotetrack ) {
 	DObj_t  *obj;
 
 	obj = (DObj_t *)Com_GetServerDObj( entityNum );
@@ -554,13 +569,9 @@ void SV_DObjInitServerTime( int entityNum, float serverTime ) {
 	DObj_t  *obj;
 
 	obj = (DObj_t *)Com_GetServerDObj( entityNum );
-	if ( !obj || !obj->tree ) {
-		return;
+	if ( obj ) {
+		DObjInitServerTime( obj, serverTime );
 	}
-
-	*(float *)&xanim_currentTime = serverTime;
-	xanim_currentTree = (int)obj->tree;
-	XAnimInitServerTime_m( 0 );
 }
 
 int SV_DObjGetHierarchyBits_m( int entityNum, int boneIndex, int *partBits ) {
@@ -588,35 +599,30 @@ static int SV_DObjNumParts( int entityNum ) {
 	DObj_t  *obj;
 
 	obj = (DObj_t *)Com_GetServerDObj( entityNum );
-	return obj->partCount;
+	return DObjNumBones( obj );
 }
 
 static int SV_DObjGetPartIndex( int entityNum, const char *partName ) {
 	DObj_t  *obj;
-	unsigned short handle;
 
 	obj = (DObj_t *)Com_GetServerDObj( entityNum );
 	if ( !obj ) {
 		return -1;
 	}
 
-	handle = SL_FindLowercaseString( partName );
-	if ( handle ) {
-		return DObjFindPartIndex( (int)obj, handle );
-	}
-	return -1;
+	return DObjGetBoneIndex( obj, partName );
 }
 
 static void *SV_DObjGetSkelBase( int entityNum ) {
 	DObj_t  *obj = (DObj_t *)Com_GetServerDObj( entityNum );
 
-	return obj->evalStorage + 64 * obj->childPartBaseIndices[0] + 48;
+	return DObjBasePoseForChild( obj, 0 );
 }
 
 static void *SV_DObjGetSkelEnd( int entityNum ) {
 	DObj_t  *obj = (DObj_t *)Com_GetServerDObj( entityNum );
 
-	return obj->evalStorage + 64 * obj->partCount + 48;
+	return DObjEvalStorageSeedOutput( obj );
 }
 
 void SV_DObjDisplayAnim( int entityNum ) {
@@ -647,89 +653,7 @@ static int SV_DObjGetTree( int entityNum ) {
 	DObj_t  *obj;
 
 	obj = (DObj_t *)Com_GetServerDObj( entityNum );
-	return (int)obj->tree;
-}
-
-static void MatrixTransformVector43( const vec3_t in, const float m[], vec3_t out ) {
-	out[0] = m[8] * in[2] + m[4] * in[1] + in[0] * m[0] + m[12];
-	out[1] = m[1] * in[0] + m[9] * in[2] + m[5] * in[1] + m[13];
-	out[2] = m[2] * in[0] + m[10] * in[2] + m[6] * in[1] + m[14];
-}
-
-static int sv_dobjBoundsEdges[72] = {
-	0,0,0,  1,0,0,
-	0,0,0,  0,1,0,
-	1,1,0,  1,0,0,
-	1,1,0,  0,1,0,
-	0,0,1,  1,0,1,
-	0,0,1,  0,1,1,
-	1,1,1,  1,0,1,
-	1,1,1,  0,1,1,
-	0,0,0,  0,0,1,
-	1,0,0,  1,0,1,
-	0,1,0,  0,1,1,
-	1,1,0,  1,1,1
-};
-
-extern void *__cdecl _alloca( unsigned int size );
-
-extern void AnglesToAxis( const vec3_t angles, vec3_t axis[3] );
-extern void MatrixTransformVector( const vec3_t in, const vec3_t matrix[3], vec3_t out );
-extern void _VectorAdd( const vec3_t veca, const vec3_t vecb, vec3_t out );
-
-void SV_DObjDebugDrawBounds_m( int entityNum ) {
-	DObj_t      *obj;
-	gentity_t   *ent;
-	void        **table;
-	const float *mats;
-	const float *bounds;
-	const int   *edge = sv_dobjBoundsEdges;
-	vec4_t      color;
-	vec3_t      axis[3];
-	vec3_t      corner, pt;
-	vec3_t      start, end;
-	int         n, p, e;
-
-	obj = (DObj_t *)Com_GetServerDObj( entityNum );
-	n = DObjNumBones( obj );
-	table = (void **)_alloca( n * sizeof( *table ) );
-	DObjBuildPartCollisionTable( (int)obj, table );
-	mats = (const float *)( obj->evalStorage
-							+ 64 * obj->childPartBaseIndices[0] + 48 );
-
-	color[0] = 1.0f;
-	color[1] = 1.0f;
-	color[2] = 1.0f;
-	color[3] = 0.0f;
-
-	ent = SV_GentityNum( entityNum );
-	AnglesToAxis( ent->r.currentAngles, axis );
-
-	for ( p = 0 ; p < n ; p++, table++ ) {
-		bounds = (const float *)*table;
-		edge = sv_dobjBoundsEdges;
-
-		for ( e = 0 ; e < 12 ; e++ ) {
-			corner[0] = bounds[edge[0] * 3 + 0];
-			corner[1] = bounds[edge[1] * 3 + 1];
-			corner[2] = bounds[edge[2] * 3 + 2];
-			MatrixTransformVector43( corner, &mats[16 * p], pt );
-			MatrixTransformVector( pt, axis, start );
-			_VectorAdd( start, ent->r.currentOrigin, start );
-			edge += 3;
-
-			corner[0] = bounds[edge[0] * 3 + 0];
-			corner[1] = bounds[edge[1] * 3 + 1];
-			corner[2] = bounds[edge[2] * 3 + 2];
-			MatrixTransformVector43( corner, &mats[16 * p], pt );
-			MatrixTransformVector( pt, axis, end );
-			_VectorAdd( end, ent->r.currentOrigin, end );
-
-			edge += 3;
-
-			CL_AddDebugLine( start, end, color, 0, 0, 1 );
-		}
-	}
+	return (int)DObjGetTree( obj );
 }
 
 void SV_ResetEntityParsePoint_m( void ) {
@@ -1007,12 +931,12 @@ int SV_GameSystemCalls( int *args ) {
 								(int *)args[3], args[4], args[5] );
 
 	case G_ENTITY_CONTACT:
-		return SV_EntityContact( (gentity_t *)args[3], (const float *)args[1],
-								 (const float *)args[2], 0 );
+		return SV_EntityContact( (const float *)args[1], (const float *)args[2],
+								 (gentity_t *)args[3], 0 );
 
 	case G_ENTITY_CONTACT_CAPSULE:
-		return SV_EntityContact( (gentity_t *)args[3], (const float *)args[1],
-								 (const float *)args[2], 1 );
+		return SV_EntityContact( (const float *)args[1], (const float *)args[2],
+								 (gentity_t *)args[3], 1 );
 
 	case G_TRACE:
 		SV_Trace( (trace_t *)args[1], (const float *)args[2],
@@ -1129,14 +1053,9 @@ int SV_GameSystemCalls( int *args ) {
 	case G_GET_ENTITY_TOKEN:
 	{
 		char        *token;
-		int size;
-		char        *buffer;
 
 		token = Com_Parse( (char **)&sv.entityParsePoint );
-		size = args[2];
-		buffer = (char *)args[1];
-		strncpy( buffer, token, size - 1 );
-		buffer[size - 1] = 0;
+		Q_strncpyz( (char *)args[1], token, args[2] );
 
 		if ( !sv.entityParsePoint && !token[0] ) {
 			return 0;
@@ -1152,11 +1071,7 @@ int SV_GameSystemCalls( int *args ) {
 		return 0;
 
 	case G_FIND_SOUND_ALIAS:
-	{
-		int *alias = Com_FindSoundAlias( (const char *)args[1], 2 );
-
-		return alias ? *alias : 0;
-	}
+		return (int)Com_FindSoundAliasName( (const char *)args[1], 2 );
 
 	case G_PICK_SOUND_ALIAS:
 		return Com_PickSoundAlias( (const char *)args[1], 2 );
@@ -1174,8 +1089,7 @@ int SV_GameSystemCalls( int *args ) {
 		return SV_AddTestClient();
 
 	case G_GET_ARCHIVED_CLIENT_INFO:
-		return SV_GetArchivedClientInfo( (int *)args[2], (void *)args[3],
-										 args[1] );
+		return SV_GetArchivedClientInfo( args[1], (int *)args[2], (void *)args[3] );
 
 	case G_MEMSET:
 		memset( (void *)args[1], args[2], args[3] );
@@ -1222,13 +1136,9 @@ int SV_GameSystemCalls( int *args ) {
 		return FloatAsInt_1( (float)ceil( *(const float *)&args[1] ) );
 
 	case G_ADD_DEBUG_STRING:
-		CL_AddDebugString( (const float *)args[1], (const float *)args[2],
-						   *(const float *)&args[3], (const char *)args[4], 1 );
 		return 0;
 
 	case G_ADD_DEBUG_LINE:
-		CL_AddDebugLine( (const float *)args[1], (const float *)args[2],
-						 (const float *)args[3], args[4], args[5], 1 );
 		return 0;
 
 	case G_ENABLE_ARCHIVED_SNAPSHOT:
@@ -1239,7 +1149,7 @@ int SV_GameSystemCalls( int *args ) {
 		return (int)Z_MallocInternal( args[1] );
 
 	case G_Z_FREE:
-		free( (void *)args[1] );
+		Z_FreeInternal( (void *)args[1] );
 		return 0;
 
 	case G_XANIM_CREATE_TREE:
@@ -1272,7 +1182,7 @@ int SV_GameSystemCalls( int *args ) {
 		return 0;
 
 	case G_DEREF_DWORD:
-		return *(int *)args[1];
+		return (int)XAnimRuntimeTreeSourceTree( (void *)args[1] );
 
 	case G_XANIM_CLEAR_ANIM:
 		XAnimClearAnim_m( (void *)args[1], args[2], *(const float *)&args[3] );
@@ -1287,14 +1197,14 @@ int SV_GameSystemCalls( int *args ) {
 		return 0;
 
 	case G_XANIM_SET_ANIM_KNOB:
-		XAnimSetAnimKnob_m( (void *)args[1], args[2], *(const float *)&args[3], args[4],
-					*(const float *)&args[5], (short)args[6], 0, args[7] );
+		XAnimSetAnimKnob_m( (void *)args[1], args[2], *(const float *)&args[3], *(const float *)&args[4],
+					*(const float *)&args[5], (SV_NOTIFY_T)args[6], 0, args[7] );
 		return 0;
 
 	case G_XANIM_SET_ANIM_KNOB_ALL:
-		return XAnimSetAnimKnobAll_m( args[2], (void *)args[1], args[3],
-						   *(const float *)&args[4], args[5],
-						   *(const float *)&args[6], (short)args[7], 0, args[8] );
+		return XAnimSetAnimKnobAll_m( (void *)args[1], args[2], args[3],
+						   *(const float *)&args[4], *(const float *)&args[5],
+						   *(const float *)&args[6], (SV_NOTIFY_T)args[7], 0, args[8] );
 
 	case G_XANIM_SET_ANIM_RATE:
 		XAnimSetAnimRate_m( args[1], args[2], *(const float *)&args[3] );
@@ -1306,7 +1216,7 @@ int SV_GameSystemCalls( int *args ) {
 
 	case G_XANIM_SET_ANIM_LIMITED:
 		XAnimSetAnimLimited_m( (void *)args[1], args[2], *(const float *)&args[3], *(const float *)&args[4],
-					*(const float *)&args[5], (short)args[6], 0, args[7] );
+					*(const float *)&args[5], (SV_NOTIFY_T)args[6], 0, args[7] );
 		return 0;
 
 	case G_XANIM_CLEAR_TREE:
@@ -1317,32 +1227,24 @@ int SV_GameSystemCalls( int *args ) {
 		return XAnimIsLeafNode_m( (const void *)SV_XANIM_TREE( args[1] ), args[2] );
 
 	case G_XANIM_IS_LEAF:
-		return *(short *)( SV_XANIM_TREE( args[1] ) + 8 * args[2] + 8 ) == 0;
+		return XAnimIsPrimitive( SV_XANIM_TREE( args[1] ), args[2] );
 
 	case G_XANIM_LENGTH_MSEC:
-	{
-		float *parts = *(float **)( *(int *)( args[1] + 8 * args[2] + 12 ) + 4 );
-
-		return (int)( *(unsigned short *)parts / parts[1] * 1000.0f );
-	}
+		return (int)( XAnimGetLength( (const void *)args[1], args[2] ) * 1000.0f );
 
 	case G_XANIM_LENGTH_SEC:
-	{
-		float *parts = *(float **)( *(int *)( SV_XANIM_TREE( args[1] ) + 8 * args[2] + 12 ) + 4 );
-
-		return FloatAsInt_1( *(unsigned short *)parts / parts[1] );
-	}
+		return FloatAsInt_1( XAnimGetLength( (const void *)SV_XANIM_TREE( args[1] ), args[2] ) );
 
 	case G_XANIM_SET_ANIM_KNOB_INT:
 		XAnimSetAnimKnobInternal_m( (void *)args[1], args[2], *(const float *)&args[3],
 					*(const float *)&args[4], *(const float *)&args[5],
-					(short)args[6], 0, args[7] );
+					(SV_NOTIFY_T)args[6], 0, args[7] );
 		return 0;
 
 	case G_XANIM_SET_ANIM_INT_LIMITED:
-		XAnimSetAnimInternalLimited_m( (short)args[6], 0, args[1], args[2],
-					*(const float *)&args[3], args[4], *(const float *)&args[5],
-					args[7] );
+		XAnimSetAnimInternalLimited_m( (void *)args[1], args[2], *(const float *)&args[3],
+					*(const float *)&args[4], *(const float *)&args[5],
+					(SV_NOTIFY_T)args[6], 0, args[7] );
 		return 0;
 
 	case G_XANIM_GET_ABS_DELTA:
@@ -1356,13 +1258,13 @@ int SV_GameSystemCalls( int *args ) {
 		return 0;
 
 	case G_XANIM_GET_REL_DELTA_TIME:
-		XAnimGetRelDeltaForTime_m( SV_XANIM_TREE( args[1] ), args[2], (void *)args[4],
-					(float *)args[3], *(const float *)&args[5],
+		XAnimGetRelDeltaForTime_m( SV_XANIM_TREE( args[1] ), args[2], (float *)args[3],
+					(void *)args[4], *(const float *)&args[5],
 					*(const float *)&args[6] );
 		return 0;
 
 	case G_XANIM_GET_ABS_DELTA_TIME:
-		XAnimGetAbsDeltaForTime_m((const void*)SV_XANIM_TREE( args[1] ), args[2], (float*)(void *)args[4], (float*)(float *)args[3], *(const float *)&args[5] );
+		XAnimGetAbsDeltaForTime_m( (const void *)SV_XANIM_TREE( args[1] ), args[2], (float *)args[3], (float *)args[4], *(const float *)&args[5] );
 		return 0;
 
 	case G_XANIM_IS_LOOPED:
@@ -1389,8 +1291,7 @@ int SV_GameSystemCalls( int *args ) {
 		return SV_DObjIsSkelUpToDate( args[1], (const int *)args[2] );
 
 	case G_DOBJ_UPDATE_SERVER_TIME:
-		return SV_DObjUpdateServerTime( args[1], args[3],
-										*(const float *)&args[2] );
+		return SV_DObjUpdateServerTime( args[1], *(const float *)&args[2], args[3] );
 
 	case G_DOBJ_INIT_SERVER_TIME:
 		SV_DObjInitServerTime( args[1], *(const float *)&args[2] );
@@ -1437,16 +1338,16 @@ int SV_GameSystemCalls( int *args ) {
 		return XAnimHasTime( (void *)args[1], args[2] );
 
 	case G_XANIM_CHILD_COUNT:
-		return *(unsigned short *)( SV_XANIM_TREE( args[1] ) + 8 * args[2] + 8 );
+		return XAnimGetNumChildren_m( (const void *)SV_XANIM_TREE( args[1] ), args[2] );
 
 	case G_XANIM_CHILD_BASE:
-		return args[3] + *(unsigned short *)( SV_XANIM_TREE( args[1] ) + 8 * args[2] + 14 );
+		return XAnimGetChildIndex_m( (const void *)SV_XANIM_TREE( args[1] ), args[2], args[3] );
 
 	case G_XANIM_ROOT_PART_COUNT:
-		return ****(short ****)( **(int **)( args[1] + 4 ) + 4 );
+		return XModelNumBones( (const void *)args[1] );
 
 	case G_XANIM_ROOT_PART_LIST:
-		return ***(int ***)( **(int **)( args[1] + 4 ) + 4 ) + 2;
+		return (int)XModelBoneNames( (const void *)args[1] );
 
 	case G_DOBJ_GET_SKEL_END:
 		return (int)SV_DObjGetSkelEnd( args[1] );
@@ -1464,10 +1365,9 @@ int SV_GameSystemCalls( int *args ) {
 		return SV_DObjGetTree( args[1] );
 
 	case G_XANIM_TREE_FIELD:
-		return *(int *)( args[1] + 4 );
+		return XAnimGetAnimTreeSize( (const void *)args[1] );
 
 	case G_DOBJ_DEBUG_DRAW_BOUNDS:
-		SV_DObjDebugDrawBounds_m( args[1] );
 		return 0;
 
 	case G_GET_WEAPON_INFO_MEMORY:

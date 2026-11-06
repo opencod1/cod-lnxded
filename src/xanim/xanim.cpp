@@ -2625,12 +2625,12 @@ foundSecond:
     delta[5]  = (float)( scale * out[5] + delta[5] );
 }
 
-double __cdecl XAnimGetLength( const XAnim *sourceTree, int nodeIndex )
+float __cdecl XAnimGetLength( const XAnim *sourceTree, int nodeIndex )
 {
     const XAnimEntry *entry = &sourceTree->entries[nodeIndex];
     XAnimParts *parts = *(XAnimParts **)( (char *)entry->u.leafAsset + 4 );
 
-    return (double)parts->frameCountMinusOne / parts->frameRate;
+    return parts->frameCountMinusOne / parts->frameRate;
 }
 
 float __cdecl XAnimGetTime( XAnimTree *tree, int nodeIndex )
