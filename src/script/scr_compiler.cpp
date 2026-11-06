@@ -378,11 +378,9 @@ static void CompileRemoveRefToString( unsigned short string ) {
 }
 
 static void EmitCanonicalString( unsigned short string ) {
-	unsigned short     *out;
 	scrStringFixup_t   *fixup;
 
-	out = (unsigned short *)TempMalloc( 2 );
-	scrCompileGlob_codePos = (int)out;
+	scrCompileGlob_codePos = (int)TempMalloc( 2 );
 
 	if ( scrCompileGlob_codegenMode == SCR_CODEGEN_DISCARD ) {
 		CompileRemoveRefToString( string );
@@ -394,11 +392,11 @@ static void EmitCanonicalString( unsigned short string ) {
 	}
 
 	if ( scrCompileGlob_codegenMode == SCR_CODEGEN_INTERN ) {
-		*out = SL_TransferToCanonicalString( string );
+		*(unsigned short *)scrCompileGlob_codePos = SL_TransferToCanonicalString( string );
 		return;
 	}
 
-	*out = string;
+	*(unsigned short *)scrCompileGlob_codePos = string;
 	fixup = (scrStringFixup_t *)Z_MallocInternal( (int)sizeof( scrStringFixup_t ) );
 	fixup->codePos = (unsigned short *)( (char *)scrCompileGlob_codePos
 					+ ( (int)scrCompilePub_developerBufPos - scrCompileGlob_codeRelocStart ) );
@@ -777,7 +775,7 @@ static int EmitExpressionList( sval_u list ) {
 	return count;
 }
 
-sval_cell_t *GetSingleParameter( sval_u list ) {
+static sval_cell_t *GetSingleParameter( sval_u list ) {
 	sval_cell_t *item = SVAL_LIST( list.value )->first;
 	if ( !item ) return NULL;
 	return item->next ? NULL : item;
@@ -815,13 +813,13 @@ static void EmitFunction( sval_u func, sval_u sourcePos ) {
 	unsigned short      scriptFilename;
 	unsigned short      scriptFunctionName;
 	unsigned short      canonical;
-	unsigned short      loadedScript;
+	bool                loadedScript;
 	unsigned short      scriptRoot;
 	unsigned short      countSlot;
 	unsigned short      referenceSlot;
-	VariableValue       functionValue;
-	VariableValue       countValue;
 	VariableValue       referenceValue;
+	VariableValue       countValue;
+#define functionValue   referenceValue
 
 	if ( scrCompileGlob_codegenMode == SCR_CODEGEN_DISCARD ) {
 		CompileRemoveRefToString( (unsigned short)n[1] );
@@ -836,10 +834,9 @@ static void EmitFunction( sval_u func, sval_u sourcePos ) {
 
 	switch ( n[0] ) {
 	case SVAL_FUNCTION_REF:
-		functionName   = (unsigned short)n[1];
 		functionHandle = FindVariable( scrCompileGlob_currentFuncRoot,
-									   functionName );
-		CompileTransferRefToString( functionName, SCR_STRING_USAGE_FUNCTION );
+									   (unsigned short)n[1] );
+		CompileTransferRefToString( (unsigned short)n[1], SCR_STRING_USAGE_FUNCTION );
 		if ( !functionHandle ) {
 			CompileError( sourcePos.sourcePosValue, "unknown function" );
 			return;
@@ -852,14 +849,13 @@ static void EmitFunction( sval_u func, sval_u sourcePos ) {
 		canonical = Scr_CreateCanonicalFilename( SL_ConvertToString( scriptFilename ) );
 		CompileRemoveRefToString( (unsigned short)n[1] );
 
-		loadedScript = FindVariable( scrCompilePub_loadedScripts, canonical );
+		loadedScript = FindVariable( scrCompilePub_loadedScripts, canonical ) != 0;
 		scriptRoot   = AddFilePrecache( canonical, sourcePos.sourcePosValue );
 		CompileRemoveRefToString( canonical );
 
 		if ( loadedScript ) {
-			scriptFunctionName = (unsigned short)n[2];
-			functionHandle = FindVariable( scriptRoot, scriptFunctionName );
-			CompileTransferRefToString( scriptFunctionName, SCR_STRING_USAGE_FUNCTION );
+			functionHandle = FindVariable( scriptRoot, (unsigned short)n[2] );
+			CompileTransferRefToString( (unsigned short)n[2], SCR_STRING_USAGE_FUNCTION );
 			if ( !functionHandle ) {
 				CompileError( sourcePos.sourcePosValue, "unknown function" );
 				return;
@@ -905,14 +901,14 @@ static void EmitFunction( sval_u func, sval_u sourcePos ) {
 		referenceValue.type = VAR_CODEPOS;
 	} else {
 		referenceValue.type = VAR_INTEGER;
-		referenceValue.u.codePosValue = scrCompilePub_developerBufPos
-			+ ( scrCompileGlob_codePos - scrCompileGlob_codeRelocStart );
+		referenceValue.u.intValue += (int)scrCompilePub_developerBufPos - scrCompileGlob_codeRelocStart;
 	}
 	SetNewVariableValue( referenceSlot, &referenceValue );
 
 	countValue.u.intValue++;
 	SetVariableValue( countSlot, &countValue );
 	AddOpcodePos( sourcePos.sourcePosValue );
+#undef functionValue
 }
 
 static void EmitGetFunction( sval_u func, sval_u sourcePos ) {
@@ -1304,19 +1300,11 @@ static void SpecifyDeveloperThreadPosition( unsigned short functionObject,
 }
 
 static void SetThreadPosition( unsigned short functionObject ) {
-	void *position;
-	unsigned short definitionSlot;
-	position = TempMalloc( 0 );
-	definitionSlot = FindVariable( functionObject, SCR_FUNC_DEFINITION );
-	GetVariableValueAddress( definitionSlot )->u.pointerValue = position;
+	GetVariableValueAddress( FindVariable( functionObject, SCR_FUNC_DEFINITION ) )->u.pointerValue = TempMalloc( 0 );
 }
 
 static void SetDeveloperThreadPosition( unsigned short functionObject, sval_u sourcePos ) {
-	int position;
-	unsigned short definitionSlot;
-	position = (int)TempMalloc( 0 ) + ( (int)scrCompilePub_developerBufPos - scrCompileGlob_codeRelocStart );
-	definitionSlot = FindVariable( functionObject, SCR_FUNC_DEFINITION );
-	GetVariableValueAddress( definitionSlot )->u.intValue = position;
+	GetVariableValueAddress( FindVariable( functionObject, SCR_FUNC_DEFINITION ) )->u.intValue = (int)TempMalloc( 0 ) + ( (int)scrCompilePub_developerBufPos - scrCompileGlob_codeRelocStart );
 }
 
 static void EmitCallExpression( sval_u node, bool bDropTop ) {
@@ -1381,13 +1369,11 @@ static void EmitPrimitiveExpressionList( sval_u list, sval_u sourcePos ) {
 static void EmitArrayExpressionListRef( sval_list_t *list, bool bCreate,
 										unsigned int sourcePos ) {
 	sval_cell_t    *item;
-	sval_entry_t   *entry;
 
-	item = list->first;
-	if ( item && item->next ) item = NULL;
+	item = GetSingleParameter( SVAL_U( list ) );
 	if ( item ) {
-		entry = SVAL_ENTRY( item->value );
-		EmitArrayExpressionRef( SVAL_U( entry->node ), bCreate, SVAL_U( entry->sourcePos ) );
+		EmitArrayExpressionRef( SVAL_U( SVAL_ENTRY( item->value )->node ), bCreate,
+								SVAL_U( SVAL_ENTRY( item->value )->sourcePos ) );
 		return;
 	}
 
@@ -1402,13 +1388,11 @@ static void EmitArrayExpressionListRef( sval_list_t *list, bool bCreate,
 
 static void EmitExpressionListFieldObject( sval_u list, sval_u sourcePos ) {
 	sval_cell_t    *item;
-	sval_entry_t   *entry;
 
-	item = SVAL_LIST( list.value )->first;
-	if ( item && item->next ) item = NULL;
+	item = GetSingleParameter( list );
 	if ( item ) {
-		entry = SVAL_ENTRY( item->value );
-		EmitExpressionFieldObject( SVAL_U( entry->node ), SVAL_U( entry->sourcePos ) );
+		EmitExpressionFieldObject( SVAL_U( SVAL_ENTRY( item->value )->node ),
+								   SVAL_U( SVAL_ENTRY( item->value )->sourcePos ) );
 		return;
 	}
 
@@ -1639,12 +1623,13 @@ static void EmitArrayPrimitiveExpressionRef( sval_u node, bool bCreate,
 static void EmitArrayExpressionRef( sval_u node, bool bCreate, sval_u sourcePos ) {
 	sval_t *n = SVAL_NODE( node.value );
 
-	if ( n[0] != SVAL_PRIMITIVE_EXPRESSION ) {
-		CompileError( sourcePos.sourcePosValue, "not an array, string, or vector" );
-		EmitExpression( SVAL_ARG( node ) );
+	if ( n[0] == SVAL_PRIMITIVE_EXPRESSION ) {
+		EmitArrayPrimitiveExpressionRef( SVAL_U( n[1] ), bCreate, SVAL_U( n[2] ) );
 		return;
 	}
-	EmitArrayPrimitiveExpressionRef( SVAL_U( n[1] ), bCreate, SVAL_U( n[2] ) );
+
+	CompileError( sourcePos.sourcePosValue, "not an array, string, or vector" );
+	EmitExpression( SVAL_ARG( node ) );
 }
 
 static void EmitPrimitiveExpressionFieldObject( sval_arg_t node, sval_pos_t sourcePos ) {
@@ -1681,13 +1666,13 @@ static void EmitPrimitiveExpressionFieldObject( sval_arg_t node, sval_pos_t sour
 static void EmitExpressionFieldObject( sval_u node, sval_u sourcePos ) {
 	sval_t *n = SVAL_NODE( node.value );
 
-	if ( n[0] != SVAL_PRIMITIVE_EXPRESSION ) {
-		CompileError( sourcePos.sourcePosValue, "not an object" );
-		EmitExpression( SVAL_ARG( node ) );
+	if ( n[0] == SVAL_PRIMITIVE_EXPRESSION ) {
+		EmitPrimitiveExpressionFieldObject( SVAL_CELL( n[1] ), SVAL_CELL( n[2] ) );
 		return;
 	}
 
-	EmitPrimitiveExpressionFieldObject( SVAL_CELL( n[1] ), SVAL_CELL( n[2] ) );
+	CompileError( sourcePos.sourcePosValue, "not an object" );
+	EmitExpression( SVAL_ARG( node ) );
 }
 
 __declspec(noinline) static void ConnectBreakStatements( void ) {
@@ -2145,7 +2130,10 @@ static int __cdecl CompareCaseInfo( const void *a, const void *b ) {
 	if ( left->value > right->value ) {
 		return -1;
 	}
-	return left->value < right->value;
+	if ( left->value < right->value ) {
+		return 1;
+	}
+	return 0;
 }
 
 static void EmitCaseStatementInfo( unsigned int value, unsigned int sourcePos ) {
@@ -2175,20 +2163,16 @@ static void EmitCaseStatement( sval_u valueNode, sval_u sourcePos ) {
 
 	switch ( n[0] ) {
 	case SVAL_INTEGER_LITERAL:
-		caseValue = (unsigned int)n[1];
-		integerValue = (int)caseValue;
-		if ( (unsigned int)( integerValue + SCR_CASE_TEST_BIAS ) > SCR_CASE_TEST_MAX ) {
+		if ( !IsValidArrayIndex( n[1] ) ) {
 			CompileError( sourcePos.sourcePosValue,
-						  va( "case index %d out of range", integerValue ) );
+						  va( "case index %d out of range", n[1] ) );
 			return;
 		}
-		caseValue = ( caseValue + SCR_CASE_ENCODE_BIAS )
-				  & SCR_CASE_ENCODE_MASK;
+		caseValue = GetInternalVariableIndex( n[1] );
 		break;
 	case SVAL_STRING:
-		stringValue = (unsigned short)n[1];
-		caseValue = stringValue;
-		CompileTransferRefToString( stringValue, SCR_STRING_USAGE_CASE );
+		caseValue = (unsigned short)n[1];
+		CompileTransferRefToString( (unsigned short)n[1], SCR_STRING_USAGE_CASE );
 		break;
 	default:
 		CompileError( sourcePos.sourcePosValue, "case expression must be an int or string" );
