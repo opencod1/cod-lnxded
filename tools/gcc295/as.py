@@ -121,7 +121,18 @@ GAS = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspa
 def assemble(src, obj):
     """GNU as 2.9.1 (built by build.py) when present, else clang with the fix-ups above."""
     if os.path.exists(GAS) and os.environ.get("GCC295_AS") != "clang":
-        r = subprocess.run([GAS, "-o", obj, src], stderr=subprocess.PIPE, text=True)
+        # Retail's assembler always gave pushw $imm its 16-bit immediate (66 68 lo hi, all 56 in cod_lnxded),
+        # where as 2.9.1 takes the 8-bit form when it fits. g++ emits these for bool arguments.
+        with open(src, encoding="latin1") as f:
+            text = f.read()
+        tmp = None
+        if "pushw $" in text:
+            tmp = obj + ".pushw.s"
+            with open(tmp, "w", encoding="latin1", newline="\n") as f:
+                f.write(re.sub(r"\tpushw \$(-?\w+)\n", r"\t.byte 0x66,0x68\n\t.value \1\n", text))
+        r = subprocess.run([GAS, "-o", obj, tmp or src], stderr=subprocess.PIPE, text=True)
+        if tmp:
+            os.remove(tmp)
         if r.returncode:
             sys.stderr.write(r.stderr)
         return r.returncode

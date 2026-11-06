@@ -18,6 +18,14 @@ typedef union sval_u {
 
 #define SVAL_U( v )         ( *(sval_u *)&(v) )
 
+typedef sval_u  sval_arg_t;
+typedef sval_u  sval_pos_t;
+#define SVAL_ARG( x )       ( x )
+#define SVAL_POSARG( x )    ( x )
+#define SVAL_CELL( x )      SVAL_U( x )
+#define SVAL_VAL( x )       ( x ).value
+#define SVAL_POSVAL( x )    ( x ).sourcePosValue
+
 typedef struct sval_cell_s {
 	sval_t                  value;
 	struct sval_cell_s     *next;
@@ -337,16 +345,16 @@ extern void          Scr_EmitAnimationInternal( char *animRef, unsigned short an
 extern unsigned short Scr_UsingTreeInternal( const char *name, int *animTreeValue );
 extern void           Scr_UsingTree( const char *name, unsigned int sourcePos );
 
-static void  EmitExpression( sval_t node );
-static void  EmitPrimitiveExpression( sval_t node );
-static void  EmitPrimitiveExpressionFieldObject( sval_t node, unsigned int sourcePos );
+static void  EmitExpression( sval_arg_t node );
+static void  EmitPrimitiveExpression( sval_arg_t node );
+static void  EmitPrimitiveExpressionFieldObject( sval_arg_t node, sval_pos_t sourcePos );
 static void  EmitExpressionFieldObject( sval_u node, sval_u sourcePos );
-static void  EmitVariableExpression( sval_t node );
-static void  EmitVariableExpressionRef( sval_t node, bool bCreate );
+static void  EmitVariableExpression( sval_arg_t node );
+static void  EmitVariableExpressionRef( sval_arg_t node, bool bCreate );
 static void  EmitArrayPrimitiveExpressionRef( sval_u node, bool bCreate,
 											  sval_u sourcePos );
 static void  EmitArrayExpressionRef( sval_u node, bool bCreate, sval_u sourcePos );
-static void  EmitStatement( sval_t node );
+static void  EmitStatement( sval_arg_t node );
 static void  EmitStatementList( sval_u block );
 static void  EmitCall( sval_u callNode, sval_u args, bool bDropTop );
 static void  EmitMethod( sval_u objectNode, sval_u callNode, sval_u args,
@@ -542,9 +550,9 @@ static void EmitAnimTree( unsigned int sourcePos ) {
 	EmitInteger( scrCompileGlob_animTreeValue );
 }
 
-static void EmitSetVariableField( unsigned int sourcePos ) {
+static void EmitSetVariableField( sval_pos_t sourcePos ) {
 	EmitOpcode( OP_SetVariableField, -1, LOCALDEPTH_NONE );
-	AddOpcodePos( sourcePos );
+	AddOpcodePos( SVAL_POSVAL( sourcePos ) );
 }
 
 static void EmitSafeSetVariableField( sval_u expr, sval_u sourcePos ) {
@@ -571,38 +579,38 @@ static void EmitGetIString( unsigned short string ) {
 	CompileTransferRefToString( string, SCR_STRING_USAGE_CASE );
 }
 
-static void EmitCastBool( unsigned int sourcePos ) {
+static void EmitCastBool( sval_pos_t sourcePos ) {
 	EmitOpcode( OP_CastBool, 0, LOCALDEPTH_NONE );
-	AddOpcodePos( sourcePos );
+	AddOpcodePos( SVAL_POSVAL( sourcePos ) );
 }
 
-static void EmitCastInt( unsigned int sourcePos ) {
+static void EmitCastInt( sval_pos_t sourcePos ) {
 	EmitOpcode( OP_CastInt, 0, LOCALDEPTH_NONE );
-	AddOpcodePos( sourcePos );
+	AddOpcodePos( SVAL_POSVAL( sourcePos ) );
 }
 
-static void EmitCastFloat( unsigned int sourcePos ) {
+static void EmitCastFloat( sval_pos_t sourcePos ) {
 	EmitOpcode( OP_CastFloat, 0, LOCALDEPTH_NONE );
-	AddOpcodePos( sourcePos );
+	AddOpcodePos( SVAL_POSVAL( sourcePos ) );
 }
 
-static void EmitCastString( unsigned int sourcePos ) {
+static void EmitCastString( sval_pos_t sourcePos ) {
 	EmitOpcode( OP_CastString, 0, LOCALDEPTH_NONE );
-	AddOpcodePos( sourcePos );
+	AddOpcodePos( SVAL_POSVAL( sourcePos ) );
 }
 
-static void EmitBoolNot( unsigned int sourcePos ) {
+static void EmitBoolNot( sval_pos_t sourcePos ) {
 	EmitOpcode( OP_BoolNot, 0, LOCALDEPTH_NONE );
-	AddOpcodePos( sourcePos );
+	AddOpcodePos( SVAL_POSVAL( sourcePos ) );
 }
 
-static void EmitBoolComplement( unsigned int sourcePos ) {
+static void EmitBoolComplement( sval_pos_t sourcePos ) {
 	EmitOpcode( OP_BoolComplement, 0, LOCALDEPTH_NONE );
-	AddOpcodePos( sourcePos );
+	AddOpcodePos( SVAL_POSVAL( sourcePos ) );
 }
 
 static void EmitSize( sval_u node, sval_u sourcePos ) {
-	EmitPrimitiveExpression( node.value );
+	EmitPrimitiveExpression( SVAL_ARG( node ) );
 	EmitOpcode( OP_Size, 0, LOCALDEPTH_NONE );
 	AddOpcodePos( sourcePos.sourcePosValue );
 }
@@ -638,27 +646,27 @@ static void EmitClearLocalVariable( sval_u string ) {
 	EmitCanonicalString( (unsigned short)string.stringValue );
 }
 
-static void EmitEvalArray( unsigned int arraySourcePos, unsigned int indexSourcePos ) {
+static void EmitEvalArray( sval_pos_t arraySourcePos, sval_pos_t indexSourcePos ) {
 	EmitOpcode( OP_EvalArray, -1, LOCALDEPTH_NONE );
-	AddOpcodePos( indexSourcePos );
-	AddOpcodePos( arraySourcePos );
+	AddOpcodePos( SVAL_POSVAL( indexSourcePos ) );
+	AddOpcodePos( SVAL_POSVAL( arraySourcePos ) );
 }
 
-static void EmitEvalArrayRef( bool bCreate, unsigned int arraySourcePos,
-							  unsigned int indexSourcePos ) {
+static void EmitEvalArrayRef( bool bCreate, sval_pos_t arraySourcePos,
+							  sval_pos_t indexSourcePos ) {
 	if ( bCreate ) {
 		EmitOpcode( OP_EvalArrayRef, -1, LOCALDEPTH_NONE );
 	} else {
 		EmitOpcode( OP_EvalArrayRefNoCreate, -1, LOCALDEPTH_NONE );
 	}
-	AddOpcodePos( indexSourcePos );
-	AddOpcodePos( arraySourcePos );
+	AddOpcodePos( SVAL_POSVAL( indexSourcePos ) );
+	AddOpcodePos( SVAL_POSVAL( arraySourcePos ) );
 }
 
-static void EmitClearArray( unsigned int arraySourcePos, unsigned int indexSourcePos ) {
+static void EmitClearArray( sval_pos_t arraySourcePos, sval_pos_t indexSourcePos ) {
 	EmitOpcode( OP_ClearArray, -1, LOCALDEPTH_NONE );
-	AddOpcodePos( indexSourcePos );
-	AddOpcodePos( arraySourcePos );
+	AddOpcodePos( SVAL_POSVAL( indexSourcePos ) );
+	AddOpcodePos( SVAL_POSVAL( arraySourcePos ) );
 }
 
 static void EmitAnimation( sval_u string, sval_u sourcePos ) {
@@ -678,21 +686,21 @@ static void EmitAnimation( sval_u string, sval_u sourcePos ) {
 }
 
 static void EmitFieldVariable( sval_u objectNode, sval_u string, sval_u sourcePos ) {
-	EmitPrimitiveExpressionFieldObject( objectNode.value, sourcePos.sourcePosValue );
+	EmitPrimitiveExpressionFieldObject( SVAL_ARG( objectNode ), SVAL_POSARG( sourcePos ) );
 	EmitOpcode( OP_EvalFieldVariable, 1, LOCALDEPTH_NONE );
 	AddOpcodePos( sourcePos.sourcePosValue );
 	EmitCanonicalString( (unsigned short)string.stringValue );
 }
 
 static void EmitFieldVariableRef( sval_u objectNode, sval_u string, sval_u sourcePos ) {
-	EmitPrimitiveExpressionFieldObject( objectNode.value, sourcePos.sourcePosValue );
+	EmitPrimitiveExpressionFieldObject( SVAL_ARG( objectNode ), SVAL_POSARG( sourcePos ) );
 	EmitOpcode( OP_EvalFieldVariableRef, 0, LOCALDEPTH_NONE );
 	EmitCanonicalString( (unsigned short)string.stringValue );
 }
 
 static void EmitClearFieldVariable( sval_u objectNode, sval_u string,
 									sval_u objectSourcePos, sval_u opcodeSourcePos ) {
-	EmitPrimitiveExpressionFieldObject( objectNode.value, objectSourcePos.sourcePosValue );
+	EmitPrimitiveExpressionFieldObject( SVAL_ARG( objectNode ), SVAL_POSARG( objectSourcePos ) );
 	EmitOpcode( OP_ClearFieldVariable, 0, LOCALDEPTH_NONE );
 	AddOpcodePos( opcodeSourcePos.sourcePosValue );
 	EmitCanonicalString( (unsigned short)string.stringValue );
@@ -713,36 +721,35 @@ static void EmitDecTop( void ) {
 	EmitOpcode( OP_DecTop, -1, LOCALDEPTH_NONE );
 }
 
-static void EmitCastFieldObject( unsigned int sourcePos ) {
+static void EmitCastFieldObject( sval_pos_t sourcePos ) {
 	EmitOpcode( OP_CastFieldObject, -1, LOCALDEPTH_NONE );
-	AddOpcodePos( sourcePos );
+	AddOpcodePos( SVAL_POSVAL( sourcePos ) );
 }
 
 static void EmitArrayVariable( sval_u objectNode, sval_u indexNode,
 							   sval_u objectSourcePos, sval_u indexSourcePos ) {
-	EmitExpression( indexNode.value );
-	EmitPrimitiveExpression( objectNode.value );
-	EmitEvalArray( objectSourcePos.sourcePosValue, indexSourcePos.sourcePosValue );
+	EmitExpression( SVAL_ARG( indexNode ) );
+	EmitPrimitiveExpression( SVAL_ARG( objectNode ) );
+	EmitEvalArray( SVAL_POSARG( objectSourcePos ), SVAL_POSARG( indexSourcePos ) );
 }
 
 static void EmitArrayVariableRef( sval_u arrayNode, sval_u indexNode,
 								  sval_u arraySourcePos, sval_u indexSourcePos,
 								  bool bCreate ) {
-	EmitExpression( indexNode.value );
+	EmitExpression( SVAL_ARG( indexNode ) );
 	EmitArrayPrimitiveExpressionRef( arrayNode, bCreate, arraySourcePos );
-	EmitEvalArrayRef( bCreate, arraySourcePos.sourcePosValue,
-					  indexSourcePos.sourcePosValue );
+	EmitEvalArrayRef( bCreate, SVAL_POSARG( arraySourcePos ), SVAL_POSARG( indexSourcePos ) );
 }
 
 static void EmitClearArrayVariable( sval_u arrayNode, sval_u indexNode,
 									sval_u arraySourcePos, sval_u indexSourcePos ) {
-	EmitExpression( indexNode.value );
+	EmitExpression( SVAL_ARG( indexNode ) );
 	EmitArrayPrimitiveExpressionRef( arrayNode, qfalse, arraySourcePos );
-	EmitClearArray( arraySourcePos.sourcePosValue, indexSourcePos.sourcePosValue );
+	EmitClearArray( SVAL_POSARG( arraySourcePos ), SVAL_POSARG( indexSourcePos ) );
 }
 
-static void EmitVariableExpression( sval_t node ) {
-	sval_t *n = SVAL_NODE( node );
+static void EmitVariableExpression( sval_arg_t node ) {
+	sval_t *n = SVAL_NODE( SVAL_VAL( node ) );
 
 	switch ( n[0] ) {
 	case SVAL_STRING_REF:
@@ -764,7 +771,7 @@ static int EmitExpressionList( sval_u list ) {
 	int             count = 0;
 
 	for ( item = SVAL_LIST( list.value )->first; item; item = item->next ) {
-		EmitExpression( SVAL_ENTRY( item->value )->node );
+		EmitExpression( SVAL_CELL( SVAL_ENTRY( item->value )->node ) );
 		count++;
 	}
 	return count;
@@ -916,9 +923,9 @@ static void EmitGetFunction( sval_u func, sval_u sourcePos ) {
 static void EmitPostScriptFunction( sval_u func, int argCount,
 									bool bMethod, sval_u sourcePos ) {
 	if ( !bMethod ) {
-		EmitOpcode( OP_ScriptFunctionCall, -1 - argCount, LOCALDEPTH_CALL );
+		EmitOpcode( OP_ScriptFunctionCall, -argCount - 1, LOCALDEPTH_CALL );
 	} else {
-		EmitOpcode( OP_ScriptMethodCall, -2 - argCount, LOCALDEPTH_CALL );
+		EmitOpcode( OP_ScriptMethodCall, -argCount - 2, LOCALDEPTH_CALL );
 	}
 	EmitFunction( func, sourcePos );
 	EmitInteger( argCount );
@@ -928,11 +935,11 @@ static void EmitPostScriptFunctionPointer( sval_u expr, int argCount,
 										   bool bMethod,
 										   sval_u callSourcePos,
 										   sval_u objectSourcePos ) {
-	EmitExpression( expr.value );
+	EmitExpression( SVAL_ARG( expr ) );
 	if ( !bMethod ) {
-		EmitOpcode( OP_ScriptFunctionCallPtr, -2 - argCount, LOCALDEPTH_CALL );
+		EmitOpcode( OP_ScriptFunctionCallPtr, -argCount - 2, LOCALDEPTH_CALL );
 	} else {
-		EmitOpcode( OP_ScriptMethodCallPtr, -3 - argCount, LOCALDEPTH_CALL );
+		EmitOpcode( OP_ScriptMethodCallPtr, -argCount - 3, LOCALDEPTH_CALL );
 	}
 	AddOpcodePos( objectSourcePos.sourcePosValue );
 	AddOpcodePos( callSourcePos.sourcePosValue );
@@ -942,7 +949,7 @@ static void EmitPostScriptFunctionPointer( sval_u expr, int argCount,
 static void EmitPostScriptThread( sval_u func, int argCount,
 								  bool bMethod, sval_u sourcePos ) {
 	if ( !bMethod ) {
-		EmitOpcode( OP_ScriptThreadCall, 1 - argCount, LOCALDEPTH_THREAD );
+		EmitOpcode( OP_ScriptThreadCall, -argCount + 1, LOCALDEPTH_THREAD );
 	} else {
 		EmitOpcode( OP_ScriptMethodThreadCall, -argCount, LOCALDEPTH_THREAD );
 	}
@@ -953,11 +960,11 @@ static void EmitPostScriptThread( sval_u func, int argCount,
 static void EmitPostScriptThreadPointer( sval_u expr, int argCount,
 										 bool bMethod,
 										 sval_u sourcePos ) {
-	EmitExpression( expr.value );
+	EmitExpression( SVAL_ARG( expr ) );
 	if ( !bMethod ) {
 		EmitOpcode( OP_ScriptThreadCallPtr, -argCount, LOCALDEPTH_THREAD );
 	} else {
-		EmitOpcode( OP_ScriptMethodThreadCallPtr, -1 - argCount, LOCALDEPTH_THREAD );
+		EmitOpcode( OP_ScriptMethodThreadCallPtr, -argCount - 1, LOCALDEPTH_THREAD );
 	}
 	AddOpcodePos( sourcePos.sourcePosValue );
 	EmitInteger( argCount );
@@ -1089,7 +1096,7 @@ static void EmitCall( sval_u callNode, sval_u args, bool bDropTop ) {
 			CompileRemoveRefToString( builtinName );
 		} else {
 			CompileRemoveRefToString( builtinName );
-			EmitOpcode( OP_CallBuiltin, 1 - argCount, LOCALDEPTH_BUILTIN );
+			EmitOpcode( OP_CallBuiltin, -argCount + 1, LOCALDEPTH_BUILTIN );
 			EmitByte( (unsigned char)argCount );
 			EmitBuiltinFunction( function );
 			AddOpcodePos( callSourcePos );
@@ -1160,7 +1167,7 @@ static void EmitMethod( sval_u objectNode, sval_u callNode, sval_u args,
 		}
 
 		argCount = EmitExpressionList( args );
-		EmitPrimitiveExpression( objectNode.value );
+		EmitPrimitiveExpression( SVAL_ARG( objectNode ) );
 		if ( argCount >= SCR_BUILTIN_PARAM_LIMIT ) {
 			CompileRemoveRefToString( builtinName );
 			CompileError( callSourcePos, "parameter count exceeds 256" );
@@ -1193,7 +1200,7 @@ static void EmitMethod( sval_u objectNode, sval_u callNode, sval_u args,
 	} else {
 		EmitPreFunctionCall( callNode );
 		argCount = EmitExpressionList( args );
-		EmitPrimitiveExpression( objectNode.value );
+		EmitPrimitiveExpression( SVAL_ARG( objectNode ) );
 		EmitPostFunctionCall( callNode, argCount, 1 );
 		AddOpcodePos( methodSourcePos.sourcePosValue );
 		AddExpressionListOpcodePos( SVAL_LIST( args.value ) );
@@ -1344,11 +1351,11 @@ static void EmitCallExpressionFieldObject( sval_u node ) {
 	switch ( n[0] ) {
 	case SVAL_FUNCTION_CALL_VALUE:
 		EmitCall( SVAL_U( n[1] ), SVAL_U( n[2] ), qfalse );
-		EmitCastFieldObject( n[3] );
+		EmitCastFieldObject( SVAL_CELL( n[3] ) );
 		break;
 	case SVAL_METHOD_CALL_VALUE:
 		EmitMethod( SVAL_U( n[1] ), SVAL_U( n[2] ), SVAL_U( n[3] ), SVAL_U( n[4] ), qfalse );
-		EmitCastFieldObject( n[5] );
+		EmitCastFieldObject( SVAL_CELL( n[5] ) );
 		break;
 	}
 }
@@ -1409,8 +1416,8 @@ static void EmitExpressionListFieldObject( sval_u list, sval_u sourcePos ) {
 	EmitExpressionList( list );
 }
 
-static void EmitPrimitiveExpression( sval_t node ) {
-	sval_t *n = SVAL_NODE( node );
+static void EmitPrimitiveExpression( sval_arg_t node ) {
+	sval_t *n = SVAL_NODE( SVAL_VAL( node ) );
 	float   f;
 
 	switch ( n[0] ) {
@@ -1440,7 +1447,7 @@ static void EmitPrimitiveExpression( sval_t node ) {
 		EmitCallExpression( SVAL_U( n[1] ), qfalse );
 		break;
 	case SVAL_REFERENCE_EXPRESSION:
-		EmitVariableExpression( n[1] );
+		EmitVariableExpression( SVAL_CELL( n[1] ) );
 		break;
 	case SVAL_UNDEFINED:
 		EmitIncTop();
@@ -1488,14 +1495,14 @@ static void EmitBoolOrExpression( sval_u leftNode, sval_u leftSourcePos,
 	char   *patch;
 	char   *end;
 
-	EmitExpression( leftNode.value );
+	EmitExpression( SVAL_ARG( leftNode ) );
 	EmitOpcode( OP_JumpOnTrueExpr, -1, LOCALDEPTH_NONE );
 	AddOpcodePos( leftSourcePos.sourcePosValue );
 	EmitInteger( 0 );
 	patch = (char *)scrCompileGlob_codePos;
 
-	EmitExpression( rightNode.value );
-	EmitCastBool( rightSourcePos.sourcePosValue );
+	EmitExpression( SVAL_ARG( rightNode ) );
+	EmitCastBool( SVAL_POSARG( rightSourcePos ) );
 
 	end = (char *)TempMalloc( 0 );
 	*(int *)patch = (int)( end - patch ) - 4;
@@ -1506,14 +1513,14 @@ static void EmitBoolAndExpression( sval_u leftNode, sval_u leftSourcePos,
 	char   *patch;
 	char   *end;
 
-	EmitExpression( leftNode.value );
+	EmitExpression( SVAL_ARG( leftNode ) );
 	EmitOpcode( OP_JumpOnFalseExpr, -1, LOCALDEPTH_NONE );
 	AddOpcodePos( leftSourcePos.sourcePosValue );
 	EmitInteger( 0 );
 	patch = (char *)scrCompileGlob_codePos;
 
-	EmitExpression( rightNode.value );
-	EmitCastBool( rightSourcePos.sourcePosValue );
+	EmitExpression( SVAL_ARG( rightNode ) );
+	EmitCastBool( SVAL_POSARG( rightSourcePos ) );
 
 	end = (char *)TempMalloc( 0 );
 	*(int *)patch = (int)( end - patch ) - 4;
@@ -1521,8 +1528,8 @@ static void EmitBoolAndExpression( sval_u leftNode, sval_u leftSourcePos,
 
 static void EmitBinaryOperatorExpression( sval_u leftNode, sval_u rightNode,
 										  sval_u opcode, sval_u sourcePos ) {
-	EmitExpression( leftNode.value );
-	EmitExpression( rightNode.value );
+	EmitExpression( SVAL_ARG( leftNode ) );
+	EmitExpression( SVAL_ARG( rightNode ) );
 	EmitOpcode( (unsigned char)opcode.type, -1, LOCALDEPTH_NONE );
 	AddOpcodePos( sourcePos.sourcePosValue );
 }
@@ -1530,23 +1537,23 @@ static void EmitBinaryOperatorExpression( sval_u leftNode, sval_u rightNode,
 static void EmitBinaryEqualsOperatorExpression( sval_u refNode, sval_u valueNode,
 												sval_u opcode, sval_u sourcePos ) {
 	scrCompileGlob_bOwnsStrings = 1;
-	EmitVariableExpression( refNode.value );
+	EmitVariableExpression( SVAL_ARG( refNode ) );
 	scrCompileGlob_bOwnsStrings = 0;
 
-	EmitExpression( valueNode.value );
+	EmitExpression( SVAL_ARG( valueNode ) );
 	EmitOpcode( (unsigned char)opcode.type, -1, LOCALDEPTH_NONE );
 	AddOpcodePos( sourcePos.sourcePosValue );
 
-	EmitVariableExpressionRef( refNode.value, qtrue );
-	EmitSetVariableField( sourcePos.sourcePosValue );
+	EmitVariableExpressionRef( SVAL_ARG( refNode ), qtrue );
+	EmitSetVariableField( SVAL_POSARG( sourcePos ) );
 }
 
-static void EmitExpression( sval_t node ) {
-	sval_t *n = SVAL_NODE( node );
+static void EmitExpression( sval_arg_t node ) {
+	sval_t *n = SVAL_NODE( SVAL_VAL( node ) );
 
 	switch ( n[0] ) {
 	case SVAL_PRIMITIVE_EXPRESSION:
-		EmitPrimitiveExpression( n[1] );
+		EmitPrimitiveExpression( SVAL_CELL( n[1] ) );
 		break;
 	case SVAL_BOOL_OR:
 		EmitBoolOrExpression( SVAL_U( n[1] ), SVAL_U( n[2] ), SVAL_U( n[3] ), SVAL_U( n[4] ) );
@@ -1558,36 +1565,36 @@ static void EmitExpression( sval_t node ) {
 		EmitBinaryOperatorExpression( SVAL_U( n[1] ), SVAL_U( n[2] ), SVAL_U( n[3] ), SVAL_U( n[4] ) );
 		break;
 	case SVAL_CAST_BOOL:
-		EmitExpression( n[1] );
-		EmitCastBool( n[2] );
+		EmitExpression( SVAL_CELL( n[1] ) );
+		EmitCastBool( SVAL_CELL( n[2] ) );
 		break;
 	case SVAL_CAST_INT:
-		EmitExpression( n[1] );
-		EmitCastInt( n[2] );
+		EmitExpression( SVAL_CELL( n[1] ) );
+		EmitCastInt( SVAL_CELL( n[2] ) );
 		break;
 	case SVAL_CAST_FLOAT:
-		EmitExpression( n[1] );
-		EmitCastFloat( n[2] );
+		EmitExpression( SVAL_CELL( n[1] ) );
+		EmitCastFloat( SVAL_CELL( n[2] ) );
 		break;
 	case SVAL_CAST_STRING:
-		EmitExpression( n[1] );
-		EmitCastString( n[2] );
+		EmitExpression( SVAL_CELL( n[1] ) );
+		EmitCastString( SVAL_CELL( n[2] ) );
 		break;
 	case SVAL_BOOL_NOT:
-		EmitExpression( n[1] );
-		EmitBoolNot( n[2] );
+		EmitExpression( SVAL_CELL( n[1] ) );
+		EmitBoolNot( SVAL_CELL( n[2] ) );
 		break;
 	case SVAL_BOOL_COMPLEMENT:
-		EmitExpression( n[1] );
-		EmitBoolComplement( n[2] );
+		EmitExpression( SVAL_CELL( n[1] ) );
+		EmitBoolComplement( SVAL_CELL( n[2] ) );
 		break;
 	default:
 		break;
 	}
 }
 
-static void EmitVariableExpressionRef( sval_t node, bool bCreate ) {
-	sval_t *n = SVAL_NODE( node );
+static void EmitVariableExpressionRef( sval_arg_t node, bool bCreate ) {
+	sval_t *n = SVAL_NODE( SVAL_VAL( node ) );
 
 	switch ( n[0] ) {
 	case SVAL_STRING_REF:
@@ -1617,14 +1624,14 @@ static void EmitArrayPrimitiveExpressionRef( sval_u node, bool bCreate,
 		EmitCallExpressionRef( SVAL_U( n[1] ) );
 		break;
 	case SVAL_REFERENCE_EXPRESSION:
-		EmitVariableExpressionRef( n[1], bCreate );
+		EmitVariableExpressionRef( SVAL_CELL( n[1] ), bCreate );
 		break;
 	case SVAL_GAME:
 		EmitGameRef();
 		break;
 	default:
 		CompileError( sourcePos.sourcePosValue, "not an array, string, or vector" );
-		EmitPrimitiveExpression( node.value );
+		EmitPrimitiveExpression( SVAL_ARG( node ) );
 		break;
 	}
 }
@@ -1634,14 +1641,14 @@ static void EmitArrayExpressionRef( sval_u node, bool bCreate, sval_u sourcePos 
 
 	if ( n[0] != SVAL_PRIMITIVE_EXPRESSION ) {
 		CompileError( sourcePos.sourcePosValue, "not an array, string, or vector" );
-		EmitExpression( node.value );
+		EmitExpression( SVAL_ARG( node ) );
 		return;
 	}
 	EmitArrayPrimitiveExpressionRef( SVAL_U( n[1] ), bCreate, SVAL_U( n[2] ) );
 }
 
-static void EmitPrimitiveExpressionFieldObject( sval_t node, unsigned int sourcePos ) {
-	sval_t *n = SVAL_NODE( node );
+static void EmitPrimitiveExpressionFieldObject( sval_arg_t node, sval_pos_t sourcePos ) {
+	sval_t *n = SVAL_NODE( SVAL_VAL( node ) );
 
 	switch ( n[0] ) {
 	case SVAL_EXPRESSION_LIST:
@@ -1651,8 +1658,8 @@ static void EmitPrimitiveExpressionFieldObject( sval_t node, unsigned int source
 		EmitCallExpressionFieldObject( SVAL_U( n[1] ) );
 		return;
 	case SVAL_REFERENCE_EXPRESSION:
-		EmitVariableExpression( n[1] );
-		EmitCastFieldObject( n[2] );
+		EmitVariableExpression( SVAL_CELL( n[1] ) );
+		EmitCastFieldObject( SVAL_CELL( n[2] ) );
 		return;
 	case SVAL_SELF:
 		EmitSelfObject();
@@ -1667,7 +1674,7 @@ static void EmitPrimitiveExpressionFieldObject( sval_t node, unsigned int source
 		break;
 	}
 
-	CompileError( sourcePos, "not an object" );
+	CompileError( SVAL_POSVAL( sourcePos ), "not an object" );
 	EmitPrimitiveExpression( node );
 }
 
@@ -1676,11 +1683,11 @@ static void EmitExpressionFieldObject( sval_u node, sval_u sourcePos ) {
 
 	if ( n[0] != SVAL_PRIMITIVE_EXPRESSION ) {
 		CompileError( sourcePos.sourcePosValue, "not an object" );
-		EmitExpression( node.value );
+		EmitExpression( SVAL_ARG( node ) );
 		return;
 	}
 
-	EmitPrimitiveExpressionFieldObject( n[1], n[2] );
+	EmitPrimitiveExpressionFieldObject( SVAL_CELL( n[1] ), SVAL_CELL( n[2] ) );
 }
 
 __declspec(noinline) static void ConnectBreakStatements( void ) {
@@ -1747,9 +1754,9 @@ static void EmitAssignmentStatement( sval_u refNode, sval_u valueNode,
 		return;
 	}
 
-	EmitExpression( valueNode.value );
-	EmitVariableExpressionRef( refNode.value, qtrue );
-	EmitSetVariableField( sourcePos.sourcePosValue );
+	EmitExpression( SVAL_ARG( valueNode ) );
+	EmitVariableExpressionRef( SVAL_ARG( refNode ), qtrue );
+	EmitSetVariableField( SVAL_POSARG( sourcePos ) );
 }
 
 static void EmitExpressionStatement( sval_u node ) {
@@ -1757,7 +1764,7 @@ static void EmitExpressionStatement( sval_u node ) {
 }
 
 static void EmitReturnStatement( sval_u node ) {
-	EmitExpression( node.value );
+	EmitExpression( SVAL_ARG( node ) );
 	EmitOpcode( OP_Return, -1, LOCALDEPTH_NONE );
 }
 
@@ -1772,7 +1779,7 @@ static void EmitWaitStatement( sval_u timeNode, sval_u timeSourcePos,
 					  "wait not allowed in /# ... #/ comment" );
 	}
 
-	EmitExpression( timeNode.value );
+	EmitExpression( SVAL_ARG( timeNode ) );
 	EmitOpcode( OP_Wait, -1, LOCALDEPTH_NONE );
 	AddOpcodePos( opcodeSourcePos.sourcePosValue );
 	AddOpcodePos( timeSourcePos.sourcePosValue );
@@ -1783,13 +1790,13 @@ static void EmitIfStatement( sval_u conditionNode, sval_u bodyNode,
 	char   *falsePatch;
 	char   *here;
 
-	EmitExpression( conditionNode.value );
+	EmitExpression( SVAL_ARG( conditionNode ) );
 	EmitOpcode( OP_JumpOnFalse, -1, LOCALDEPTH_NONE );
 	AddOpcodePos( sourcePos.sourcePosValue );
 	EmitInteger( 0 );
 	falsePatch = (char *)scrCompileGlob_codePos;
 
-	EmitStatement( bodyNode.value );
+	EmitStatement( SVAL_ARG( bodyNode ) );
 	EmitNOP();
 	here = (char *)TempMalloc( 0 );
 	*(int *)falsePatch = (int)( here - falsePatch ) - 4;
@@ -1801,13 +1808,13 @@ static void EmitIfElseStatement( sval_u conditionNode, sval_u thenNode,
 	char   *endPatch;
 	char   *here;
 
-	EmitExpression( conditionNode.value );
+	EmitExpression( SVAL_ARG( conditionNode ) );
 	EmitOpcode( OP_JumpOnFalse, -1, LOCALDEPTH_NONE );
 	AddOpcodePos( sourcePos.sourcePosValue );
 	EmitInteger( 0 );
 	falsePatch = (char *)scrCompileGlob_codePos;
 
-	EmitStatement( thenNode.value );
+	EmitStatement( SVAL_ARG( thenNode ) );
 	EmitOpcode( OP_Jump, 0, LOCALDEPTH_NONE );
 	EmitInteger( 0 );
 	endPatch = (char *)scrCompileGlob_codePos;
@@ -1815,7 +1822,7 @@ static void EmitIfElseStatement( sval_u conditionNode, sval_u thenNode,
 	here = (char *)TempMalloc( 0 );
 	*(int *)falsePatch = (int)( here - falsePatch ) - 4;
 
-	EmitStatement( elseNode.value );
+	EmitStatement( SVAL_ARG( elseNode ) );
 	EmitNOP();
 
 	here = (char *)TempMalloc( 0 );
@@ -1849,7 +1856,7 @@ static void EmitWhileStatement( sval_u conditionNode, sval_u bodyNode,
 	scrCompileGlob_contAllowedDev  = 0;
 
 	loopStart = (char *)TempMalloc( 0 );
-	EmitExpression( conditionNode.value );
+	EmitExpression( SVAL_ARG( conditionNode ) );
 	EmitOpcode( OP_JumpOnFalse, -1, LOCALDEPTH_NONE );
 	AddOpcodePos( conditionSourcePos.sourcePosValue );
 	EmitInteger( 0 );
@@ -1861,7 +1868,7 @@ static void EmitWhileStatement( sval_u conditionNode, sval_u bodyNode,
 	scrCompileGlob_contAllowed     = 1;
 	scrCompileGlob_contAllowedDev  = scrCompileGlob_codegenMode != SCR_CODEGEN_INTERN;
 	scrCompileGlob_contList        = 0;
-	EmitStatement( bodyNode.value );
+	EmitStatement( SVAL_ARG( bodyNode ) );
 	scrCompileGlob_breakAllowed    = 0;
 	scrCompileGlob_breakAllowedDev = 0;
 	scrCompileGlob_contAllowed     = 0;
@@ -1911,14 +1918,14 @@ static void EmitDoWhileStatement( sval_u bodyNode, sval_u conditionNode,
 	scrCompileGlob_contList        = 0;
 
 	loopStart = (char *)TempMalloc( 0 );
-	EmitStatement( bodyNode.value );
+	EmitStatement( SVAL_ARG( bodyNode ) );
 	scrCompileGlob_breakAllowed    = 0;
 	scrCompileGlob_breakAllowedDev = 0;
 	scrCompileGlob_contAllowed     = 0;
 	scrCompileGlob_contAllowedDev  = 0;
 	ConnectContinueStatements();
 
-	EmitExpression( conditionNode.value );
+	EmitExpression( SVAL_ARG( conditionNode ) );
 	EmitOpcode( OP_JumpOnTrueBack, -1, LOCALDEPTH_NONE );
 	AddOpcodePos( loopSourcePos.sourcePosValue );
 	AddOpcodePos( conditionSourcePos.sourcePosValue );
@@ -1960,12 +1967,12 @@ static void EmitForStatement( sval_t initNode, sval_t conditionNode,
 	scrCompileGlob_contAllowed     = 0;
 	scrCompileGlob_contAllowedDev  = 0;
 
-	EmitStatement( initNode );
+	EmitStatement( SVAL_CELL( initNode ) );
 	EmitNOP();
 	loopStart = (char *)TempMalloc( 0 );
 
 	if ( SVAL_NODE( conditionNode )[0] == SVAL_FOR_CONDITION ) {
-		EmitExpression( SVAL_NODE( conditionNode )[1] );
+		EmitExpression( SVAL_CELL( SVAL_NODE( conditionNode )[1] ) );
 		EmitOpcode( OP_JumpOnFalse, -1, LOCALDEPTH_NONE );
 		AddOpcodePos( conditionSourcePos );
 		EmitInteger( 0 );
@@ -1980,13 +1987,13 @@ static void EmitForStatement( sval_t initNode, sval_t conditionNode,
 	scrCompileGlob_contAllowed     = 1;
 	scrCompileGlob_contAllowedDev  = scrCompileGlob_codegenMode != SCR_CODEGEN_INTERN;
 	scrCompileGlob_contList        = 0;
-	EmitStatement( bodyNode );
+	EmitStatement( SVAL_CELL( bodyNode ) );
 	scrCompileGlob_breakAllowed    = 0;
 	scrCompileGlob_breakAllowedDev = 0;
 	scrCompileGlob_contAllowed     = 0;
 	scrCompileGlob_contAllowedDev  = 0;
 	ConnectContinueStatements();
-	EmitStatement( incrementNode );
+	EmitStatement( SVAL_CELL( incrementNode ) );
 
 	EmitOpcode( OP_JumpBack, 0, LOCALDEPTH_NONE );
 	AddOpcodePos( loopSourcePos );
@@ -2008,17 +2015,17 @@ static void EmitForStatement( sval_t initNode, sval_t conditionNode,
 }
 
 static void EmitIncStatement( sval_u refNode, sval_u sourcePos ) {
-	EmitVariableExpressionRef( refNode.value, qfalse );
+	EmitVariableExpressionRef( SVAL_ARG( refNode ), qfalse );
 	EmitOpcode( OP_Inc, 1, LOCALDEPTH_NONE );
 	AddOpcodePos( sourcePos.sourcePosValue );
-	EmitSetVariableField( sourcePos.sourcePosValue );
+	EmitSetVariableField( SVAL_POSARG( sourcePos ) );
 }
 
 static void EmitDecStatement( sval_u refNode, sval_u sourcePos ) {
-	EmitVariableExpressionRef( refNode.value, qfalse );
+	EmitVariableExpressionRef( SVAL_ARG( refNode ), qfalse );
 	EmitOpcode( OP_Dec, 1, LOCALDEPTH_NONE );
 	AddOpcodePos( sourcePos.sourcePosValue );
-	EmitSetVariableField( sourcePos.sourcePosValue );
+	EmitSetVariableField( SVAL_POSARG( sourcePos ) );
 }
 
 static void EmitFormalParameterListRefInternal( sval_cell_t *item ) {
@@ -2047,8 +2054,8 @@ static void EmitWaittillStatement( sval_u objectNode, sval_u listNode,
 	}
 
 	eventItem = SVAL_LIST( listNode.value )->first->next;
-	EmitExpression( SVAL_ENTRY( eventItem->value )->node );
-	EmitPrimitiveExpression( objectNode.value );
+	EmitExpression( SVAL_CELL( SVAL_ENTRY( eventItem->value )->node ) );
+	EmitPrimitiveExpression( SVAL_ARG( objectNode ) );
 	EmitOpcode( OP_WaitTill, -2, LOCALDEPTH_NONE );
 	AddOpcodePos( opcodeSourcePos.sourcePosValue );
 	AddOpcodePos( SVAL_ENTRY( eventItem->value )->sourcePos );
@@ -2075,13 +2082,13 @@ static void EmitWaittillmatchStatement( sval_u objectNode, sval_u listNode,
 		if ( !item ) {
 			break;
 		}
-		EmitExpression( SVAL_ENTRY( item->value )->node );
+		EmitExpression( SVAL_CELL( SVAL_ENTRY( item->value )->node ) );
 		matchCount++;
 	}
 
 	eventItem = SVAL_LIST( listNode.value )->first->next;
-	EmitExpression( SVAL_ENTRY( eventItem->value )->node );
-	EmitPrimitiveExpression( objectNode.value );
+	EmitExpression( SVAL_CELL( SVAL_ENTRY( eventItem->value )->node ) );
+	EmitPrimitiveExpression( SVAL_ARG( objectNode ) );
 	EmitOpcode( OP_WaitTillMatch, -2 - matchCount, LOCALDEPTH_NONE );
 	AddOpcodePos( opcodeSourcePos.sourcePosValue );
 	AddOpcodePos( SVAL_ENTRY( eventItem->value )->sourcePos );
@@ -2111,12 +2118,12 @@ static void EmitNotifyStatement( sval_u objectNode, sval_u list,
 	lastItem = NULL;
 	for ( item = SVAL_LIST( list.value )->first; item; item = item->next ) {
 		lastItem = item;
-		EmitExpression( SVAL_ENTRY( item->value )->node );
+		EmitExpression( SVAL_CELL( SVAL_ENTRY( item->value )->node ) );
 		argCount++;
 	}
 
-	EmitPrimitiveExpression( objectNode.value );
-	EmitOpcode( OP_Notify, -2 - argCount, LOCALDEPTH_NONE );
+	EmitPrimitiveExpression( SVAL_ARG( objectNode ) );
+	EmitOpcode( OP_Notify, -argCount - 2, LOCALDEPTH_NONE );
 	AddOpcodePos( opcodeSourcePos.sourcePosValue );
 	AddOpcodePos( SVAL_ENTRY( lastItem->value )->sourcePos );
 	AddOpcodePos( objectSourcePos.sourcePosValue );
@@ -2124,8 +2131,8 @@ static void EmitNotifyStatement( sval_u objectNode, sval_u list,
 
 static void EmitEndOnStatement( sval_u objectNode, sval_u eventNode,
 								sval_u objectSourcePos, sval_u opcodeSourcePos ) {
-	EmitExpression( eventNode.value );
-	EmitPrimitiveExpression( objectNode.value );
+	EmitExpression( SVAL_ARG( eventNode ) );
+	EmitPrimitiveExpression( SVAL_ARG( objectNode ) );
 	EmitOpcode( OP_EndOn, -2, LOCALDEPTH_NONE );
 	AddOpcodePos( opcodeSourcePos.sourcePosValue );
 	AddOpcodePos( objectSourcePos.sourcePosValue );
@@ -2185,7 +2192,7 @@ static void EmitCaseStatement( sval_u valueNode, sval_u sourcePos ) {
 		break;
 	default:
 		CompileError( sourcePos.sourcePosValue, "case expression must be an int or string" );
-		EmitPrimitiveExpression( valueNode.value );
+		EmitPrimitiveExpression( SVAL_ARG( valueNode ) );
 		return;
 	}
 
@@ -2238,7 +2245,7 @@ static void EmitSwitchStatement( sval_u valueNode, sval_u bodyNode, sval_u sourc
 	scrCompileGlob_breakAllowed    = 0;
 	scrCompileGlob_breakAllowedDev = 0;
 
-	EmitExpression( valueNode.value );
+	EmitExpression( SVAL_ARG( valueNode ) );
 	EmitOpcode( OP_Switch, -1, LOCALDEPTH_NONE );
 	EmitInteger( 0 );
 	tablePatch = (char *)scrCompileGlob_codePos;
@@ -2251,7 +2258,7 @@ static void EmitSwitchStatement( sval_u valueNode, sval_u bodyNode, sval_u sourc
 	scrCompileGlob_breakAllowedDev = scrCompileGlob_caseAllowedDev;
 	scrCompileGlob_breakList       = 0;
 
-	EmitStatement( bodyNode.value );
+	EmitStatement( SVAL_ARG( bodyNode ) );
 
 	scrCompileGlob_caseAllowed     = 0;
 	scrCompileGlob_caseAllowedDev  = 0;
@@ -2346,8 +2353,8 @@ static void EmitContinueStatement( sval_u sourcePos ) {
 	scrCompileGlob_contList = (int)patch;
 }
 
-static void EmitStatement( sval_t node ) {
-	sval_t *n = SVAL_NODE( node );
+static void EmitStatement( sval_arg_t node ) {
+	sval_t *n = SVAL_NODE( SVAL_VAL( node ) );
 
 	switch ( n[0] ) {
 	case SVAL_ASSIGNMENT_STATEMENT:
@@ -2432,7 +2439,7 @@ static void EmitStatementList( sval_u block ) {
 	sval_cell_t    *item;
 
 	for ( item = SVAL_BLOCKLIST( block.value )->head; item; item = item->next ) {
-		EmitStatement( item->value );
+		EmitStatement( SVAL_CELL( item->value ) );
 	}
 }
 
