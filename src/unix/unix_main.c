@@ -627,7 +627,7 @@ void *Sys_LoadDll( const char *name, char *fqpath,
 
 	*fqpath = 0;
 
-	Com_sprintf( fname, sizeof( fname ), "%s.mp.i386.so", name );
+	snprintf( fname, sizeof( fname ), "%s.mp.i386.so", name );
 
 	Sys_Cwd();
 	homepath = Cvar_VariableString( "fs_homepath" );

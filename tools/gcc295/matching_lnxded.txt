@@ -253,6 +253,7 @@ qcommon/cmd.c:Cmd_TokenizeString
 qcommon/cmd.c:Cmd_Vstr_f
 qcommon/cmd.c:Cmd_Wait_f
 qcommon/common.c:Com_AddStartupCommands
+qcommon/common.c:Com_AppendCDKey
 qcommon/common.c:Com_BeginRedirect
 qcommon/common.c:Com_ClientDObjCreate
 qcommon/common.c:Com_Close
@@ -264,8 +265,11 @@ qcommon/common.c:Com_EventLoop
 qcommon/common.c:Com_ForceSafeMode
 qcommon/common.c:Com_FreeWeaponInfoMemory
 qcommon/common.c:Com_Freeze_f
+qcommon/common.c:Com_GetClientDObj
 qcommon/common.c:Com_GetEvent
 qcommon/common.c:Com_GetRealEvent
+qcommon/common.c:Com_GetServerDObj
+qcommon/common.c:Com_GetWeaponInfoMemory
 qcommon/common.c:Com_InitDObj
 qcommon/common.c:Com_InitJournaling
 qcommon/common.c:Com_InitPushEvent
@@ -276,6 +280,7 @@ qcommon/common.c:Com_ParseCommandLine
 qcommon/common.c:Com_PrintMessage
 qcommon/common.c:Com_Printf
 qcommon/common.c:Com_PushEvent
+qcommon/common.c:Com_ReadCDKey
 qcommon/common.c:Com_RunAndTimeServerPacket
 qcommon/common.c:Com_SafeClientDObjFree
 qcommon/common.c:Com_SafeMode
@@ -668,8 +673,10 @@ server_mp/sv_game_mp.c:SV_GetUsercmd
 server_mp/sv_game_mp.c:SV_Hunk_AllocAlignInternal
 server_mp/sv_game_mp.c:SV_Hunk_AllocInternal
 server_mp/sv_game_mp.c:SV_Hunk_AllocLowAlignInternal
+server_mp/sv_game_mp.c:SV_InitGameProgs
 server_mp/sv_game_mp.c:SV_LocateGameData
 server_mp/sv_game_mp.c:SV_NumForGentity
+server_mp/sv_game_mp.c:SV_RestartGameProgs
 server_mp/sv_game_mp.c:SV_ShutdownGameProgs
 server_mp/sv_game_mp.c:SV_SvEntityForGentity
 server_mp/sv_game_mp.c:SV_inPVS
@@ -684,9 +691,12 @@ server_mp/sv_init_mp.c:SV_GetConfigstringConstPtr_m
 server_mp/sv_init_mp.c:SV_Init
 server_mp/sv_init_mp.c:SV_InitArchivedSnapshot
 server_mp/sv_init_mp.c:SV_SetConfigValueForKey
+server_mp/sv_init_mp.c:SV_SetConfigstring
 server_mp/sv_init_mp.c:SV_SetExpectedHunkUsage
 server_mp/sv_init_mp.c:SV_SetUserinfo
 server_mp/sv_init_mp.c:SV_Shutdown
+server_mp/sv_init_mp.c:SV_Startup
+server_mp/sv_main_mp.c:SVC_RemoteCommand
 server_mp/sv_main_mp.c:SV_BotUserMove
 server_mp/sv_main_mp.c:SV_CheckPaused
 server_mp/sv_main_mp.c:SV_CheckTimeouts

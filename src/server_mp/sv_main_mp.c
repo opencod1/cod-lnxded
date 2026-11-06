@@ -223,14 +223,14 @@ void SVC_RemoteCommand( netadr_t from, msg_t *msg ) {
 	} else if ( !valid ) {
 		Com_Printf( "Bad rconpassword.\n" );
 	} else {
+		int maxlen = sizeof( remaining );
+
 		len = 0;
 		for ( i = 2 ; i < Cmd_Argc() ; i++ ) {
-			len = Com_AddToString( Cmd_Argv( i ), remaining, len,
-								   sizeof( remaining ), 1 );
-			len = Com_AddToString( " ", remaining, len,
-								   sizeof( remaining ), 0 );
+			len = Com_AddToString( Cmd_Argv( i ), remaining, len, maxlen, 1 );
+			len = Com_AddToString( " ", remaining, len, maxlen, 0 );
 		}
-		if ( len < (int)sizeof( remaining ) ) {
+		if ( len < maxlen ) {
 			remaining[len] = 0;
 			Cmd_ExecuteString( remaining );
 		}

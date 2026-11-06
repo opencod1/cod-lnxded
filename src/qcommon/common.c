@@ -727,8 +727,8 @@ char cl_cdkeychecksum[10] = "    ";
 void Com_ReadCDKey( const char *filename ) {
 	fileHandle_t f;
 	char buffer[33];
-	char fbuffer[MAX_OSPATH];
 	char checksum[9];
+	char fbuffer[MAX_OSPATH];
 
 	sprintf( fbuffer, "%s/%s", filename, "codkey" );
 
@@ -758,8 +758,8 @@ void Com_ReadCDKey( const char *filename ) {
 void Com_AppendCDKey( const char *filename ) {
 	fileHandle_t f;
 	char buffer[33];
-	char fbuffer[MAX_OSPATH];
 	char checksum[9];
+	char fbuffer[MAX_OSPATH];
 
 	sprintf( fbuffer, "%s/%s", filename, "codkey" );
 
@@ -830,8 +830,7 @@ void Com_Init( char *commandLine ) {
 
 	Com_InitPushEvent();
 
-	cvar_cheats = Cvar_Get( "sv_cheats", "0", CVAR_ROM | CVAR_SYSTEMINFO );
-	Cvar_AddCommands();
+	Cvar_Init();
 
 	Com_ParseCommandLine( commandLine );
 
@@ -915,12 +914,10 @@ void Com_Init( char *commandLine ) {
 
 	{
 		extern int XAnimInit( void );
-		int  emptyString[5];
+		extern void XAnimInitSmallTreePool( void );
 
 		XAnimInit();
-		Com_Memset( emptyString, 0, sizeof( emptyString ) );
-		*(unsigned short *) &dobj_defaultTracePartRemapHandle =
-			(unsigned short) SL_GetStringOfLen( (const char *)emptyString, 0, 17, 12 );
+		XAnimInitSmallTreePool();
 	}
 
 	VM_Init();
@@ -1311,20 +1308,13 @@ extern unsigned short SL_GetStringOfLen( const char *text, unsigned char user,
 										 unsigned int size, int type );
 
 void *Com_GetClientDObj( int handle ) {
-	if ( com_clientDObjHandles[handle] ) {
-		return &com_dobjPool[com_clientDObjHandles[handle] * DOBJ_SIZE];
-	}
-	return NULL;
+	return com_clientDObjHandles[handle]
+		   ? &com_dobjPool[(short)com_clientDObjHandles[handle] * DOBJ_SIZE] : NULL;
 }
 
 void *Com_GetServerDObj( int handle ) {
-	short index;
-
-	index = com_serverDObjHandles[handle];
-	if ( index ) {
-		return &com_dobjPool[index * DOBJ_SIZE];
-	}
-	return NULL;
+	return com_serverDObjHandles[handle]
+		   ? &com_dobjPool[(short)com_serverDObjHandles[handle] * DOBJ_SIZE] : NULL;
 }
 
 int Com_GetFreeDObjIndex( void ) {
@@ -1542,7 +1532,6 @@ void *__cdecl Com_GetWeaponInfoMemory( int size, int *pPrevOwner, int owner )
   if ( size <= 0 )
     return 0;
 
-  result = (void *)com_weaponInfoBlockPtr;
   if ( com_weaponInfoBlockPtr )
   {
     *pPrevOwner = com_weaponInfoBlockOwner;
@@ -1551,12 +1540,11 @@ void *__cdecl Com_GetWeaponInfoMemory( int size, int *pPrevOwner, int owner )
   }
   else
   {
-    result = (void *)Hunk_AllocLowAlignInternal(size, 32);
-    com_weaponInfoBlockPtr = (int)result;
-    *pPrevOwner = 0;
+    com_weaponInfoBlockPtr = (int)Hunk_AllocInternal(size);
     com_weaponInfoBlockOwner = owner;
+    *pPrevOwner = 0;
   }
-  return result;
+  return (void *)com_weaponInfoBlockPtr;
 }
 
 void __cdecl Com_FreeWeaponInfoMemory( int owner, int iSource )

@@ -17,6 +17,7 @@ void SV_SetConfigstring( unsigned int index, const char *val ) {
 	int i;
 	int len;
 	client_t    *client;
+	int maxChunkSize = MAX_STRING_CHARS - 24;
 
 	if ( (int)index < 0 || (int)index >= MAX_CONFIGSTRINGS ) {
 		Com_Error( ERR_DROP, "\x15SV_SetConfigstring: bad index %i\n", index );
@@ -40,7 +41,7 @@ void SV_SetConfigstring( unsigned int index, const char *val ) {
 			}
 
 			len = strlen( val );
-			if ( len >= 1000 ) {
+			if ( len >= maxChunkSize ) {
 				int sent = 0;
 				int remaining = len;
 				const char  *cmd;
@@ -49,17 +50,17 @@ void SV_SetConfigstring( unsigned int index, const char *val ) {
 				while ( remaining > 0 ) {
 					if ( sent == 0 ) {
 						cmd = "x";
-					} else if ( remaining < 1000 ) {
+					} else if ( remaining < maxChunkSize ) {
 						cmd = "z";
 					} else {
 						cmd = "y";
 					}
-					Q_strncpyz( buf, &val[sent], 1000 );
+					Q_strncpyz( buf, &val[sent], maxChunkSize );
 
 					SV_SendServerCommand( client, qtrue, "%s %i %s", cmd, index, buf );
 
-					sent += ( 1000 - 1 );
-					remaining -= ( 1000 - 1 );
+					sent += ( maxChunkSize - 1 );
+					remaining -= ( maxChunkSize - 1 );
 				}
 			} else {
 				SV_SendServerCommand( client, qtrue, "d %i %s", index, val );
@@ -201,10 +202,10 @@ void SV_Startup( void ) {
 
 	if ( com_dedicated->integer ) {
 		svs.numSnapshotEntities = sv_maxclients->integer * PACKET_BACKUP * 64;
-		svs.numSnapshotClients = sv_maxclients->integer * sv_maxclients->integer * PACKET_BACKUP;
+		svs.numSnapshotClients = sv_maxclients->integer * PACKET_BACKUP * sv_maxclients->integer;
 	} else {
 		svs.numSnapshotEntities = sv_maxclients->integer * 4 * 64;
-		svs.numSnapshotClients = sv_maxclients->integer * sv_maxclients->integer * 4;
+		svs.numSnapshotClients = sv_maxclients->integer * 4 * sv_maxclients->integer;
 	}
 	svs.initialized = qtrue;
 	Cvar_Set( "sv_running", "1" );
@@ -259,10 +260,10 @@ void SV_ChangeMaxClients( void ) {
 
 	if ( com_dedicated->integer ) {
 		svs.numSnapshotEntities = sv_maxclients->integer * PACKET_BACKUP * 64;
-		svs.numSnapshotClients = sv_maxclients->integer * sv_maxclients->integer * PACKET_BACKUP;
+		svs.numSnapshotClients = sv_maxclients->integer * PACKET_BACKUP * sv_maxclients->integer;
 	} else {
 		svs.numSnapshotEntities = sv_maxclients->integer * 4 * 64;
-		svs.numSnapshotClients = sv_maxclients->integer * sv_maxclients->integer * 4;
+		svs.numSnapshotClients = sv_maxclients->integer * 4 * sv_maxclients->integer;
 	}
 }
 

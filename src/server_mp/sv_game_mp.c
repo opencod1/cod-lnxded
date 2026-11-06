@@ -1507,11 +1507,13 @@ void SV_ShutdownGameProgs( void ) {
 }
 
 static void SV_InitGameVM( qboolean restart, int matchState ) {
+	void    *engineCallbacks;
 	int i;
 
 	sv.entityParsePoint = CM_EntityString();
 
-	Scr_NearHook( (void *)VM_Call( vm, GAME_SCRIPT_FAR_HOOK, Scr_NearHook( NULL ) ) );
+	engineCallbacks = Scr_NearHook( NULL );
+	Scr_NearHook( (void *)VM_Call( vm, GAME_SCRIPT_FAR_HOOK, engineCallbacks ) );
 
 	Sys_LoadingKeepAlive();
 	VM_Call( vm, GAME_INIT, svs.time, Com_Milliseconds(), restart, matchState );
