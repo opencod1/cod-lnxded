@@ -2815,7 +2815,7 @@ scr_animtree_t Scr_GetAnimTree( unsigned int index ) SCR_RAISES {
 		value = scrVmPub_top - index;
 		if ( value->type == VAR_INTEGER ) {
 			if ( value->u.uintValue <= (unsigned int)scrAnimPub_treeCount[ xanim_activePoolSlot ] ) {
-				tree = (scr_animtree_t *)&scrAnimPub_trees[ 128 * xanim_activePoolSlot + value->u.intValue ];
+				tree = (scr_animtree_t *)&scrAnimPub_trees[ xanim_activePoolSlot ][ value->u.intValue ];
 				result = *tree;
 				if ( result.anims ) {
 					return *tree;

@@ -137,7 +137,7 @@ void Scr_BeginLoadScripts( void ) {
 void Scr_BeginLoadAnimTrees( void ) {
 	SCR_LOADING_ANIMS = 1;
 	scrAnimPub_treeCount[ xanim_activePoolSlot ] = 0;
-	scrAnimPub_trees[ 128 * xanim_activePoolSlot ] = 0;
+	scrAnimPub_trees[ xanim_activePoolSlot ][0] = 0;
 
 	SCR_ANIMTREES = Scr_AllocArray();
 	scrAnimPub_currentTreeRoot = 0;

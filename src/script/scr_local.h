@@ -468,7 +468,7 @@ extern scrImport_t scrImport;
  * Animation trees (scr_animtree.cpp)
  */
 extern int scrAnimPub_treeCount[2];
-extern int scrAnimPub_trees[256];
+extern int scrAnimPub_trees[2][128];
 extern unsigned short scrAnimPub_currentTreeRoot;
 extern unsigned short scrAnimPub_usingTreeNames;
 extern unsigned short scrAnimPub_treeRoot;

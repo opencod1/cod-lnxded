@@ -434,8 +434,11 @@ qcommon/vm.c:VM_Init
 qcommon/vm.c:VM_Restart
 script/scr_animtree.cpp:Hunk_AllocXAnimPrecache
 script/scr_animtree.cpp:Scr_EmitAnimation
+script/scr_animtree.cpp:Scr_FindAnimTree
 script/scr_animtree.cpp:Scr_GetAnimTreeSize
+script/scr_animtree.cpp:Scr_GetAnims
 script/scr_animtree.cpp:Scr_GetAnimsIndex
+script/scr_animtree.cpp:Scr_PrecacheAnimationTree
 script/scr_animtree.cpp:Scr_UsingTree
 script/scr_animtree.cpp:SetAnimCheck
 script/scr_compiler.cpp:AdjustFunctionAddresses

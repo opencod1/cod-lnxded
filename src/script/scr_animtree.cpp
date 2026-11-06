@@ -14,18 +14,16 @@ unsigned short  scrAnimPub_usingTreeNames;
 #define SCR_ANIMTREE_SLOTS          128
 
 int             scrAnimPub_treeCount[SCR_ANIMTREE_POOL_COUNT];
-unsigned short  scrAnimPub_treeNames[SCR_ANIMTREE_POOL_COUNT * SCR_ANIMTREE_SLOTS];
-int             scrAnimPub_trees[SCR_ANIMTREE_POOL_COUNT * SCR_ANIMTREE_SLOTS];
+unsigned short  scrAnimPub_treeNames[SCR_ANIMTREE_POOL_COUNT][SCR_ANIMTREE_SLOTS];
+int             scrAnimPub_trees[SCR_ANIMTREE_POOL_COUNT][SCR_ANIMTREE_SLOTS];
 
 #define scrAnimPub_treeCount    scrAnimPub_treeCount
 #define scrAnimPub_treeNames    scrAnimPub_treeNames
 #define scrAnimPub_trees        scrAnimPub_trees
 #define scrAnimPub_pool         xanim_activePoolSlot
 
-#define SCR_ANIMTREE_AT( slot ) \
-	scrAnimPub_trees[ SCR_ANIMTREE_SLOTS * scrAnimPub_pool + (slot) ]
-#define SCR_ANIMTREE_NAME_AT( slot ) \
-	scrAnimPub_treeNames[ SCR_ANIMTREE_SLOTS * scrAnimPub_pool + (slot) ]
+#define SCR_ANIMTREE_AT( slot )         scrAnimPub_trees[ scrAnimPub_pool ][ (slot) ]
+#define SCR_ANIMTREE_NAME_AT( slot )    scrAnimPub_treeNames[ scrAnimPub_pool ][ (slot) ]
 
 extern void *Hunk_AllocAlignInternal( int size, int align );
 extern int Scr_IsIdentifier__FPCc();
@@ -108,7 +106,7 @@ void SetAnimCheck(int result)
   com_animCheckCached = (qboolean)result;
 }
 
-void AnimTreeCompileError( const char *message )
+static void AnimTreeCompileError( const char *message )
 {
 	const char *errorPos = Com_GetLastTokenPos();
 
@@ -116,12 +114,14 @@ void AnimTreeCompileError( const char *message )
 	CompileError( (unsigned int)( errorPos - scrAnimPub_parseStart ), "%s", message );
 }
 
+#ifndef __cplusplus
 int AnimTreeCompileError__FPc( const char *message ) {
 	AnimTreeCompileError( message );
 	return 0;
 }
+#endif
 
-unsigned int GetAnimTreeParseProperties( void )
+static unsigned int GetAnimTreeParseProperties( void )
 {
 	unsigned int flags = 0;
 
@@ -148,9 +148,11 @@ unsigned int GetAnimTreeParseProperties( void )
 	}
 }
 
+#ifndef __cplusplus
 int GetAnimTreeParseProperties__Fv( void ) { return (int)GetAnimTreeParseProperties(); }
+#endif
 
-void Scr_EmitAnimationInternal( char *animRef, unsigned short animName,
+static void Scr_EmitAnimationInternal( char *animRef, unsigned short animName,
 										   unsigned short tree, unsigned int sourcePos )
 {
 	unsigned short  handle;
@@ -328,6 +330,7 @@ unsigned char AnimTreeParseInternal( unsigned short parentHandle,
 	return hitEndOfFile;
 }
 
+#ifndef __cplusplus
 int AnimTreeParseInternal__FUsUsbbb( unsigned short parentHandle, unsigned short treeHandle,
 									 int addEmptyVoid, int addLoopingVoid,
 									 int forceLoadedChildren ) {
@@ -336,8 +339,9 @@ int AnimTreeParseInternal__FUsUsbbb( unsigned short parentHandle, unsigned short
 								  addLoopingVoid ? qtrue : qfalse,
 								  forceLoadedChildren ? qtrue : qfalse );
 }
+#endif
 
-void Scr_AnimTreeParse( const char *source, unsigned short parentHandle,
+static void Scr_AnimTreeParse( const char *source, unsigned short parentHandle,
 						unsigned short treeHandle )
 {
 	Com_BeginParseSession( "Scr_AnimTreeParse" );
@@ -350,11 +354,13 @@ void Scr_AnimTreeParse( const char *source, unsigned short parentHandle,
 	Com_EndParseSession();
 }
 
+#ifndef __cplusplus
 int Scr_AnimTreeParse__FPCcUsUs( const char *source, unsigned short parentHandle,
 								 unsigned short treeHandle ) {
 	Scr_AnimTreeParse( source, parentHandle, treeHandle );
 	return 0;
 }
+#endif
 
 void * __cdecl Hunk_AllocXAnimPrecache( unsigned int size )
 {
@@ -383,9 +389,11 @@ int Scr_GetAnimTreeSize( unsigned short handle )
 	return nodeCount;
 }
 
+#ifndef __cplusplus
 int Scr_GetAnimTreeSize__FUs( unsigned short handle ) { return Scr_GetAnimTreeSize( handle ); }
+#endif
 
-void ConnectScriptToAnim( unsigned short unresolvedRoot, int nodeIndex,
+static void ConnectScriptToAnim( unsigned short unresolvedRoot, int nodeIndex,
 						  unsigned short treeName, unsigned short animName,
 						  int treeIndex )
 {
@@ -415,17 +423,19 @@ void ConnectScriptToAnim( unsigned short unresolvedRoot, int nodeIndex,
 	stored->u.pointerValue = NULL;
 }
 
+#ifndef __cplusplus
 int ConnectScriptToAnim__FUsiUsUsi( unsigned short unresolvedRoot, int nodeIndex,
 									unsigned short treeName, unsigned short animName,
 									int treeIndex ) {
 	ConnectScriptToAnim( unresolvedRoot, nodeIndex, treeName, animName, treeIndex );
 	return 0;
 }
+#endif
 
 int __cdecl Scr_GetAnimsIndex( void *anims )
 {
 	int  slot;
-	int *trees = &scrAnimPub_trees[ SCR_ANIMTREE_SLOTS * scrAnimPub_pool ];
+	int *trees = scrAnimPub_trees[ scrAnimPub_pool ];
 
 	for ( slot = scrAnimPub_treeCount[ scrAnimPub_pool ]; slot != 0; slot-- ) {
 		if ( trees[slot] == (int)anims ) {
@@ -503,6 +513,7 @@ unsigned int Scr_CreateAnimationTree( unsigned short sourceHandle,
 	return firstChildIndex;
 }
 
+#ifndef __cplusplus
 int Scr_CreateAnimationTree__FUsUsP7XAnim_sUiPCcUiUsi(
 		unsigned short sourceHandle, unsigned short unresolvedRoot, void *tree,
 		unsigned int firstChildIndex, const char *nodeName, unsigned int nodeIndex,
@@ -511,6 +522,7 @@ int Scr_CreateAnimationTree__FUsUsP7XAnim_sUiPCcUiUsi(
 										 (scrXAnim_t *)tree, firstChildIndex,
 										 nodeName, nodeIndex, treeName, treeIndex );
 }
+#endif
 
 void Scr_CheckAnimsDefined( unsigned short unresolvedRoot, unsigned short treeName )
 {
@@ -540,10 +552,12 @@ void Scr_CheckAnimsDefined( unsigned short unresolvedRoot, unsigned short treeNa
 	}
 }
 
+#ifndef __cplusplus
 int Scr_CheckAnimsDefined__FUsUs( unsigned short unresolvedRoot, unsigned short treeName ) {
 	Scr_CheckAnimsDefined( unresolvedRoot, treeName );
 	return 0;
 }
+#endif
 
 void __cdecl Scr_PrecacheAnimationTree( unsigned short animsId )
 {
@@ -551,13 +565,13 @@ void __cdecl Scr_PrecacheAnimationTree( unsigned short animsId )
 	unsigned int    name;
 
 	for ( id = FindNextSibling( animsId ); id != 0; id = FindNextSibling( id ) ) {
-		name = scrVarNodes[id].status >> VAR_STATUS_NAME_SHIFT;
+		name = GetVariableName( id );
 		if ( name >= VAR_NAME_OBJECT_BASE ) {
 			continue;
 		}
 
-		if ( ( scrVarNodes[id].status & VAR_STATUS_TYPE_MASK ) == VAR_OBJECT ) {
-			Scr_PrecacheAnimationTree( scrVarNodes[id].u.halfword.lo );
+		if ( GetVarType( id ) == VAR_OBJECT ) {
+			Scr_PrecacheAnimationTree( FindObject( id ) );
 		} else {
 			XAnimLoadFile( SL_ConvertToString( (unsigned short)name ),
 						   Hunk_AllocXAnimPrecache );
@@ -565,10 +579,12 @@ void __cdecl Scr_PrecacheAnimationTree( unsigned short animsId )
 	}
 }
 
+#ifndef __cplusplus
 int Scr_PrecacheAnimationTree__FUs( unsigned short animsId ) {
 	Scr_PrecacheAnimationTree( animsId );
 	return 0;
 }
+#endif
 
 unsigned short __cdecl Scr_UsingTreeInternal( const char *name, int *slot )
 {
@@ -586,14 +602,14 @@ unsigned short __cdecl Scr_UsingTreeInternal( const char *name, int *slot )
 		entryNode = GetVariable( scrAnimPub_treeRoot, canonical );
 		object    = GetObject( entryNode );
 
-		count = scrAnimPub_treeCount[ scrAnimPub_pool ] + 1;
-		scrAnimPub_treeCount[ scrAnimPub_pool ] = count;
+		count = scrAnimPub_treeCount[ scrAnimPub_pool ]++;
+		count++;
 		SCR_ANIMTREE_NAME_AT( count ) = entryNode;
 		*slot = count;
 	} else {
 		object = FindObject( entryNode );
 		*slot  = 0;
-		names  = &scrAnimPub_treeNames[ SCR_ANIMTREE_SLOTS * scrAnimPub_pool ];
+		names  = scrAnimPub_treeNames[ scrAnimPub_pool ];
 		for ( i = 1; i <= scrAnimPub_treeCount[ scrAnimPub_pool ]; i++ ) {
 			if ( names[i] == entryNode ) {
 				*slot = i;
@@ -617,7 +633,7 @@ void Scr_UsingTree( const char *name, unsigned int sourcePos )
 	scrAnimPub_currentUsingTree = Scr_UsingTreeInternal( name, &scrCompileGlob_animTreeValue );
 }
 
-unsigned char Scr_LoadAnimTreeInternal( const char *animTreeName,
+static unsigned char Scr_LoadAnimTreeInternal( const char *animTreeName,
 										unsigned short parentHandle,
 										unsigned short treeHandle )
 {
@@ -646,11 +662,13 @@ unsigned char Scr_LoadAnimTreeInternal( const char *animTreeName,
 	return GetArraySize( parentHandle ) != 0 ? qtrue : qfalse;
 }
 
+#ifndef __cplusplus
 int Scr_LoadAnimTreeInternal__FPCcUsUs( const char *animTreeName,
 										unsigned short parentHandle,
 										unsigned short treeHandle ) {
 	return Scr_LoadAnimTreeInternal( animTreeName, parentHandle, treeHandle );
 }
+#endif
 
 void Scr_LoadAnimTreeAtIndex( int treeIndex, void *(__cdecl *allocFn)( int ) )
 {
@@ -726,10 +744,12 @@ void Scr_LoadAnimTreeAtIndex( int treeIndex, void *(__cdecl *allocFn)( int ) )
 	SCR_ANIMTREE_AT( treeIndex ) = (int)tree;
 }
 
+#ifndef __cplusplus
 int Scr_LoadAnimTreeAtIndex__FiPFi_Pv( int treeIndex, void *(__cdecl *allocFn)( int ) ) {
 	Scr_LoadAnimTreeAtIndex( treeIndex, allocFn );
 	return 0;
 }
+#endif
 
 typedef struct scr_animtree_s {
 	void           *anims;
@@ -741,6 +761,7 @@ scr_animtree_t __cdecl Scr_FindAnimTree( const char *name )
 	unsigned short  entryNode;
 	unsigned short  treeNode;
 	scr_animtree_t  tree;
+	VariableValue   value;
 
 	canonical = Scr_CreateCanonicalFilename( name );
 	entryNode = FindVariable( (unsigned short)scrAnimPub_treeRoot, canonical );
@@ -750,11 +771,14 @@ scr_animtree_t __cdecl Scr_FindAnimTree( const char *name )
 	if ( !entryNode ) {
 		return tree;
 	}
-	treeNode = FindVariable( scrVarNodes[entryNode].u.halfword.lo, 1 );
+	GetVarType( entryNode );
+	entryNode = FindObject( entryNode );
+	treeNode = FindVariable( entryNode, 1 );
 	if ( !treeNode ) {
 		return tree;
 	}
-	tree.anims = scrVarNodes[treeNode].u.pointerValue;
+	GetVariableValue( treeNode, &value );
+	tree.anims = value.u.pointerValue;
 	return tree;
 }
 
