@@ -103,8 +103,8 @@ static __inline int Scr_ReadTsc( void ) {
 extern int  Scr_GetAnims( int slot );
 extern VariableUnion AllocVector__FPCf( const float *v );
 
-extern void RuntimeError( const char *dialogMessage, const char *codePos, int offset,
-                          const char *message );
+extern void RuntimeError( const char *codePos, int offset, const char *message,
+                          const char *dialogMessage );
 extern void Scr_PrintPrevCodePos( const char *codePos, int offset );
 extern unsigned short   Scr_EvalArrayIndex_m( unsigned short id, VariableValue *index );
 extern unsigned short   EvalArrayRef( unsigned short id, VariableValue *index );
@@ -1326,10 +1326,10 @@ next:
 				AddRefToValue__FP13VariableValue( &supplied );
 
 				if ( !CheckEquality( &archived, &supplied ) ) {
-					RuntimeError( (char *)scrVmGlob_dialog_error_message,
-								  buf->codePos,
+					RuntimeError( buf->codePos,
 								  (signed char)buf->codePos[0] - size + 2,
-								  scrVarPub_error_message );
+								  scrVarPub_error_message,
+								  (char *)scrVmGlob_dialog_error_message );
 					scrVarPub_error_message = NULL;
 					scrVmGlob_dialog_error_message = NULL;
 					goto skip;
@@ -2762,8 +2762,8 @@ builtin_return:
 		VM_CATCH
 
 		if ( scrVmPub_terminal_error ) {
-			RuntimeError( scrVmGlob_dialog_error_message, codePos, scrVarPub_error_index,
-						  scrVarPub_error_message );
+			RuntimeError( codePos, scrVarPub_error_index, scrVarPub_error_message,
+						  scrVmGlob_dialog_error_message );
 		}
 
 		switch ( opcode ) {
@@ -2940,8 +2940,8 @@ builtin_return:
 			break;
 		}
 
-		RuntimeError( scrVmGlob_dialog_error_message, codePos, scrVarPub_error_index,
-					  scrVarPub_error_message );
+		RuntimeError( codePos, scrVarPub_error_index, scrVarPub_error_message,
+					  scrVmGlob_dialog_error_message );
 		scrVarPub_error_message = NULL;
 		scrVmGlob_dialog_error_message = NULL;
 		scrVarPub_error_index = 0;
@@ -2987,8 +2987,7 @@ unsigned short VM_execute( unsigned short self, const char *codePos, int paramCo
 		}
 		scrVmPub_top++;
 		scrVmPub_top->type = VAR_UNDEFINED;
-		RuntimeError( NULL, codePos, 0,
-					  "script stack overflow (too many embedded function calls)" );
+		RuntimeError( codePos, 0, "script stack overflow (too many embedded function calls)", NULL );
 		return thread;
 
 	}

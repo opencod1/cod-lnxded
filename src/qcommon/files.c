@@ -147,8 +147,8 @@ qboolean FS_SV_FileExists( const char *file ) {
 	char testpath[MAX_OSPATH];
 	FILE *f;
 
-	FS_BuildOSPath3( fs_homepath->string, file, "", testpath, 0 );
-	*( testpath + strlen( testpath ) - 1 ) = '\0';
+	FS_BuildOSPath( fs_homepath->string, file, "", testpath );
+	testpath[strlen( testpath ) - 1] = '\0';
 
 	f = fopen( testpath, "rb" );
 	if ( f ) {
@@ -162,7 +162,7 @@ fileHandle_t FS_SV_FOpenFileWrite( const char *filename ) {
 	char ospath[MAX_OSPATH];
 	fileHandle_t f;
 
-	FS_BuildOSPath3( fs_homepath->string, filename, "", ospath, 0 );
+	FS_BuildOSPath( fs_homepath->string, filename, "", ospath );
 	*( ospath + strlen( ospath ) - 1 ) = '\0';
 
 	f = FS_HandleForFile( 0 );
@@ -198,7 +198,7 @@ int FS_SV_FOpenFileRead( const char *filename, fileHandle_t *fp ) {
 
 	Q_strncpyz( fsh[f].name, filename, sizeof( fsh[f].name ) );
 
-	FS_BuildOSPath3( fs_homepath->string, filename, "", ospath, 0 );
+	FS_BuildOSPath( fs_homepath->string, filename, "", ospath );
 	*( ospath + strlen( ospath ) - 1 ) = '\0';
 
 	if ( fs_debug->integer ) {
@@ -210,7 +210,7 @@ int FS_SV_FOpenFileRead( const char *filename, fileHandle_t *fp ) {
 
 	if ( !fsh[f].handleFiles.file.o ) {
 		if ( Q_stricmp( fs_homepath->string, fs_basepath->string ) ) {
-			FS_BuildOSPath3( fs_basepath->string, filename, "", ospath, 0 );
+			FS_BuildOSPath( fs_basepath->string, filename, "", ospath );
 			*( ospath + strlen( ospath ) - 1 ) = '\0';
 
 			if ( fs_debug->integer ) {
@@ -227,7 +227,7 @@ int FS_SV_FOpenFileRead( const char *filename, fileHandle_t *fp ) {
 	}
 
 	if ( !fsh[f].handleFiles.file.o ) {
-		FS_BuildOSPath3( fs_cdpath->string, filename, "", ospath, 0 );
+		FS_BuildOSPath( fs_cdpath->string, filename, "", ospath );
 		*( ospath + strlen( ospath ) - 1 ) = '\0';
 
 		if ( fs_debug->integer ) {
@@ -253,8 +253,8 @@ void FS_SV_Rename( const char *from, const char *to ) {
 	char from_ospath[MAX_OSPATH];
 	char to_ospath[MAX_OSPATH];
 
-	FS_BuildOSPath3( fs_homepath->string, from, "", from_ospath, 0 );
-	FS_BuildOSPath3( fs_homepath->string, to, "", to_ospath, 0 );
+	FS_BuildOSPath( fs_homepath->string, from, "", from_ospath );
+	FS_BuildOSPath( fs_homepath->string, to, "", to_ospath );
 	*( from_ospath + strlen( from_ospath ) - 1 ) = '\0';
 	*( to_ospath + strlen( to_ospath ) - 1 ) = '\0';
 
@@ -488,19 +488,19 @@ int FS_GetModList( char *listbuf, int bufsize ) {
 			continue;
 		}
 
-		FS_BuildOSPath3( fs_basepath->string, name, "", fs_path, 0 );
+		FS_BuildOSPath( fs_basepath->string, name, "", fs_path );
 		nPaks = 0;
 		pPaks = Sys_ListFiles( fs_path, ".pk3", NULL, &nPaks, qfalse );
 		Sys_FreeFileList( pPaks );
 
 		if ( nPaks <= 0 ) {
-			FS_BuildOSPath3( fs_cdpath->string, name, "", fs_path, 0 );
+			FS_BuildOSPath( fs_cdpath->string, name, "", fs_path );
 			nPaks = 0;
 			pPaks = Sys_ListFiles( fs_path, ".pk3", NULL, &nPaks, qfalse );
 			Sys_FreeFileList( pPaks );
 		}
 		if ( nPaks <= 0 ) {
-			FS_BuildOSPath3( fs_homepath->string, name, "", fs_path, 0 );
+			FS_BuildOSPath( fs_homepath->string, name, "", fs_path );
 			nPaks = 0;
 			pPaks = Sys_ListFiles( fs_path, ".pk3", NULL, &nPaks, qfalse );
 			Sys_FreeFileList( pPaks );

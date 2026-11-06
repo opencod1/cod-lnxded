@@ -43,14 +43,22 @@ vm_t *VM_Restart( vm_t *vm ) {
 vm_t *VM_Create( const char *module, int ( *systemCalls )( int * ) ) {
 	vm_t    *vm;
 	int i;
+	int remaining;
 
 	if ( !module || !module[0] || !systemCalls ) {
 		Com_Error( ERR_FATAL, "\x15" "VM_Create: bad parms" );
 	}
 
+	{
+		extern int Hunk_MemoryRemaining( void );
+
+		remaining = Hunk_MemoryRemaining();
+	}
+
 	for ( i = 0 ; i < MAX_VM ; i++ ) {
 		if ( !Q_stricmp( vmTable[i].name, module ) ) {
-			return &vmTable[i];
+			vm = &vmTable[i];
+			return vm;
 		}
 	}
 

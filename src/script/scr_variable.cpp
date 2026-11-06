@@ -15,6 +15,7 @@ extern void  Com_Meminfo_f( void );
 extern char **FS_ListFilteredFiles( const char *path, const char *extension,
 									const char *filter, int *numfiles );
 extern void *Hunk_AllocLowAlignInternal( int size, int align );
+extern void *Hunk_AllocLowInternal( int size );
 extern void *Hunk_AllocateTempMemoryHighInternal( int size );
 extern int   Hunk_ClearTempMemoryHigh( void );
 extern int   Hunk_CommitTempMemory( void );
@@ -466,7 +467,7 @@ unsigned int GetInternalVariableIndex( unsigned int index ) {
 }
 
 unsigned short FindVariableIndexInternal( unsigned short parentId, unsigned int name ) {
-	unsigned short          bucket = (unsigned short)( ( name + 31u * (unsigned int)parentId ) % 0xFFFFu + 1u );
+	unsigned short          bucket = (unsigned short)( ( 31u * (unsigned int)parentId + name ) % 0xFFFFu + 1u );
 	Variable               *bucketSlot = &scrVarIndirections[bucket];
 	VariableValueInternal  *node = &scrVarNodes[ bucketSlot->id ];
 	unsigned short          link;
@@ -509,7 +510,7 @@ unsigned short GetVariableIndexInternal( unsigned short parentId, unsigned int n
 	unsigned short          nextFree;
 	unsigned short          nextSibling;
 
-	index      = (unsigned short)( ( name + 31u * (unsigned int)parentId ) % 0xFFFFu + 1u );
+	index      = (unsigned short)( ( 31u * (unsigned int)parentId + name ) % 0xFFFFu + 1u );
 	entry      = &scrVarIndirections[index];
 	entryValue = &scrVarNodes[entry->id];
 
@@ -2402,7 +2403,7 @@ void __cdecl Scr_AddFields( const char *path, const char *extension ) {
 	files = FS_ListFilteredFiles( path, extension, 0, &numfiles );
 
 	TempMemoryReset();
-	scrVarPub_fieldBuffer = (char *)Hunk_AllocLowAlignInternal( 0, 32 );
+	scrVarPub_fieldBuffer = (char *)Hunk_AllocLowInternal( 0 );
 	scrVarPub_fieldBuffer[0] = '\0';
 
 	for ( i = 0; i < numfiles; i++ ) {

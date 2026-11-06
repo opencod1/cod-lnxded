@@ -314,8 +314,8 @@ void FS_CopyFiles( const char *fromDir, const char *toDir, const char *ext ) {
 	int len;
 	byte *buf;
 
-	FS_BuildOSPath3( fs_homepath->string, fs_gamedir, fromDir, fromOSPath, 0 );
-	FS_BuildOSPath3( fs_homepath->string, fs_gamedir, toDir, toOSPath, 0 );
+	FS_BuildOSPath( fs_homepath->string, fs_gamedir, fromDir, fromOSPath );
+	FS_BuildOSPath( fs_homepath->string, fs_gamedir, toDir, toOSPath );
 
 	if ( strstr( fromOSPath, "journal.dat" ) || strstr( fromOSPath, "journaldata.dat" ) ) {
 		Com_Printf( "Ignoring journal files\n" );
@@ -360,7 +360,7 @@ qboolean FS_FileExists( const char *file ) {
 	FILE *f;
 	char testpath[MAX_OSPATH];
 
-	FS_BuildOSPath3( fs_homepath->string, fs_gamedir, file, testpath, 0 );
+	FS_BuildOSPath( fs_homepath->string, fs_gamedir, file, testpath );
 
 	f = fopen( testpath, "rb" );
 	if ( f ) {
@@ -374,8 +374,8 @@ void FS_Rename( const char *from, const char *to ) {
 	char fromOSPath[MAX_OSPATH];
 	char toOSPath[MAX_OSPATH];
 
-	FS_BuildOSPath3( fs_homepath->string, fs_gamedir, from, fromOSPath, 0 );
-	FS_BuildOSPath3( fs_homepath->string, fs_gamedir, to, toOSPath, 0 );
+	FS_BuildOSPath( fs_homepath->string, fs_gamedir, from, fromOSPath );
+	FS_BuildOSPath( fs_homepath->string, fs_gamedir, to, toOSPath );
 
 	if ( fs_debug->integer ) {
 		Com_Printf( "FS_Rename: %s --> %s\n", fromOSPath, toOSPath );
@@ -413,7 +413,7 @@ fileHandle_t FS_FOpenFileWrite( const char *filename ) {
 	f = FS_HandleForFile( 0 );
 	fsh[f].zipFile = qfalse;
 
-	FS_BuildOSPath3( fs_homepath->string, fs_gamedir, filename, ospath, 0 );
+	FS_BuildOSPath( fs_homepath->string, fs_gamedir, filename, ospath );
 
 	if ( fs_debug->integer ) {
 		Com_Printf( "FS_FOpenFileWrite: %s\n", ospath );
@@ -440,7 +440,7 @@ fileHandle_t FS_FOpenTextFileWrite( const char *filename ) {
 	f = FS_HandleForFile( 0 );
 	fsh[f].zipFile = qfalse;
 
-	FS_BuildOSPath3( fs_homepath->string, fs_gamedir, filename, ospath, 0 );
+	FS_BuildOSPath( fs_homepath->string, fs_gamedir, filename, ospath );
 
 	if ( fs_debug->integer ) {
 		Com_Printf( "FS_FOpenFileWrite: %s\n", ospath );
@@ -469,7 +469,7 @@ fileHandle_t FS_FOpenFileAppend( const char *filename ) {
 
 	Q_strncpyz( fsh[f].name, filename, sizeof( fsh[f].name ) );
 
-	FS_BuildOSPath3( fs_homepath->string, fs_gamedir, filename, ospath, 0 );
+	FS_BuildOSPath( fs_homepath->string, fs_gamedir, filename, ospath );
 
 	if ( fs_debug->integer ) {
 		Com_Printf( "FS_FOpenFileAppend: %s\n", ospath );
@@ -796,7 +796,7 @@ char *FS_ShortOSFilePath( const char *fullpath ) {
 		}
 		dir = search->dir;
 		if ( dir ) {
-			FS_BuildOSPath3( dir->path, dir->gamedir, fullpath, netpath, 0 );
+			FS_BuildOSPath( dir->path, dir->gamedir, fullpath, netpath );
 			f = fopen( netpath, "rb" );
 			if ( f ) {
 				fclose( f );
@@ -814,7 +814,7 @@ int FS_Delete( const char *filename ) {
 	if ( filename && filename[0] && !Q_strncmp( filename, "save", 4 ) ) {
 		c = filename[4];
 		if ( c == '/' || c == '\\' ) {
-			FS_BuildOSPath3( fs_homepath->string, fs_gamedir, filename, osPath, 0 );
+			FS_BuildOSPath( fs_homepath->string, fs_gamedir, filename, osPath );
 			if ( remove( osPath ) != -1 ) {
 				return 1;
 			}
@@ -828,7 +828,7 @@ qboolean FS_MakeReadOnly( const char *filename, qboolean readOnly ) {
 	struct stat st;
 	mode_t attr, newAttr;
 
-	FS_BuildOSPath3( fs_homepath->string, fs_gamedir, filename, osPath, 0 );
+	FS_BuildOSPath( fs_homepath->string, fs_gamedir, filename, osPath );
 	/* POSIX: read-only is the absence of every write bit */
 	if ( stat( osPath, &st ) == -1 ) {
 		return qfalse;
@@ -1682,7 +1682,7 @@ void FS_AddPakFilesForGameDirectory( const char *path, const char *dir ) {
 	searchpath_t *search;
 	pack_t      *pak;
 
-	FS_BuildOSPath3( path, dir, "", pakfile, 0 );
+	FS_BuildOSPath( path, dir, "", pakfile );
 	/* pointer store: pakfile[len - 1] = 0 makes modern /GS add a range-check fast-fail */
 	*( pakfile + strlen( pakfile ) - 1 ) = 0;
 
@@ -1752,7 +1752,7 @@ void FS_AddPakFilesForGameDirectory( const char *path, const char *dir ) {
 			language = 0;
 		}
 
-		FS_BuildOSPath3( path, dir, sorted[i], pakfile, 0 );
+		FS_BuildOSPath( path, dir, sorted[i], pakfile );
 		pak = FS_LoadZipFile( pakfile, sorted[i] );
 		if ( !pak ) {
 			continue;
@@ -1799,7 +1799,7 @@ static void FS_AddGameDirectory( const char *path, const char *gameName, qboolea
 	}
 
 	if ( localized ) {
-		FS_BuildOSPath3( path, folder, "", fs_path, 0 );
+		FS_BuildOSPath( path, folder, "", fs_path );
 		*( fs_path + strlen( fs_path ) - 1 ) = 0;
 		if ( !Sys_DirectoryHasContents_m( fs_path ) ) {
 			return;
@@ -1849,7 +1849,7 @@ void FS_AddNonPackFileDirectory_Internal( const char *path, const char *gamedir,
 	fs_dirFile_t     *e;
 
 	sprintf( gamePath, "%s/%s", gamedir, dir );
-	FS_BuildOSPath3( path, gamePath, "", fs_path, 0 );
+	FS_BuildOSPath( path, gamePath, "", fs_path );
 	*( fs_path + strlen( fs_path ) - 1 ) = 0;
 
 	files = Sys_ListFiles( fs_path, ext, NULL, &numFiles, qfalse );

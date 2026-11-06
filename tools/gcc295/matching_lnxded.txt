@@ -25,6 +25,7 @@ botlib/l_memory_mp.c:GetHunkMemory
 botlib/l_memory_mp.c:GetMemory
 botlib/l_memory_mp.c:PrintMemoryLabels
 botlib/l_memory_mp.c:PrintUsedMemorySize
+botlib/l_precomp_mp.c:FreeSource
 botlib/l_precomp_mp.c:LoadSourceFile
 botlib/l_precomp_mp.c:LoadSourceMemory
 botlib/l_precomp_mp.c:PC_AddBuiltinDefines
@@ -327,6 +328,7 @@ qcommon/files.c:FS_NewDir_f
 qcommon/files.c:FS_ReferencedPakChecksums
 qcommon/files.c:FS_ReferencedPakNames
 qcommon/files.c:FS_RemoveCommands
+qcommon/files.c:FS_SV_FileExists
 qcommon/files.c:FS_SetRestrictions
 qcommon/files.c:FS_ShiftStr
 qcommon/files.c:FS_TouchFile_f
@@ -403,6 +405,7 @@ qcommon/net_chan_mp.c:Netchan_Init
 qcommon/net_chan_mp.c:Netchan_Transmit
 qcommon/vm.c:VM_Call
 qcommon/vm.c:VM_Clear
+qcommon/vm.c:VM_Create
 qcommon/vm.c:VM_DllSyscall
 qcommon/vm.c:VM_Free
 qcommon/vm.c:VM_Init
@@ -446,6 +449,9 @@ script/scr_import.c:Scr_NearHook
 script/scr_import.c:Scr_SetObjectField
 script/scr_main.cpp:SL_BeginLoadScripts
 script/scr_main.cpp:SL_EndLoadScripts
+script/scr_main.cpp:Scr_BeginLoadAnimTrees
+script/scr_main.cpp:Scr_BeginLoadScripts
+script/scr_main.cpp:Scr_EndLoadAnimTrees
 script/scr_main.cpp:Scr_EndLoadScripts
 script/scr_main.cpp:Scr_PrecacheAnimTrees
 script/scr_memorytree.cpp:MT_Alloc
@@ -459,6 +465,7 @@ script/scr_parser.cpp:CompileError
 script/scr_parser.cpp:CompileError2
 script/scr_parser.cpp:InitOpcodeLookup
 script/scr_parser.cpp:PrintSourcePos
+script/scr_parser.cpp:RuntimeError
 script/scr_parser.cpp:Scr_HasSourceFiles
 script/scr_parser.cpp:Scr_LoadSource
 script/scr_parser.cpp:Scr_SaveSource
@@ -505,6 +512,8 @@ script/scr_variable.cpp:AddRefToVector
 script/scr_variable.cpp:AllocVector
 script/scr_variable.cpp:FindArrayVariable
 script/scr_variable.cpp:FindObject
+script/scr_variable.cpp:FindObjectVariable
+script/scr_variable.cpp:FindVariable
 script/scr_variable.cpp:FreeValue
 script/scr_variable.cpp:FreeValueInternal
 script/scr_variable.cpp:GetArraySize
@@ -531,6 +540,7 @@ script/scr_variable.cpp:ReadString
 script/scr_variable.cpp:ReadVector
 script/scr_variable.cpp:RemoveObjectVariable
 script/scr_variable.cpp:RemoveRefToVector
+script/scr_variable.cpp:SafeRemoveVariable
 script/scr_variable.cpp:SafeWriteString
 script/scr_variable.cpp:Scr_ConvertThreadFromLoad
 script/scr_variable.cpp:Scr_ConvertThreadToSave

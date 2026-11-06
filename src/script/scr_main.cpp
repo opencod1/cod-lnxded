@@ -12,6 +12,7 @@ extern void *Hunk_AllocAlignInternal( int size, int align );
 extern int Hunk_SetHighTempMark( void );
 extern void Hunk_ClearToHighTempMark( void );
 extern void *Hunk_AllocLowAlignInternal( int size, int align );
+extern void *Hunk_AllocLowInternal( int size );
 extern int InitOpcodeLookup();
 extern int ShutdownOpcodeLookup();
 extern char *Scr_AddSourceBuffer( const char *filename, const char *codeStart,
@@ -123,7 +124,7 @@ void Scr_BeginLoadScripts( void ) {
 	SCR_SCRIPTSPOS    = Scr_AllocArray();
 	SCR_LOADEDSCRIPTS = Scr_AllocArray();
 
-	scrVarPub_programBuffer = (int)Hunk_AllocLowAlignInternal( 0, 32 );
+	scrVarPub_programBuffer = (int)Hunk_AllocLowInternal( 0 );
 	scrCompilePub_programLen = 0;
 	scrVarPub_endScriptBuffer = 0;
 
@@ -134,8 +135,8 @@ void Scr_BeginLoadScripts( void ) {
 }
 
 void Scr_BeginLoadAnimTrees( void ) {
-	scrAnimPub_treeCount[ xanim_activePoolSlot ] = 0;
 	SCR_LOADING_ANIMS = 1;
+	scrAnimPub_treeCount[ xanim_activePoolSlot ] = 0;
 	scrAnimPub_trees[ 128 * xanim_activePoolSlot ] = 0;
 
 	SCR_ANIMTREES = Scr_AllocArray();
@@ -169,7 +170,7 @@ qboolean Scr_LoadScript( const char *filename ) {
 	strncat( name, ".gsc", SCR_FILENAME_BUFFER_SIZE );
 
 	savedSourcePos = scrCompilePub_sourceBuf;
-	sourceMem = (void *)Hunk_AllocLowAlignInternal( 0, 32 );
+	sourceMem = (void *)Hunk_AllocLowInternal( 0 );
 
 	sourceBuf = (int)Scr_AddSourceBuffer( name, (const char *)sourceMem, developerCodeStart );
 	if ( !sourceBuf ) {
@@ -230,7 +231,7 @@ void Scr_EndLoadAnimTrees( void ) {
 
 	SL_ShutdownSystem( SCR_STRING_USER_CANONICAL );
 
-	scrVarPub_endScriptBuffer = (int)Hunk_AllocLowAlignInternal( 0, 32 );
+	scrVarPub_endScriptBuffer = (int)Hunk_AllocLowInternal( 0 );
 }
 
 void Scr_FreeScripts( void ) {

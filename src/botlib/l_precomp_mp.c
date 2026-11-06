@@ -2447,7 +2447,8 @@ void __cdecl FreeSource(source_t *source)
     FreeMemory( indent );
   }
   /* free the hash table and the source itself */
-  FreeMemory( source->definehash );
+  if ( source->definehash )
+    FreeMemory( source->definehash );
   FreeMemory( source );
 }
 

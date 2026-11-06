@@ -502,8 +502,8 @@ void QDECL CompileError2( const char *codePos, const char *format, ... ) {
 	Com_Error( ERR_DROP, "\x15script compile error\n(see console for details)" );
 }
 
-void RuntimeError( const char *dialogMessage, const char *codePos, int offset,
-				   const char *message ) {
+void RuntimeError( const char *codePos, int offset, const char *message,
+				   const char *dialogMessage ) {
 	int             i;
 
 	if ( !scrCompilePub_scriptsAvailable && !scrVmPub_terminal_error ) {

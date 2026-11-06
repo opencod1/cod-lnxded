@@ -997,8 +997,11 @@ qboolean CM_SightTraceStaticModels( const vec3_t start, const vec3_t end,
 	VectorCopy( start, work.start );
 	VectorCopy( end, work.end );
 
-	return CM_SightTraceStaticModels_r( &work, &sv_worldSectors, 0.0f, 1.0f,
-										work.start, work.end ) != 0;
+	if ( CM_SightTraceStaticModels_r( &work, &sv_worldSectors, 0.0f, 1.0f,
+									  work.start, work.end ) ) {
+		return qtrue;
+	}
+	return qfalse;
 }
 
 cplane_t *CM_GetPlaneNum( int num ) {
