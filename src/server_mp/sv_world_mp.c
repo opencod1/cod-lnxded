@@ -29,6 +29,7 @@ typedef struct svDObjTrace_t {
 } svDObjTrace_t;
 
 extern int CM_NumInlineModels( void );
+extern clipHandle_t CM_InlineModel( int index );
 extern clipHandle_t CM_TempBoxModel( const vec3_t mins, const vec3_t maxs,
 									 int contents, qboolean capsule );
 extern int CM_BoxLeafnums( const vec3_t mins, const vec3_t maxs, int *list,
