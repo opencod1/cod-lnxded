@@ -252,8 +252,8 @@ enum {
 
 #define SCR_HANDLE( g )     ( *(unsigned short *)&(g) )
 
-#define scrCompileGlob_bDeferredCheck   ( *( (unsigned char *)&scrAnimPub_currentTreeRoot + 2 ) )
-#define scrCompileGlob_bOwnsStrings     ( *( (unsigned char *)&scrAnimPub_currentTreeRoot + 3 ) )
+unsigned char scrCompileGlob_bDeferredCheck;
+unsigned char scrCompileGlob_bOwnsStrings;
 
 int     scrCompileGlob_cumulOffset;
 int     scrCompileGlob_maxOffset;

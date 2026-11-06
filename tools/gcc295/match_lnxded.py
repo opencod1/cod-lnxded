@@ -1,13 +1,14 @@
 """Compile the engine with GCC 2.95.2 and compare its functions with retail cod_lnxded.
 
-Retail has no symbols, so functions pair up by object: lnxded_map.py's .eh_frame groups are objects,
-and the group most of a file's functions match is its object. Within a group a function pairs with the
-same-sized function whose bytes match (our relocated fields masked), then with the same-sized one
-that is closest, then with the nearest in size. Those last pairings are guesses: --list shows them.
+Retail has no symbols, so functions pair up by their bytes, our relocated fields masked, against the
+functions lnxded_map.py reads from retail's .eh_frame. Padding inside a function depends on its address
+mod 16, so each file is assembled four times, with its functions at 0, 4, 8 and 12, and each function
+is compared with the retail functions at that offset.
 
-Padding inside a function depends on its address, so each function is then compiled at its pair's
-address mod 16, as match.py does, and compared again. That pairs functions whose only difference
-was their place, which also corrects the guesses.
+Each retail function is claimed once. A file's home is the object most of its functions match. A
+function goes to its home first, preferring one whose strings agree, then anywhere else, which --list
+reports as "belongs in": the function is in the wrong file here. What doesn't match is shown beside
+the nearest in size left in its home, which is a guess.
 
 usage:
     python tools/gcc295/match_lnxded.py [files] [-v] [--list] [--diff NAME] [--flags ...] [--save]
@@ -180,48 +181,125 @@ def closeness(body, r):
     return sum(1 for i in range(n) if body[i] == r[i]) / max(len(body), len(r), 1)
 
 
-def pair(funcs, retail, g, strs={}):
-    """[(name, body, mask, pc or None, state)], pairing FUNCS with group G's functions. Functions can be
-    identical with relocations masked, so ones whose strings agree go first."""
-    left = list(retail.groups[g]) if g is not None and g < len(retail.groups) else []
-    out = {}
-    for name, body, mask in funcs:
-        if strs.get(name):
-            for k, (pc, size) in enumerate(left):
-                if size == len(body) and same(body, mask, retail.code(pc, size)) and strings_agree(retail, pc, strs[name]):
-                    out[name] = (pc, "match")
-                    del left[k]
-                    break
-    for name, body, mask in funcs:
-        if name in out:
+# functions this small are too alike to place outside their home
+MIN_ELSEWHERE = 32
+# files of stubs alike enough for the vote to go wrong
+HOME = {"null/null_input.c": 30, "null/null_client.c": 29}
+
+
+class Unit:
+    """One compiled file: its variants' functions at each offset, and what they pair with."""
+    def __init__(self, rel, objs):
+        self.rel = rel
+        self.objs = objs
+        self.funcs = {k: {n: (b, m) for n, b, m in object_functions(o)} for k, o in objs.items()}
+        self.order = [n for n, b, m in object_functions(objs[0])]
+        self.strs = {k: function_strings(o) for k, o in objs.items()}
+        self.candidates = {}
+        self.home = None
+        self.rows = []
+
+
+def assemble_variants(src, flags):
+    """Compile SRC; {offset mod 16: object}, every function at that offset."""
+    obj, errs = compile_one(src, flags)
+    if not obj:
+        return None, errs
+    rel = os.path.relpath(src, SRC).replace("\\", "/")
+    base = os.path.splitext(rel)[0].replace("/", "_")
+    asm = os.path.join(OUT, base + ".s")
+    text = open(asm, encoding="latin1").read()
+    names = [n for n, b, m in object_functions(obj)]
+    objs = {}
+    for k in (0, 4, 8, 12):
+        one = os.path.join(OUT, "%s.at%d.s" % (base, k))
+        out = os.path.join(OUT, "%s.at%d.o" % (base, k))
+        open(one, "w", encoding="latin1", newline="\n").write(text)
+        M.place_like_retail(one, {n: (k,) for n in names})
+        if M.gas.assemble(one, out):
+            return None, ["assembler failed: " + one]
+        objs[k] = out
+    return objs, []
+
+
+def analyse(srcs, flags, retail, report=None):
+    """[Unit], with each function paired: unit.rows is [(name, body, mask, pc or None, state)], where state is
+    match, differs, size or extra. Each retail function is claimed once."""
+    index = {}
+    group = {}
+    for g, fs in enumerate(retail.groups):
+        for pc, size in fs:
+            index.setdefault((size, pc % 16), []).append(pc)
+            group[pc] = g
+    units = []
+    for src in srcs:
+        rel = os.path.relpath(src, SRC).replace("\\", "/")
+        objs, errs = assemble_variants(src, flags)
+        if not objs:
+            if report:
+                report(rel, errs)
             continue
-        for k, (pc, size) in enumerate(left):
-            if size == len(body) and same(body, mask, retail.code(pc, size)):
-                out[name] = (pc, "match")
-                del left[k]
-                break
-    for name, body, mask in funcs:
-        if name in out:
-            continue
-        best = None
-        for k, (pc, size) in enumerate(left):
-            if size == len(body):
-                c = closeness(body, retail.code(pc, size))
-                if best is None or c > best[0]:
-                    best = (c, k, pc)
-        if best:
-            out[name] = (best[2], "differs")
-            del left[best[1]]
-    # nearest in size for the rest, closest pairs first
-    rest = [f for f in funcs if f[0] not in out]
-    pairs = sorted((abs(len(f[1]) - size), i, k) for i, f in enumerate(rest) for k, (pc, size) in enumerate(left))
-    took_f, took_r = set(), set()
-    for d, i, k in pairs:
-        if i not in took_f and k not in took_r:
-            took_f.add(i)
-            took_r.add(k)
-            out[rest[i][0]] = (left[k][0], "size")
-    return [(n, b, m) + out.get(n, (None, "extra")) for n, b, m in funcs], [x for k, x in enumerate(left) if k not in took_r]
+        u = Unit(rel, objs)
+        for k, funcs in u.funcs.items():
+            for n, (body, mask) in funcs.items():
+                for pc in index.get((len(body), k), []):
+                    if same(body, mask, retail.code(pc, len(body))):
+                        u.candidates.setdefault(n, []).append((pc, k))
+        votes = {}
+        for n, cands in u.candidates.items():
+            for g in {group[pc] for pc, k in cands}:
+                votes[g] = votes.get(g, 0) + len(u.funcs[cands[0][1]][n][0])
+        u.home = HOME.get(rel, max(votes, key=votes.get) if votes else None)
+        units.append(u)
+    used = set()
+    picked = {}
+
+    def claim(u, n, pc, k):
+        used.add(pc)
+        picked[(u.rel, n)] = (pc, k)
+
+    def agrees(u, n, pc, k):
+        s = u.strs[k].get(n)
+        return bool(s) and strings_agree(retail, pc, s)
+
+    def free(u, n, home_only):
+        return [(pc, k) for pc, k in u.candidates.get(n, []) if pc not in used and (not home_only or group[pc] == u.home)]
+
+    for home_only, need_strings in ((True, True), (True, False), (False, True), (False, False)):
+        for u in units:
+            for n in u.order:
+                if (u.rel, n) in picked:
+                    continue
+                c = free(u, n, home_only)
+                if need_strings:
+                    c = [x for x in c if agrees(u, n, x[0], x[1])]
+                elif not home_only:
+                    c = [x for x in c if len(u.funcs[x[1]][n][0]) >= MIN_ELSEWHERE]
+                if c:
+                    claim(u, n, c[0][0], c[0][1])
+    for u in units:
+        left = [(pc, size) for pc, size in (retail.groups[u.home] if u.home is not None else []) if pc not in used]
+        rest = [n for n in u.order if (u.rel, n) not in picked]
+        out = {}
+        pairs = sorted((abs(len(u.funcs[0][n][0]) - size), i, j) for i, n in enumerate(rest) for j, (pc, size) in enumerate(left))
+        took_n, took_r = set(), set()
+        for d, i, j in pairs:
+            if i not in took_n and j not in took_r:
+                took_n.add(i)
+                took_r.add(j)
+                out[rest[i]] = left[j][0]
+        u.left = [x for j, x in enumerate(left) if j not in took_r]
+        for n in u.order:
+            if (u.rel, n) in picked:
+                pc, k = picked[(u.rel, n)]
+                b, m = u.funcs[k][n]
+                u.rows.append((n, b, m, pc, "match"))
+            else:
+                b, m = u.funcs[0][n]
+                pc = out.get(n)
+                st = "extra" if pc is None else ("differs" if dict(left)[pc] == len(b) else "size")
+                u.rows.append((n, b, m, pc, st))
+    return units
 
 
 def show_diff(name, body, retail, pc, size):
@@ -246,61 +324,43 @@ def main():
     a = ap.parse_args()
     os.makedirs(OUT, exist_ok=True)
     retail = Retail()
-    # which group: the one whose functions most of the file's match, by bytes
-    index = {}
-    for g, fs in enumerate(retail.groups):
-        for pc, size in fs:
-            index.setdefault(size, []).append((pc, g))
-    tot = hit = nbytes = rbytes = 0
     failed = []
+
+    def report(rel, errs):
+        failed.append(rel)
+        print("%-30s FAILED: %s" % (rel, errs[0][-90:] if errs else "?"))
+        if a.v:
+            print("\n".join("    " + x[-130:] for x in errs[:12]))
+
+    units = analyse([os.path.abspath(f) for f in a.files] or sources(), a.flags, retail, report)
+    sizes = {pc: size for fs in retail.groups for pc, size in fs}
+    group = {pc: g for g, fs in enumerate(retail.groups) for pc, size in fs}
+    tot = hit = nbytes = 0
     matched, compared = set(), set()
-    for src in [os.path.abspath(f) for f in a.files] or sources():
-        rel = os.path.relpath(src, SRC).replace("\\", "/")
-        obj, errs = compile_one(src, a.flags)
-        if not obj:
-            failed.append(rel)
-            print("%-30s FAILED: %s" % (rel, errs[0][-90:] if errs else "?"))
-            if a.v:
-                print("\n".join("    " + x[-130:] for x in errs[:12]))
-            continue
-        funcs = object_functions(obj)
-        votes = {}
-        for name, body, mask in funcs:
-            for pc, g in index.get(len(body), []):
-                if same(body, mask, retail.code(pc, len(body))):
-                    votes[g] = votes.get(g, 0) + len(body)
-        g = max(votes, key=votes.get) if votes else None
-        rows, left = pair(funcs, retail, g, function_strings(obj))
-        # again with each function at its pair's address
-        base = os.path.splitext(rel)[0].replace("/", "_")
-        placed = {r[0]: (r[3],) for r in rows if r[3]}
-        asm, obj2 = os.path.join(OUT, base + ".s"), os.path.join(OUT, base + ".placed.o")
-        M.place_like_retail(asm, placed)
-        if placed and not M.gas.assemble(asm, obj2):
-            funcs = object_functions(obj2)
-            rows, left = pair(funcs, retail, g, function_strings(obj2))
-        hits = sum(1 for r in rows if r[4] == "match")
-        compared.update(rel + ":" + r[0] for r in rows)
-        matched.update(rel + ":" + r[0] for r in rows if r[4] == "match")
-        tot += len(funcs)
+    for u in units:
+        hits = sum(1 for r in u.rows if r[4] == "match")
+        compared.update(u.rel + ":" + r[0] for r in u.rows)
+        matched.update(u.rel + ":" + r[0] for r in u.rows if r[4] == "match")
+        tot += len(u.rows)
         hit += hits
-        nbytes += sum(len(r[1]) for r in rows if r[4] == "match")
-        print("%-30s %4d/%-4d match, object %-3s (%d retail functions)" % (rel, hits, len(funcs), g, len(retail.groups[g]) if g is not None else 0))
+        nbytes += sum(len(r[1]) for r in u.rows if r[4] == "match")
+        print("%-30s %4d/%-4d match, object %-3s (%d retail functions)" % (u.rel, hits, len(u.rows), u.home, len(retail.groups[u.home]) if u.home is not None else 0))
         if a.list:
-            for n, b, m, pc, st in rows:
+            for n, b, m, pc, st in u.rows:
                 if st != "match":
-                    size = dict(retail.groups[g]).get(pc) if pc else None
-                    print("     %-8s %-42s %6d %s" % (st, n, len(b), "retail %#x %d" % (pc, size) if pc else ""))
-            for pc, size in left:
+                    print("     %-8s %-42s %6d %s" % (st, n, len(b), "retail %#x %d" % (pc, sizes[pc]) if pc else ""))
+                elif group[pc] != u.home:
+                    print("     belongs in object %-3d: %-34s %6d retail %#x" % (group[pc], n, len(b), pc))
+            for pc, size in u.left:
                 print("     unpaired retail %#x %d" % (pc, size))
-        for n, b, m, pc, st in rows:
+        for n, b, m, pc, st in u.rows:
             if n in a.diff and pc:
-                show_diff(n, b, retail, pc, dict(retail.groups[g])[pc])
+                show_diff(n, b, retail, pc, sizes[pc])
     if not a.files:
         for rel, n, size in compare_assembly(retail):
             print("%-30s %d of %d bytes the same" % (rel, n, size))
-    print("\n%d functions compiled, %d match (%d bytes); retail has %d functions, %d files failed"
-          % (tot, hit, nbytes, sum(len(f) for f in retail.groups), len(failed)))
+    print("\n%d functions compiled, %d match (%d bytes); retail has %d functions, %d bytes of them, %d files failed"
+          % (tot, hit, nbytes, len(sizes), sum(sizes.values()), len(failed)))
     if failed:
         print("failed:", " ".join(failed))
     base = set(open(BASELINE).read().split()) if os.path.isfile(BASELINE) else set()
