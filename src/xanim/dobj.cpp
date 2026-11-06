@@ -997,9 +997,11 @@ void __cdecl DObjFree( DObj *dobj, unsigned int releaseTree )
         if ( releaseTree ) {
             XAnimClearTree( tree );
         }
-        tree->partRemapTableSelector =
-            ( dobj->partRemapTable
-              != (unsigned char *)tree + 8 + 2 * tree->sourceTree->nodeCount );
+        if ( dobj->partRemapTable == (unsigned char *)tree + 8 + 2 * tree->sourceTree->nodeCount ) {
+            tree->partRemapTableSelector = 0;
+        } else {
+            tree->partRemapTableSelector = 1;
+        }
         dobj->partRemapTable = 0;
         dobj->tree           = 0;
     }
@@ -1009,7 +1011,7 @@ void __cdecl DObjFree( DObj *dobj, unsigned int releaseTree )
              != (unsigned short)dobj_defaultTracePartRemapHandle ) {
             SL_RemoveRefToStringOfLen(
                 dobj->tracePartRemapHandle,
-                (unsigned int)strlen( GetRefString( dobj->tracePartRemapHandle )->text
+                (unsigned int)strlen( SL_ConvertToString( dobj->tracePartRemapHandle )
                                       + DOBJ_TRACE_REMAP_PREFIX )
                     + DOBJ_TRACE_REMAP_PREFIX + 1 );
         }

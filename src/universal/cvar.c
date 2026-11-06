@@ -269,7 +269,7 @@ void Cvar_Set( const char *var_name, const char *value ) {
 }
 
 void Cvar_VMSet( vmCvar_t *vmCvar, const char *value ) {
-	Cvar_Set2( cvar_indexes[vmCvar->handle].name, value, qtrue );
+	Cvar_Set( cvar_indexes[vmCvar->handle].name, value );
 	Cvar_Update( vmCvar );
 }
 

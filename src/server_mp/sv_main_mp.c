@@ -301,7 +301,10 @@ int SV_CanReplaceServerCommand( client_t *client, const char *cmd ) {
 		if ( cmd[0] != client->reliableCommands[index].command[0] ) {
 			continue;
 		}
-		if ( cmd[0] >= 'x' && cmd[0] <= 'z' ) {
+		switch ( cmd[0] ) {
+		case 'x':
+		case 'y':
+		case 'z':
 			continue;
 		}
 		if ( !strcmp( cmd + 1, client->reliableCommands[index].command + 1 ) ) {

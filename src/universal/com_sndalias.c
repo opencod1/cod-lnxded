@@ -196,7 +196,7 @@ snd_alias_t *Com_FindSoundAlias( const char *name, int source ) {
 	for ( alias = snd_aliasHashTable[source][hash] ;
 		  alias ;
 		  alias = alias->hashNext ) {
-		if ( alias->name && !Q_stricmp( name, alias->name ) ) {
+		if ( !Q_stricmp( name, alias->name ) ) {
 			return alias;
 		}
 	}

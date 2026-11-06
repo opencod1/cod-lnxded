@@ -1109,6 +1109,7 @@ universal/com_sndalias.c:Com_LoadSoundAliasField
 universal/com_sndalias.c:Com_SoundAliasChannelForName
 universal/com_sndalias.c:Com_SoundAliasChecksum
 universal/com_sndalias.c:Com_SoundAliasIndex
+universal/com_sndalias.c:Com_SoundAliasString
 universal/com_sndalias.c:Com_StringEdReferenceExists
 universal/com_sndalias.c:Com_UnloadSoundAliases
 universal/cvar.c:Cvar_FindVar
@@ -1121,6 +1122,7 @@ universal/cvar.c:Cvar_SetLatched
 universal/cvar.c:Cvar_SetValue
 universal/cvar.c:Cvar_Shutdown
 universal/cvar.c:Cvar_Update
+universal/cvar.c:Cvar_VMSet
 universal/cvar.c:Cvar_ValidateString
 universal/language_lnxded.c:SEH_GetCurrentLanguage
 universal/language_lnxded.c:SEH_GetLanguageName
@@ -1293,6 +1295,7 @@ xanim/dobj.cpp:DObjBuildPartCollisionTable
 xanim/dobj.cpp:DObjEvalStorageIsCurrent
 xanim/dobj.cpp:DObjEvalStorageSeedOutput
 xanim/dobj.cpp:DObjEvalStorageSize
+xanim/dobj.cpp:DObjFree
 xanim/dobj.cpp:DObjGetBoneName
 xanim/dobj.cpp:DObjGetBounds
 xanim/dobj.cpp:DObjGetChildCount

@@ -620,7 +620,6 @@ int CM_LoadLump_m( int lump, void **data ) {
 	int len;
 	int i;
 
-	fs_loadingMode = 1;
 	FS_FOpenFileRead( cm_mapName, &f, qfalse );
 	if ( !f ) {
 		Com_Error( ERR_DROP, va( "EXE_ERR_COULDNT_LOAD\x15%s", cm_mapName ) );

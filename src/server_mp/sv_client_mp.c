@@ -965,7 +965,7 @@ qboolean SV_ExecuteClientCommand( client_t *cl, const char *cmd, qboolean client
 
 	XAnimSetUser( 1 );
 
-	Cmd_TokenizeString2( cmd, 0 );
+	Cmd_TokenizeString( cmd );
 
 	for ( u = ucmds ; u->name ; u++ ) {
 		if ( !strcmp( Cmd_Argv( 0 ), u->name ) ) {
