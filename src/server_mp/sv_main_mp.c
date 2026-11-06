@@ -243,7 +243,7 @@ unsigned short  Scr_AllocArray( void );
 void            RemoveRefToObject( unsigned short id );
 
 void SV_FreeClientScriptId( client_t *client ) {
-	RemoveRefToObject( client->scriptId );
+	Scr_FreeValue( client->scriptId );
 	client->scriptId = 0;
 }
 

@@ -745,16 +745,14 @@ scr_animtree_t __cdecl Scr_FindAnimTree( const char *name )
 	scr_animtree_t  tree;
 
 	canonical = Scr_CreateCanonicalFilename( name );
-	entryNode = scrVarIndirections[
-		FindVariableIndexInternal( (unsigned short)scrAnimPub_treeRoot, canonical ) ].id;
+	entryNode = FindVariable( (unsigned short)scrAnimPub_treeRoot, canonical );
 	SL_RemoveRefToString( canonical );
 
 	tree.anims = NULL;
 	if ( !entryNode ) {
 		return tree;
 	}
-	treeNode = scrVarIndirections[
-		FindVariableIndexInternal( scrVarNodes[entryNode].u.halfword.lo, 1 ) ].id;
+	treeNode = FindVariable( scrVarNodes[entryNode].u.halfword.lo, 1 );
 	if ( !treeNode ) {
 		return tree;
 	}

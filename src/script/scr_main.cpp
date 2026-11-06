@@ -112,7 +112,7 @@ unsigned short SL_TransferToCanonicalString( unsigned short handle ) {
 }
 
 unsigned short SL_FindCanonicalString( const char *text ) {
-	return scrString_canonicalMap[ SL_FindStringOfLen( text, (unsigned int)strlen( text ) + 1 ) ];
+	return scrString_canonicalMap[ SL_FindString( text ) ];
 }
 
 void Scr_BeginLoadScripts( void ) {

@@ -293,14 +293,10 @@ void            InitVariables( void );
 void            Var_Init( void );
 int             Scr_GetNumScriptVars( void );
 
-/* allocation */
-VariableValueInternal *AllocVariable( void );
 unsigned short  AllocValue( void );
 unsigned short  AllocObject( void );
 unsigned short  Scr_AllocArray( void );
 unsigned short  AllocThread( unsigned short self );
-unsigned short  AllocEntity( int classnum, unsigned short entnum );
-void            FreeVariable( unsigned short nodeIndex );
 
 /* refcounting */
 void            AddRefToObject( unsigned short id );
@@ -318,8 +314,6 @@ VariableUnion   AllocVectorValue( const float *v );
 void            AddRefToVector( const float *v );
 void            RemoveRefToVector( const float *v );
 
-/* lookup */
-unsigned short  FindVariableIndexInternal( unsigned short parentId, unsigned int name );
 unsigned short  GetVariableIndexInternal( unsigned short parentId, unsigned int name );
 unsigned short  FindVariable( unsigned short parentId, unsigned int name );
 unsigned short  GetVariable( unsigned short parentId, unsigned int name );
@@ -327,8 +321,6 @@ unsigned short  FindObjectVariable( unsigned short parentId, unsigned short chil
 unsigned short  GetObjectVariable( unsigned short parentId, unsigned short childId );
 unsigned short  FindArrayVariable( unsigned short parentId, int index );
 unsigned short  GetArrayVariable( unsigned short parentId, int index );
-unsigned short  FindArrayVariableIndex( unsigned short parentId, unsigned int index );
-unsigned short  GetArrayVariableIndex( unsigned short parentId, unsigned int index );
 unsigned short  GetVariableField( unsigned short parentId, unsigned short name );
 void            ClearVariableField( unsigned short parentId, unsigned short name );
 bool            IsValidArrayIndex( unsigned int index );
@@ -338,11 +330,8 @@ unsigned int    GetInternalVariableIndex( unsigned int index );
 void            MakeVariableExternal( Variable *slot, VariableValueInternal *parent );
 void            RemoveVariable( unsigned short parentId, unsigned int name );
 void            SafeRemoveVariable( unsigned short parentId, unsigned int name );
-void            RemoveArrayVariable( unsigned short parentId, unsigned int index );
-void            SafeRemoveArrayVariable( unsigned short parentId, unsigned int index );
 void            RemoveObjectVariable( unsigned short parentId, unsigned short childId );
 void            ClearObject( unsigned short id );
-void            ClearObjectInternal( unsigned short id );
 void            FreeValue( unsigned short id );
 void            FreeValueInternal( VariableValueInternal *node );
 

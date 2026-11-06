@@ -101,7 +101,7 @@ static __inline int Scr_ReadTsc( void ) {
 #endif
 
 extern int  Scr_GetAnims( int slot );
-extern VariableUnion AllocVector__FPCf( const float *v );
+extern float *AllocVector__FPCf( const float *v );
 
 extern void RuntimeError( const char *codePos, int offset, const char *message,
                           const char *dialogMessage );
@@ -386,7 +386,7 @@ void CastVector2( VariableValue *values ) {
 	}
 
 	values[0].type = VAR_VECTOR;
-	values[0].u = AllocVector__FPCf( v );
+	values[0].u.vectorValue = AllocVector__FPCf( v );
 }
 
 extern const char *scrMemTree_constBase;
@@ -863,12 +863,7 @@ void Scr_AddEntityNum( int entnum, int classnum ) {
 }
 
 void Scr_AddStruct( void ) {
-	VariableValueInternal  *node = AllocVariable();
-	unsigned short          id;
-
-	node->status = ( VAR_STAT_EXTERNAL | VAR_STRUCT );
-	node->u.halfword.lo = 0;
-	id = (unsigned short)( node - scrVarNodes );
+	unsigned short          id = AllocObject();
 
 	IncInParam();
 	scrVmPub_top->type = VAR_OBJECT;
@@ -901,7 +896,7 @@ void Scr_AddConstString( unsigned short handle ) {
 void Scr_AddVector( const float *v ) {
 	IncInParam();
 	scrVmPub_top->type = VAR_VECTOR;
-	scrVmPub_top->u = AllocVector__FPCf( v );
+	scrVmPub_top->u.vectorValue = AllocVector__FPCf( v );
 }
 
 void Scr_MakeArray( void ) {
@@ -3049,28 +3044,10 @@ void Scr_FreeThread( unsigned short thread ) {
 }
 
 void Scr_InitSystem( int unused, int time ) {
-	VariableValueInternal *node;
-
-	node = AllocVariable();
-	node->status = ( VAR_STAT_EXTERNAL | VAR_STRUCT );
-	node->u.halfword.lo = 0;
-	scr_timeArrayId = (unsigned short)( node - scrVarNodes );
-
-	node = AllocVariable();
-	node->status = ( VAR_STAT_EXTERNAL | VAR_ARRAY );
-	node->u.halfword.lo = 0;
-	node->u.halfword.hi = 0;
-	scrVarPub_pauseArrayId = (unsigned short)( node - scrVarNodes );
-
-	node = AllocVariable();
-	node->status = ( VAR_STAT_EXTERNAL | VAR_STRUCT );
-	node->u.halfword.lo = 0;
-	scrVarPub_levelId = (unsigned short)( node - scrVarNodes );
-
-	node = AllocVariable();
-	node->status = ( VAR_STAT_EXTERNAL | VAR_STRUCT );
-	node->u.halfword.lo = 0;
-	scrVarPub_animId = (unsigned short)( node - scrVarNodes );
+	scr_timeArrayId = AllocObject();
+	scrVarPub_pauseArrayId = Scr_AllocArray();
+	scrVarPub_levelId = AllocObject();
+	scrVarPub_animId = AllocObject();
 
 	scrVarPub_time = (unsigned int)time & SCR_TIME_MASK;
 }

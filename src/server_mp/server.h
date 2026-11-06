@@ -697,8 +697,7 @@ const char *FS_LoadedPakNames( void );
 const char *FS_ReferencedPakChecksums( void );
 const char *FS_ReferencedPakNames( void );
 void Info_SetValueForKey_Big( char *s, const char *key, const char *value );
-void ClearObjectInternal( unsigned short id );
 void RemoveRefToObject( unsigned short id );
-void FreeVariable( unsigned short id );
+void Scr_FreeValue( unsigned short id );
 
 #endif

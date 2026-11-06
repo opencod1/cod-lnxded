@@ -44,14 +44,7 @@ void __cdecl XAnimPrecacheAnimTree_m( const char *animName, int (__cdecl *alloc)
 
 void XAnimBeginLoadFiles( void )
 {
-  VariableValueInternal *node;
-
-  node = AllocVariable();
-  node->status = 111;
-  node->u.halfword.lo = 0;
-  node->u.halfword.hi = 0;
-
-  *(unsigned short *)&xanim_pendingFilesHandle = (unsigned short)( node - scrVarNodes );
+  *(unsigned short *)&xanim_pendingFilesHandle = Scr_AllocArray();
 }
 
 void __cdecl XAnimLoadPendingFiles( int (__cdecl *allocFn)(int) )
