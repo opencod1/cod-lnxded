@@ -728,6 +728,8 @@ script/scr_vm.cpp:VM_Execute
 script/scr_vm.cpp:VM_TerminateNotifyList
 script/scr_vm.cpp:VM_TerminateStack
 script/scr_vm.cpp:VM_execute
+script/scr_yacc.c:ScriptParse
+script/scr_yacc.c:StringValue
 script/scr_yacc.c:input
 script/scr_yacc.c:yy_create_buffer
 script/scr_yacc.c:yy_delete_buffer
@@ -737,11 +739,16 @@ script/scr_yacc.c:yy_flex_free
 script/scr_yacc.c:yy_flex_realloc
 script/scr_yacc.c:yy_flush_buffer
 script/scr_yacc.c:yy_get_next_buffer
+script/scr_yacc.c:yy_get_previous_state
 script/scr_yacc.c:yy_init_buffer
 script/scr_yacc.c:yy_load_buffer_state
 script/scr_yacc.c:yy_scan_buffer
+script/scr_yacc.c:yy_scan_bytes
 script/scr_yacc.c:yy_scan_string
 script/scr_yacc.c:yy_switch_to_buffer
+script/scr_yacc.c:yy_try_NUL_trans
+script/scr_yacc.c:yylex
+script/scr_yacc.c:yyparse
 script/scr_yacc.c:yyrestart
 script/scr_yacc.c:yywrap
 server_mp/sv_ccmds_mp.c:SV_AddOperatorCommands

@@ -21,7 +21,7 @@ extern int Scr_InitDeveloperOpcodes__Fv();
 extern int Scr_InsertDeveloperOpcodes__Fv();
 extern int Scr_LoadAnimTreeAtIndex__FiPFi_Pv();
 extern void ScriptCompile( int parseTree, unsigned short currentFunctionRoot );
-extern int ScriptParse( const char *text, int *parseTree );
+extern void ScriptParse( const char *text, int *parseTree );
 extern void XModelClearData( unsigned int rangeStart, unsigned int rangeEnd );
 
 #define HUNK_HIGH_PERM      ( hunk_high.permanent )
