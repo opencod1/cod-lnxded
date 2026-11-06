@@ -1277,7 +1277,7 @@ XModel *__cdecl XModelPrecache(const char *name, int loadSurfaces,
     return entry;
 }
 
-void __cdecl XModelClearData(unsigned int rangeEnd, unsigned int rangeStart)
+void __cdecl XModelClearData(unsigned int rangeStart, unsigned int rangeEnd)
 {
     XModelSurfsData **link = &xmodel_surfsCloneList;
     XModelSurfsData *surfs = xmodel_surfsCloneList;

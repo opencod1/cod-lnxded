@@ -81,8 +81,7 @@ void SV_GetConfigstring( unsigned int index, char *buffer, int bufferSize ) {
 		return;
 	}
 
-	strncpy( buffer, sv.configstrings[index], bufferSize - 1 );
-	buffer[bufferSize - 1] = 0;
+	Q_strncpyz( buffer, sv.configstrings[index], bufferSize );
 }
 
 const char *SV_GetConfigstringConstPtr_m( int index ) {

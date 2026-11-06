@@ -32,13 +32,15 @@ void pw( winding_t *w ) {
 }
 
 winding_t *AllocWinding( int points ) {
+	int s;
+
 	c_active_windings++;
 	if ( c_active_windings > c_peak_windings ) {
 		c_peak_windings = c_active_windings;
 	}
 
-	return ( winding_t * )Z_MallocInternal( sizeof( int ) +
-											points * sizeof( vec3_t ) );
+	s = sizeof( vec_t ) * 3 * points + sizeof( int );
+	return ( winding_t * )Z_MallocInternal( s );
 }
 
 void FreeWinding( winding_t *w ) {

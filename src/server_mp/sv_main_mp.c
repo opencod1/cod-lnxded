@@ -783,6 +783,7 @@ void SV_RunFrame( void ) {
 
 playerState_t   *SV_GameClientNum( int clientNum );
 
+int SV_GetClientArchiveTime( int clientNum );
 void SV_BotUserMove( client_t *client ) {
 	usercmd_t cmd;
 
@@ -794,7 +795,7 @@ void SV_BotUserMove( client_t *client ) {
 
 	cmd.weapon = (byte)SV_GameClientNum( (int)( client - svs.clients ) )->weapon;
 
-	if ( !VM_Call( vm, GAME_GET_ARCHIVE_TIME, (int)( client - svs.clients ) ) ) {
+	if ( !SV_GetClientArchiveTime( (int)( client - svs.clients ) ) ) {
 		if ( rand() * ( 1.0f / 32768.0f ) < 0.5f ) {
 			cmd.buttons |= 1;
 		}

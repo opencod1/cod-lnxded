@@ -307,8 +307,12 @@ void            AddRefToObject( unsigned short id );
 void            RemoveRefToObject( unsigned short id );
 void            AddRefToValue( int type, VariableUnion u );
 void            RemoveRefToValue( int type, VariableUnion u );
-void            AddRefToValue__FP13VariableValue( VariableValue *value );
-void            RemoveRefToValue__FP13VariableValue( VariableValue *value );
+static __inline void AddRefToValue__FP13VariableValue( VariableValue *value ) {
+	AddRefToValue( value->type, value->u );
+}
+static __inline void RemoveRefToValue__FP13VariableValue( VariableValue *value ) {
+	RemoveRefToValue( value->type, value->u );
+}
 float          *AllocVector( void );
 VariableUnion   AllocVectorValue( const float *v );
 void            AddRefToVector( const float *v );

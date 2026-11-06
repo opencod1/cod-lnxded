@@ -588,8 +588,7 @@ void MSG_WriteBigString( msg_t *sb, const char *s ) {
 		return;
 	}
 
-	strncpy( string, s, BIG_INFO_STRING - 1 );
-	string[BIG_INFO_STRING - 1] = 0;
+	Q_strncpyz( string, s, sizeof( string ) );
 	for ( i = 0; i < len; i++ ) {
 		string[i] = Q_CleanCharacter( string[i] );
 	}
@@ -741,7 +740,7 @@ int MSG_ReadDeltaKey( msg_t *msg, int key, int oldV, int bits ) {
 }
 
 void MSG_WriteKey( msg_t *msg, int key, int newV, int bits ) {
-	MSG_WriteBits( msg, key ^ newV, bits );
+	MSG_WriteBits( msg, newV ^ key, bits );
 }
 
 int MSG_ReadKey( msg_t *msg, int key, int bits ) {

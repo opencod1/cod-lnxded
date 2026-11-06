@@ -33,7 +33,7 @@ int hunkblocks;
 int hunk_logfile;
 
 extern void FS_ClearDataForFiles( void *lowEnd, void *highEnd );
-extern void XModelClearData( void *high, void *low );
+extern void XModelClearData( void *low, void *high );
 extern void FS_ClearMemory( void );
 __declspec( dllimport ) unsigned long __stdcall timeGetTime( void );
 
@@ -331,7 +331,7 @@ void Hunk_Log( void ) {
 	int         size;
 	int         numBlocks;
 
-	if ( !hunk_logfile || !fs_searchpaths ) {
+	if ( !hunk_logfile || !FS_Initialized() ) {
 		return;
 	}
 
@@ -361,7 +361,7 @@ void Hunk_SmallLog( void ) {
 	int         size;
 	int         numBlocks;
 
-	if ( !hunk_logfile || !fs_searchpaths ) {
+	if ( !hunk_logfile || !FS_Initialized() ) {
 		return;
 	}
 
@@ -462,7 +462,7 @@ void Hunk_RetouchMemory( void ) {
 
 	low  = (char *) s_hunkData + HUNK_LOW_PERM;
 	high = (char *) s_hunkData + HUNK_TOTAL - HUNK_HIGH_PERM;
-	XModelClearData( high, low );
+	XModelClearData( low, high );
 	FS_ClearDataForFiles( low, high );
 }
 
@@ -488,7 +488,7 @@ void Hunk_ClearToHighMark( void ) {
 	HUNK_HIGH_PERM = HUNK_HIGH_MARK;
 	low  = (char *) s_hunkData + HUNK_LOW_PERM;
 	high = (char *) s_hunkData + HUNK_TOTAL - HUNK_HIGH_PERM;
-	XModelClearData( high, low );
+	XModelClearData( low, high );
 	FS_ClearDataForFiles( low, high );
 }
 
@@ -499,7 +499,7 @@ void Hunk_ClearToHighTempMark( void ) {
 	HUNK_HIGH_PERM = HUNK_HIGH_TEMPMARK;
 	low  = (char *) s_hunkData + HUNK_LOW_PERM;
 	high = (char *) s_hunkData + HUNK_TOTAL - HUNK_HIGH_PERM;
-	XModelClearData( high, low );
+	XModelClearData( low, high );
 	FS_ClearDataForFiles( low, high );
 }
 
@@ -519,12 +519,12 @@ void Hunk_ClearToLowMark( void ) {
 	HUNK_LOW_PERM = HUNK_LOW_MARK;
 	low  = (char *) s_hunkData + HUNK_LOW_PERM;
 	high = (char *) s_hunkData + HUNK_TOTAL - HUNK_HIGH_PERM;
-	XModelClearData( high, low );
+	XModelClearData( low, high );
 	FS_ClearDataForFiles( low, high );
 }
 
 void Hunk_ClearToStart( void ) {
-	extern void XModelClearData( void *high, void *low );
+	extern void XModelClearData( void *low, void *high );
 	extern void FS_ClearDataForFiles( void *lowEnd, void *highEnd );
 	extern void FS_ClearMemory( void );
 	char *high;
@@ -544,7 +544,7 @@ void Hunk_ClearToStart( void ) {
 
 	low = (char *) s_hunkData + HUNK_LOW_PERM;
 	high = (char *) s_hunkData + HUNK_TOTAL - HUNK_HIGH_PERM;
-	XModelClearData( high, low );
+	XModelClearData( low, high );
 	FS_ClearDataForFiles( low, high );
 
 	FS_ClearMemory();

@@ -71,7 +71,7 @@ extern void PerpendicularVector( vec3_t dst, const vec3_t src );
 extern void *Hunk_AllocLowAlignInternal( int size, int align );
 extern int FS_Rename( const char *from, const char *to );
 extern void *Scr_NearHook( void *callbacks );
-extern void XModelClearData( void *high, void *low );
+extern void XModelClearData( void *low, void *high );
 extern void FS_ClearDataForFiles( void *lowEnd, void *highEnd );
 extern void Hunk_ClearToLowMark( void );
 extern int Hunk_SetLowMark( void );

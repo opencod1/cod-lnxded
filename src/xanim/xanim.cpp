@@ -1412,7 +1412,7 @@ void __cdecl XAnimSetClientTime( XAnimInfo *node, XAnimEntry *entry, __int16 not
     while ( cursor->name && xanim_evalCurrentTime > cursor->frameFrac );
 }
 
-void __cdecl XAnimUpdateClientInfoSyncInternal( int nodeIndex, unsigned char syncFlag )
+void __cdecl XAnimUpdateClientInfoSyncInternal( int nodeIndex, bool syncFlag )
 {
     unsigned short handle;
     XAnimInfo     *node;
@@ -1486,7 +1486,7 @@ void __cdecl XAnimUpdateClientInfoSyncInternal( int nodeIndex, unsigned char syn
     }
 }
 
-void __cdecl XAnimUpdateClientInfoInternal( int nodeIndex, float dtime, unsigned char notify )
+void __cdecl XAnimUpdateClientInfoInternal( int nodeIndex, float dtime, bool notify )
 {
     unsigned short handle;
     XAnimInfo     *node;
@@ -2074,7 +2074,7 @@ void __cdecl XAnimStampSecondaryWindowStart_m( int nodeIndex )
     }
 }
 
-void __cdecl XAnimUpdateServerInfoInternal( int nodeIndex, float dtime, unsigned char notify )
+void __cdecl XAnimUpdateServerInfoInternal( int nodeIndex, float dtime, bool notify )
 {
     unsigned short handle;
     XAnimInfo     *node;
@@ -2636,9 +2636,7 @@ double __cdecl XAnimGetLength( const XAnim *sourceTree, int nodeIndex )
 
 float __cdecl XAnimGetTime( XAnimTree *tree, int nodeIndex )
 {
-    unsigned short handle = tree->poolNodeHandles[nodeIndex];
-
-    return handle ? XANIM_LANE( handle ).time : 0.0f;
+    return tree->poolNodeHandles[nodeIndex] ? XANIM_LANE( tree->poolNodeHandles[nodeIndex] ).time : 0.0f;
 }
 
 float __cdecl XAnimGetWeight( XAnimTree *tree, int nodeIndex )

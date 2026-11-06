@@ -195,7 +195,7 @@ int Scr_GetNumScriptThreads( void ) {
 	return 0;
 }
 
-unsigned char CastBool( VariableValue *value ) {
+bool CastBool( VariableValue *value ) {
 	unsigned short  handle;
 
 	if ( value->type == VAR_FLOAT ) {
@@ -228,7 +228,7 @@ unsigned char CastBool( VariableValue *value ) {
 	return qfalse;
 }
 
-unsigned char CastInt( VariableValue *value ) {
+bool CastInt( VariableValue *value ) {
 	unsigned short  handle;
 	int             n;
 
@@ -267,7 +267,7 @@ unsigned char CastInt( VariableValue *value ) {
 	return qfalse;
 }
 
-unsigned char CastFloat( VariableValue *value ) {
+bool CastFloat( VariableValue *value ) {
 	unsigned short  handle;
 
 	if (value->type == VAR_FLOAT) {
@@ -304,7 +304,7 @@ unsigned char CastFloat( VariableValue *value ) {
 	return qfalse;
 }
 
-unsigned char CastString( VariableValue *value ) {
+bool CastString( VariableValue *value ) {
 	const float *v;
 
 	if (value->type == VAR_STRING) {
@@ -339,7 +339,7 @@ unsigned char CastString( VariableValue *value ) {
 	return qfalse;
 }
 
-byte CastIString( VariableValue *value ) {
+bool CastIString( VariableValue *value ) {
 	if ( value->type == VAR_ISTRING ) {
 		return qtrue;
 	}
@@ -350,7 +350,7 @@ byte CastIString( VariableValue *value ) {
 	return qfalse;
 }
 
-byte CastVector( VariableValue *value ) {
+bool CastVector( VariableValue *value ) {
 	if ( value->type == VAR_VECTOR ) {
 		return qtrue;
 	}
@@ -361,7 +361,7 @@ byte CastVector( VariableValue *value ) {
 	return qfalse;
 }
 
-byte CastPointer( VariableValue *value ) {
+bool CastPointer( VariableValue *value ) {
 	if ( value->type == VAR_OBJECT ) {
 		return qtrue;
 	}
@@ -404,13 +404,13 @@ void UnmatchingTypesError( VariableValue *left, VariableValue *right ) {
 	scrVarPub_error_message = va( "pair has unmatching types '%s' and '%s'",
 								  var_typename[scrVmGlob_leftType],
 								  var_typename[scrVmGlob_rightType] );
-	RemoveRefToValue(left->type,left->u);
+	RemoveRefToValue__FP13VariableValue( left );
  left->type = VAR_UNDEFINED;
-	RemoveRefToValue(right->type,right->u);
+	RemoveRefToValue__FP13VariableValue( right );
  right->type = VAR_UNDEFINED;
 }
 
-unsigned char CastWeakerPair(VariableValue *left, VariableValue *right) {
+bool CastWeakerPair(VariableValue *left, VariableValue *right) {
  int lt = left->type;
  int rt = right->type;
  const float *v;
@@ -557,7 +557,7 @@ unsigned short VM_ConcatenateStrings( VariableValue *values ) {
 
 void IncInParam( void ) {
 	while ( scrVmPub_outparamcount != 0 ) {
-		RemoveRefToValue( scrVmPub_top->type, scrVmPub_top->u );
+		RemoveRefToValue__FP13VariableValue( scrVmPub_top );
 		scrVmPub_top--;
 		scrVmPub_outparamcount--;
 	}
@@ -934,7 +934,7 @@ __declspec(noinline) void SetEntityFieldValue__FUiiiP13VariableValue( unsigned i
 	SCR_OBJECT_FIELD_FN( scrImport.SetObjectField )( classnum, entnum, offset );
 
 	while ( scrVmPub_outparamcount ) {
-		RemoveRefToValue( scrVmPub_top->type, scrVmPub_top->u );
+		RemoveRefToValue__FP13VariableValue( scrVmPub_top );
 		--scrVmPub_top;
 		--scrVmPub_outparamcount;
 	}
@@ -1320,10 +1320,10 @@ next:
 				pat++;
 				archived.u.intValue = *(const int *)pat;
 				pat += 4;
-				AddRefToValue( archived.type, archived.u );
+				AddRefToValue__FP13VariableValue( &archived );
 
 				supplied = *p;
-				AddRefToValue( supplied.type, supplied.u );
+				AddRefToValue__FP13VariableValue( &supplied );
 
 				if ( !CheckEquality( &archived, &supplied ) ) {
 					RuntimeError( (char *)scrVmGlob_dialog_error_message,
@@ -1390,7 +1390,7 @@ next:
 			newCount -= size;
 			do {
 				p++;
-				AddRefToValue( p->type, p->u );
+				AddRefToValue__FP13VariableValue( p );
 				*out = (unsigned char)p->type;
 				out++;
 				*(VariableUnion *)out = p->u;
@@ -1424,7 +1424,7 @@ void Scr_NotifyId( unsigned short id, unsigned short name, unsigned int paramCou
 
 	base->type = savedType;
 	while ( scrVmPub_top != base ) {
-		RemoveRefToValue( scrVmPub_top->type, scrVmPub_top->u );
+		RemoveRefToValue__FP13VariableValue( scrVmPub_top );
 		scrVmPub_top--;
 	}
 	scrVmPub_inparamcount = savedIn;
@@ -1452,7 +1452,7 @@ void Scr_NotifyNum( int entnum, int classnum, unsigned short name,
 	}
 
 	while ( scrVmPub_top != base ) {
-		RemoveRefToValue( scrVmPub_top->type, scrVmPub_top->u );
+		RemoveRefToValue__FP13VariableValue( scrVmPub_top );
 		scrVmPub_top--;
 	}
 	scrVmPub_inparamcount = savedIn;
@@ -1762,7 +1762,7 @@ static unsigned short VM_Execute( VariableValue * VM_VOLATILE top, const char * 
 		case OP_GetGame:
 			top++;
 			GetVariableValue( scrVarPub_gameId.handle, top );
-			AddRefToValue( top->type, top->u );
+			AddRefToValue__FP13VariableValue( top );
 			goto next_opcode;
 
 		case OP_GetAnim:
@@ -1793,7 +1793,7 @@ static unsigned short VM_Execute( VariableValue * VM_VOLATILE top, const char * 
 		case OP_GetLocal:
 			top++;
 			GetVariableValue( GetVariable( thread, *(const unsigned short *)codePos ), top );
-			AddRefToValue( top->type, top->u );
+			AddRefToValue__FP13VariableValue( top );
 			codePos += 2;
 			goto next_opcode;
 
@@ -2981,7 +2981,7 @@ unsigned short VM_execute( unsigned short self, const char *codePos, int paramCo
 		KillThread( thread );
 		scrVmPub_inparamcount = savedIn + 1;
 		while ( savedIn ) {
-			RemoveRefToValue( scrVmPub_top->type, scrVmPub_top->u );
+			RemoveRefToValue__FP13VariableValue( scrVmPub_top );
 			--savedIn;
 			scrVmPub_top--;
 		}
@@ -3001,7 +3001,7 @@ unsigned short Scr_ExecThread( int posOffset, int paramCount ) {
 		scrVmGlob_loopTick = Scr_ReadTsc();
 	}
 	thread = VM_execute( scrVarPub_levelId, SCR_PROGRAM_BASE + posOffset, paramCount );
-	RemoveRefToValue( scrVmPub_top->type, scrVmPub_top->u );
+	RemoveRefToValue__FP13VariableValue( scrVmPub_top );
 	scrVmPub_top->type = VAR_UNDEFINED;
 	scrVmPub_top--;
 	scrVmPub_inparamcount--;
@@ -3017,7 +3017,7 @@ unsigned short Scr_ExecEntThreadNum( int entnum, int classnum, int posOffset,
 		scrVmGlob_loopTick = Scr_ReadTsc();
 	}
 	thread = VM_execute( Scr_GetEntityId(entnum,classnum), SCR_PROGRAM_BASE + posOffset, paramCount );
-	RemoveRefToValue( scrVmPub_top->type, scrVmPub_top->u );
+	RemoveRefToValue__FP13VariableValue( scrVmPub_top );
 	scrVmPub_top->type = VAR_UNDEFINED;
 	scrVmPub_top--;
 	scrVmPub_inparamcount--;

@@ -140,14 +140,6 @@ typedef struct scrThreadInfo_s {
 	float       endonUsage;
 } scrThreadInfo_t;
 
-void AddRefToValue__FP13VariableValue( VariableValue *value ) {
-	AddRefToValue( value->type, value->u );
-}
-
-void RemoveRefToValue__FP13VariableValue( VariableValue *value ) {
-	RemoveRefToValue( value->type, value->u );
-}
-
 int __cdecl ThreadInfoCompare( const void *a, const void *b ) {
 	const scrThreadInfo_t *ta = (const scrThreadInfo_t *)a;
 	const scrThreadInfo_t *tb = (const scrThreadInfo_t *)b;
@@ -1205,7 +1197,7 @@ void EvalArray( VariableValue *index, VariableValue *container ) {
 		}
 		if ( childId ) {
 			GetVariableValue( childId, index );
-			AddRefToValue( index->type, index->u );
+			AddRefToValue__FP13VariableValue( index );
 			RemoveRefToObject( container->u.halfword.lo );
 		} else {
 			RemoveRefToObject( container->u.halfword.lo );
@@ -1260,7 +1252,7 @@ unsigned short Scr_EvalArrayIndex_m( unsigned short id, VariableValue *index ) {
 			GetEntityFieldValue__FUiiiP13VariableValue( VAR_NAME( entryValue ), VAR_KVENTNUM( entryValue ),
 														 VAR_KVOFFSET( entryValue ), index + 1 );
 			resolvedArray = index[1];
-			RemoveRefToValue( resolvedArray.type, resolvedArray.u );
+			RemoveRefToValue__FP13VariableValue( &resolvedArray );
 		}
 	}
 
@@ -1328,7 +1320,7 @@ unsigned short EvalArrayRef( unsigned short id, VariableValue *index ) {
 		GetEntityFieldValue__FUiiiP13VariableValue( VAR_NAME( entryValue ), VAR_KVENTNUM( entryValue ),
 													 VAR_KVOFFSET( entryValue ), index + 1 );
 		resolvedArray = index[1];
-		RemoveRefToValue( resolvedArray.type, resolvedArray.u );
+		RemoveRefToValue__FP13VariableValue( &resolvedArray );
 	}
 
 	arrayValue = &scrVarNodes[resolvedArray.u.halfword.lo];
@@ -1380,7 +1372,7 @@ void ClearArray( unsigned short id, VariableValue *index ) {
 			GetEntityFieldValue__FUiiiP13VariableValue( VAR_NAME( entryValue ), VAR_KVENTNUM( entryValue ),
 														 VAR_KVOFFSET( entryValue ), index + 1 );
 			resolvedArray = index[1];
-			RemoveRefToValue( resolvedArray.type, resolvedArray.u );
+			RemoveRefToValue__FP13VariableValue( &resolvedArray );
 		}
 	}
 

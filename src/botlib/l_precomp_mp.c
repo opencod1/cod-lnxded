@@ -731,7 +731,7 @@ int __cdecl PC_Directive_include(source_t *source)
       }
       if ( token.type == TT_PUNCTUATION && token.string[0] == '>' )
         break;
-      strncat( path, token.string, 260 );
+      strncat( path, token.string, SCRIPT_MAX_PATH );
     }
     if ( token.string[0] != '>' )
       SourceWarning( source, "#include missing trailing >" );

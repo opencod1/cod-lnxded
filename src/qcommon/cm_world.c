@@ -435,15 +435,14 @@ static void CM_AreaEntities_r( worldSector_t *node, areaParms_t *ap ) {
 	const float *absmin;
 	const float *absmax;
 
-	if ( ( ap->contentmask & node->entityContents ) == 0 ) {
+	if ( ( node->entityContents & ap->contentmask ) == 0 ) {
 		return;
 	}
 
 	for ( ent = node->entities; ent; ent = ent->next ) {
 		gent = SV_GEntityForSvEntity( ent );
 
-		if ( ( ap->contentmask &
-			   *( const int * )( gent + CM_GENTITY_CONTENTS ) ) == 0 ) {
+		if ( ( *( const int * )( gent + CM_GENTITY_CONTENTS ) & ap->contentmask ) == 0 ) {
 			continue;
 		}
 

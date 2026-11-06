@@ -6,7 +6,7 @@ extern "C" {
 
 #include <malloc.h>
 
-typedef unsigned int sval_t;
+typedef int sval_t;
 
 typedef union sval_u {
 	sval_t                  value;
@@ -342,15 +342,15 @@ static void  EmitPrimitiveExpression( sval_t node );
 static void  EmitPrimitiveExpressionFieldObject( sval_t node, unsigned int sourcePos );
 static void  EmitExpressionFieldObject( sval_u node, sval_u sourcePos );
 static void  EmitVariableExpression( sval_t node );
-static void  EmitVariableExpressionRef( sval_t node, unsigned char bCreate );
-static void  EmitArrayPrimitiveExpressionRef( sval_u node, unsigned char bCreate,
+static void  EmitVariableExpressionRef( sval_t node, bool bCreate );
+static void  EmitArrayPrimitiveExpressionRef( sval_u node, bool bCreate,
 											  sval_u sourcePos );
-static void  EmitArrayExpressionRef( sval_u node, unsigned char bCreate, sval_u sourcePos );
+static void  EmitArrayExpressionRef( sval_u node, bool bCreate, sval_u sourcePos );
 static void  EmitStatement( sval_t node );
 static void  EmitStatementList( sval_u block );
-static void  EmitCall( sval_u callNode, sval_u args, unsigned char bDropTop );
+static void  EmitCall( sval_u callNode, sval_u args, bool bDropTop );
 static void  EmitMethod( sval_u objectNode, sval_u callNode, sval_u args,
-						 sval_u methodSourcePos, unsigned char bDropTop );
+						 sval_u methodSourcePos, bool bDropTop );
 static void  EmitFunction( sval_u func, sval_u sourcePos );
 static int   EmitExpressionList( sval_u list );
 static void  AddExpressionListOpcodePos( sval_list_t *list );
@@ -644,7 +644,7 @@ static void EmitEvalArray( unsigned int arraySourcePos, unsigned int indexSource
 	AddOpcodePos( arraySourcePos );
 }
 
-static void EmitEvalArrayRef( unsigned char bCreate, unsigned int arraySourcePos,
+static void EmitEvalArrayRef( bool bCreate, unsigned int arraySourcePos,
 							  unsigned int indexSourcePos ) {
 	if ( bCreate ) {
 		EmitOpcode( OP_EvalArrayRef, -1, LOCALDEPTH_NONE );
@@ -727,7 +727,7 @@ static void EmitArrayVariable( sval_u objectNode, sval_u indexNode,
 
 static void EmitArrayVariableRef( sval_u arrayNode, sval_u indexNode,
 								  sval_u arraySourcePos, sval_u indexSourcePos,
-								  unsigned char bCreate ) {
+								  bool bCreate ) {
 	EmitExpression( indexNode.value );
 	EmitArrayPrimitiveExpressionRef( arrayNode, bCreate, arraySourcePos );
 	EmitEvalArrayRef( bCreate, arraySourcePos.sourcePosValue,
@@ -914,7 +914,7 @@ static void EmitGetFunction( sval_u func, sval_u sourcePos ) {
 }
 
 static void EmitPostScriptFunction( sval_u func, int argCount,
-									unsigned char bMethod, sval_u sourcePos ) {
+									bool bMethod, sval_u sourcePos ) {
 	if ( !bMethod ) {
 		EmitOpcode( OP_ScriptFunctionCall, -1 - argCount, LOCALDEPTH_CALL );
 	} else {
@@ -925,7 +925,7 @@ static void EmitPostScriptFunction( sval_u func, int argCount,
 }
 
 static void EmitPostScriptFunctionPointer( sval_u expr, int argCount,
-										   unsigned char bMethod,
+										   bool bMethod,
 										   sval_u callSourcePos,
 										   sval_u objectSourcePos ) {
 	EmitExpression( expr.value );
@@ -940,7 +940,7 @@ static void EmitPostScriptFunctionPointer( sval_u expr, int argCount,
 }
 
 static void EmitPostScriptThread( sval_u func, int argCount,
-								  unsigned char bMethod, sval_u sourcePos ) {
+								  bool bMethod, sval_u sourcePos ) {
 	if ( !bMethod ) {
 		EmitOpcode( OP_ScriptThreadCall, 1 - argCount, LOCALDEPTH_THREAD );
 	} else {
@@ -951,7 +951,7 @@ static void EmitPostScriptThread( sval_u func, int argCount,
 }
 
 static void EmitPostScriptThreadPointer( sval_u expr, int argCount,
-										 unsigned char bMethod,
+										 bool bMethod,
 										 sval_u sourcePos ) {
 	EmitExpression( expr.value );
 	if ( !bMethod ) {
@@ -964,7 +964,7 @@ static void EmitPostScriptThreadPointer( sval_u expr, int argCount,
 }
 
 static void EmitPostScriptFunctionCall( sval_u func, int argCount,
-										unsigned char bMethod,
+										bool bMethod,
 										sval_u callSourcePos ) {
 	sval_t *callee = SVAL_NODE( func.value );
 
@@ -980,7 +980,7 @@ static void EmitPostScriptFunctionCall( sval_u func, int argCount,
 }
 
 static void EmitPostScriptThreadCall( sval_u func, int argCount,
-									  unsigned char bMethod,
+									  bool bMethod,
 									  sval_u callSourcePos,
 									  sval_u methodSourcePos ) {
 	sval_t *callee = SVAL_NODE( func.value );
@@ -1003,7 +1003,7 @@ static void EmitPreFunctionCall( sval_u callNode ) {
 	}
 }
 
-static void EmitPostFunctionCall( sval_u func, int argCount, unsigned char bMethod ) {
+static void EmitPostFunctionCall( sval_u func, int argCount, bool bMethod ) {
 	sval_t *n = SVAL_NODE( func.value );
 
 	switch ( n[0] ) {
@@ -1040,7 +1040,7 @@ static unsigned short GetBuiltin( sval_u callNode ) {
 	return (unsigned short)nameNode[1];
 }
 
-static void EmitCall( sval_u callNode, sval_u args, unsigned char bDropTop ) {
+static void EmitCall( sval_u callNode, sval_u args, bool bDropTop ) {
 	unsigned short  builtinName;
 	const char     *builtinText;
 	void           *function;
@@ -1120,7 +1120,7 @@ static void EmitCall( sval_u callNode, sval_u args, unsigned char bDropTop ) {
 }
 
 static void EmitMethod( sval_u objectNode, sval_u callNode, sval_u args,
-						sval_u methodSourcePos, unsigned char bDropTop ) {
+						sval_u methodSourcePos, bool bDropTop ) {
 	unsigned short  builtinName;
 	const char     *builtinText;
 	void           *method;
@@ -1312,7 +1312,7 @@ static void SetDeveloperThreadPosition( unsigned short functionObject, sval_u so
 	GetVariableValueAddress( definitionSlot )->u.intValue = position;
 }
 
-static void EmitCallExpression( sval_u node, unsigned char bDropTop ) {
+static void EmitCallExpression( sval_u node, bool bDropTop ) {
 	sval_t *n = SVAL_NODE( node.value );
 
 	switch ( n[0] ) {
@@ -1371,7 +1371,7 @@ static void EmitPrimitiveExpressionList( sval_u list, sval_u sourcePos ) {
 	}
 }
 
-static void EmitArrayExpressionListRef( sval_list_t *list, unsigned char bCreate,
+static void EmitArrayExpressionListRef( sval_list_t *list, bool bCreate,
 										unsigned int sourcePos ) {
 	sval_cell_t    *item;
 	sval_entry_t   *entry;
@@ -1586,7 +1586,7 @@ static void EmitExpression( sval_t node ) {
 	}
 }
 
-static void EmitVariableExpressionRef( sval_t node, unsigned char bCreate ) {
+static void EmitVariableExpressionRef( sval_t node, bool bCreate ) {
 	sval_t *n = SVAL_NODE( node );
 
 	switch ( n[0] ) {
@@ -1605,7 +1605,7 @@ static void EmitVariableExpressionRef( sval_t node, unsigned char bCreate ) {
 	}
 }
 
-static void EmitArrayPrimitiveExpressionRef( sval_u node, unsigned char bCreate,
+static void EmitArrayPrimitiveExpressionRef( sval_u node, bool bCreate,
 											 sval_u sourcePos ) {
 	sval_t *n = SVAL_NODE( node.value );
 
@@ -1629,7 +1629,7 @@ static void EmitArrayPrimitiveExpressionRef( sval_u node, unsigned char bCreate,
 	}
 }
 
-static void EmitArrayExpressionRef( sval_u node, unsigned char bCreate, sval_u sourcePos ) {
+static void EmitArrayExpressionRef( sval_u node, bool bCreate, sval_u sourcePos ) {
 	sval_t *n = SVAL_NODE( node.value );
 
 	if ( n[0] != SVAL_PRIMITIVE_EXPRESSION ) {
@@ -1706,11 +1706,11 @@ static void ConnectContinueStatements( void ) {
 	}
 }
 
-static unsigned char IsUndefinedPrimitiveExpression( sval_u node ) {
+static bool IsUndefinedPrimitiveExpression( sval_u node ) {
 	return SVAL_NODE( node.value )[0] == SVAL_UNDEFINED ? qtrue : qfalse;
 }
 
-static unsigned char IsUndefinedExpression( sval_u node ) {
+static bool IsUndefinedExpression( sval_u node ) {
 	sval_t         *n = SVAL_NODE( node.value );
 	unsigned char   result;
 
