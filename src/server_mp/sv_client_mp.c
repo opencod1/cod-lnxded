@@ -7,7 +7,7 @@
 void MSG_WriteByte( msg_t *msg, int c );
 void MSG_WriteShort( msg_t *msg, int c );
 void MSG_WriteLong( msg_t *msg, int c );
-void MSG_WriteData( msg_t *msg, int length, const void *data );
+void MSG_WriteData( msg_t *msg, const void *data, int length );
 void MSG_WriteString( msg_t *sb, const char *s );
 void MSG_WriteBigString( msg_t *sb, const char *s );
 void MSG_WriteDeltaEntity( msg_t *msg, const byte *from, const byte *to, qboolean force );
@@ -758,8 +758,8 @@ void SV_WriteDownloadToClient( client_t *cl, msg_t *msg ) {
 		MSG_WriteShort( msg, cl->downloadBlockSize[curindex] );
 
 		if ( cl->downloadBlockSize[curindex] ) {
-			MSG_WriteData( msg, cl->downloadBlockSize[curindex],
-						   cl->downloadBlocks[curindex] );
+			MSG_WriteData( msg, cl->downloadBlocks[curindex],
+						   cl->downloadBlockSize[curindex] );
 		}
 
 		Com_DPrintf( "clientDownload: %d : writing block %d\n",

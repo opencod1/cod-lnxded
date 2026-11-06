@@ -1759,7 +1759,7 @@ void ReadBuffer( char *buf, int len ) {
 	scrSave_readPos += len;
 }
 
-__int16 __cdecl Scr_ConvertThreadToSave( unsigned __int16 id ) {
+unsigned short __cdecl Scr_ConvertThreadToSave( unsigned __int16 id ) {
 	if ( !id ) {
 		return 0;
 	}
@@ -2304,7 +2304,7 @@ void Scr_LoadShutdown( void ) {
 	Hunk_FreeTempMemory( scrSave_idToSaveId );
 }
 
-short __cdecl Scr_FindField( const char *name, int *typeOut ) {
+unsigned short __cdecl Scr_FindField( const char *name, int *typeOut ) {
 	const char *cursor = scrVarPub_fieldBuffer;
 
 	while ( *cursor ) {
@@ -2315,10 +2315,10 @@ short __cdecl Scr_FindField( const char *name, int *typeOut ) {
 			int            type;
 
 			cursor += nameSize;
+			offset = *(unsigned short *)cursor;
 			type = (int)(signed char)cursor[2];
-			memcpy( &offset, cursor, sizeof( offset ) );
 			*typeOut = type;
-			return (short)offset;
+			return offset;
 		}
 		cursor += nameSize + 3;
 	}

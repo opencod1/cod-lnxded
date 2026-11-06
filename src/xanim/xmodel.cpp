@@ -1352,8 +1352,7 @@ void __cdecl XModelGetBounds(const XModel *model, float *mins, float *maxs)
     maxs[2] = mx[2];
 }
 
-int __cdecl XModelGetSurfaces(int lodIndex, const XModel *model,
-                              XSurface ***surfaces)
+int __cdecl XModelGetSurfaces(const XModel *model, XSurface ***surfaces, int lodIndex)
 {
     const XModelSurfsData *surfs = model->info->lodRecords[lodIndex].surfs->surfs;
 

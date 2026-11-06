@@ -198,15 +198,12 @@ extern int __cdecl XModelGetBoneIndex( const XModel *model, unsigned short name 
 extern int XModelTraceLine( int model, int work, const float *basePose,
                        const float *start, const float *end, int contentmask );
 
-__int16 XAnimInitSmallTreePool()
+void XAnimInitSmallTreePool()
 {
-  __int16 result;
   int nameBuf[5];
 
   Com_Memset(nameBuf, 0, 20);
-  result = SL_GetStringOfLen((char *)nameBuf, 0, 0x11u, 12);
-  *(unsigned short *)&dobj_defaultTracePartRemapHandle = result;
-  return result;
+  *(unsigned short *)&dobj_defaultTracePartRemapHandle = SL_GetStringOfLen((char *)nameBuf, 0, 0x11u, 12);
 }
 
 void Scr_FreeGameStringRef_m( void )
@@ -454,7 +451,7 @@ void __cdecl DObjMeldModel_m( DObj *dobj )
     }
 
     if ( remapOffset > DOBJ_TRACE_REMAP_PREFIX ) {
-        *( remap + remapOffset ) = 0;
+        remap[remapOffset] = 0;
         dobj->tracePartRemapHandle =
             SL_GetStringOfLen( (const char *)remap, 0, remapOffset + 1,
                                DOBJ_TRACE_REMAP_STRING_TYPE );
@@ -1078,7 +1075,7 @@ DObjAnimMat *__cdecl DObjEvalStorageSeedOutput(DObj *dobj)
   return (DObjAnimMat *)&storage->basePose[dobj->partCount];
 }
 
-void __cdecl DObjBuildPartCollisionTable( XModelPartColl **out, DObj *dobj )
+void __cdecl DObjBuildPartCollisionTable( DObj *dobj, XModelPartColl **out )
 {
     int childIndex;
 

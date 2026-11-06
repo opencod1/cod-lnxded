@@ -16,7 +16,7 @@ void MSG_WriteDeltaPlayerstate( msg_t *msg, const byte *from, const byte *to );
 void MSG_WriteDeltaArchivedEntity( msg_t *msg, const byte *from, const byte *to,
 								   qboolean force );
 
-void MSG_WriteData( msg_t *msg, int length, const void *data );
+void MSG_WriteData( msg_t *msg, const void *data, int length );
 
 int MSG_ReadBit( msg_t *msg );
 qboolean MSG_ReadDeltaClient( msg_t *msg, const byte *from, byte *to, int number );

@@ -116,7 +116,7 @@ qboolean Com_Filter( const char *filter, const char *name, int casesensitive ) {
 				buf[i] = *filter;
 				filter++;
 			}
-			*( buf + i ) = '\0';
+			buf[i] = '\0';
 			if ( strlen( buf ) ) {
 				ptr = Com_StringContains( name, buf, casesensitive );
 				if ( !ptr ) {
@@ -202,7 +202,7 @@ qboolean Com_FilterPath( const char *filter, const char *name, int casesensitive
 			new_filter[i] = filter[i];
 		}
 	}
-	*( new_filter + i ) = '\0';
+	new_filter[i] = '\0';
 
 	for ( i = 0; i < MAX_QPATH - 1 && name[i]; i++ ) {
 		if ( name[i] == '\\' || name[i] == ':' ) {
@@ -211,7 +211,7 @@ qboolean Com_FilterPath( const char *filter, const char *name, int casesensitive
 			new_name[i] = name[i];
 		}
 	}
-	*( new_name + i ) = '\0';
+	new_name[i] = '\0';
 
 	return Com_Filter( new_filter, new_name, casesensitive );
 }

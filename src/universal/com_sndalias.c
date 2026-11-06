@@ -1003,7 +1003,7 @@ void Com_UnloadSoundAliases( int source ) {
 		memset( snd_aliasHashTable[source], 0, SND_ALIAS_HASH_SLICE_BYTES );
 	}
 
-	*( snd_aliasSetLoaded + source ) = 0;
+	snd_aliasSetLoaded[source] = 0;
 
 }
 

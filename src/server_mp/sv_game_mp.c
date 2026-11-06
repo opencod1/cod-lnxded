@@ -104,7 +104,7 @@ extern int DObjMarkControlRotTransIndex( void *dobj, const unsigned char *partBi
 extern int DObjUpdateServerInfo( void *dobj, float serverTime, int stopOnNotetrack );
 extern int XAnimInitServerTime_m( int unused );
 extern int XAnimDisplay( void *tree, int nodeIndex, int depth );
-extern int DObjBuildPartCollisionTable( void *out, int dobj );
+extern int DObjBuildPartCollisionTable( int dobj, void *out );
 extern int DObjNumBones( void *dobj );
 
 extern int XAnimClearAnimNode_m( void *tree, int node, float blend );
@@ -691,7 +691,7 @@ void SV_DObjDebugDrawBounds_m( int entityNum ) {
 	obj = (DObj_t *)Com_GetServerDObj( entityNum );
 	n = DObjNumBones( obj );
 	table = (void **)_alloca( n * sizeof( *table ) );
-	DObjBuildPartCollisionTable( table, (int)obj );
+	DObjBuildPartCollisionTable( (int)obj, table );
 	mats = (const float *)( obj->evalStorage
 							+ 64 * obj->childPartBaseIndices[0] + 48 );
 

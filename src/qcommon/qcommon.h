@@ -789,7 +789,7 @@ void SV_Shutdown( const char *finalmsg );
 void SV_ShutdownGameProgs( void );
 void SV_Frame( int msec );
 void SV_PacketEvent( netadr_t from, msg_t *msg );
-void SV_SetConfigValueForKey( int start, const char *key, const char *value, int max );
+void SV_SetConfigValueForKey( int start, int max, const char *key, const char *value );
 
 void NET_Init( void );
 qboolean NET_GetLoopPacket( netsrc_t sock, netadr_t *net_from, msg_t *net_message );
@@ -806,7 +806,7 @@ int MSG_ReadBits( msg_t *msg, int bits );
 #define CONSOLE_MP_LOG_NAME "console_mp_server.log"
 
 void MSG_BeginReading( msg_t *msg );
-void MSG_WriteData( msg_t *msg, int length, const void *data );
+void MSG_WriteData( msg_t *msg, const void *data, int length );
 void MSG_WriteShort( msg_t *msg, int c );
 void MSG_WriteLong( msg_t *msg, int c );
 int MSG_ReadShort( msg_t *msg );

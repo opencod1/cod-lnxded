@@ -683,7 +683,7 @@ int PC_ExpandDefineIntoSource( source_t *source, token_t *deftoken, define_t *de
 	return qfalse;
 }
 
-char *__cdecl PC_ConvertPath(char *path)
+void __cdecl PC_ConvertPath(char *path)
 {
   char *ptr;
 
@@ -699,16 +699,15 @@ char *__cdecl PC_ConvertPath(char *path)
   for ( ptr = path; *ptr; ptr++ )
   {
     if ( *ptr == '/' || *ptr == '\\' )
-      *ptr = '\\';
+      *ptr = '/';
   }
-  return ptr;
 }
 
 int __cdecl PC_Directive_include(source_t *source)
 {
   script_t *script;
   token_t token;
-  char path[260];   /* _MAX_PATH */
+  char path[SCRIPT_MAX_PATH];   /* _MAX_PATH */
 
   if ( source->skip > 0 )
     return 1;
@@ -2231,7 +2230,7 @@ int __cdecl PC_ReadToken(source_t *source, token_t *token)
   }
 }
 
-int __cdecl PC_ExpectTokenString(const char *string, source_t *source)
+int __cdecl PC_ExpectTokenString(source_t *source, const char *string)
 {
   token_t token;
 
@@ -2427,7 +2426,7 @@ source_t *__cdecl LoadSourceMemory(char *ptr, int length, char *name)
   script->next = NULL;
   source = (source_t *)GetMemory( sizeof(source_t) );   /* 0x65C with the magic */
   memset( source, 0, sizeof(source_t) );
-  strncpy( source->filename, name, 260 );   /* _MAX_PATH */
+  strncpy( source->filename, name, SCRIPT_MAX_PATH );   /* _MAX_PATH */
   source->scriptstack = script;
   source->tokens = NULL;
   source->defines = NULL;

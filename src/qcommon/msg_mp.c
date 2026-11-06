@@ -499,7 +499,8 @@ int MSG_ReadBitsCompress( const byte *input, byte *outputBuf, int readsize ) {
 	offset = 0;
 	while ( offset < readsize ) {
 		Huff_offsetReceive( msgHuff.decompressor.tree, &get, (byte *)input, &offset );
-		*outptr++ = (byte)get;
+		*outptr = (byte)get;
+		outptr++;
 	}
 	return outptr - outputBuf;
 }
@@ -513,7 +514,7 @@ void MSG_WriteByte( msg_t *msg, int c ) {
 	}
 }
 
-void MSG_WriteData( msg_t *msg, int length, const void *data ) {
+void MSG_WriteData( msg_t *msg, const void *data, int length ) {
 	int newsize;
 
 	newsize = msg->cursize + length;
@@ -554,22 +555,22 @@ void MSG_WriteString( msg_t *sb, const char *s ) {
 	int i, len;
 
 	if ( !s ) {
-		MSG_WriteData( sb, 1, "" );
+		MSG_WriteData( sb, "", 1 );
 		return;
 	}
 
 	len = strlen( s );
 	if ( len >= MAX_STRING_CHARS ) {
 		Com_Printf( "MSG_WriteString: MAX_STRING_CHARS" );
-		MSG_WriteData( sb, 1, "" );
+		MSG_WriteData( sb, "", 1 );
 		return;
 	}
 
 	for ( i = 0; i < len; i++ ) {
 		string[i] = Q_CleanCharacter( s[i] );
 	}
-	*( string + i ) = 0;
-	MSG_WriteData( sb, len + 1, string );
+	string[i] = 0;
+	MSG_WriteData( sb, string, len + 1 );
 }
 
 void MSG_WriteBigString( msg_t *sb, const char *s ) {
@@ -577,14 +578,14 @@ void MSG_WriteBigString( msg_t *sb, const char *s ) {
 	int i, len;
 
 	if ( !s ) {
-		MSG_WriteData( sb, 1, "" );
+		MSG_WriteData( sb, "", 1 );
 		return;
 	}
 
 	len = strlen( s );
 	if ( len >= BIG_INFO_STRING ) {
 		Com_Printf( "MSG_WriteString: BIG_INFO_STRING" );
-		MSG_WriteData( sb, 1, "" );
+		MSG_WriteData( sb, "", 1 );
 		return;
 	}
 
@@ -593,7 +594,7 @@ void MSG_WriteBigString( msg_t *sb, const char *s ) {
 	for ( i = 0; i < len; i++ ) {
 		string[i] = Q_CleanCharacter( string[i] );
 	}
-	MSG_WriteData( sb, len + 1, string );
+	MSG_WriteData( sb, string, len + 1 );
 }
 
 void MSG_WriteAngle( msg_t *sb, float f ) {
@@ -616,13 +617,11 @@ int MSG_ReadByte( msg_t *msg ) {
 }
 
 int MSG_ReadShort( msg_t *msg ) {
-	int newcount;
 	short c;
 
-	newcount = msg->readcount + 2;
-	if ( newcount <= msg->cursize ) {
+	if ( msg->readcount + 2 <= msg->cursize ) {
 		c = *(short *)&msg->data[msg->readcount];
-		msg->readcount = newcount;
+		msg->readcount += 2;
 		return c;
 	}
 	return -1;
@@ -672,7 +671,7 @@ char *MSG_ReadBigString( msg_t *msg ) {
 		}
 		msg_bigStringBuf[i] = Q_CleanCharacter( (char)c );
 	}
-	*( msg_bigStringBuf + i ) = 0;
+	msg_bigStringBuf[i] = 0;
 	return msg_bigStringBuf;
 }
 
@@ -690,7 +689,7 @@ char *MSG_ReadStringLine( msg_t *msg ) {
 		}
 		msg_stringLineBuf[i] = Q_CleanCharacter( (char)c );
 	}
-	*( msg_stringLineBuf + i ) = 0;
+	msg_stringLineBuf[i] = 0;
 	return msg_stringLineBuf;
 }
 

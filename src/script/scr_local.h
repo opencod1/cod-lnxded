@@ -375,7 +375,7 @@ void            KillThread( unsigned short id );
 
 extern char    *scrVarPub_fieldBuffer;
 
-short           Scr_FindField( const char *name, int *typeOut );
+unsigned short  Scr_FindField( const char *name, int *typeOut );
 void            Scr_AddFields( const char *path, const char *extension );
 
 /* the `game` array, and value lifetime for the game module */

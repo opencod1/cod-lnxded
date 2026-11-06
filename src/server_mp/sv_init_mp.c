@@ -107,7 +107,7 @@ const char *SV_GetConfigstringConst( int start, const char *key, int max ) {
 	return sv_emptyString;
 }
 
-void SV_SetConfigValueForKey( int start, const char *key, const char *value, int max ) {
+void SV_SetConfigValueForKey( int start, int max, const char *key, const char *value ) {
 	int i;
 
 	for ( i = 0 ; i < max ; i++ ) {

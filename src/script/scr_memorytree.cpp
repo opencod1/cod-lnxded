@@ -301,7 +301,7 @@ void MT_Init( void ) {
 	MT_InitBits();
 
 	for ( bucket = 0; bucket < SCR_MT_BUCKET_COUNT; bucket++ ) {
-		*( scrMemTree_freeRoots + bucket ) = 0;
+		scrMemTree_freeRoots[bucket] = 0;
 	}
 
 	scrMemTree_blocks[0].node.left = 0;

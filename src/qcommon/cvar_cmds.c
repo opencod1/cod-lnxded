@@ -387,7 +387,7 @@ void SV_SetConfig( int start, int max, int bit ) {
 
 	for ( var = cvar_vars ; var ; var = var->next ) {
 		if ( var->flags & bit ) {
-			SV_SetConfigValueForKey( start, var->name, var->string, max );
+			SV_SetConfigValueForKey( start, max, var->name, var->string );
 		}
 	}
 }

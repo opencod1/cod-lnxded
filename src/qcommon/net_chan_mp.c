@@ -266,7 +266,7 @@ void Netchan_TransmitNextFragment( netchan_t *chan ) {
 
 	MSG_WriteShort( &send, chan->unsentFragmentStart );
 	MSG_WriteShort( &send, fragmentLength );
-	MSG_WriteData( &send, fragmentLength, &chan->unsentBuffer[chan->unsentFragmentStart] );
+	MSG_WriteData( &send, &chan->unsentBuffer[chan->unsentFragmentStart], fragmentLength );
 
 	NET_SendPacket( chan->sock, send.cursize, send.data, chan->remoteAddress );
 	NetProf_NewSendPacket( chan, send.cursize, qtrue );
@@ -314,7 +314,7 @@ void Netchan_Transmit( netchan_t *chan, int length, const byte *data ) {
 		MSG_WriteShort( &send, net_qport->integer );
 	}
 
-	MSG_WriteData( &send, length, data );
+	MSG_WriteData( &send, data, length );
 
 	NET_SendPacket( chan->sock, send.cursize, send.data, chan->remoteAddress );
 	NetProf_NewSendPacket( chan, send.cursize, qfalse );

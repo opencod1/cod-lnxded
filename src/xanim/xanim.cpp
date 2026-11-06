@@ -205,7 +205,11 @@ XAnimTree *__cdecl XAnimAllocRuntimeTree( XAnim *sourceTree, void *(__cdecl *all
     XAnimTree *tree;
 
     layout.headerSize = 2 * n + 8;
-    layout.remapCount = 3 * n + 1;
+    {
+        int oddCount = 2 * n + 1;
+
+        layout.remapCount = oddCount + n;
+    }
     size = layout.headerSize + 2 * layout.remapCount;
     tree = (XAnimTree *)alloc( size );
 
@@ -223,7 +227,11 @@ int __cdecl XAnimCopyRuntimeTree(XAnimTree *tree, int (__cdecl *copy)(XAnimTree 
   } layout;   /* see XAnimAllocRuntimeTree */
 
   layout.headerSize = 2 * n + 8;
-  layout.remapCount = 3 * n + 1;
+  {
+    int oddCount = 2 * n + 1;
+
+    layout.remapCount = oddCount + n;
+  }
   return copy(tree, layout.headerSize + 2 * layout.remapCount);
 }
 

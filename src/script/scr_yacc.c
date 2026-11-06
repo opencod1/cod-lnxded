@@ -125,7 +125,7 @@ void					yy_init_buffer( YY_BUFFER_STATE b, FILE *file );
 void					yy_flush_buffer( YY_BUFFER_STATE b );
 YY_BUFFER_STATE			yy_scan_buffer( char *base, unsigned int size );
 YY_BUFFER_STATE			yy_scan_string( const char *str );
-YY_BUFFER_STATE			yy_scan_bytes( int len, const char *bytes );
+YY_BUFFER_STATE			yy_scan_bytes( const char *bytes, int len );
 
 short					TextValue( int length, const char *text );
 void					StringValue( const char *str, int len );
@@ -1266,17 +1266,15 @@ YY_BUFFER_STATE yy_scan_buffer( char *base, unsigned int size )
 
 YY_BUFFER_STATE yy_scan_string( const char *str )
 {
-	int	len = 0;
+	int	len;
 
-	if ( *str ) {
-		while ( str[++len] ) {
-			;
-		}
+	for ( len = 0; str[len]; ++len ) {
+		;
 	}
-	return yy_scan_bytes( len, str );
+	return yy_scan_bytes( str, len );
 }
 
-YY_BUFFER_STATE yy_scan_bytes( int len, const char *bytes )
+YY_BUFFER_STATE yy_scan_bytes( const char *bytes, int len )
 {
 	YY_BUFFER_STATE	b;
 	char			*buf;

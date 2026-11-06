@@ -231,7 +231,7 @@ void SVC_RemoteCommand( netadr_t from, msg_t *msg ) {
 								   sizeof( remaining ), 0 );
 		}
 		if ( len < (int)sizeof( remaining ) ) {
-			*( remaining + len ) = 0;
+			remaining[len] = 0;
 			Cmd_ExecuteString( remaining );
 		}
 	}

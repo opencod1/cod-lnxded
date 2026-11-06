@@ -26,6 +26,7 @@ botlib/l_memory_mp.c:GetMemory
 botlib/l_memory_mp.c:PrintMemoryLabels
 botlib/l_memory_mp.c:PrintUsedMemorySize
 botlib/l_precomp_mp.c:LoadSourceFile
+botlib/l_precomp_mp.c:LoadSourceMemory
 botlib/l_precomp_mp.c:PC_AddBuiltinDefines
 botlib/l_precomp_mp.c:PC_AddDefineToSourceFromString
 botlib/l_precomp_mp.c:PC_AddGlobalDefine
@@ -33,6 +34,7 @@ botlib/l_precomp_mp.c:PC_AddGlobalDefinesToSource
 botlib/l_precomp_mp.c:PC_CheckOpenSourceHandles
 botlib/l_precomp_mp.c:PC_CheckTokenType
 botlib/l_precomp_mp.c:PC_ClearTokenWhiteSpace
+botlib/l_precomp_mp.c:PC_ConvertPath
 botlib/l_precomp_mp.c:PC_CopyDefine
 botlib/l_precomp_mp.c:PC_CopyToken
 botlib/l_precomp_mp.c:PC_Directive_error
@@ -46,6 +48,7 @@ botlib/l_precomp_mp.c:PC_DollarDirective_evalfloat
 botlib/l_precomp_mp.c:PC_ExpandDefine
 botlib/l_precomp_mp.c:PC_ExpandDefineIntoSource
 botlib/l_precomp_mp.c:PC_ExpectAnyToken
+botlib/l_precomp_mp.c:PC_ExpectTokenString
 botlib/l_precomp_mp.c:PC_FindDefine
 botlib/l_precomp_mp.c:PC_FindDefineParm
 botlib/l_precomp_mp.c:PC_FindHashedDefine
@@ -281,6 +284,7 @@ qcommon/cvar_cmds.c:Cvar_VariableString
 qcommon/cvar_cmds.c:Cvar_VariableStringBuffer
 qcommon/cvar_cmds.c:Cvar_VariableValue
 qcommon/cvar_cmds.c:Cvar_WriteVariables
+qcommon/cvar_cmds.c:SV_SetConfig
 qcommon/files.c:FS_AddCommands
 qcommon/files.c:FS_Dir_f
 qcommon/files.c:FS_LoadedPakChecksums
@@ -329,12 +333,14 @@ qcommon/msg_mp.c:MSG_ReadDeltaKeyShort
 qcommon/msg_mp.c:MSG_ReadDeltaUsercmdKey
 qcommon/msg_mp.c:MSG_ReadKey
 qcommon/msg_mp.c:MSG_ReadLong
+qcommon/msg_mp.c:MSG_ReadShort
 qcommon/msg_mp.c:MSG_ReadString
 qcommon/msg_mp.c:MSG_WriteAngle
 qcommon/msg_mp.c:MSG_WriteAngle16
 qcommon/msg_mp.c:MSG_WriteBit0
 qcommon/msg_mp.c:MSG_WriteBit1
 qcommon/msg_mp.c:MSG_WriteByte
+qcommon/msg_mp.c:MSG_WriteData
 qcommon/msg_mp.c:MSG_WriteDeltaArchivedEntity
 qcommon/msg_mp.c:MSG_WriteDeltaClient
 qcommon/msg_mp.c:MSG_WriteDeltaEntity
@@ -342,6 +348,7 @@ qcommon/msg_mp.c:MSG_WriteDeltaKeyByte
 qcommon/msg_mp.c:MSG_WriteDeltaKeyShort
 qcommon/msg_mp.c:MSG_WriteLong
 qcommon/msg_mp.c:MSG_WriteShort
+qcommon/msg_mp.c:MSG_WriteString
 qcommon/msg_mp.c:MSG_initHuffman
 qcommon/net_chan_mp.c:NET_AdrToString
 qcommon/net_chan_mp.c:NET_GetLoopPacket
@@ -352,6 +359,7 @@ qcommon/net_chan_mp.c:NetProf_AddPacket
 qcommon/net_chan_mp.c:NetProf_NewRecievePacket
 qcommon/net_chan_mp.c:NetProf_NewSendPacket
 qcommon/net_chan_mp.c:Netchan_Init
+qcommon/net_chan_mp.c:Netchan_Transmit
 qcommon/vm.c:VM_Call
 qcommon/vm.c:VM_Clear
 qcommon/vm.c:VM_DllSyscall
@@ -479,7 +487,9 @@ script/scr_variable.cpp:RemoveObjectVariable
 script/scr_variable.cpp:RemoveRefToVector
 script/scr_variable.cpp:SafeWriteString
 script/scr_variable.cpp:Scr_ConvertThreadFromLoad
+script/scr_variable.cpp:Scr_ConvertThreadToSave
 script/scr_variable.cpp:Scr_DumpScriptVariables
+script/scr_variable.cpp:Scr_FindField
 script/scr_variable.cpp:Scr_GetNumScriptVars
 script/scr_variable.cpp:Scr_IsThreadAlive
 script/scr_variable.cpp:Scr_SaveShutdown
@@ -512,6 +522,7 @@ script/scr_yacc.c:yy_get_next_buffer
 script/scr_yacc.c:yy_init_buffer
 script/scr_yacc.c:yy_load_buffer_state
 script/scr_yacc.c:yy_scan_buffer
+script/scr_yacc.c:yy_scan_string
 script/scr_yacc.c:yy_switch_to_buffer
 script/scr_yacc.c:yyrestart
 script/scr_yacc.c:yywrap
@@ -615,8 +626,10 @@ universal/com_files.c:FS_Read
 universal/com_files.c:FS_Remove
 universal/com_files.c:FS_ResetFiles
 universal/com_files.c:FS_ReturnPath
+universal/com_files.c:FS_ShiftedStrStr
 universal/com_files.c:FS_ShutdownServerPakNames
 universal/com_files.c:FS_ShutdownServerReferencedPaks
+universal/com_files.c:FS_TouchFile
 universal/com_files.c:FS_filelength
 universal/com_math.c:AddPointToBounds
 universal/com_math.c:AngleDelta
@@ -734,6 +747,8 @@ universal/com_math.c:vectosignedangles
 universal/com_math.c:vectosignedpitch
 universal/com_math.c:vectosignedyaw
 universal/com_math.c:vectoyaw
+universal/com_memory.c:Com_Filter
+universal/com_memory.c:Com_FilterPath
 universal/com_memory.c:Com_HashKey
 universal/com_memory.c:Com_InitHunkMemory
 universal/com_memory.c:Com_InitZoneMemory
@@ -930,6 +945,7 @@ unix/unix_shared.c:Sys_SetDefaultHomePath
 unix/unix_shared.c:Sys_SetDefaultInstallPath
 unix/unix_shared.c:Sys_ShowConsole
 xanim/dobj.cpp:DObjBasePoseForChild
+xanim/dobj.cpp:DObjBuildPartCollisionTable
 xanim/dobj.cpp:DObjEvalStorageIsCurrent
 xanim/dobj.cpp:DObjEvalStorageSeedOutput
 xanim/dobj.cpp:DObjEvalStorageSize
@@ -945,9 +961,12 @@ xanim/dobj.cpp:DObjNumBones
 xanim/dobj.cpp:DObjRefreshEvalStorageKey
 xanim/dobj.cpp:DObjSkelIsBoneUpToDate
 xanim/dobj.cpp:Scr_FreeGameStringRef_m
+xanim/dobj.cpp:XAnimInitSmallTreePool
 xanim/xanim.cpp:DObjDisplayAnim
 xanim/xanim.cpp:DObjInitServerTime
+xanim/xanim.cpp:XAnimAllocRuntimeTree
 xanim/xanim.cpp:XAnimAllocTree
+xanim/xanim.cpp:XAnimCopyRuntimeTree
 xanim/xanim.cpp:XAnimGetAnimName
 xanim/xanim.cpp:XAnimGetAnimTreeDebugName_m
 xanim/xanim.cpp:XAnimGetAnimTreeSize
@@ -975,6 +994,7 @@ xanim/xmodel.cpp:XModelGetContents
 xanim/xmodel.cpp:XModelGetModelFileCount
 xanim/xmodel.cpp:XModelGetName
 xanim/xmodel.cpp:XModelGetNumLods
+xanim/xmodel.cpp:XModelGetSurfaces
 xanim/xmodel.cpp:XModelLoadCollData
 xanim/xmodel.cpp:XModelNumBones
 xanim/xmodel.cpp:XModelPartsFree

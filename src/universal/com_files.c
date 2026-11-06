@@ -581,7 +581,7 @@ char *FS_ShiftedStrStr( const char *string, const char *substring, int shift ) {
 	for ( i = 0 ; substring[i] ; i++ ) {
 		buf[i] = substring[i] + shift;
 	}
-	*( buf + i ) = '\0';
+	buf[i] = '\0';
 	return strstr( string, buf );
 }
 
@@ -776,8 +776,7 @@ int FS_FOpenFileRead( const char *qpath, fileHandle_t *file, qboolean uniqueFILE
 qboolean FS_TouchFile( const char *qpath ) {
 	fileHandle_t f;
 
-	fs_loadingMode = 1;
-	FS_FOpenFileRead_Internal( qpath, &f, qfalse, 0 );
+	FS_FOpenFileRead( qpath, &f, qfalse );
 	if ( !f ) {
 		return qfalse;
 	}
