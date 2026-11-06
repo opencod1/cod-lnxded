@@ -814,6 +814,7 @@ server_mp/sv_client_mp.c:SV_SendClientGameState
 server_mp/sv_client_mp.c:SV_StopDownload_f
 server_mp/sv_client_mp.c:SV_UpdateUserinfo_f
 server_mp/sv_client_mp.c:SV_UserinfoChanged
+server_mp/sv_client_mp.c:SV_VerifyPaks_f
 server_mp/sv_client_mp.c:SV_WriteDownloadToClient
 server_mp/sv_game_mp.c:SV_AdjustAreaPortalState
 server_mp/sv_game_mp.c:SV_DObjCalcAnim
@@ -881,6 +882,7 @@ server_mp/sv_snapshot_mp.c:SV_PrintServerCommandsForClient
 server_mp/sv_snapshot_mp.c:SV_UpdateServerCommandsToClient
 server_mp/sv_world_mp.c:SV_UnlinkEntity
 universal/com_files.c:FS_AddNonPackFileDirectory
+universal/com_files.c:FS_BuildOSPath
 universal/com_files.c:FS_CheckFileSystemStarted
 universal/com_files.c:FS_ClearDataForFiles
 universal/com_files.c:FS_ClearMemory
@@ -888,12 +890,19 @@ universal/com_files.c:FS_ClearPakReferences
 universal/com_files.c:FS_ConditionalRestart
 universal/com_files.c:FS_ConvertPath
 universal/com_files.c:FS_CopyFile
+universal/com_files.c:FS_CopyFiles
 universal/com_files.c:FS_CreatePath
+universal/com_files.c:FS_Delete
 universal/com_files.c:FS_DisplayPath
+universal/com_files.c:FS_FOpenFileAppend
 universal/com_files.c:FS_FOpenFileByMode
 universal/com_files.c:FS_FOpenFileRead
 universal/com_files.c:FS_FOpenFileReadStream
+universal/com_files.c:FS_FOpenFileWrite
+universal/com_files.c:FS_FOpenTextFileWrite
 universal/com_files.c:FS_FTell
+universal/com_files.c:FS_FileCompare
+universal/com_files.c:FS_FileExists
 universal/com_files.c:FS_Flush
 universal/com_files.c:FS_ForceFlush
 universal/com_files.c:FS_FreeFile
@@ -911,6 +920,7 @@ universal/com_files.c:FS_PakIsPure
 universal/com_files.c:FS_Path_f
 universal/com_files.c:FS_Printf
 universal/com_files.c:FS_Read
+universal/com_files.c:FS_ReadFile
 universal/com_files.c:FS_Remove
 universal/com_files.c:FS_ResetFiles
 universal/com_files.c:FS_Restart

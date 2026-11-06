@@ -242,7 +242,25 @@ void FS_BuildOSPath3( const char *base, const char *game, const char *qpath,
 }
 
 void FS_BuildOSPath( const char *base, const char *game, const char *qpath, char *fs_path ) {
-	FS_BuildOSPath3( base, game, qpath, fs_path, 0 );
+	int baseLen, gameLen, qLen, len;
+
+	if ( !game || !*game ) {
+		game = fs_gamedir;
+	}
+
+	baseLen = strlen( base );
+	gameLen = strlen( game );
+	len = strlen( qpath );
+
+	if ( baseLen + 1 + gameLen + ( qLen = len + 1 ) >= MAX_OSPATH ) {
+		Com_Error( ERR_FATAL, "\x15" "FS_BuildOSPath: os path length exceeded\n" );
+	}
+	memcpy( fs_path, base, baseLen );
+	fs_path[baseLen] = '/';
+	memcpy( fs_path + baseLen + 1, game, gameLen );
+	fs_path[baseLen + 1 + gameLen] = '/';
+	memcpy( fs_path + baseLen + 1 + gameLen + 1, qpath, qLen );
+	FS_ReplaceSeparators( fs_path + baseLen );
 }
 
 void Sys_Mkdir( const char *path );
@@ -522,11 +540,11 @@ qboolean FS_FileCompare( const char *s1, const char *s2 ) {
 	int len1, len2, pos;
 	byte *buf1, *buf2, *p1, *p2;
 
-	f1 = fopen( s2, "rb" );
+	f1 = fopen( s1, "rb" );
 	if ( !f1 ) {
-		Com_Error( ERR_FATAL, "\x15" "FS_FileCompare: %s does not exist\n", s2 );
+		Com_Error( ERR_FATAL, "\x15" "FS_FileCompare: %s does not exist\n", s1 );
 	}
-	f2 = fopen( s1, "rb" );
+	f2 = fopen( s2, "rb" );
 	if ( !f2 ) {
 		fclose( f1 );
 		return qfalse;
@@ -812,7 +830,10 @@ int FS_Delete( const char *filename ) {
 	char osPath[MAX_OSPATH];
 	char c;
 
-	if ( filename && filename[0] && !Q_strncmp( filename, "save", 4 ) ) {
+	if ( !filename || !filename[0] ) {
+		return 0;
+	}
+	if ( !Q_strncmp( filename, "save", 4 ) ) {
 		c = filename[4];
 		if ( c == '/' || c == '\\' ) {
 			FS_BuildOSPath( fs_homepath->string, fs_gamedir, filename, osPath );
@@ -1074,8 +1095,7 @@ int FS_ReadFile( const char *qpath, void **buffer ) {
 		isConfig = qfalse;
 	}
 
-	fs_loadingMode = 1;
-	len = FS_FOpenFileRead_Internal( qpath, &h, qfalse, 0 );
+	len = FS_FOpenFileRead( qpath, &h, qfalse );
 	if ( !h ) {
 		if ( buffer ) {
 			*buffer = NULL;
@@ -1084,7 +1104,7 @@ int FS_ReadFile( const char *qpath, void **buffer ) {
 			Com_DPrintf( "Writing zero for %s to journal file.\n", qpath );
 			len = 0;
 			FS_Write( &len, sizeof( len ), com_journalFile );
-			fflush( fsh[com_journalFile].handleFiles.file.o );
+			FS_Flush( com_journalFile );
 		}
 		return -1;
 	}

@@ -796,7 +796,7 @@ static void SV_VerifyPaks_f( client_t *cl ) {
 	nCurArg = 1;
 
 	while ( bGood ) {
-		if ( Cmd_Argc() < 6 ) {
+		if ( nClientPaks < 6 ) {
 			bGood = qfalse;
 			break;
 		}
@@ -840,7 +840,7 @@ static void SV_VerifyPaks_f( client_t *cl ) {
 		}
 
 		pPaks = FS_LoadedPakPureChecksums();
-		Cmd_TokenizeString2( pPaks, 0 );
+		Cmd_TokenizeString( pPaks );
 		nServerPaks = Cmd_Argc();
 		if ( nServerPaks > 1024 ) {
 			nServerPaks = 1024;
