@@ -41,8 +41,10 @@ void CL_Disconnect( qboolean showMainMenu ) {
 	(void)showMainMenu;
 }
 
+#ifndef DEDICATED
 void CL_ShutdownAll( void ) {
 }
+#endif
 
 void CL_ShutdownRef( void ) {
 }
@@ -53,14 +55,18 @@ void CL_ShutdownCGame( void ) {
 void CL_ShutdownUI( void ) {
 }
 
+#ifndef DEDICATED
 void CL_FlushMemory( void ) {
 }
+#endif
 
 void CL_StartHunkUsers( void ) {
 }
 
+#ifndef DEDICATED
 void CL_MapLoading( void ) {
 }
+#endif
 
 void CL_ForwardCommandToServer( const char *string ) {
 	(void)string;
@@ -100,29 +106,41 @@ void Key_WriteBindings( fileHandle_t f ) {
 	(void)f;
 }
 
+#ifndef DEDICATED
 void Key_Bind_f( void ) {
 }
+#endif
 
+#ifndef DEDICATED
 void Key_Bindlist_f( void ) {
 }
+#endif
 
+#ifndef DEDICATED
 void Key_Unbind_f( void ) {
 }
+#endif
 
+#ifndef DEDICATED
 void Key_UnbindAll_f( void ) {
 }
+#endif
 
 qboolean CL_CDKeyValidate( const char *key, const char *checksum ) {
 	(void)key; (void)checksum;
 	return qtrue;
 }
 
+#ifndef DEDICATED
 void CL_Netchan_PrintProfileStats( qboolean bPrintToConsole ) {
 	(void)bPrintToConsole;
 }
+#endif
 
+#ifndef DEDICATED
 void CIN_CloseAllVideos( void ) {
 }
+#endif
 
 /* the server's debug-draw requests are drawn by the client; nobody here */
 void CL_AddDebugLine( const float *start, const float *end, const float *color,

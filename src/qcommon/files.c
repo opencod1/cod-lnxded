@@ -163,7 +163,7 @@ fileHandle_t FS_SV_FOpenFileWrite( const char *filename ) {
 	fileHandle_t f;
 
 	FS_BuildOSPath( fs_homepath->string, filename, "", ospath );
-	*( ospath + strlen( ospath ) - 1 ) = '\0';
+	ospath[strlen( ospath ) - 1] = '\0';
 
 	f = FS_HandleForFile( 0 );
 	fsh[f].zipFile = qfalse;
@@ -199,7 +199,7 @@ int FS_SV_FOpenFileRead( const char *filename, fileHandle_t *fp ) {
 	Q_strncpyz( fsh[f].name, filename, sizeof( fsh[f].name ) );
 
 	FS_BuildOSPath( fs_homepath->string, filename, "", ospath );
-	*( ospath + strlen( ospath ) - 1 ) = '\0';
+	ospath[strlen( ospath ) - 1] = '\0';
 
 	if ( fs_debug->integer ) {
 		Com_Printf( "FS_SV_FOpenFileRead (fs_homepath): %s\n", ospath );
@@ -211,7 +211,7 @@ int FS_SV_FOpenFileRead( const char *filename, fileHandle_t *fp ) {
 	if ( !fsh[f].handleFiles.file.o ) {
 		if ( Q_stricmp( fs_homepath->string, fs_basepath->string ) ) {
 			FS_BuildOSPath( fs_basepath->string, filename, "", ospath );
-			*( ospath + strlen( ospath ) - 1 ) = '\0';
+			ospath[strlen( ospath ) - 1] = '\0';
 
 			if ( fs_debug->integer ) {
 				Com_Printf( "FS_SV_FOpenFileRead (fs_basepath): %s\n", ospath );
@@ -228,7 +228,7 @@ int FS_SV_FOpenFileRead( const char *filename, fileHandle_t *fp ) {
 
 	if ( !fsh[f].handleFiles.file.o ) {
 		FS_BuildOSPath( fs_cdpath->string, filename, "", ospath );
-		*( ospath + strlen( ospath ) - 1 ) = '\0';
+		ospath[strlen( ospath ) - 1] = '\0';
 
 		if ( fs_debug->integer ) {
 			Com_Printf( "FS_SV_FOpenFileRead (fs_cdpath) : %s\n", ospath );
@@ -255,8 +255,8 @@ void FS_SV_Rename( const char *from, const char *to ) {
 
 	FS_BuildOSPath( fs_homepath->string, from, "", from_ospath );
 	FS_BuildOSPath( fs_homepath->string, to, "", to_ospath );
-	*( from_ospath + strlen( from_ospath ) - 1 ) = '\0';
-	*( to_ospath + strlen( to_ospath ) - 1 ) = '\0';
+	from_ospath[strlen( from_ospath ) - 1] = '\0';
+	to_ospath[strlen( to_ospath ) - 1] = '\0';
 
 	if ( fs_debug->integer ) {
 		Com_Printf( "FS_SV_Rename: %s --> %s\n", from_ospath, to_ospath );

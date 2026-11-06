@@ -298,28 +298,27 @@ void Com_Meminfo_f( void ) {
 }
 
 void Com_TouchMemory( void ) {
-	int         *hunkWords;
+	int         endTime;
 	int         sum;
 	int         start, stop;
 	int         startTime;
 
 	startTime = Sys_Milliseconds();
 	sum = 0;
-	hunkWords = (int *) s_hunkData;
 
 	stop = HUNK_LOW_PERM >> 2;
 	for ( start = 0 ; start < stop ; start += 64 ) {
-		sum += hunkWords[start];
+		sum += ( (int *) s_hunkData )[start];
 	}
 
 	start = ( HUNK_TOTAL - HUNK_HIGH_PERM ) >> 2;
 	stop = HUNK_HIGH_PERM >> 2;
 	for ( ; start < stop ; start += 64 ) {
-		sum += hunkWords[start];
+		sum += ( (int *) s_hunkData )[start];
 	}
 
-	Com_Printf( "Com_TouchMemory: %i msec. Using sum: %d\n",
-				Sys_Milliseconds() - startTime, sum );
+	endTime = Sys_Milliseconds();
+	Com_Printf( "Com_TouchMemory: %i msec. Using sum: %d\n", endTime - startTime, sum );
 }
 
 void Com_InitZoneMemory( void ) {
@@ -551,10 +550,14 @@ void Hunk_ClearToStart( void ) {
 }
 
 void Hunk_Clear( void ) {
+#ifndef DEDICATED
 	CL_ShutdownCGame();
 	CL_ShutdownUI();
+#endif
 	SV_ShutdownGameProgs();
+#ifndef DEDICATED
 	CIN_CloseAllVideos();
+#endif
 	Hunk_ClearToStart();
 	VM_Clear();
 }

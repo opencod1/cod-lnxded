@@ -202,22 +202,30 @@ void Net_DumpProfile_f( void ) {
 		Com_Printf( "Network profiling is not on. Set net_profile to turn on network profiling\n" );
 		return;
 	}
+#ifdef DEDICATED
+	SV_Netchan_PrintProfileStats( qtrue );
+#else
 	if ( net_iProfilingOn == 1 ) {
 		CL_Netchan_PrintProfileStats( qtrue );
 	} else {
 		SV_Netchan_PrintProfileStats( qtrue );
 	}
+#endif
 }
 
 void Net_DisplayProfile( void ) {
 	if ( !net_iProfilingOn ) {
 		return;
 	}
+#ifdef DEDICATED
+	SV_Netchan_PrintProfileStats( qfalse );
+#else
 	if ( net_iProfilingOn == 1 ) {
 		CL_Netchan_PrintProfileStats( qfalse );
 	} else {
 		SV_Netchan_PrintProfileStats( qfalse );
 	}
+#endif
 }
 
 void Netchan_Init( int qport ) {

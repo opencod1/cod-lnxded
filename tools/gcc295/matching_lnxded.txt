@@ -266,6 +266,7 @@ qcommon/common.c:Com_GetRealEvent
 qcommon/common.c:Com_InitDObj
 qcommon/common.c:Com_InitJournaling
 qcommon/common.c:Com_InitPushEvent
+qcommon/common.c:Com_LoadCvarsFromBuffer
 qcommon/common.c:Com_Milliseconds
 qcommon/common.c:Com_ModifyMsec
 qcommon/common.c:Com_ParseCommandLine
@@ -401,6 +402,7 @@ qcommon/net_chan_mp.c:NET_StringToAdr
 qcommon/net_chan_mp.c:NetProf_AddPacket
 qcommon/net_chan_mp.c:NetProf_NewRecievePacket
 qcommon/net_chan_mp.c:NetProf_NewSendPacket
+qcommon/net_chan_mp.c:Net_DumpProfile_f
 qcommon/net_chan_mp.c:Netchan_Init
 qcommon/net_chan_mp.c:Netchan_Transmit
 qcommon/vm.c:VM_Call
@@ -678,6 +680,7 @@ server_mp/sv_world_mp.c:SV_UnlinkEntity
 universal/com_files.c:FS_AddNonPackFileDirectory
 universal/com_files.c:FS_CheckFileSystemStarted
 universal/com_files.c:FS_ClearPakReferences
+universal/com_files.c:FS_ConditionalRestart
 universal/com_files.c:FS_ConvertPath
 universal/com_files.c:FS_CopyFile
 universal/com_files.c:FS_CreatePath
@@ -834,6 +837,7 @@ universal/com_memory.c:Com_Meminfo_f
 universal/com_memory.c:Com_RealTime
 universal/com_memory.c:Com_ShutdownHunkMemory
 universal/com_memory.c:Com_StringContains
+universal/com_memory.c:Com_TouchMemory
 universal/com_memory.c:Com_TouchMemoryBlock_m
 universal/com_memory.c:CopyStringInternal
 universal/com_memory.c:Hunk_AllocAlignInternal

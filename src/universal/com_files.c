@@ -1393,7 +1393,7 @@ char **FS_ListFilteredFiles( const char *path, const char *extension, char *filt
 					if ( wantSubs ) {
 						strcpy( dirName, &name[temp] );
 						if ( dirName[0] )
-						*( dirName + strlen( dirName ) - 1 ) = 0;
+						dirName[strlen( dirName ) - 1] = 0;
 						nfiles = FS_AddFileToList( dirName, list, nfiles );
 					} else {
 						nfiles = FS_AddFileToList( &name[temp], list, nfiles );
@@ -1684,7 +1684,7 @@ void FS_AddPakFilesForGameDirectory( const char *path, const char *dir ) {
 
 	FS_BuildOSPath( path, dir, "", pakfile );
 	/* pointer store: pakfile[len - 1] = 0 makes modern /GS add a range-check fast-fail */
-	*( pakfile + strlen( pakfile ) - 1 ) = 0;
+	pakfile[strlen( pakfile ) - 1] = 0;
 
 	pakfiles = Sys_ListFiles( pakfile, ".pk3", NULL, &numfiles, qfalse );
 
@@ -1800,7 +1800,7 @@ static void FS_AddGameDirectory( const char *path, const char *gameName, qboolea
 
 	if ( localized ) {
 		FS_BuildOSPath( path, folder, "", fs_path );
-		*( fs_path + strlen( fs_path ) - 1 ) = 0;
+		fs_path[strlen( fs_path ) - 1] = 0;
 		if ( !Sys_DirectoryHasContents_m( fs_path ) ) {
 			return;
 		}
@@ -1850,7 +1850,7 @@ void FS_AddNonPackFileDirectory_Internal( const char *path, const char *gamedir,
 
 	sprintf( gamePath, "%s/%s", gamedir, dir );
 	FS_BuildOSPath( path, gamePath, "", fs_path );
-	*( fs_path + strlen( fs_path ) - 1 ) = 0;
+	fs_path[strlen( fs_path ) - 1] = 0;
 
 	files = Sys_ListFiles( fs_path, ext, NULL, &numFiles, qfalse );
 
@@ -2267,11 +2267,11 @@ qboolean FS_ConditionalRestart( int checksumFeed ) {
 	if ( com_sv_running->integer ) {
 		return qfalse;
 	}
-	if ( !fs_gamedirvar->modified && checksumFeed == fs_checksumFeed ) {
-		return qfalse;
+	if ( fs_gamedirvar->modified || checksumFeed != fs_checksumFeed ) {
+		FS_Restart( checksumFeed );
+		return qtrue;
 	}
-	FS_Restart( checksumFeed );
-	return qtrue;
+	return qfalse;
 }
 
 int FS_FOpenFileByMode( const char *qpath, fileHandle_t *f, fsMode_t mode ) {

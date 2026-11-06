@@ -191,7 +191,11 @@ void Cvar_SetFromCvar_f( void ) {
 		return;
 	}
 
-	Cvar_Set2( Cmd_Argv( 1 ), Cvar_VariableString( Cmd_Argv( 2 ) ), qfalse );
+	{
+		const char *value = Cvar_VariableString( Cmd_Argv( 2 ) );
+
+		Cvar_Set2( Cmd_Argv( 1 ), value, qfalse );
+	}
 }
 
 void Cvar_Reset_f( void ) {

@@ -212,7 +212,9 @@ void Com_Shutdown( const char *finalmsg ) {
 	CL_ShutdownCGame();
 	CL_ShutdownUI();
 	SV_ShutdownGameProgs();
+#ifndef DEDICATED
 	CIN_CloseAllVideos();
+#endif
 
 	Hunk_ClearToStart();
 	VM_Clear();
@@ -1309,11 +1311,8 @@ extern unsigned short SL_GetStringOfLen( const char *text, unsigned char user,
 										 unsigned int size, int type );
 
 void *Com_GetClientDObj( int handle ) {
-	short index;
-
-	index = com_clientDObjHandles[handle];
-	if ( index ) {
-		return &com_dobjPool[index * DOBJ_SIZE];
+	if ( com_clientDObjHandles[handle] ) {
+		return &com_dobjPool[com_clientDObjHandles[handle] * DOBJ_SIZE];
 	}
 	return NULL;
 }
@@ -1609,7 +1608,8 @@ qboolean __cdecl Com_LoadCvarsFromBuffer( const char **cvarNames, int cvarCount,
 
 		for ( i = 0; i < cvarCount; i++ ) {
 			if ( !_stricmp( token, cvarNames[i] ) ) {
-				Cvar_Set( cvarNames[i], Com_ParseOnLine( &text ) );
+				token = Com_ParseOnLine( &text );
+				Cvar_Set( cvarNames[i], token );
 				if ( !seen[i] ) {
 					seen[i] = 1;
 					found++;

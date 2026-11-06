@@ -1555,7 +1555,7 @@ void Com_WriteLocalizedSoundAliasFiles( void ) {
 	FS_BuildOSPath3( fs_homepath->string,
 					 "../source_data/string_resources/subtitle.st", "",
 					 masterPath, 0 );
-	*( masterPath + strlen( masterPath ) - 1 ) = '\0';
+	masterPath[strlen( masterPath ) - 1] = '\0';
 
 	probe = fopen( masterPath, "r+" );
 	if ( !probe ) {

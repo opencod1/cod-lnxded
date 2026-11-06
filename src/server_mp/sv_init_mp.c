@@ -388,7 +388,9 @@ void SV_SpawnServer( const char *server ) {
 		matchState = 0;
 	}
 
+#ifndef DEDICATED
 	CL_MapLoading();
+#endif
 	CL_ShutdownCGame();
 	CL_ShutdownUI();
 	if ( re_ShutdownPtr ) {
