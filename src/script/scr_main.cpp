@@ -19,6 +19,8 @@ extern char *Scr_AddSourceBuffer( const char *filename, const char *codeStart,
                                   const char *developerCodeStart );
 extern int Scr_InitDeveloperOpcodes__Fv();
 extern int Scr_InsertDeveloperOpcodes__Fv();
+extern void Scr_ShutdownDeveloperOpcodes__Fv( void );
+extern void TempMemoryReset( void );
 extern int Scr_LoadAnimTreeAtIndex__FiPFi_Pv();
 extern void ScriptCompile( int parseTree, unsigned short currentFunctionRoot );
 extern void ScriptParse( const char *text, int *parseTree );
@@ -44,6 +46,9 @@ extern void XModelClearData( unsigned int rangeStart, unsigned int rangeEnd );
 void Scr_BeginLoadAnimTrees( void );
 void Scr_EndLoadAnimTrees( void );
 void Scr_EndLoadScripts( void );
+
+#define SCR_MAIN_INCLUDES_OPCODE
+#include "scr_opcode.cpp"
 
 int Scr_GetFunctionHandle( const char *filename, const char *funcname ) {
 	unsigned short  canonical;
@@ -72,10 +77,7 @@ int Scr_GetFunctionHandle( const char *filename, const char *funcname ) {
 	}
 
 	codePos = GetVariableValueAddress( funcId )->u.uintValue;
-	if ( codePos < (unsigned int)scrVarPub_programBuffer ) {
-		return 0;
-	}
-	if ( codePos >= (unsigned int)scrVarPub_programBuffer + (unsigned int)scrCompilePub_programLen ) {
+	if ( !Scr_IsInOpcodeMemory( (const char *)codePos ) ) {
 		return 0;
 	}
 	return (int)( codePos - (unsigned int)scrVarPub_programBuffer );
@@ -93,14 +95,9 @@ void SL_EndLoadScripts( void ) {
 }
 
 unsigned short SL_TransferToCanonicalString( unsigned short handle ) {
-	scrStringEntry_t   *entry = GetRefString( handle );
 	unsigned short      id;
 
-	if ( entry->flags & SCR_STRING_USER_CANONICAL ) {
-		entry->refCount--;
-	} else {
-		entry->flags |= SCR_STRING_USER_CANONICAL;
-	}
+	SL_TransferRefToString( handle, SCR_STRING_USER_CANONICAL );
 
 	id = scrString_canonicalMap[handle];
 	if ( id ) {
@@ -145,11 +142,9 @@ void Scr_BeginLoadAnimTrees( void ) {
 
 qboolean Scr_LoadScript( const char *filename ) {
 	unsigned short  canonical;
-	unsigned short  fileId;
 	int             sourceBuf;
 	int             savedSourcePos;
 	const char     *savedFilename;
-	void           *sourceMem;
 	char            name[SCR_FILENAME_BUFFER_SIZE];
 	int             parseTree;
 
@@ -157,22 +152,20 @@ qboolean Scr_LoadScript( const char *filename ) {
 
 	if ( FindVariable( SCR_LOADEDSCRIPTS, canonical ) ) {
 		SL_RemoveRefToString( canonical );
-		return FindVariable( SCR_SCRIPTSPOS, canonical ) != 0 ? qtrue : qfalse;
+		return FindVariable( SCR_SCRIPTSPOS, canonical ) != 0;
 	}
 
-	GetVariableIndexInternal( SCR_LOADEDSCRIPTS, canonical );
+	GetVariable( SCR_LOADEDSCRIPTS, canonical );
 	SL_RemoveRefToString( canonical );
 
-	currentPos = 0;
+	TempMemoryReset();
 
-	strncpy( name, canonical ? SL_ConvertToString( canonical ) : NULL,
-			 SCR_FILENAME_BUFFER_SIZE );
+	strncpy( name, SL_ConvertToString( canonical ), SCR_FILENAME_BUFFER_SIZE );
 	strncat( name, ".gsc", SCR_FILENAME_BUFFER_SIZE );
 
 	savedSourcePos = scrCompilePub_sourceBuf;
-	sourceMem = (void *)Hunk_AllocLowInternal( 0 );
 
-	sourceBuf = (int)Scr_AddSourceBuffer( name, (const char *)sourceMem, developerCodeStart );
+	sourceBuf = (int)Scr_AddSourceBuffer( name, (const char *)Hunk_AllocLowInternal( 0 ), developerCodeStart );
 	if ( !sourceBuf ) {
 		return qfalse;
 	}
@@ -184,8 +177,7 @@ qboolean Scr_LoadScript( const char *filename ) {
 
 	ScriptParse( (const char *)sourceBuf, &parseTree );
 
-	fileId = GetVariable( SCR_SCRIPTSPOS, canonical );
-	ScriptCompile( parseTree, GetObject( fileId ) );
+	ScriptCompile( parseTree, GetObject( GetVariable( SCR_SCRIPTSPOS, canonical ) ) );
 
 	scrCompilePub_scriptfilename = (int)savedFilename;
 	scrCompilePub_sourceBuf = savedSourcePos;
@@ -251,16 +243,7 @@ void Scr_FreeScripts( void ) {
 	SL_ShutdownSystem( SCR_STRING_USER_SCRIPT );
 	ShutdownOpcodeLookup();
 
-	if ( scrVarPub_developerScript ) {
-		if ( scrCompileGlob_devOpBuffer ) {
-			free( (void *)scrCompileGlob_devOpBuffer );
-			scrCompileGlob_devOpBuffer = 0;
-		}
-		if ( scrCompileGlob_devPatchTable ) {
-			free( (void *)scrCompileGlob_devPatchTable );
-			scrCompileGlob_devPatchTable = 0;
-		}
-	}
+	Scr_ShutdownDeveloperOpcodes__Fv();
 }
 
 #ifdef __cplusplus

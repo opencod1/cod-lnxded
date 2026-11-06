@@ -177,7 +177,7 @@ int CM_PointContents( const vec3_t p, clipHandle_t model ) {
 
 		side = b->sides;
 		for ( i = b->numSides; i != 0; i--, side++ ) {
-			d = DotProduct( side->plane->normal, p );
+			d = DotProduct( p, side->plane->normal );
 			if ( d > side->plane->dist ) {
 				goto next;
 			}

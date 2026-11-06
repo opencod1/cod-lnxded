@@ -491,8 +491,8 @@ void __cdecl XModelPartsFree(XModelPartsEntry *entry)
 
 void __cdecl XModelFree(XModel *entry)
 {
-    XModelInfo *info = entry->info;
     int lodIndex;
+    XModelInfo *info = entry->info;
     int i;
 
     for ( lodIndex = 0; lodIndex < XMODEL_LOD_COUNT; ++lodIndex )

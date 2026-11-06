@@ -33,7 +33,7 @@ SRC = os.path.join(M.REPO, "src")
 # Retail's script and xanim files are C++ (bool returns, mangled names). The working build compiles most as C.
 REAL_CXX = ("universal/stl_comdats.cpp",
             "script/scr_animtree.cpp", "script/scr_compiler.cpp", "script/scr_main.cpp", "script/scr_memorytree.cpp",
-            "script/scr_opcode.cpp", "script/scr_parser.cpp", "script/scr_parsetree.cpp", "script/scr_stringlist.cpp",
+            "script/scr_parser.cpp", "script/scr_parsetree.cpp", "script/scr_stringlist.cpp",
             "script/scr_tempmemory.cpp", "script/scr_variable.cpp", "script/scr_vm.cpp",
             "xanim/dobj.cpp", "xanim/xanim.cpp", "xanim/xmodel.cpp")
 BASELINE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "matching_lnxded.txt")

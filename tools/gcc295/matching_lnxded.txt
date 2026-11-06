@@ -204,6 +204,7 @@ qcommon/cm_test.c:CM_BoxLeafnums_r
 qcommon/cm_test.c:CM_ClusterPVS
 qcommon/cm_test.c:CM_FloodAreaConnections
 qcommon/cm_test.c:CM_FloodArea_r
+qcommon/cm_test.c:CM_PointContents
 qcommon/cm_test.c:CM_PointLeafnum
 qcommon/cm_test.c:CM_PointLeafnum_r
 qcommon/cm_test.c:CM_StoreBrushes
@@ -216,6 +217,7 @@ qcommon/cm_trace.c:CM_ProjectPointOntoVector
 qcommon/cm_trace.c:CM_SightTraceBoundingBoxThroughCapsule
 qcommon/cm_trace.c:CM_SightTraceThroughPatch
 qcommon/cm_trace.c:CM_TestBoundingBoxInCapsule
+qcommon/cm_trace.c:CM_TestInLeaf
 qcommon/cm_trace.c:CM_TraceBoundingBoxThroughCapsule
 qcommon/cm_trace.c:CM_TraceThroughPatch
 qcommon/cm_trace.c:CM_TransformedBoxSightTrace
@@ -308,6 +310,7 @@ qcommon/common.c:FindMatches
 qcommon/common.c:Hunk_AllocXModelPrecache
 qcommon/common.c:Hunk_AllocXModelPrecacheMesh
 qcommon/common.c:Info_Print
+qcommon/common.c:MT_AllocAnimTree
 qcommon/common.c:PrintMatches
 qcommon/cvar_cmds.c:Com_CvarDump
 qcommon/cvar_cmds.c:Cvar_AddCommands
@@ -322,6 +325,7 @@ qcommon/cvar_cmds.c:Cvar_Reset_f
 qcommon/cvar_cmds.c:Cvar_Restart_f
 qcommon/cvar_cmds.c:Cvar_SetA_f
 qcommon/cvar_cmds.c:Cvar_SetCheatState
+qcommon/cvar_cmds.c:Cvar_SetFromCvar_f
 qcommon/cvar_cmds.c:Cvar_SetS_f
 qcommon/cvar_cmds.c:Cvar_SetU_f
 qcommon/cvar_cmds.c:Cvar_Set_f
@@ -340,6 +344,8 @@ qcommon/files.c:FS_LoadedPakChecksums
 qcommon/files.c:FS_LoadedPakNames
 qcommon/files.c:FS_LoadedPakPureChecksums
 qcommon/files.c:FS_NewDir_f
+qcommon/files.c:FS_PureServerSetReferencedPaks
+qcommon/files.c:FS_Read2
 qcommon/files.c:FS_ReferencedPakChecksums
 qcommon/files.c:FS_ReferencedPakNames
 qcommon/files.c:FS_RemoveCommands
@@ -520,10 +526,18 @@ script/scr_import.c:Scr_SetObjectField
 script/scr_main.cpp:SL_BeginLoadScripts
 script/scr_main.cpp:SL_EndLoadScripts
 script/scr_main.cpp:SL_FindCanonicalString
+script/scr_main.cpp:SL_TransferToCanonicalString
 script/scr_main.cpp:Scr_BeginLoadAnimTrees
 script/scr_main.cpp:Scr_BeginLoadScripts
 script/scr_main.cpp:Scr_EndLoadAnimTrees
 script/scr_main.cpp:Scr_EndLoadScripts
+script/scr_main.cpp:Scr_FreeScripts
+script/scr_main.cpp:Scr_GetFunctionHandle
+script/scr_main.cpp:Scr_IsIdentifier
+script/scr_main.cpp:Scr_IsInDeveloperOpcodeMemory
+script/scr_main.cpp:Scr_IsInOpcodeBuffer_m
+script/scr_main.cpp:Scr_IsInOpcodeMemory
+script/scr_main.cpp:Scr_LoadScript
 script/scr_main.cpp:Scr_PrecacheAnimTrees
 script/scr_memorytree.cpp:MT_AddMemoryNode
 script/scr_memorytree.cpp:MT_Alloc
@@ -531,10 +545,6 @@ script/scr_memorytree.cpp:MT_AllocIndex
 script/scr_memorytree.cpp:MT_Realloc
 script/scr_memorytree.cpp:MT_RemoveHeadMemoryNode
 script/scr_memorytree.cpp:Scr_GetStringUsage
-script/scr_opcode.cpp:Scr_IsIdentifier
-script/scr_opcode.cpp:Scr_IsInDeveloperOpcodeMemory
-script/scr_opcode.cpp:Scr_IsInOpcodeBuffer_m
-script/scr_opcode.cpp:Scr_IsInOpcodeMemory
 script/scr_parser.cpp:AddOpcodePos
 script/scr_parser.cpp:CompileError
 script/scr_parser.cpp:CompileError2
@@ -874,6 +884,7 @@ universal/com_files.c:FS_ConditionalRestart
 universal/com_files.c:FS_ConvertPath
 universal/com_files.c:FS_CopyFile
 universal/com_files.c:FS_CreatePath
+universal/com_files.c:FS_DisplayPath
 universal/com_files.c:FS_FOpenFileByMode
 universal/com_files.c:FS_FOpenFileRead
 universal/com_files.c:FS_FOpenFileReadStream
@@ -892,6 +903,7 @@ universal/com_files.c:FS_LanguageHasAssets
 universal/com_files.c:FS_ListFiles
 universal/com_files.c:FS_LoadStack
 universal/com_files.c:FS_PakIsPure
+universal/com_files.c:FS_Path_f
 universal/com_files.c:FS_Printf
 universal/com_files.c:FS_Read
 universal/com_files.c:FS_Remove
@@ -904,6 +916,7 @@ universal/com_files.c:FS_Shutdown
 universal/com_files.c:FS_ShutdownServerPakNames
 universal/com_files.c:FS_ShutdownServerReferencedPaks
 universal/com_files.c:FS_TouchFile
+universal/com_files.c:FS_UseSearchPath
 universal/com_files.c:FS_Write
 universal/com_files.c:FS_WriteFile
 universal/com_files.c:FS_filelength
@@ -1262,6 +1275,7 @@ xanim/dobj.cpp:DObjGetChildRef
 xanim/dobj.cpp:DObjGetLodForDist_m
 xanim/dobj.cpp:DObjGetTree
 xanim/dobj.cpp:DObjHasDefaultModel
+xanim/dobj.cpp:DObjMarkControlRotTransIndex
 xanim/dobj.cpp:DObjMarkRotTransIndex
 xanim/dobj.cpp:DObjNumBones
 xanim/dobj.cpp:DObjRefreshEvalStorageKey
@@ -1307,12 +1321,14 @@ xanim/xanim.cpp:XAnimSetTime_m
 xanim/xanim.cpp:XAnimSetUser
 xanim/xanim.cpp:XAnimSetupSyncNodes
 xanim/xanim.cpp:XAnimShutdown
+xanim/xanim.cpp:XAnimStampSecondaryWindowStart_m
 xanim/xanim.cpp:XAnimSubtreeHasWeight_m
 xanim/xanim.cpp:cand_XAnimWriteInfo
 xanim/xmodel.cpp:XModelBad
 xanim/xmodel.cpp:XModelBoneNames
 xanim/xmodel.cpp:XModelEnforceExist
 xanim/xmodel.cpp:XModelExists
+xanim/xmodel.cpp:XModelFree
 xanim/xmodel.cpp:XModelGetBoneIndex
 xanim/xmodel.cpp:XModelGetContents
 xanim/xmodel.cpp:XModelGetModelFileCount

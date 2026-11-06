@@ -2061,9 +2061,10 @@ void __cdecl XAnimStampSecondaryWindowStart_m( int nodeIndex )
 
     {
         XAnimInfo *info = &xanim_pool[handle];
+        XAnimState *s = &info->states[1];
 
-        info->states[1].time       = xanim_evalCurrentTime;
-        info->states[1].cycleCount = xanim_evalCurrentFrame;
+        s->time       = xanim_evalCurrentTime;
+        s->cycleCount = xanim_evalCurrentFrame;
     }
 
     entry = &tree->sourceTree->entries[nodeIndex];

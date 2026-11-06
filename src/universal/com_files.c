@@ -108,6 +108,7 @@ qboolean FS_UseSearchPath( searchpath_t *sp ) {
 	if ( sp->localized && fs_ignoreLocalized->integer ) {
 		return qfalse;
 	}
+	return qtrue;
 	if ( sp->localized && sp->language != cl_language->integer ) {
 		return qfalse;
 	}
@@ -1597,7 +1598,7 @@ void FS_FullPath_f( void ) {
 }
 
 void FS_Path_f( void ) {
-	FS_DisplayPath( qtrue );
+	FS_DisplayPath( qfalse );
 }
 
 char *PakFileLanguage( const char *pakName ) {

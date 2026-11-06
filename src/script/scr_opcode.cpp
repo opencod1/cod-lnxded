@@ -1,3 +1,7 @@
+#include "../qcommon/q_platform.h"
+
+#ifdef SCR_MAIN_INCLUDES_OPCODE
+
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -37,4 +41,6 @@ bool Scr_IsIdentifier( const char *name ) {
 
 #ifdef __cplusplus
 }
+#endif
+
 #endif

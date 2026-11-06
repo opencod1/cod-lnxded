@@ -1501,9 +1501,10 @@ void *__cdecl Com_XAnimCreateTree( void *anims, void *tag ) {
 	return XAnimAllocRuntimeTree( anims, Hunk_AllocXAnimCreateTree );
 }
 
+extern void *MT_Alloc( int size, int type );
 void *__cdecl MT_AllocAnimTree(int size)
 {
-  return (void *)&scrMemTree_blocks[8 * (unsigned short)MT_AllocIndex(size, MT_TYPE_ANIMTREE)];
+  return MT_Alloc(size, MT_TYPE_ANIMTREE);
 }
 
 void *__cdecl Com_XAnimCreateSmallTree( void *anims, void *tag ) {

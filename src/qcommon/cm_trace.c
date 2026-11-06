@@ -210,7 +210,9 @@ void CM_TestInLeaf( traceWork_t *tw, const cLeaf_t *leaf ) {
 	cPatch_t *patch;
 
 	for ( i = 0; i < ( int )leaf->numLeafBrushes; i++ ) {
-		b = &cm_brushes[cm_leafbrushes[leaf->firstLeafBrush + i]];
+		int brushnum = cm_leafbrushes[leaf->firstLeafBrush + i];
+
+		b = &cm_brushes[brushnum];
 		if ( b->checkcount != cm_checkcount ) {
 			b->checkcount = cm_checkcount;
 			if ( b->contents & tw->contents ) {

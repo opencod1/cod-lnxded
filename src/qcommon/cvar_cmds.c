@@ -192,7 +192,8 @@ void Cvar_SetFromCvar_f( void ) {
 	}
 
 	{
-		const char *value = Cvar_VariableString( Cmd_Argv( 2 ) );
+		cvar_t *var = Cvar_FindVar( Cmd_Argv( 2 ) );
+		const char *value = var ? var->string : "";
 
 		Cvar_Set2( Cmd_Argv( 1 ), value, qfalse );
 	}

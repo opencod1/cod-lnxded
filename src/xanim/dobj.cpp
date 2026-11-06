@@ -1116,7 +1116,7 @@ int __cdecl DObjMarkControlRotTransIndex(DObj *dobj, const unsigned char *partBi
   storage = (XAnimEvalStorage *)dobj->evalStorage;
   if ( (((char *)storage->blockedPartBits)[byteI] & mask) != 0 )
     return 0;
-  storage->controlPartBits[byteI]   |= (unsigned char)mask;
+  ((char *)storage->controlPartBits)[byteI]   |= (char)mask;
   storage->evaluatedPartBits[byteI] |= (unsigned char)mask;
   return 1;
 }

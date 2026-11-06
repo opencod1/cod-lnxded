@@ -5,6 +5,7 @@
 #include <string.h>
 #include <ctype.h>
 
+extern int Sys_StreamedRead( void *buffer, int size, int count, fileHandle_t f );
 int FS_Read2( void *buffer, int len, fileHandle_t f ) {
 	FS_CheckFileSystemStarted();
 	if ( !f ) {
@@ -13,7 +14,7 @@ int FS_Read2( void *buffer, int len, fileHandle_t f ) {
 	if ( fsh[f].streamed ) {
 		int r;
 		fsh[f].streamed = qfalse;
-		r = FS_Read( buffer, len, f );
+		r = Sys_StreamedRead( buffer, len, 1, f );
 		fsh[f].streamed = qtrue;
 		return r;
 	} else {
@@ -922,9 +923,9 @@ void FS_PureServerSetLoadedPaks( const char *pakSums, const char *pakNames ) {
 void FS_PureServerSetReferencedPaks( const char *pakSums, const char *pakNames ) {
 	int i, c, d;
 
-	Cmd_TokenizeString2( pakSums, 0 );
+	Cmd_TokenizeString( pakSums );
 	c = Cmd_Argc();
-	if ( Cmd_Argc() > MAX_SEARCH_PATHS ) {
+	if ( c > MAX_SEARCH_PATHS ) {
 		c = MAX_SEARCH_PATHS;
 	}
 
@@ -935,7 +936,7 @@ void FS_PureServerSetReferencedPaks( const char *pakSums, const char *pakNames )
 	}
 
 	if ( pakNames && *pakNames ) {
-		Cmd_TokenizeString2( pakNames, 0 );
+		Cmd_TokenizeString( pakNames );
 		d = Cmd_Argc();
 		if ( d > MAX_SEARCH_PATHS ) {
 			d = MAX_SEARCH_PATHS;
