@@ -1574,10 +1574,11 @@ qboolean __cdecl Com_SaveCvarsToBuffer( const char **cvarNames, int cvarCount,
 										char *buffer, int bufferSize ) {
 	int i;
 	int written;
+	const char *value;
 
 	for ( i = 0; i < cvarCount; i++ ) {
-		written = _snprintf( buffer, (size_t)bufferSize, "%s \"%s\"\n",
-							 cvarNames[i], Cvar_VariableString( cvarNames[i] ) );
+		value = Cvar_VariableString( cvarNames[i] );
+		written = _snprintf( buffer, (size_t)bufferSize, "%s \"%s\"\n", cvarNames[i], value );
 		if ( written < 0 ) {
 			return qfalse;
 		}

@@ -88,22 +88,18 @@ void SourceWarning(source_t *source, char *str, ...)
   Com_Printf("file %s, line %d: %s\n", source->scriptstack->filename, source->scriptstack->line, text);
 }
 
-indent_t *__cdecl PC_PushIndent(source_t *source, int type, int skip)
+void __cdecl PC_PushIndent(source_t *source, int type, int skip)
 {
   int *magic;
   indent_t *indent;
 
-  magic = Z_MallocInternal(4 + sizeof(indent_t));   /* 0x14 = heap magic + indent_t */
-  if ( magic )
-    *magic++ = ZONE_MAGIC;
-  indent = (indent_t *)magic;
+  indent = (indent_t *)GetMemory( sizeof(indent_t) );
   indent->type = type;
   indent->script = source->scriptstack;
   indent->skip = (skip != 0);
   source->skip += indent->skip;
   indent->next = (indent_t *)source->indentstack;
   source->indentstack = indent;
-  return indent;
 }
 
 void __cdecl PC_PopIndent(source_t *source, int *type, int *skip)
@@ -122,17 +118,16 @@ void __cdecl PC_PopIndent(source_t *source, int *type, int *skip)
   *skip = indent->skip;
   source->indentstack = ((indent_t *)source->indentstack)->next;
   source->skip -= indent->skip;
-  if ( ((int *)indent)[-1] == ZONE_MAGIC )
-    free((int *)indent - 1);
+  FreeMemory( indent );
 }
 
-void __cdecl PC_PushScript(script_t *script, source_t *source)
+void __cdecl PC_PushScript(source_t *source, script_t *script)
 {
   script_t *s;
 
   for ( s = source->scriptstack; s; s = s->next )
   {
-    if ( script && !Q_stricmpn(s->filename, script->filename, 99999) )
+    if ( !Q_stricmp(s->filename, script->filename) )
     {
       SourceError(source, "%s recursively included", script->filename);
       return;
@@ -189,7 +184,7 @@ int __cdecl PC_ReadSourceToken(source_t *source,token_t *token)
     if ( PS_ReadToken( source->scriptstack, token ) )
       return 1;
     /* if at the end of the script, remove all indents of the script */
-    if ( source->scriptstack->script_p >= source->scriptstack->end_p )
+    if ( EndOfScript( source->scriptstack ) )
     {
       while ( source->indentstack &&
               ((indent_t *)source->indentstack)->script == source->scriptstack )
@@ -203,10 +198,7 @@ int __cdecl PC_ReadSourceToken(source_t *source,token_t *token)
       return 0;
     script = source->scriptstack;
     source->scriptstack = source->scriptstack->next;
-    if ( script->punctuationtable && ((int *)script->punctuationtable)[-1] == ZONE_MAGIC )
-      free((int *)script->punctuationtable - 1);
-    if ( ((int *)script)[-1] == ZONE_MAGIC )
-      free((int *)script - 1);
+    FreeScript( script );
   }
   /* copy the already available token */
   memcpy( token, source->tokens, sizeof(token_t) );
@@ -376,14 +368,13 @@ int __cdecl PC_NameHash(char *name)
   return hash;
 }
 
-int __cdecl PC_AddDefineToHash(define_t **definehash, define_t *define)
+void __cdecl PC_AddDefineToHash(define_t *define, define_t **definehash)
 {
   int hash;
 
   hash = PC_NameHash(define->name);
   define->hashnext = definehash[hash];
   definehash[hash] = define;
-  return hash;
 }
 
 define_t *__cdecl PC_FindHashedDefine(define_t **definehash, char *name)
@@ -432,21 +423,16 @@ void __cdecl PC_FreeDefine(define_t *define)
   for ( t = define->parms; t; t = next )
   {
     next = t->next;
-    if ( ((int *)t)[-1] == ZONE_MAGIC )
-      free((int *)t - 1);
-    numtokens--;
+    PC_FreeToken( t );
   }
   /* free the define tokens */
   for ( t = define->tokens; t; t = next )
   {
     next = t->next;
-    if ( ((int *)t)[-1] == ZONE_MAGIC )
-      free((int *)t - 1);
-    numtokens--;
+    PC_FreeToken( t );
   }
   /* free the define itself */
-  if ( ((int *)define)[-1] == ZONE_MAGIC )
-    free((int *)define - 1);
+  FreeMemory( define );
 }
 
 void __cdecl PC_AddBuiltinDefines(source_t *source)
@@ -474,7 +460,7 @@ void __cdecl PC_AddBuiltinDefines(source_t *source)
     define->flags |= DEFINE_FIXED;
     define->builtin = builtin[i].builtin;
     /* add the define to the source */
-    PC_AddDefineToHash( (define_t **)source->definehash, define );
+    PC_AddDefineToHash( define, (define_t **)source->definehash );
   }
 }
 
@@ -767,7 +753,7 @@ int __cdecl PC_Directive_include(source_t *source)
     SourceError( source, "file %s not found", path );
     return 0;
   }
-  PC_PushScript( script, source );
+  PC_PushScript( source, script );
   return 1;
 }
 
@@ -887,7 +873,7 @@ int __cdecl PC_Directive_define(source_t *source)
   define->name = (char *)define + sizeof(define_t);
   strcpy( define->name, token.string );
   /* add the define to the source */
-  PC_AddDefineToHash( (define_t **)source->definehash, define );
+  PC_AddDefineToHash( define, (define_t **)source->definehash );
   /* if nothing is defined, just return */
   if ( !PC_ReadLine( source, &token ) )
     return 1;
@@ -1003,13 +989,8 @@ define_t *__cdecl PC_DefineFromString(const char *string)
       break;
     }
   }
-  magic = (int *)src.definehash - 1;
-  if ( *magic == ZONE_MAGIC )
-    free( magic );
-  if ( script->punctuationtable && ((int *)script->punctuationtable)[-1] == ZONE_MAGIC )
-    free((int *)script->punctuationtable - 1);
-  if ( ((int *)script)[-1] == ZONE_MAGIC )
-    free((int *)script - 1);
+  FreeMemory( src.definehash );
+  FreeScript( script );
   /* if the define was created successfully */
   if ( res > 0 )
     return def;
@@ -1026,7 +1007,7 @@ int __cdecl PC_AddDefineToSourceFromString(source_t *source, const char *string)
   define = PC_DefineFromString( string );
   if ( !define )
     return 0;
-  PC_AddDefineToHash( (define_t **)source->definehash, define );
+  PC_AddDefineToHash( define, (define_t **)source->definehash );
   return 1;
 }
 
@@ -1059,9 +1040,9 @@ void PC_RemoveAllGlobalDefines()
 {
   define_t *define;
 
-  for ( define = (define_t *)globaldefines; globaldefines; define = (define_t *)globaldefines )
+  for ( define = (define_t *)globaldefines; define; define = (define_t *)globaldefines )
   {
-    globaldefines = define->next;
+    globaldefines = ( (define_t *)globaldefines )->next;
     PC_FreeDefine( define );
   }
 }
@@ -1115,7 +1096,7 @@ void __cdecl PC_AddGlobalDefinesToSource(source_t *source)
   for ( define = (define_t *)globaldefines; define; define = define->next )
   {
     newdefine = PC_CopyDefine( source, define );
-    PC_AddDefineToHash( (define_t **)source->definehash, newdefine );
+    PC_AddDefineToHash( newdefine, (define_t **)source->definehash );
   }
 }
 
@@ -1230,7 +1211,7 @@ typedef struct operator_s
 typedef struct value_s
 {
   signed long int intvalue;
-  long double floatvalue;
+  double floatvalue;
   int parentheses;
   struct value_s *prev, *next;
 } value_t;
@@ -1284,7 +1265,7 @@ typedef struct value_s
 #define FreeOperator( op )
 
 int __cdecl PC_EvaluateTokens(source_t *source, token_t *tokens, int *intvalue,
-                              long double *floatvalue, int integer)
+                              double *floatvalue, int integer)
 {
   operator_t *o, *firstoperator, *lastoperator;
   value_t *v, *firstvalue, *lastvalue, *v1, *v2;
@@ -1729,7 +1710,7 @@ int __cdecl PC_EvaluateTokens(source_t *source, token_t *tokens, int *intvalue,
   return 0;
 }
 
-int __cdecl PC_Evaluate(source_t *source, int *intvalue, long double *floatvalue, int integer)
+int __cdecl PC_Evaluate(source_t *source, int *intvalue, double *floatvalue, int integer)
 {
   token_t token;
   token_t *firsttoken, *lasttoken;
@@ -1811,14 +1792,12 @@ int __cdecl PC_Evaluate(source_t *source, int *intvalue, long double *floatvalue
   for ( t = firsttoken; t; t = nexttoken )
   {
     nexttoken = t->next;
-    if ( ((int *)t)[-1] == ZONE_MAGIC )
-      free((int *)t - 1);
-    numtokens--;
+    PC_FreeToken( t );
   }
   return 1;
 }
 
-int __cdecl PC_DollarEvaluate(source_t *source, int *intvalue, long double *floatvalue, int integer)
+int __cdecl PC_DollarEvaluate(source_t *source, int *intvalue, double *floatvalue, int integer)
 {
   token_t token;
   token_t *firsttoken, *lasttoken;
@@ -1911,9 +1890,7 @@ int __cdecl PC_DollarEvaluate(source_t *source, int *intvalue, long double *floa
   for ( t = firsttoken; t; t = nexttoken )
   {
     nexttoken = t->next;
-    if ( ((int *)t)[-1] == ZONE_MAGIC )
-      free((int *)t - 1);
-    numtokens--;
+    PC_FreeToken( t );
   }
   return 1;
 }
@@ -1972,10 +1949,9 @@ int __cdecl PC_Directive_pragma(source_t *source)
   return 1;
 }
 
-token_t *__cdecl PC_UnreadSignToken(source_t *source)
+void __cdecl PC_UnreadSignToken(source_t *source)
 {
   token_t token;
-  token_t *t;
 
   token.line = source->scriptstack->line;
   token.whitespace_p = source->scriptstack->script_p;
@@ -1984,10 +1960,7 @@ token_t *__cdecl PC_UnreadSignToken(source_t *source)
   strcpy( token.string, "-" );
   token.type = TT_PUNCTUATION;
   token.subtype = 30;                   /* P_SUB */
-  t = PC_CopyToken( &token );
-  t->next = source->tokens;
-  source->tokens = t;
-  return t;
+  PC_UnreadSourceToken( source, &token );
 }
 
 int __cdecl PC_Directive_eval(source_t *source)
@@ -2373,7 +2346,7 @@ void PC_UnreadToken( source_t *source, token_t *token ) {
 	PC_UnreadSourceToken( source, token );
 }
 
-void __cdecl PC_SetIncludePath(const char *path, source_t *source)
+void __cdecl PC_SetIncludePath(source_t *source, const char *path)
 {
   strncpy( source->includepath, path, SCRIPT_MAX_PATH );   /* _MAX_PATH */
   /* add trailing path separator */
@@ -2449,18 +2422,13 @@ void __cdecl FreeSource(source_t *source)
   {
     script = source->scriptstack;
     source->scriptstack = script->next;
-    if ( script->punctuationtable && ((int *)script->punctuationtable)[-1] == ZONE_MAGIC )
-      free((int *)script->punctuationtable - 1);
-    if ( ((int *)script)[-1] == ZONE_MAGIC )
-      free((int *)script - 1);
+    FreeScript( script );
   }
   while ( source->tokens )
   {
     token = source->tokens;
     source->tokens = token->next;
-    if ( ((int *)token)[-1] == ZONE_MAGIC )
-      free((int *)token - 1);
-    numtokens--;
+    PC_FreeToken( token );
   }
   /* free all the defines */
   for ( i = 0; i < DEFINEHASHSIZE; i++ )
@@ -2476,18 +2444,15 @@ void __cdecl FreeSource(source_t *source)
   {
     indent = (indent_t *)source->indentstack;
     source->indentstack = indent->next;
-    if ( ((int *)indent)[-1] == ZONE_MAGIC )
-      free((int *)indent - 1);
+    FreeMemory( indent );
   }
   /* free the hash table and the source itself */
-  if ( source->definehash && ((int *)source->definehash)[-1] == ZONE_MAGIC )
-    free((int *)source->definehash - 1);
-  if ( ((int *)source)[-1] == ZONE_MAGIC )
-    free((int *)source - 1);
+  FreeMemory( source->definehash );
+  FreeMemory( source );
 }
 
-int sourceFiles[64];
-#define pc_sourceFiles  ( (source_t **) sourceFiles )
+source_t *sourceFiles[MAX_SOURCEFILES];
+#define pc_sourceFiles  sourceFiles
 
 int PC_LoadSourceHandle( const char *filename ) {
 	source_t *source;
@@ -2502,7 +2467,7 @@ int PC_LoadSourceHandle( const char *filename ) {
 		return 0;
 	}
 
-	Com_sprintf( pc_baseFolder, 64, "" );
+	PS_SetBaseFolder( "" );
 
 	source = LoadSourceFile( filename );
 	if ( !source ) {

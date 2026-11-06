@@ -33,9 +33,9 @@ int Com_AddToString( const char *src, char *msg, int len, int maxlen, int mayAdd
 		} else {
 			addQuotes = 1;
 		}
-		if ( addQuotes && len < maxlen ) {
-			msg[len++] = '"';
-		}
+	}
+	if ( addQuotes && len < maxlen ) {
+		msg[len++] = '"';
 	}
 
 	for ( i = 0 ; len < maxlen && src[i] ; i++ ) {

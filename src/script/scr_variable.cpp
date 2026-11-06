@@ -1636,8 +1636,8 @@ void WriteShort( unsigned short value ) {
 	*(unsigned short *)TempMalloc( 2 ) = value;
 }
 
-__int16 ReadShort( void ) {
-	__int16 value = *(unsigned short *)scrSave_readPos;
+unsigned short ReadShort( void ) {
+	unsigned short value = *(unsigned short *)scrSave_readPos;
 
 	scrSave_readPos += 2;
 	return value;
@@ -1657,9 +1657,9 @@ void SafeWriteString( unsigned short id ) {
 	WriteString( id );
 }
 
-__int16 ReadString( void ) {
-	unsigned int  len = strlen( (const char *)scrSave_readPos ) + 1;
-	__int16       handle;
+unsigned short ReadString( void ) {
+	unsigned int   len = strlen( (const char *)scrSave_readPos ) + 1;
+	unsigned short handle;
 
 	handle = SL_GetStringOfLen( (char *)scrSave_readPos, 0, len, SCR_STRING_MT_TYPE_TEMP );
 	scrSave_readPos += len;

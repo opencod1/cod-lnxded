@@ -454,7 +454,7 @@ void Com_InitHunkMemory( void ) {
 }
 
 int Hunk_MemoryRemaining( void ) {
-	return HUNK_TOTAL - HUNK_LOW_TEMP - HUNK_HIGH_TEMP;
+	return HUNK_TOTAL - ( HUNK_LOW_TEMP + HUNK_HIGH_TEMP );
 }
 
 void Hunk_RetouchMemory( void ) {

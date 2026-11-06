@@ -405,6 +405,7 @@ void MSG_WriteBits( msg_t *msg, int value, int bits ) {
 	}
 
 	while ( bits ) {
+		bits--;
 		bitInByte = msg->bit & 7;
 		if ( !bitInByte ) {
 			msg->bit = 8 * msg->cursize;
@@ -416,7 +417,6 @@ void MSG_WriteBits( msg_t *msg, int value, int bits ) {
 		}
 		msg->bit++;
 		value >>= 1;
-		bits--;
 	}
 }
 
@@ -497,10 +497,9 @@ int MSG_ReadBitsCompress( const byte *input, byte *outputBuf, int readsize ) {
 	readsize = readsize * 8;
 	outptr = outputBuf;
 	offset = 0;
-	while ( offset < readsize ) {
+	for ( ; offset < readsize ; outptr++ ) {
 		Huff_offsetReceive( msgHuff.decompressor.tree, &get, (byte *)input, &offset );
 		*outptr = (byte)get;
-		outptr++;
 	}
 	return outptr - outputBuf;
 }

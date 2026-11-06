@@ -1131,7 +1131,7 @@ __declspec(noinline) int __cdecl DObjGetNumSurfaces( DObj *dobj, const int *lodI
 
         if ( lod >= 0 ) {
             const char *info  = (const char *)DOBJ_CHILD_MODEL( dobj, childIndex )->info;
-            int         surfs = *(int *)( info + 4 * ( 5 * lod + 5 ) );
+            int         surfs = ( (int *)( info + 20 ) )[5 * lod];
 
             if ( surfs ) {
                 result += *(short *)( *(int *)( surfs + 4 ) + 4 );
