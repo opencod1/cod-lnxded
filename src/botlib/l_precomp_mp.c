@@ -1799,10 +1799,10 @@ int __cdecl PC_Evaluate(source_t *source, int *intvalue, double *floatvalue, int
 
 int __cdecl PC_DollarEvaluate(source_t *source, int *intvalue, double *floatvalue, int integer)
 {
+  int indent, defined = 0;
   token_t token;
   token_t *firsttoken, *lasttoken;
   token_t *t, *nexttoken;
-  int indent, defined = 0;
   define_t *define;
 
   if ( intvalue )

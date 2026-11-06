@@ -55,6 +55,7 @@ botlib/l_precomp_mp.c:PC_Directive_line
 botlib/l_precomp_mp.c:PC_Directive_pragma
 botlib/l_precomp_mp.c:PC_Directive_undef
 botlib/l_precomp_mp.c:PC_DollarDirective_evalfloat
+botlib/l_precomp_mp.c:PC_DollarEvaluate
 botlib/l_precomp_mp.c:PC_Evaluate
 botlib/l_precomp_mp.c:PC_EvaluateTokens
 botlib/l_precomp_mp.c:PC_ExpandDefine
@@ -338,6 +339,7 @@ qcommon/cvar_cmds.c:Cvar_WriteDefaults
 qcommon/cvar_cmds.c:Cvar_WriteVariables
 qcommon/cvar_cmds.c:SV_SetConfig
 qcommon/files.c:FS_AddCommands
+qcommon/files.c:FS_ComparePaks
 qcommon/files.c:FS_Dir_f
 qcommon/files.c:FS_FileIsInPAK
 qcommon/files.c:FS_LoadedPakChecksums
@@ -411,6 +413,7 @@ qcommon/msg_mp.c:MSG_WriteData
 qcommon/msg_mp.c:MSG_WriteDeltaArchivedEntity
 qcommon/msg_mp.c:MSG_WriteDeltaClient
 qcommon/msg_mp.c:MSG_WriteDeltaEntity
+qcommon/msg_mp.c:MSG_WriteDeltaField
 qcommon/msg_mp.c:MSG_WriteDeltaKey
 qcommon/msg_mp.c:MSG_WriteDeltaKeyByte
 qcommon/msg_mp.c:MSG_WriteDeltaKeyFloat

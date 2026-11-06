@@ -602,7 +602,6 @@ qboolean FS_idPak( const char *pak, const char *base ) {
 qboolean FS_ComparePaks( char *neededpaks, int len, qboolean dlstring ) {
 	searchpath_t *sp;
 	qboolean havepak;
-	char dest[MAX_OSPATH];
 	int i;
 
 	if ( !fs_numServerReferencedPaks ) {
@@ -612,11 +611,11 @@ qboolean FS_ComparePaks( char *neededpaks, int len, qboolean dlstring ) {
 	*neededpaks = '\0';
 
 	for ( i = 0 ; i < fs_numServerReferencedPaks ; i++ ) {
+		havepak = qfalse;
 		if ( FS_idPak( fs_serverReferencedPakNames[i], "main" ) ) {
 			continue;
 		}
 
-		havepak = qfalse;
 		for ( sp = fs_searchpaths ; sp ; sp = sp->next ) {
 			if ( sp->pack && sp->pack->checksum == fs_serverReferencedPaks[i] ) {
 				havepak = qtrue;
@@ -638,6 +637,8 @@ qboolean FS_ComparePaks( char *neededpaks, int len, qboolean dlstring ) {
 			Q_strcat( neededpaks, len, "@" );
 
 			if ( FS_SV_FileExists( va( "%s.pk3", fs_serverReferencedPakNames[i] ) ) ) {
+				char dest[MAX_OSPATH];
+
 				Com_sprintf( dest, sizeof( dest ), "%s.%08x.pk3",
 							 fs_serverReferencedPakNames[i], fs_serverReferencedPaks[i] );
 				Q_strcat( neededpaks, len, dest );

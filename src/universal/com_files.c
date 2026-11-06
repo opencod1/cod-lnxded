@@ -1801,8 +1801,7 @@ static void FS_AddGameDirectory( const char *path, const char *gameName, qboolea
 	char fs_path[MAX_OSPATH];
 
 	if ( localized ) {
-		Com_sprintf( folder, sizeof( folder ), "%s_%s",
-					 gameName, SEH_GetLanguageName( language ) );
+		Com_sprintf( folder, sizeof( folder ), "%s_%s", gameName, "english" );
 	} else {
 		Q_strncpyz( folder, gameName, sizeof( folder ) );
 	}
@@ -1816,7 +1815,7 @@ static void FS_AddGameDirectory( const char *path, const char *gameName, qboolea
 			}
 			if ( sp->localized && sp->language != language ) {
 				Com_Printf( "WARNING: game golder %s/%s re-added as localized folder with "
-							"different language\n", path, folder );
+							"different language\n" );
 			}
 			return;
 		}

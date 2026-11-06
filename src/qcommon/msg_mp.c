@@ -1015,21 +1015,23 @@ void MSG_ReadDeltaUsercmdKey( msg_t *msg, int key, const usercmd_t *from, usercm
 #define MSG_SMALL_FLOAT_BITS   5
 
 void MSG_WriteDeltaField( msg_t *msg, const byte *from, const byte *to, const netField_t *field ) {
-	int offset;
+	const int *fromF;
+	const int *toF;
 	int v;
 	int bits, lowBits;
 	float fullFloat;
 	int trunc;
 
-	offset = field->offset;
-	if ( *(const int *)( from + offset ) == *(const int *)( to + offset ) ) {
+	fromF = (const int *)( from + field->offset );
+	toF = (const int *)( to + field->offset );
+	if ( *fromF == *toF ) {
 		MSG_WriteBit0( msg );
 		return;
 	}
 	MSG_WriteBit1( msg );
 
 	if ( !field->bits ) {
-		fullFloat = *(const float *)( to + offset );
+		fullFloat = *(const float *)toF;
 		trunc = (int)fullFloat;
 		if ( fullFloat == 0.0f ) {
 			MSG_WriteBit0( msg );
@@ -1039,22 +1041,23 @@ void MSG_WriteDeltaField( msg_t *msg, const byte *from, const byte *to, const ne
 		if ( (float)trunc == fullFloat && trunc + MSG_SMALL_FLOAT_BIAS >= 0
 			 && trunc + MSG_SMALL_FLOAT_BIAS < MSG_SMALL_FLOAT_RANGE ) {
 			MSG_WriteBit0( msg );
-			MSG_WriteBits( msg, trunc + MSG_SMALL_FLOAT_BIAS, MSG_SMALL_FLOAT_BITS );
-			MSG_WriteByte( msg, ( trunc + MSG_SMALL_FLOAT_BIAS ) >> MSG_SMALL_FLOAT_BITS );
+			trunc += MSG_SMALL_FLOAT_BIAS;
+			MSG_WriteBits( msg, trunc, MSG_SMALL_FLOAT_BITS );
+			MSG_WriteByte( msg, trunc >> MSG_SMALL_FLOAT_BITS );
 		} else {
 			MSG_WriteBit1( msg );
-			MSG_WriteLong( msg, *(const int *)( to + offset ) );
+			MSG_WriteLong( msg, *toF );
 		}
 		return;
 	}
 
-	if ( !*(const int *)( to + offset ) ) {
+	if ( !*toF ) {
 		MSG_WriteBit0( msg );
 		return;
 	}
 	MSG_WriteBit1( msg );
 
-	v = *(const int *)( to + offset );
+	v = *toF;
 	bits = field->bits > 0 ? field->bits : -field->bits;
 	lowBits = bits & 7;
 	if ( lowBits ) {
@@ -1063,7 +1066,7 @@ void MSG_WriteDeltaField( msg_t *msg, const byte *from, const byte *to, const ne
 		v >>= lowBits;
 	}
 	while ( bits ) {
-		MSG_WriteByte( msg, v & 0xFF );
+		MSG_WriteByte( msg, v );
 		v >>= 8;
 		bits -= 8;
 	}
