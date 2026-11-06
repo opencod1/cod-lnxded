@@ -293,11 +293,11 @@ unsigned short SL_GetLowercaseString( const char *text, unsigned char user ) {
 void SL_TransferRefToString( unsigned short handle, unsigned char usage ) {
 	scrStringEntry_t *entry = GetRefString( handle );
 
-	if ( entry->flags & usage ) {
+	if ( (char)entry->flags & usage ) {
 		entry->refCount--;
 		return;
 	}
-	entry->flags = (unsigned char)( entry->flags | usage );
+	entry->flags |= usage;
 }
 
 void SL_AddRefToString( unsigned short handle ) {

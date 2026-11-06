@@ -257,13 +257,11 @@ static int Com_SoundAliasChannelForName( const char *name ) {
 }
 
 static int Com_SoundAliasTypeForName( const char *name ) {
-	if ( name ) {
-		if ( !Q_stricmp( name, "streamed" ) ) {
-			return SND_TYPE_STREAMED;
-		}
-		if ( !Q_stricmp( name, "loaded" ) ) {
-			return SND_TYPE_LOADED;
-		}
+	if ( !Q_stricmp( name, "streamed" ) ) {
+		return SND_TYPE_STREAMED;
+	}
+	if ( !Q_stricmp( name, "loaded" ) ) {
+		return SND_TYPE_LOADED;
 	}
 
 	Com_Error( ERR_DROP,
@@ -273,13 +271,11 @@ static int Com_SoundAliasTypeForName( const char *name ) {
 }
 
 static byte Com_SoundAliasLoop( const char *value ) {
-	if ( value ) {
-		if ( !Q_stricmp( value, "looping" ) ) {
-			return qtrue;
-		}
-		if ( !Q_stricmp( value, "nonlooping" ) ) {
-			return qfalse;
-		}
+	if ( !Q_stricmp( value, "looping" ) ) {
+		return qtrue;
+	}
+	if ( !Q_stricmp( value, "nonlooping" ) ) {
+		return qfalse;
 	}
 
 	Com_Error( ERR_DROP,
@@ -347,8 +343,8 @@ static void Com_SoundAliasMasterSlave( const char *value, snd_aliasBuild_t *node
 	}
 }
 
-static void Com_LoadSoundAliasField( const char *value, int column, byte *seen,
-									 const char *sourceName, snd_aliasBuild_t *node ) {
+static void Com_LoadSoundAliasField( const char *sourceName, const char *value, int column, byte *seen,
+									 snd_aliasBuild_t *node ) {
 	float f;
 	int   i;
 
@@ -616,7 +612,7 @@ int Com_LoadSoundAliasFile( const char *sourceName, const char *csvPath,
 			i = 0;
 			for ( ;; ) {
 				if ( token[0] ) {
-					Com_LoadSoundAliasField( token, columnMap[i], seen, sourceName, &node );
+					Com_LoadSoundAliasField( sourceName, token, columnMap[i], seen, &node );
 				}
 				if ( ++i == columnCount ) {
 					break;
@@ -1404,7 +1400,7 @@ static void Com_ProcessSoundAliasFileLocalization( const char *filename, const c
 						column = columnMap[i];
 						strcpy( cells[column], token );
 						if ( token[0] ) {
-							Com_LoadSoundAliasField( token, column, seen, "", &node );
+							Com_LoadSoundAliasField( "", token, column, seen, &node );
 						}
 						if ( ++i == columnCount ) {
 							break;

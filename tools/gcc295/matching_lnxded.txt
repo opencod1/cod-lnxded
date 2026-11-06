@@ -99,6 +99,7 @@ botlib/l_precomp_mp.c:SourceWarning
 botlib/l_script_mp.c:EndOfScript
 botlib/l_script_mp.c:FreeScript
 botlib/l_script_mp.c:GetScriptFlags
+botlib/l_script_mp.c:LoadScriptFile
 botlib/l_script_mp.c:LoadScriptMemory
 botlib/l_script_mp.c:NumLinesCrossed
 botlib/l_script_mp.c:NumberValue
@@ -122,6 +123,7 @@ botlib/l_script_mp.c:PS_SkipUntilString
 botlib/l_script_mp.c:PS_UnreadLastToken
 botlib/l_script_mp.c:PS_UnreadToken
 botlib/l_script_mp.c:PunctuationFromNum
+botlib/l_script_mp.c:ReadSignedFloat
 botlib/l_script_mp.c:ReadSignedInt
 botlib/l_script_mp.c:ResetScript
 botlib/l_script_mp.c:ScriptError
@@ -226,6 +228,7 @@ qcommon/cm_world.c:CM_ClipSightTraceToEntities
 qcommon/cm_world.c:CM_GetPlaneNum
 qcommon/cm_world.c:CM_PointSightTraceToEntities
 qcommon/cm_world.c:CM_PointTraceToEntities
+qcommon/cm_world.c:CM_SightTraceStaticModels
 qcommon/cm_world.c:CM_SortNode
 qcommon/cmd.c:Cbuf_AddText
 qcommon/cmd.c:Cbuf_Execute
@@ -368,10 +371,12 @@ qcommon/msg_mp.c:MSG_ReadData
 qcommon/msg_mp.c:MSG_ReadDeltaArchivedEntity
 qcommon/msg_mp.c:MSG_ReadDeltaClient
 qcommon/msg_mp.c:MSG_ReadDeltaEntity
+qcommon/msg_mp.c:MSG_ReadDeltaHudElems
 qcommon/msg_mp.c:MSG_ReadDeltaKey
 qcommon/msg_mp.c:MSG_ReadDeltaKeyByte
 qcommon/msg_mp.c:MSG_ReadDeltaKeyFloat
 qcommon/msg_mp.c:MSG_ReadDeltaKeyShort
+qcommon/msg_mp.c:MSG_ReadDeltaStruct
 qcommon/msg_mp.c:MSG_ReadDeltaUsercmdKey
 qcommon/msg_mp.c:MSG_ReadKey
 qcommon/msg_mp.c:MSG_ReadLong
@@ -383,6 +388,7 @@ qcommon/msg_mp.c:MSG_WriteBigString
 qcommon/msg_mp.c:MSG_WriteBit0
 qcommon/msg_mp.c:MSG_WriteBit1
 qcommon/msg_mp.c:MSG_WriteBits
+qcommon/msg_mp.c:MSG_WriteBitsCompress
 qcommon/msg_mp.c:MSG_WriteByte
 qcommon/msg_mp.c:MSG_WriteData
 qcommon/msg_mp.c:MSG_WriteDeltaArchivedEntity
@@ -402,12 +408,16 @@ qcommon/net_chan_mp.c:NET_CompareAdr
 qcommon/net_chan_mp.c:NET_GetLoopPacket
 qcommon/net_chan_mp.c:NET_IsLocalAddress
 qcommon/net_chan_mp.c:NET_SendLoopPacket
+qcommon/net_chan_mp.c:NET_SendPacket
 qcommon/net_chan_mp.c:NET_StringToAdr
 qcommon/net_chan_mp.c:NetProf_AddPacket
 qcommon/net_chan_mp.c:NetProf_NewRecievePacket
 qcommon/net_chan_mp.c:NetProf_NewSendPacket
+qcommon/net_chan_mp.c:NetProf_PrepProfiling
 qcommon/net_chan_mp.c:Net_DumpProfile_f
 qcommon/net_chan_mp.c:Netchan_Init
+qcommon/net_chan_mp.c:Netchan_Process
+qcommon/net_chan_mp.c:Netchan_Setup
 qcommon/net_chan_mp.c:Netchan_Transmit
 qcommon/vm.c:VM_Call
 qcommon/vm.c:VM_Clear
@@ -507,6 +517,7 @@ script/scr_stringlist.cpp:SL_GetString___FPCcUci
 script/scr_stringlist.cpp:SL_Init__Fv
 script/scr_stringlist.cpp:SL_RemoveRefToStringOfLen__FUsUi
 script/scr_stringlist.cpp:SL_RemoveRefToString__FUs
+script/scr_stringlist.cpp:SL_TransferRefToString__FUsUc
 script/scr_stringlist.cpp:Scr_AllocString__FPCc
 script/scr_stringlist.cpp:Scr_SetString__FPUsUs
 script/scr_tempmemory.cpp:TempMalloc
@@ -882,6 +893,7 @@ universal/com_memory.c:Z_MallocInternal
 universal/com_sndalias.c:COM_WriteFinalStringEdFile
 universal/com_sndalias.c:Com_FinishBuildingSoundAlias
 universal/com_sndalias.c:Com_GetSubtitleStringEdReference
+universal/com_sndalias.c:Com_LoadSoundAliasField
 universal/com_sndalias.c:Com_SoundAliasChannelForName
 universal/com_sndalias.c:Com_SoundAliasChecksum
 universal/com_sndalias.c:Com_SoundAliasIndex

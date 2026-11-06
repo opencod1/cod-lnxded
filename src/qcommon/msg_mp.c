@@ -484,10 +484,8 @@ int MSG_WriteBitsCompress( const byte *datasrc, byte *buffdest, int bytecount ) 
 	int offset;
 
 	offset = 0;
-	while ( bytecount ) {
+	for ( ; bytecount; datasrc++, bytecount-- ) {
 		Huff_offsetTransmit( &msgHuff.compressor, *datasrc, buffdest, &offset );
-		datasrc++;
-		bytecount--;
 	}
 	return ( offset + 7 ) >> 3;
 }
@@ -827,8 +825,7 @@ void MSG_SetDefaultUserCmd( const byte *ps, usercmd_t *ucmd ) {
 	ucmd->weapon = (byte)psi[44];
 
 	for ( i = 0; i < 2; i++ ) {
-		ucmd->angles[i] = ( (int)( psf[48 + i] * 182.04445f )
-							- psi[18 + i] ) & 0xFFFF;
+		ucmd->angles[i] = (unsigned short)( (int)( psf[48 + i] * 182.04445f ) - psi[18 + i] );
 	}
 
 	if ( ( psi[3] & PMF_FOLLOW_ACTIVE ) == 0 ) {
@@ -1165,7 +1162,7 @@ void MSG_WriteDeltaClient( msg_t *msg, const byte *from, const byte *to, qboolea
 						  MSG_CLIENT_NUM_BITS, clientStateFields, qtrue );
 }
 
-void MSG_ReadDeltaField( const byte *from, msg_t *msg, byte *to,
+void MSG_ReadDeltaField( msg_t *msg, const byte *from, byte *to,
 						 const netField_t *field, qboolean print ) {
 	const int *fromF;
 	int *toF;
@@ -1207,7 +1204,10 @@ void MSG_ReadDeltaField( const byte *from, msg_t *msg, byte *to,
 		*toF = 0;
 		return;
 	}
-	bits = field->bits >= 0 ? field->bits : -field->bits;
+	bits = field->bits;
+	if ( bits < 0 ) {
+		bits = -bits;
+	}
 	lowBits = bits & 7;
 	v = lowBits ? (unsigned int)MSG_ReadBits( msg, lowBits ) : 0;
 	for ( bit = lowBits; bit < bits; bit += 8 ) {
@@ -1225,7 +1225,7 @@ void MSG_ReadDeltaFields( msg_t *msg, int numFields, const byte *from, byte *to,
 
 	if ( MSG_ReadBit( msg ) ) {
 		for ( i = 0; i < numFields; i++ ) {
-			MSG_ReadDeltaField( from, msg, to, &stateFields[i], qfalse );
+			MSG_ReadDeltaField( msg, from, to, &stateFields[i], qfalse );
 		}
 	} else {
 		for ( i = 0; i < numFields; i++ ) {
@@ -1270,7 +1270,7 @@ qboolean MSG_ReadDeltaStruct( msg_t *msg, const byte *from, byte *to, unsigned i
 	*(int *)to = (int)number;
 
 	for ( i = 0, field = stateFields; i < lastChanged; i++, field++ ) {
-		MSG_ReadDeltaField( from, msg, to, field, print );
+		MSG_ReadDeltaField( msg, from, to, field, print );
 	}
 	for ( i = lastChanged, field = &stateFields[lastChanged]; i < numFields; i++, field++ ) {
 		*(int *)( to + field->offset ) = *(const int *)( from + field->offset );
@@ -1338,7 +1338,7 @@ void MSG_ReadDeltaHudElems( msg_t *msg, const hudelem_t *from, hudelem_t *to, in
 		lastChanged = MSG_ReadBits( msg, MSG_HUD_LASTFIELD_BITS );
 
 		for ( i = 0; i <= lastChanged; i++ ) {
-			MSG_ReadDeltaField( (const byte *)&from[elem], msg, (byte *)&to[elem],
+			MSG_ReadDeltaField( msg, (const byte *)&from[elem], (byte *)&to[elem],
 								&msg_hudElemFields[i], qfalse );
 		}
 		for ( ; (unsigned int)i < MSG_HUDELEM_FIELDS; i++ ) {

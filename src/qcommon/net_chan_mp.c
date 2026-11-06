@@ -7,7 +7,7 @@ qboolean Sys_StringToAdr( const char *s, netadr_t *a );
 
 const char *NET_AdrToString( netadr_t a );
 void NET_SendPacket( netsrc_t sock, int length, const void *data, netadr_t to );
-void NET_SendLoopPacket( netsrc_t sock, int length, const void *data );
+void NET_SendLoopPacket( netsrc_t sock, int length, const void *data, netadr_t to );
 
 cvar_t  *showpackets;
 cvar_t  *showdrop;
@@ -52,18 +52,16 @@ extern byte svs[];
 #define NET_SHOWPROFILE_PACKETS   0x02
 
 void NetProf_PrepProfiling( netProfileInfo_t **pProfile ) {
-	int mode;
 
 	if ( net_profile->integer ) {
 		if ( !net_iProfilingOn ) {
 			if ( !com_sv_running->integer
 				 || ( com_cl_running->integer && net_profile->integer == 2 ) ) {
-				mode = 1;
+				net_iProfilingOn = 1;
 			} else {
-				mode = 2;
+				net_iProfilingOn = 2;
 			}
-			net_iProfilingOn = mode;
-			Com_Printf( "Net Profiling turned on: %s\n", netsrcString[mode - 1] );
+			Com_Printf( "Net Profiling turned on: %s\n", netsrcString[net_iProfilingOn - 1] );
 		}
 
 		if ( !*pProfile ) {
@@ -241,7 +239,7 @@ void Netchan_Init( int qport ) {
 	Cmd_AddCommand( "net_dumpprofile", Net_DumpProfile_f );
 }
 
-void Netchan_Setup( netchan_t *chan, netsrc_t sock, netadr_t adr, int qport ) {
+void Netchan_Setup( netsrc_t sock, netchan_t *chan, netadr_t adr, int qport ) {
 	memset( chan, 0, sizeof( netchan_t ) );
 
 	chan->sock = sock;
@@ -385,7 +383,7 @@ qboolean Netchan_Process( netchan_t *chan, msg_t *msg ) {
 		return qfalse;
 	}
 
-	chan->dropped = sequence - chan->incomingSequence - 1;
+	chan->dropped = sequence - ( chan->incomingSequence + 1 );
 	if ( chan->dropped > 0 && ( showdrop->integer || showpackets->integer ) ) {
 		Com_Printf( "%s:Dropped %i packets at %i\n",
 					NET_AdrToString( chan->remoteAddress ), chan->dropped,
@@ -542,7 +540,7 @@ qboolean    NET_GetLoopPacket( netsrc_t sock, netadr_t *net_from, msg_t *net_mes
 
 }
 
-void NET_SendLoopPacket( netsrc_t sock, int length, const void *data ) {
+void NET_SendLoopPacket( netsrc_t sock, int length, const void *data, netadr_t to ) {
 	loopback_t *loop;
 	int i;
 
@@ -560,13 +558,18 @@ void NET_SendPacket( netsrc_t sock, int length, const void *data, netadr_t to ) 
 	}
 
 	if ( to.type == NA_LOOPBACK ) {
-		NET_SendLoopPacket( sock, length, data );
+		NET_SendLoopPacket( sock, length, data, to );
 		return;
 	}
 
-	if ( to.type != NA_BAD && to.type != NA_BOT ) {
-		Sys_SendPacket( length, data, to );
+	if ( to.type == NA_BAD ) {
+		return;
 	}
+	if ( to.type == NA_BOT ) {
+		return;
+	}
+
+	Sys_SendPacket( length, data, to );
 }
 
 void NET_OutOfBandPrint( netsrc_t sock, netadr_t adr, const char *format, ... ) {

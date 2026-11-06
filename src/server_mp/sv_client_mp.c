@@ -19,7 +19,7 @@ void SV_UpdateServerCommandsToClient( client_t *client, msg_t *msg );
 void SV_SendMessageToClient( msg_t *msg, client_t *client );
 
 void Netchan_TransmitNextFragment( netchan_t *chan );
-void Netchan_Setup( netchan_t *chan, netsrc_t sock, netadr_t adr, int qport );
+void Netchan_Setup( netsrc_t sock, netchan_t *chan, netadr_t adr, int qport );
 qboolean NET_CompareAdr( netadr_t a, netadr_t b );
 qboolean NET_IsLocalAddress( netadr_t adr );
 
@@ -366,7 +366,7 @@ gotnewcl:
 	newcl->scriptId = Scr_AllocArray();
 	newcl->challenge = challengeNum;
 
-	Netchan_Setup( &newcl->netchan, NS_SERVER, from, qport );
+	Netchan_Setup( NS_SERVER, &newcl->netchan, from, qport );
 
 	Q_strncpyz( newcl->userinfo, userinfo, sizeof( newcl->userinfo ) );
 

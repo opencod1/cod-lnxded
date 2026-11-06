@@ -147,7 +147,7 @@ int     PS_SkipUntilString( script_t *script, char *string );
 void    PS_UnreadLastToken( script_t *script );
 void    PS_UnreadToken( script_t *script, token_t *token );
 char    PS_NextWhiteSpaceChar( script_t *script );
-double  ReadSignedFloat( script_t *script );
+long double ReadSignedFloat( script_t *script );
 signed long int ReadSignedInt( script_t *script );
 void    SetScriptFlags( script_t *script, int flags );
 int     GetScriptFlags( script_t *script );

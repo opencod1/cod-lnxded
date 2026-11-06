@@ -1051,9 +1051,9 @@ void StripSingleQuotes( char *string ) {
 // Returns:					-
 // Changes Globals:		-
 //============================================================================
-double ReadSignedFloat( script_t *script ) {
+long double ReadSignedFloat( script_t *script ) {
 	token_t token;
-	double sign = 1;
+	long double sign = 1.0;
 
 	PS_ExpectAnyToken( script, &token );
 	if ( !strcmp( token.string, "-" ) ) {
@@ -1200,18 +1200,15 @@ script_t *LoadScriptFile( const char *filename ) {
 
 	strcpy( script->filename, filename );          /* unbounded -- see above */
 	script->buffer = (char *) script + sizeof( script_t );
-	script->buffer[length]  = '\0';
-	script->script_p        = script->buffer;
-	script->lastscript_p    = script->buffer;
-	script->end_p           = script->buffer + length;
-	script->line            = 1;
-	script->lastline        = 1;
-	script->length          = length;
-	script->tokenavailable  = 0;
-
-	/* SetScriptPunctuations( script, NULL ) */
-	PS_CreatePunctuationTable( script, default_punctuations );
-	script->punctuations = default_punctuations;
+	script->buffer[length] = 0;
+	script->length = length;
+	script->script_p = script->buffer;
+	script->lastscript_p = script->buffer;
+	script->end_p = &script->buffer[length];
+	script->tokenavailable = 0;
+	script->line = 1;
+	script->lastline = 1;
+	SetScriptPunctuations( script, NULL );
 
 	FS_Read( script->buffer, length, f );
 	FS_FCloseFile( f );
