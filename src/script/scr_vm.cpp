@@ -98,7 +98,7 @@ extern int              scrVarPub_error_index;
 static __inline int Scr_ReadTsc( void ) {
 	int lo;
 
-	__asm__ __volatile__ ( "rdtsc" : "=a" ( lo ) : "d" ( lo ) );
+	__asm__ ( "rdtsc" : "=a" ( lo ) : "d" ( lo ) );
 	return lo;
 }
 #else
@@ -273,6 +273,8 @@ typedef void (*scrBuiltinMethod_t)( int entnum );
 	  ( out ) = vmI_; }
 
 /* VM_ReleaseInParams: the builtin's parameters, through scrVmPub_top */
+#define VM_RELEASE_TOP()    RemoveRefToValue__FP13VariableValue( scrVmPub_top )
+
 #define VM_RELEASE_IN_PARAMS() \
 	while ( scrVmPub_outparamcount ) { \
 		RemoveRefToValue__FP13VariableValue( scrVmPub_top ); \
@@ -443,16 +445,16 @@ bool CastInt( VariableValue *value ) {
 		n = atoi( SL_ConvertToString( handle ) );
 		value->u.intValue = n;
 
-		if ( n == 0 && !IsZero( SL_ConvertToString( handle ) ) ) {
-			scrVarPub_error_message =
-				va( "cannot cast \"%s\" to int", SL_ConvertToString( handle ) );
+		if ( n != 0 || IsZero( SL_ConvertToString( handle ) ) ) {
+			value->type = VAR_INTEGER;
 			SL_RemoveRefToString( handle );
-			value->type = VAR_UNDEFINED;
-			return qfalse;
+			return qtrue;
 		}
-		value->type = VAR_INTEGER;
+		scrVarPub_error_message =
+			va( "cannot cast \"%s\" to int", SL_ConvertToString( handle ) );
 		SL_RemoveRefToString( handle );
-		return qtrue;
+		value->type = VAR_UNDEFINED;
+		return qfalse;
 
 	}
 
@@ -480,16 +482,16 @@ bool CastFloat( VariableValue *value ) {
 		handle = value->u.stringValue;
 		value->u.floatValue = (float)atof( SL_ConvertToString( handle ) );
 
-		if ( value->u.floatValue == 0 && !IsZero( SL_ConvertToString( handle ) ) ) {
-			scrVarPub_error_message =
-				va( "cannot cast \"%s\" to float", SL_ConvertToString( handle ) );
+		if ( value->u.floatValue != 0 || IsZero( SL_ConvertToString( handle ) ) ) {
+			value->type = VAR_FLOAT;
 			SL_RemoveRefToString( handle );
-			value->type = VAR_UNDEFINED;
-			return qfalse;
+			return qtrue;
 		}
-		value->type = VAR_FLOAT;
+		scrVarPub_error_message =
+			va( "cannot cast \"%s\" to float", SL_ConvertToString( handle ) );
 		SL_RemoveRefToString( handle );
-		return qtrue;
+		value->type = VAR_UNDEFINED;
+		return qfalse;
 
 	}
 
@@ -604,73 +606,78 @@ static void UnmatchingTypesError( VariableValue *left, VariableValue *right ) {
  right->type = VAR_UNDEFINED;
 }
 
-bool CastWeakerPair(VariableValue *left, VariableValue *right) {
- int lt = left->type;
- int rt = right->type;
- const float *v;
- scrVmGlob_leftType = lt;
- scrVmGlob_rightType = rt;
- if (lt == rt) return 1;
-if (lt < rt) {
- switch(lt) {
- case VAR_STRING:
-  switch(rt) {
-  case VAR_INTEGER:
-   right->type = VAR_STRING;
-   right->u.stringValue = SL_GetStringForInt(right->u.intValue);
-   return 1;
-  case VAR_FLOAT:
-   right->type = VAR_STRING;
-   right->u.stringValue = SL_GetStringForFloat(right->u.floatValue);
-   return 1;
-  case VAR_VECTOR:
-   v = right->u.vectorValue;
-   right->type = VAR_STRING;
-   right->u.stringValue = SL_GetStringForVector(v);
-   RemoveRefToVector(v);
-   return 1;
-  }
- case VAR_FLOAT:
-  if (rt == VAR_INTEGER) {
-   right->type = VAR_FLOAT;
-   right->u.floatValue = (float)right->u.intValue;
-   return 1;
-  }
-  break;
- }
- UnmatchingTypesError(left,right); return 0;
-} else {
- switch(rt) {
- case VAR_STRING:
-  switch(lt) {
-  case VAR_INTEGER:
-   left->type = VAR_STRING;
-   left->u.stringValue = SL_GetStringForInt(left->u.intValue);
-   return 1;
-  case VAR_FLOAT:
-   left->type = VAR_STRING;
-   left->u.stringValue = SL_GetStringForFloat(left->u.floatValue);
-   return 1;
-  case VAR_VECTOR:
-   v = left->u.vectorValue;
-   left->type = VAR_STRING;
-   left->u.stringValue = SL_GetStringForVector(v);
-   RemoveRefToVector(v);
-   return 1;
-  }
- case VAR_FLOAT:
-  if (lt == VAR_INTEGER) {
-   left->type = VAR_FLOAT;
-   left->u.floatValue = (float)left->u.intValue;
-   return 1;
-  }
-  break;
- }
- UnmatchingTypesError(left,right); return 0;
-}
+bool CastWeakerPair( VariableValue *left, VariableValue *right ) {
+	int             leftType = left->type;
+	int             rightType = right->type;
+	const float    *v;
+
+	scrVmGlob_leftType = leftType;
+	scrVmGlob_rightType = rightType;
+	if ( leftType == rightType ) {
+		return 1;
+	}
+	if ( leftType < rightType ) {
+		switch ( leftType ) {
+		case VAR_STRING:
+			switch ( rightType ) {
+			case VAR_VECTOR:
+				v = right->u.vectorValue;
+				right->type = VAR_STRING;
+				right->u.stringValue = SL_GetStringForVector( v );
+				RemoveRefToVector( v );
+				return 1;
+			case VAR_FLOAT:
+				right->type = VAR_STRING;
+				right->u.stringValue = SL_GetStringForFloat( right->u.floatValue );
+				return 1;
+			case VAR_INTEGER:
+				right->type = VAR_STRING;
+				right->u.stringValue = SL_GetStringForInt( right->u.intValue );
+				return 1;
+			}
+			/* fall through */
+		case VAR_FLOAT:
+			if ( scrVmGlob_rightType == VAR_INTEGER ) {
+				right->type = VAR_FLOAT;
+				right->u.floatValue = (float)right->u.intValue;
+				return 1;
+			}
+			break;
+		}
+	} else {
+		switch ( rightType ) {
+		case VAR_STRING:
+			switch ( leftType ) {
+			case VAR_VECTOR:
+				v = left->u.vectorValue;
+				left->type = VAR_STRING;
+				left->u.stringValue = SL_GetStringForVector( v );
+				RemoveRefToVector( v );
+				return 1;
+			case VAR_FLOAT:
+				left->type = VAR_STRING;
+				left->u.stringValue = SL_GetStringForFloat( left->u.floatValue );
+				return 1;
+			case VAR_INTEGER:
+				left->type = VAR_STRING;
+				left->u.stringValue = SL_GetStringForInt( left->u.intValue );
+				return 1;
+			}
+			/* fall through */
+		case VAR_FLOAT:
+			if ( scrVmGlob_leftType == VAR_INTEGER ) {
+				left->type = VAR_FLOAT;
+				left->u.floatValue = (float)left->u.intValue;
+				return 1;
+			}
+			break;
+		}
+	}
+	UnmatchingTypesError( left, right );
+	return 0;
 }
 
-unsigned char CheckEquality( VariableValue *left, VariableValue *right ) {
+bool CheckEquality( VariableValue *left, VariableValue *right ) {
 	unsigned short  ls, rs;
 	const float    *lv, *rv;
 	float           d;
@@ -692,7 +699,7 @@ unsigned char CheckEquality( VariableValue *left, VariableValue *right ) {
 
 	case VAR_FLOAT:
 		left->type = VAR_INTEGER;
-		left->u.intValue = CM_Q_fabs( left->u.floatValue - right->u.floatValue ) < 0.000001f;
+		left->u.intValue = (float)fabs( left->u.floatValue - right->u.floatValue ) < 0.000001f;
 		return qtrue;
 
 	case VAR_STRING:
@@ -2074,8 +2081,8 @@ void VM_ArchiveStack( int count, const char *codePos, unsigned short thread,
 	scrVmGlob_funcCount--;
 	while ( count ) {
 		count--;
-		*out = (unsigned char)stackBase[1].type;
 		stackBase++;
+		*out = (unsigned char)stackBase->type;
 		if ( stackBase->type == VAR_CODEPOS ) {
 			scrVmGlob_funcCount--;
 		}
@@ -2093,13 +2100,14 @@ static void VM_TerminateStackInternal( unsigned short id, const VariableStackBuf
 	int                     count;
 	unsigned short          thread;
 	VariableUnion           u;
+	unsigned char           type;
 
 	RemoveVariable( id, SCR_NAME_STACK );
 	RemoveRefToObject( id );
 
 	count  = buf->valueCount;
 	thread = buf->thread;
-	p      = buf->values + SCR_STACK_ENTRY_SIZE * count;
+	p      = &buf->values[ SCR_STACK_ENTRY_SIZE * count ];
 
 	KillThread( thread );
 	RemoveRefToObject( thread );
@@ -2109,8 +2117,9 @@ static void VM_TerminateStackInternal( unsigned short id, const VariableStackBuf
 		memcpy( &u, p, 4 );
 		p--;
 		count--;
-		if ( *p != VAR_CODEPOS ) {
-			RemoveRefToValue( *p, u );
+		type = *p;
+		if ( type != VAR_CODEPOS ) {
+			RemoveRefToValue( type, u );
 		} else {
 			p -= 4;
 			memcpy( &u, p, 4 );
@@ -2136,7 +2145,7 @@ void VM_TerminateStack( unsigned short id ) {
 	RemoveRefToObject( id );
 }
 
-void VM_CancelNotify( unsigned short startLocalId, unsigned short notifyListId ) {
+void VM_CancelNotify( unsigned short notifyListId, unsigned short startLocalId ) {
 	unsigned short  name;
 	unsigned short  waitRoot;
 	unsigned short  bucket;
@@ -2144,8 +2153,8 @@ void VM_CancelNotify( unsigned short startLocalId, unsigned short notifyListId )
 	name = GetThreadNotifyName( startLocalId );
 	ClearThreadNotifyName( startLocalId );
 
-	waitRoot = scrVarNodes[ FindVariable( notifyListId, SCR_NAME_NOTIFY_LIST ) ].u.halfword.lo;
-	bucket   = scrVarNodes[ FindVariable( waitRoot, name ) ].u.halfword.lo;
+	waitRoot = FindObject( FindVariable( notifyListId, SCR_NAME_NOTIFY_LIST ) );
+	bucket   = FindObject( FindVariable( waitRoot, name ) );
 
 	RemoveObjectVariable( bucket, startLocalId );
 
@@ -2185,7 +2194,7 @@ void VM_Terminate( unsigned short id ) {
 	}
 
 	if ( waitEntry != 0 ) {
-		VM_CancelNotify( id, scrVarNodes[waitEntry].u.halfword.lo );
+		VM_CancelNotify( scrVarNodes[waitEntry].u.halfword.lo, id );
 		AddRefToObject( id );
 		RemoveObjectVariable( pauseBucket, id );
 		if ( GetArraySize( pauseBucket ) == 0 ) {
@@ -2383,10 +2392,10 @@ void Scr_NotifyId( unsigned short id, unsigned short name, unsigned int paramCou
 	int             savedType;
 	int             savedIn;
 
-	while (scrVmPub_outparamcount) { RemoveRefToValue( scrVmPub_top->type, scrVmPub_top->u ); --scrVmPub_top; --scrVmPub_outparamcount; }
+	while (scrVmPub_outparamcount) { VM_RELEASE_TOP(); --scrVmPub_top; --scrVmPub_outparamcount; }
 
 	base    = scrVmPub_top - paramCount;
-	savedIn = scrVmPub_inparamcount - (int)paramCount;
+	paramCount = scrVmPub_inparamcount - paramCount;
 
 	savedType  = base->type;
 	base->type = VAR_CODEPOS;
@@ -2399,7 +2408,7 @@ void Scr_NotifyId( unsigned short id, unsigned short name, unsigned int paramCou
 		RemoveRefToValue__FP13VariableValue( scrVmPub_top );
 		scrVmPub_top--;
 	}
-	scrVmPub_inparamcount = savedIn;
+	scrVmPub_inparamcount = paramCount;
 }
 
 void Scr_NotifyNum( int entnum, int classnum, unsigned short name,
@@ -2409,10 +2418,10 @@ void Scr_NotifyNum( int entnum, int classnum, unsigned short name,
 	int             savedType;
 	int             savedIn;
 
-	while (scrVmPub_outparamcount) { RemoveRefToValue( scrVmPub_top->type, scrVmPub_top->u ); --scrVmPub_top; --scrVmPub_outparamcount; }
+	while (scrVmPub_outparamcount) { VM_RELEASE_TOP(); --scrVmPub_top; --scrVmPub_outparamcount; }
 
 	base    = scrVmPub_top - paramCount;
-	savedIn = scrVmPub_inparamcount - (int)paramCount;
+	paramCount = scrVmPub_inparamcount - paramCount;
 
 	id = FindEntityId( entnum, classnum );
 	if ( id != 0 ) {
@@ -2427,7 +2436,7 @@ void Scr_NotifyNum( int entnum, int classnum, unsigned short name,
 		RemoveRefToValue__FP13VariableValue( scrVmPub_top );
 		scrVmPub_top--;
 	}
-	scrVmPub_inparamcount = savedIn;
+	scrVmPub_inparamcount = paramCount;
 }
 
 void VM_TerminateNotifyList( unsigned short id ) {
@@ -2437,15 +2446,15 @@ void VM_TerminateNotifyList( unsigned short id ) {
 	for ( ;; ) {
 		notifyListId = FindVariable( id, SCR_NAME_NOTIFY_LIST );
 		if ( !notifyListId ) {
-			break;
+			return;
 		}
 		notifyListId = FindNextSibling( FindObject( notifyListId ) );
 		if ( !notifyListId ) {
-			break;
+			return;
 		}
 		notifyListId = FindNextSibling( FindObject( notifyListId ) );
 		if ( !notifyListId ) {
-			break;
+			return;
 		}
 		startLocalId = GetVariableKeyObject( notifyListId );
 		AddRefToObject( startLocalId );
@@ -2579,7 +2588,7 @@ unsigned short VM_execute( unsigned short self, const char *codePos, int paramCo
 	int             savedIn;
 	int             savedType;
 
-	while (scrVmPub_outparamcount) { RemoveRefToValue( scrVmPub_top->type, scrVmPub_top->u ); --scrVmPub_top; --scrVmPub_outparamcount; }
+	while (scrVmPub_outparamcount) { VM_RELEASE_TOP(); --scrVmPub_top; --scrVmPub_outparamcount; }
 
 	base    = scrVmPub_top - paramCount;
 	savedIn = scrVmPub_inparamcount - paramCount;
@@ -2588,7 +2597,8 @@ unsigned short VM_execute( unsigned short self, const char *codePos, int paramCo
 	thread = AllocThread( self );
 
 	if (scrVmGlob_funcCount < SCR_VM_MAX_CALL_DEPTH) {
-	scrVmGlob_callStack[ scrVmGlob_funcCount++ ] = codePos;
+	scrVmGlob_callStack[ scrVmGlob_funcCount ] = codePos;
+	scrVmGlob_funcCount++;
 
 	savedType  = base->type;
 	base->type = VAR_CODEPOS;
@@ -2657,8 +2667,7 @@ void Scr_AddExecThread( int posOffset, int paramCount ) {
 		scrVmGlob_loopTick = Scr_ReadTsc();
 	}
 	Scr_IsInOpcodeMemory( SCR_PROGRAM_BASE + posOffset );
-	thread = VM_execute( scrVarPub_levelId, SCR_PROGRAM_BASE + posOffset, paramCount );
-	RemoveRefToObject( thread );
+	RemoveRefToObject( VM_execute( scrVarPub_levelId, SCR_PROGRAM_BASE + posOffset, paramCount ) );
 }
 
 void Scr_AddExecEntThreadNum( int entnum, int classnum, int posOffset, int paramCount ) {
@@ -2669,8 +2678,7 @@ void Scr_AddExecEntThreadNum( int entnum, int classnum, int posOffset, int param
 		scrVmGlob_loopTick = Scr_ReadTsc();
 	}
 	Scr_IsInOpcodeMemory( SCR_PROGRAM_BASE + posOffset );
-	thread = VM_execute( Scr_GetEntityId(entnum,classnum), SCR_PROGRAM_BASE + posOffset, paramCount );
-	RemoveRefToObject( thread );
+	RemoveRefToObject( VM_execute( Scr_GetEntityId(entnum,classnum), SCR_PROGRAM_BASE + posOffset, paramCount ) );
 }
 
 void Scr_FreeThread( unsigned short thread ) {
@@ -2851,9 +2859,7 @@ unsigned short Scr_GetConstString( unsigned int index ) SCR_RAISES {
 }
 
 const char *Scr_GetString( unsigned int index ) SCR_RAISES {
-	unsigned short handle = Scr_GetConstString( index );
-
-	return handle != 0 ? SCR_REFSTRING( handle )->text : NULL;
+	return SL_ConvertToString( Scr_GetConstString( index ) );
 }
 
 const char *Scr_GetDebugString( unsigned int index ) SCR_RAISES {
@@ -2901,9 +2907,7 @@ unsigned short Scr_GetConstIString( unsigned int index ) SCR_RAISES {
 }
 
 const char *Scr_GetIString( unsigned int index ) SCR_RAISES {
-	unsigned short handle = Scr_GetConstIString( index );
-
-	return handle != 0 ? SCR_REFSTRING( handle )->text : NULL;
+	return SL_ConvertToString( Scr_GetConstIString( index ) );
 }
 
 void Scr_GetVector( unsigned int index, float *vectorValue ) SCR_RAISES {
@@ -3053,17 +3057,22 @@ void Scr_MakeArray( void ) {
 }
 
 void Scr_AddArray( void ) {
+	unsigned short  id;
+
 	scrVmPub_top--;
 	scrVmPub_inparamcount--;
 
-	SetNewVariableValue( GetArrayVariable( scrVmPub_top->u.halfword.lo, GetArraySize( scrVmPub_top->u.halfword.lo ) ),
-						 scrVmPub_top + 1 );
+	id = GetArrayVariable( scrVmPub_top->u.halfword.lo, GetArraySize( scrVmPub_top->u.halfword.lo ) );
+	SetNewVariableValue( id, scrVmPub_top + 1 );
 }
 
 void Scr_AddArrayStringIndexed( unsigned short name ) {
+	unsigned short id;
+
 	scrVmPub_top--;
 	scrVmPub_inparamcount--;
-	SetNewVariableValue( GetVariable( scrVmPub_top->u.halfword.lo, name ), scrVmPub_top + 1 );
+	id = GetVariable( scrVmPub_top->u.halfword.lo, name );
+	SetNewVariableValue( id, scrVmPub_top + 1 );
 }
 
 void Scr_Error( const char *error ) SCR_RAISES {
@@ -3096,8 +3105,8 @@ void Scr_ObjectError( const char *error ) SCR_RAISES {
 
 __declspec(noinline) void SetEntityFieldValue__FUiiiP13VariableValue( unsigned int classnum, int entnum,
 												 int offset, VariableValue *value ) {
-	scrVmPub_top = value;
 	scrVmPub_outparamcount = 1;
+	scrVmPub_top = value;
 
 	Scr_SetObjectField( classnum, entnum, offset );
 
@@ -3119,7 +3128,9 @@ void GetEntityFieldValue__FUiiiP13VariableValue( unsigned int classnum, int entn
 }
 
 void Scr_SetDynamicEntityField( int entnum, int classnum, unsigned short name ) {
-	SetVariableFieldValue( GetVariableField( Scr_GetEntityId( entnum, classnum ), name ), scrVmPub_top );
+	unsigned short id = GetVariableField( Scr_GetEntityId( entnum, classnum ), name );
+
+	SetVariableFieldValue( id, scrVmPub_top );
 	scrVmPub_top--;
 	scrVmPub_inparamcount = 0;
 }

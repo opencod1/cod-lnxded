@@ -20,7 +20,7 @@ extern void *Hunk_AllocateTempMemoryHighInternal( int size );
 extern int   Hunk_ClearTempMemoryHigh( void );
 extern int   Hunk_CommitTempMemory( void );
 extern void  Scr_PrintPrevCodePos( const char *codePos, int offset );
-extern void  VM_CancelNotify( unsigned short startLocalId, unsigned short notifyListId );
+extern void  VM_CancelNotify( unsigned short notifyListId, unsigned short startLocalId );
 extern void  VM_TerminateNotifyList( unsigned short id );
 extern void  qsort_m( void *base, unsigned int count, unsigned int width,
 					  int ( __cdecl *compare )( const void *, const void * ) );
@@ -574,8 +574,7 @@ void KillThread( unsigned short id ) {
 
 			handle = FindVariableIndexInternal( bucket,
 					(unsigned int)waiter + VAR_NAME_OBJECT_BASE );
-			VM_CancelNotify( waiter,
-					VAR_OBJECTID( &scrVarNodes[ scrVarIndirections[handle].id ] ) );
+			VM_CancelNotify( VAR_OBJECTID( &scrVarNodes[ scrVarIndirections[handle].id ] ), waiter );
 
 			scrVarNodes[waiter].status =
 				( scrVarNodes[waiter].status & ~VAR_STATUS_TYPE_MASK ) | VAR_DEADTHREAD;
@@ -592,8 +591,7 @@ void KillThread( unsigned short id ) {
 		pauseSlot = FindObjectVariable( scrVarPub_pauseArrayId, self );
 		bucket    = VAR_OBJECTID( &scrVarNodes[pauseSlot] );
 
-		VM_CancelNotify( id,
-			VAR_OBJECTID( &scrVarNodes[ FindObjectVariable( bucket, id ) ] ) );
+		VM_CancelNotify( VAR_OBJECTID( &scrVarNodes[ FindObjectVariable( bucket, id ) ] ), id );
 
 		bucket = VAR_OBJECTID( &scrVarNodes[
 			FindObjectVariable( scrVarPub_pauseArrayId, self ) ] );
