@@ -327,7 +327,7 @@ extern void QDECL    CompileError2( const char *codePos, const char *format, ...
 extern unsigned short SL_TransferToCanonicalString( unsigned short handle );
 extern qboolean      Scr_LoadScript( const char *filename );
 
-extern qboolean      Scr_IsIdentifier( const char *name );
+extern bool Scr_IsIdentifier( const char *name );
 
 extern void         *Scr_GetFunction( const char **name, int *developerOnly );
 extern void         *Scr_GetMethod( const char **name, int *developerOnly );

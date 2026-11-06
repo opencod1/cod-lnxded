@@ -30,7 +30,12 @@ import lnxded_map as L
 OUT = os.path.join(M.OUT, "lnxded")
 FLAGS = "-O3 -DNDEBUG -DDEDICATED -fexceptions"
 SRC = os.path.join(M.REPO, "src")
-REAL_CXX = ("universal/stl_comdats.cpp", "script/scr_vm.cpp")
+# Retail's script and xanim files are C++ (bool returns, mangled names). The working build compiles most as C.
+REAL_CXX = ("universal/stl_comdats.cpp",
+            "script/scr_animtree.cpp", "script/scr_compiler.cpp", "script/scr_main.cpp", "script/scr_memorytree.cpp",
+            "script/scr_opcode.cpp", "script/scr_parser.cpp", "script/scr_parsetree.cpp", "script/scr_stringlist.cpp",
+            "script/scr_tempmemory.cpp", "script/scr_variable.cpp", "script/scr_vm.cpp",
+            "xanim/dobj.cpp", "xanim/xanim.cpp", "xanim/xmodel.cpp")
 BASELINE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "matching_lnxded.txt")
 # id's assembly: where retail has each one's .text. No .eh_frame, so it's compared as a whole.
 ASSEMBLY = {"unix/matha.s": 0x80c861c, "unix/snapvector.nasm": 0x80c8810}
@@ -54,7 +59,7 @@ def compile_one(src, flags):
     base = os.path.splitext(rel)[0].replace("/", "_")
     asm = os.path.join(OUT, base + ".s")
     obj = os.path.join(OUT, base + ".o")
-    lang = ["-xc"] if src.endswith(".cpp") and rel not in REAL_CXX else []
+    lang = (["-xc"] if rel not in REAL_CXX else ["-fpermissive"]) if src.endswith(".cpp") else []
     inc = ["-I" + os.path.join(SRC, "qcommon")]
     extra = ["-DGAMEDLL"] if rel in AS_IN_GAME else []
     r = subprocess.run([M.GCC] + flags.split() + extra + inc + lang + ["-S", src, "-o", asm], stderr=subprocess.PIPE, text=True)

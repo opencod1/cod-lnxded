@@ -463,7 +463,7 @@ void __cdecl DObjMeldModel_m( DObj *dobj )
     }
 }
 
-void __cdecl DObjGetHierarchyBits( int boneIndex, DObj *dobj, unsigned int *partBits )
+void __cdecl DObjGetHierarchyBits( DObj *dobj, int boneIndex, unsigned int *partBits )
 {
     const char              *traceRemap;
     const unsigned char     *parentPartDeltas;
@@ -642,7 +642,7 @@ int DObjSkelAreBonesUpToDate( DObj *dobj, const int *partBits )
     return 1;
 }
 
-void __cdecl DObjCalcSkel( const unsigned int *partBits, DObj *dobj )
+void __cdecl DObjCalcSkel( DObj *dobj, const unsigned int *partBits )
 {
     XAnimEvalStorage    *storage;
     unsigned int        *storageBits;

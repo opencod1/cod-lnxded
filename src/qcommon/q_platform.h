@@ -6,6 +6,10 @@
 #ifndef __Q_PLATFORM_H__
 #define __Q_PLATFORM_H__
 
+#ifndef __cplusplus
+typedef unsigned char bool;
+#endif
+
 #ifdef GAMEDLL
 #define LNXDED_GAME_LOCAL static
 #else

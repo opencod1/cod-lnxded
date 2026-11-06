@@ -25,7 +25,7 @@ qboolean Scr_IsInDeveloperOpcodeMemory( const char *pos ) {
 		? qtrue : qfalse;
 }
 
-qboolean Scr_IsIdentifier( const char *name ) {
+bool Scr_IsIdentifier( const char *name ) {
 	while ( *name ) {
 		if ( !isalnum( *name ) && *name != '_' ) {
 			return qfalse;
@@ -33,10 +33,6 @@ qboolean Scr_IsIdentifier( const char *name ) {
 		name++;
 	}
 	return qtrue;
-}
-
-qboolean Scr_IsIdentifier__FPCc( const char *name ) {
-	return (qboolean)Scr_IsIdentifier( name );
 }
 
 #ifdef __cplusplus

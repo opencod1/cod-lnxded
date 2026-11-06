@@ -95,10 +95,10 @@ extern void *Hunk_AllocXModelPrecache( unsigned int size );
 
 extern void DObjDumpInfo( void *dobj );
 extern int DObjCalcAnim( int dobj, void *partBits );
-extern void DObjCalcSkel( void *partBits, int dobj );
+extern void DObjCalcSkel( int dobj, void *partBits );
 extern int DObjFindPartIndex( int dobj, unsigned short nameHandle );
 extern unsigned short SL_FindLowercaseString( const char *s );
-extern int DObjGetHierarchyBits( int boneIndex, int dobj, void *partBits );
+extern int DObjGetHierarchyBits( int dobj, int boneIndex, void *partBits );
 extern int DObjMarkRotTransIndex( void *dobj, const unsigned char *partBits, int boneIndex );
 extern int DObjMarkControlRotTransIndex( void *dobj, const unsigned char *partBits, int boneIndex );
 extern int DObjUpdateServerInfo( void *dobj, float serverTime, int stopOnNotetrack );
@@ -567,7 +567,7 @@ int SV_DObjGetHierarchyBits_m( int entityNum, int boneIndex, int *partBits ) {
 	DObj_t  *obj;
 
 	obj = (DObj_t *)Com_GetServerDObj( entityNum );
-	return DObjGetHierarchyBits( boneIndex, (int)obj, partBits );
+	return DObjGetHierarchyBits( (int)obj, boneIndex, partBits );
 }
 
 int SV_DObjCalcAnim( int entityNum, void *partBits ) {
@@ -581,7 +581,7 @@ void SV_DObjCalcSkel( int entityNum, void *partBits ) {
 	DObj_t  *obj;
 
 	obj = (DObj_t *)Com_GetServerDObj( entityNum );
-	DObjCalcSkel( partBits, (int)obj );
+	DObjCalcSkel( (int)obj, partBits );
 }
 
 static int SV_DObjNumParts( int entityNum ) {

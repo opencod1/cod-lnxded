@@ -477,10 +477,14 @@ unsigned short Scr_CreateCanonicalFilename( const char *filename ) {
 	return SL_GetString_( canonical, 0, 7 );
 }
 
+#ifndef __cplusplus
 scrStringEntry_t *GetRefString__FUs( unsigned short handle ) {
 	return GetRefString( handle );
 }
+#endif
 
+#ifndef __cplusplus
 void CreateCanonicalFilename__FPcPCci( char *dest, const char *source, int maxLength ) {
 	CreateCanonicalFilename( dest, source, maxLength );
 }
+#endif

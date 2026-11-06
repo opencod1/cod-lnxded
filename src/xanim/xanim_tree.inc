@@ -7,7 +7,7 @@ void __cdecl DObjDisplayAnim(int **treeSlot)
     Com_Printf("NO TREE\n");
     return;
   }
-  XAnimDisplay(tree, 0, 0);
+  XAnimDisplay((XAnimTree *)tree, 0, 0);
   Com_Printf("\n");
 }
 

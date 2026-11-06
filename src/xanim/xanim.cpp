@@ -181,7 +181,7 @@ extern int ReadQuat( const short *packed, short *out );
 extern int ReadQuat2( const short *packed, short *out );
 #include "xanim_load.inc"
 
-XAnim *__cdecl XAnimAllocTree( int nodeCount, const char *name, void *(__cdecl *alloc)(int) )
+XAnim *__cdecl XAnimAllocTree( const char *name, int nodeCount, void *(__cdecl *alloc)(int) )
 {
     XAnim *tree = (XAnim *)alloc( 8 * nodeCount + 8 );
 

@@ -44,9 +44,7 @@ void SV_Netchan_Decode( client_t *client, byte *data, int length ) {
 									  & ( MAX_RELIABLE_COMMANDS - 1 )].command;
 
 	index = 0;
-	key = (byte)client->serverId
-		  ^ (byte)client->challenge
-		  ^ (byte)client->messageAcknowledge;
+	key = client->challenge ^ client->serverId ^ client->messageAcknowledge;
 
 	for ( i = 0 ; i < length ; i++, data++ ) {
 		if ( !string[index] ) {

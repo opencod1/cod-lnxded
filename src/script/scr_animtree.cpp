@@ -37,7 +37,7 @@ extern void __cdecl XAnimCheckSyncNodes_r( void *tree, int nodeIndex );
 
 extern void QDECL CompileError( unsigned int sourcePos, const char *format, ... );
 extern void QDECL CompileError2( const char *codePos, const char *format, ... );
-extern qboolean   Scr_IsIdentifier( const char *name );
+extern bool Scr_IsIdentifier( const char *name );
 extern qboolean   Scr_IsInOpcodeMemory( const char *pos );
 extern qboolean   Scr_IsInOpcodeBuffer_m( const char *pos );
 extern char      *Com_GetLastTokenPos( void );
@@ -74,7 +74,7 @@ typedef struct scrXAnim_s {
 extern void __cdecl XAnimSetLeafNode( const char *animName, scrXAnim_t *tree,
 									  unsigned short index );
 /* xanim/dobj.cpp */
-unsigned short *__cdecl XAnimSetParentNode( scrXAnim_t *tree, unsigned short index, int unused,
+void __cdecl XAnimSetParentNode( scrXAnim_t *tree, unsigned short index, int unused,
 									  unsigned short firstChildIndex, unsigned short childCount,
 									  unsigned short flags );
 

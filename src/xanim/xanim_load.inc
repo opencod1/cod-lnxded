@@ -546,7 +546,7 @@ void __cdecl XAnimSetLeafNode(const char *animName, XAnim *tree, unsigned __int1
   entry->u.leafAsset = result;
 }
 
-unsigned __int16 *__cdecl XAnimSetParentNode(
+void __cdecl XAnimSetParentNode(
         XAnim *tree,
         unsigned short index,
         int unused,
@@ -555,7 +555,6 @@ unsigned __int16 *__cdecl XAnimSetParentNode(
         unsigned short flags )
 {
     XAnimEntry     *entry  = &tree->entries[index];
-    unsigned short *result = (unsigned short *)entry;
     int             i;
 
     entry->childCount               = childCount;
@@ -567,5 +566,4 @@ unsigned __int16 *__cdecl XAnimSetParentNode(
 
         tree->entries[childSlot].parentIndex = index;
     }
-    return result;
 }

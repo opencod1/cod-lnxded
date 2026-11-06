@@ -465,12 +465,12 @@ void FreeValue( unsigned short id ) {
 	FreeValueInternal( &scrVarNodes[id] );
 }
 
-qboolean IsValidArrayIndex( unsigned int index ) {
-	return 0xFDFFFFu >= ( index + 0x7E0000u ) ? qtrue : qfalse;
+bool IsValidArrayIndex( unsigned int index ) {
+	return index + 0x7E0000u <= 0xFDFFFFu;
 }
 
 unsigned int GetInternalVariableIndex( unsigned int index ) {
-	return ( index - VAR_NAME_INDEX_BIAS ) & VAR_NAME_INDEX_MASK;
+	return ( index + VAR_NAME_INDEX_BIAS ) & VAR_NAME_INDEX_MASK;
 }
 
 unsigned short FindVariableIndexInternal( unsigned short parentId, unsigned int name ) {
@@ -1079,11 +1079,11 @@ unsigned short FindObject( unsigned short id ) {
 	return VAR_OBJECTID( &scrVarNodes[id] );
 }
 
-qboolean IsFieldObject( unsigned short id ) {
+bool IsFieldObject( unsigned short id ) {
 	VariableValueInternal *entryValue;
 
 	entryValue = &scrVarNodes[id];
-	return (qboolean)( ( entryValue->status & VAR_STATUS_TYPE_MASK ) < VAR_ARRAY );
+	return ( entryValue->status & VAR_STATUS_TYPE_MASK ) < VAR_ARRAY;
 }
 
 qboolean Scr_IsThreadAlive( unsigned short id ) {

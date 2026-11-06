@@ -327,7 +327,7 @@ unsigned short  FindArrayVariableIndex( unsigned short parentId, unsigned int in
 unsigned short  GetArrayVariableIndex( unsigned short parentId, unsigned int index );
 unsigned short  GetVariableField( unsigned short parentId, unsigned short name );
 void            ClearVariableField( unsigned short parentId, unsigned short name );
-qboolean        IsValidArrayIndex( unsigned int index );
+bool            IsValidArrayIndex( unsigned int index );
 unsigned int    GetInternalVariableIndex( unsigned int index );
 
 /* removal */
@@ -357,7 +357,7 @@ unsigned short  FindNextSibling( unsigned short id );
 unsigned short  GetObject( unsigned short id );
 unsigned short  GetArray( unsigned short id );
 unsigned short  FindObject( unsigned short id );
-qboolean        IsFieldObject( unsigned short id );
+bool            IsFieldObject( unsigned short id );
 qboolean        Scr_IsThreadAlive( unsigned short id );
 
 VariableValue  *GetVariableValueAddress( unsigned short id );
