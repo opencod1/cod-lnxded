@@ -642,6 +642,7 @@ script/scr_variable.cpp:Scr_FreeValue
 script/scr_variable.cpp:Scr_GetChecksum
 script/scr_variable.cpp:Scr_GetNumScriptVars
 script/scr_variable.cpp:Scr_GetOffset
+script/scr_variable.cpp:Scr_GetThreadUsage
 script/scr_variable.cpp:Scr_IsThreadAlive
 script/scr_variable.cpp:Scr_LoadShutdown
 script/scr_variable.cpp:Scr_RemoveClassMap
@@ -689,6 +690,7 @@ script/scr_vm.cpp:Scr_ErrorWithDialogMessage
 script/scr_vm.cpp:Scr_ExecEntThreadNum
 script/scr_vm.cpp:Scr_ExecThread
 script/scr_vm.cpp:Scr_FreeThread
+script/scr_vm.cpp:Scr_GetAnim
 script/scr_vm.cpp:Scr_GetBool
 script/scr_vm.cpp:Scr_GetConstIString
 script/scr_vm.cpp:Scr_GetConstString
@@ -714,13 +716,17 @@ script/scr_vm.cpp:Scr_ObjectError
 script/scr_vm.cpp:Scr_ParamError
 script/scr_vm.cpp:Scr_ResetTimeout
 script/scr_vm.cpp:Scr_RunCurrentThreads
+script/scr_vm.cpp:Scr_SetDynamicEntityField
 script/scr_vm.cpp:Scr_SetLoading
 script/scr_vm.cpp:Scr_SetTime
 script/scr_vm.cpp:Scr_Shutdown
+script/scr_vm.cpp:Scr_ShutdownSystem
 script/scr_vm.cpp:Scr_TerminalError
 script/scr_vm.cpp:SetEntityFieldValue__FUiiiP13VariableValue
 script/scr_vm.cpp:VM_CancelNotify
 script/scr_vm.cpp:VM_Execute
+script/scr_vm.cpp:VM_TerminateNotifyList
+script/scr_vm.cpp:VM_TerminateStack
 script/scr_vm.cpp:VM_execute
 script/scr_yacc.c:input
 script/scr_yacc.c:yy_create_buffer

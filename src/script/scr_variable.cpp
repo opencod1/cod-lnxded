@@ -2010,7 +2010,7 @@ float Scr_GetThreadUsage( const VariableStackBuffer *buf, float *endonUsage ) {
 	float           usage;
 
 	size  = buf->size;
-	pos   = (const char *)buf + SCR_STACKBUFFER_HEADER + SCR_STACKENTRY_SIZE * size;
+	pos   = (const char *)buf + SCR_STACKENTRY_SIZE * size + SCR_STACKBUFFER_HEADER;
 	usage = Scr_GetObjectUsage( buf->objectId );
 	*endonUsage = Scr_GetEndonUsage( buf->objectId );
 
