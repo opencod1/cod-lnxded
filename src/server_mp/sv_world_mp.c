@@ -86,14 +86,8 @@ extern gentity_t *SV_GentityNum( int num );
 extern svEntity_t *SV_SvEntityForGentity( gentity_t *gent );
 
 clipHandle_t SV_ClipHandleForEntity( gentity_t *gent ) {
-	int index;
-
 	if ( gent->r.bmodel ) {
-		index = gent->s.index;
-		if ( index < 0 || index >= CM_NumInlineModels() ) {
-			Com_Error( ERR_DROP, "\x15" "CM_InlineModel: bad number" );
-		}
-		return index;
+		return CM_InlineModel( gent->s.index );
 	}
 
 	if ( gent->r.svFlags & SVF_CAPSULE ) {
@@ -533,13 +527,13 @@ qboolean SV_ClipSightToEntity( sightclip_t *clip, svEntity_t *entity ) {
 		angles = vec3_origin;
 	}
 
-	if ( !CM_TransformedBoxSightTrace( 0, clip->start, clip->end,
+	if ( CM_TransformedBoxSightTrace( 0, clip->start, clip->end,
 									   clip->mins, clip->maxs, clipHandle,
 									   clip->contentmask, touch->r.currentOrigin, angles,
 									   clip->capsule ) ) {
-		return 0;
+		return -1;
 	}
-	return -1;
+	return 0;
 }
 
 qboolean SV_PointSightTraceToEntity( sightpointtrace_t *clip, svEntity_t *entity ) {
@@ -585,13 +579,13 @@ qboolean SV_PointSightTraceToEntity( sightpointtrace_t *clip, svEntity_t *entity
 		angles = vec3_origin;
 	}
 
-	if ( !CM_TransformedBoxSightTrace( 0, clip->start, clip->end,
+	if ( CM_TransformedBoxSightTrace( 0, clip->start, clip->end,
 									   vec3_origin, vec3_origin, clipHandle,
 									   clip->contentmask, touch->r.currentOrigin, angles,
 									   qfalse ) ) {
-		return 0;
+		return -1;
 	}
-	return -1;
+	return 0;
 }
 
 void SV_Trace( trace_t *results, const vec3_t start, const vec3_t mins,
@@ -769,7 +763,7 @@ void SV_SightTrace( int *hitOut, const vec3_t start, const vec3_t mins,
 		clip.expandedHalfSize[1] += 1.0f;
 		clip.expandedHalfSize[2] += 1.0f;
 
-		VectorAdd( mins, maxs, v );
+		VectorAdd( maxs, mins, v );
 		VectorScale( v, 0.5f, v );
 		VectorAdd( start, v, clip.start );
 		VectorAdd( end, v, clip.end );
@@ -823,10 +817,10 @@ int SV_SightTraceToEntity( const vec3_t start, const vec3_t mins,
 		angles = vec3_origin;
 	}
 
-	if ( !CM_TransformedBoxSightTrace( 0, start, end, mins, maxs, clipHandle,
+	if ( CM_TransformedBoxSightTrace( 0, start, end, mins, maxs, clipHandle,
 									   contentmask, origin, angles,
 									   capsule ) ) {
-		return 0;
+		return -1;
 	}
-	return -1;
+	return 0;
 }

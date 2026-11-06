@@ -883,6 +883,13 @@ server_mp/sv_net_chan_mp.c:SV_Netchan_UpdateProfileStats
 server_mp/sv_snapshot_mp.c:SV_GetClientArchiveTime
 server_mp/sv_snapshot_mp.c:SV_PrintServerCommandsForClient
 server_mp/sv_snapshot_mp.c:SV_UpdateServerCommandsToClient
+server_mp/sv_world_mp.c:SV_ClipHandleForEntity
+server_mp/sv_world_mp.c:SV_ClipMoveToEntity
+server_mp/sv_world_mp.c:SV_ClipSightToEntity
+server_mp/sv_world_mp.c:SV_PointContents
+server_mp/sv_world_mp.c:SV_PointSightTraceToEntity
+server_mp/sv_world_mp.c:SV_SightTrace
+server_mp/sv_world_mp.c:SV_SightTraceToEntity
 server_mp/sv_world_mp.c:SV_UnlinkEntity
 universal/com_files.c:FS_AddNonPackFileDirectory
 universal/com_files.c:FS_BuildOSPath
