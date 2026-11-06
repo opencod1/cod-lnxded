@@ -1786,8 +1786,9 @@ builtin_return:
 			if ( top->type == VAR_OBJECT ) {
 				if ( IsFieldObject( top->u.halfword.lo ) ) {
 					if ( top[-1].type == VAR_STRING ) {
-						short stringValue = top[-1].u.stringValue;
-						unsigned int idl;
+						do {
+						unsigned short stringValue = top[-1].u.stringValue;
+						unsigned short idl;
 
 						AddRefToObject( currentObject );
 						idl = AllocThread( currentObject );
@@ -1803,6 +1804,7 @@ builtin_return:
 						SetThreadNotifyName( idl, stringValue );
 						SL_RemoveRefToString( stringValue );
 						top -= 2;
+						} while ( 0 );
 						goto next_opcode;
 					}
 					Scr_Error( "first parameter of endof must evaluate to a string" );

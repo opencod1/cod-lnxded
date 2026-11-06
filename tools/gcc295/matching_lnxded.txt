@@ -720,6 +720,7 @@ script/scr_vm.cpp:Scr_Shutdown
 script/scr_vm.cpp:Scr_TerminalError
 script/scr_vm.cpp:SetEntityFieldValue__FUiiiP13VariableValue
 script/scr_vm.cpp:VM_CancelNotify
+script/scr_vm.cpp:VM_Execute
 script/scr_vm.cpp:VM_execute
 script/scr_yacc.c:input
 script/scr_yacc.c:yy_create_buffer
