@@ -350,6 +350,7 @@ qcommon/files.c:FS_SV_Rename
 qcommon/files.c:FS_SetRestrictions
 qcommon/files.c:FS_ShiftStr
 qcommon/files.c:FS_TouchFile_f
+qcommon/files.c:FS_idPak
 qcommon/files.c:Sys_ConcatenateFileLists
 qcommon/huffman.c:Huff_Compress
 qcommon/huffman.c:Huff_Decompress
@@ -448,6 +449,7 @@ script/scr_animtree.cpp:SetAnimCheck
 script/scr_compiler.cpp:AdjustFunctionAddresses
 script/scr_compiler.cpp:CompareCaseInfo
 script/scr_compiler.cpp:ConnectContinueStatements
+script/scr_compiler.cpp:EmitAnimation
 script/scr_compiler.cpp:EmitArrayExpressionListRef
 script/scr_compiler.cpp:EmitArrayExpressionRef
 script/scr_compiler.cpp:EmitArrayPrimitiveExpressionRef
@@ -456,6 +458,7 @@ script/scr_compiler.cpp:EmitBinaryEqualsOperatorExpression
 script/scr_compiler.cpp:EmitBoolAndExpression
 script/scr_compiler.cpp:EmitBoolOrExpression
 script/scr_compiler.cpp:EmitBreakStatement
+script/scr_compiler.cpp:EmitCall
 script/scr_compiler.cpp:EmitCallExpressionFieldObject
 script/scr_compiler.cpp:EmitCallExpressionRef
 script/scr_compiler.cpp:EmitCaseStatement
@@ -464,6 +467,7 @@ script/scr_compiler.cpp:EmitClearLocalVariable
 script/scr_compiler.cpp:EmitClearVariableExpression
 script/scr_compiler.cpp:EmitContinueStatement
 script/scr_compiler.cpp:EmitDecStatement
+script/scr_compiler.cpp:EmitDeveloperStatementList
 script/scr_compiler.cpp:EmitDeveloperThread
 script/scr_compiler.cpp:EmitDoWhileStatement
 script/scr_compiler.cpp:EmitEvalArrayRef
@@ -480,6 +484,7 @@ script/scr_compiler.cpp:EmitIfStatement
 script/scr_compiler.cpp:EmitIncStatement
 script/scr_compiler.cpp:EmitLocalVariable
 script/scr_compiler.cpp:EmitLocalVariableRef
+script/scr_compiler.cpp:EmitMethod
 script/scr_compiler.cpp:EmitNotifyStatement
 script/scr_compiler.cpp:EmitPostScriptFunction
 script/scr_compiler.cpp:EmitPostScriptFunctionPointer
@@ -492,6 +497,7 @@ script/scr_compiler.cpp:EmitSafeSetVariableField
 script/scr_compiler.cpp:EmitSafeSetWaittillVariableField
 script/scr_compiler.cpp:EmitStatement
 script/scr_compiler.cpp:EmitStatementList
+script/scr_compiler.cpp:EmitSwitchStatement
 script/scr_compiler.cpp:EmitThread
 script/scr_compiler.cpp:EmitThreadInternal
 script/scr_compiler.cpp:EmitVariableExpression
@@ -503,6 +509,7 @@ script/scr_compiler.cpp:Scr_InitDeveloperOpcodes__Fv
 script/scr_compiler.cpp:Scr_InsertDeveloperOpcodes__Fv
 script/scr_compiler.cpp:Scr_ShutdownDeveloperOpcodes__Fv
 script/scr_compiler.cpp:Scr_TransferStatementListToDeveloperBuffer
+script/scr_compiler.cpp:ScriptCompile
 script/scr_compiler.cpp:SpecifyThread
 script/scr_import.c:Scr_GetFunction
 script/scr_import.c:Scr_GetMethod
@@ -638,8 +645,10 @@ script/scr_variable.cpp:Scr_CopyEntityNum
 script/scr_variable.cpp:Scr_DumpScriptVariables
 script/scr_variable.cpp:Scr_FindField
 script/scr_variable.cpp:Scr_FreeEntityNum
+script/scr_variable.cpp:Scr_FreeGameVariable
 script/scr_variable.cpp:Scr_FreeValue
 script/scr_variable.cpp:Scr_GetChecksum
+script/scr_variable.cpp:Scr_GetEndonUsage
 script/scr_variable.cpp:Scr_GetNumScriptVars
 script/scr_variable.cpp:Scr_GetOffset
 script/scr_variable.cpp:Scr_GetThreadUsage
@@ -770,6 +779,7 @@ server_mp/sv_ccmds_mp.c:SV_ScriptUsage_f
 server_mp/sv_ccmds_mp.c:SV_Serverinfo_f
 server_mp/sv_ccmds_mp.c:SV_StringUsage_f
 server_mp/sv_ccmds_mp.c:SV_Systeminfo_f
+server_mp/sv_client_mp.c:SV_AddTestClient
 server_mp/sv_client_mp.c:SV_BeginDownload_f
 server_mp/sv_client_mp.c:SV_ClientCommand
 server_mp/sv_client_mp.c:SV_ClientEnterWorld
@@ -781,9 +791,11 @@ server_mp/sv_client_mp.c:SV_DoneDownload_f
 server_mp/sv_client_mp.c:SV_DropClient
 server_mp/sv_client_mp.c:SV_ExecuteClientMessage
 server_mp/sv_client_mp.c:SV_FreeClientScriptPers
+server_mp/sv_client_mp.c:SV_GetChallenge
 server_mp/sv_client_mp.c:SV_NextDownload_f
 server_mp/sv_client_mp.c:SV_ResetPureClient_f
 server_mp/sv_client_mp.c:SV_RetransmitDownload_f
+server_mp/sv_client_mp.c:SV_SendClientGameState
 server_mp/sv_client_mp.c:SV_StopDownload_f
 server_mp/sv_client_mp.c:SV_UpdateUserinfo_f
 server_mp/sv_client_mp.c:SV_UserinfoChanged
@@ -831,6 +843,7 @@ server_mp/sv_init_mp.c:SV_SetUserinfo
 server_mp/sv_init_mp.c:SV_Shutdown
 server_mp/sv_init_mp.c:SV_Startup
 server_mp/sv_main_mp.c:SVC_RemoteCommand
+server_mp/sv_main_mp.c:SV_AddServerCommand
 server_mp/sv_main_mp.c:SV_BotUserMove
 server_mp/sv_main_mp.c:SV_CheckPaused
 server_mp/sv_main_mp.c:SV_CheckTimeouts
@@ -841,6 +854,7 @@ server_mp/sv_main_mp.c:SV_GetClientScore
 server_mp/sv_main_mp.c:SV_MasterGameCompleteStatus
 server_mp/sv_main_mp.c:SV_MasterHeartbeat
 server_mp/sv_main_mp.c:SV_MasterShutdown
+server_mp/sv_main_mp.c:SV_SendServerCommand
 server_mp/sv_net_chan_mp.c:SV_Netchan_AddOOBProfilePacket
 server_mp/sv_net_chan_mp.c:SV_Netchan_Decode
 server_mp/sv_net_chan_mp.c:SV_Netchan_SendOOBPacket
@@ -853,6 +867,8 @@ server_mp/sv_snapshot_mp.c:SV_UpdateServerCommandsToClient
 server_mp/sv_world_mp.c:SV_UnlinkEntity
 universal/com_files.c:FS_AddNonPackFileDirectory
 universal/com_files.c:FS_CheckFileSystemStarted
+universal/com_files.c:FS_ClearDataForFiles
+universal/com_files.c:FS_ClearMemory
 universal/com_files.c:FS_ClearPakReferences
 universal/com_files.c:FS_ConditionalRestart
 universal/com_files.c:FS_ConvertPath
@@ -884,6 +900,7 @@ universal/com_files.c:FS_Restart
 universal/com_files.c:FS_ReturnPath
 universal/com_files.c:FS_Seek
 universal/com_files.c:FS_ShiftedStrStr
+universal/com_files.c:FS_Shutdown
 universal/com_files.c:FS_ShutdownServerPakNames
 universal/com_files.c:FS_ShutdownServerReferencedPaks
 universal/com_files.c:FS_TouchFile
@@ -1023,13 +1040,16 @@ universal/com_memory.c:Hunk_AllocInternal
 universal/com_memory.c:Hunk_AllocLowAlignInternal
 universal/com_memory.c:Hunk_AllocLowInternal
 universal/com_memory.c:Hunk_AllocateTempMemoryHighInternal
+universal/com_memory.c:Hunk_AllocateTempMemoryInternal
 universal/com_memory.c:Hunk_CheckHighMark
+universal/com_memory.c:Hunk_Clear
 universal/com_memory.c:Hunk_ClearTempMemory
 universal/com_memory.c:Hunk_ClearTempMemoryHigh
 universal/com_memory.c:Hunk_ClearToHighMark
 universal/com_memory.c:Hunk_ClearToHighTempMark
 universal/com_memory.c:Hunk_ClearToLowMark
 universal/com_memory.c:Hunk_ClearToLowTempMark
+universal/com_memory.c:Hunk_ClearToStart
 universal/com_memory.c:Hunk_CommitTempMemory
 universal/com_memory.c:Hunk_ConvertTempToPermLowInternal
 universal/com_memory.c:Hunk_FreeTempMemory
@@ -1152,6 +1172,7 @@ universal/q_shared.c:Swap_Init
 universal/q_shared.c:UnGetLeanFraction
 universal/q_shared.c:tv
 universal/q_shared.c:va
+universal/surfaceflags.c:Com_AddToString
 universal/surfaceflags.c:Com_SurfaceTypeFromName
 universal/surfaceflags.c:Com_SurfaceTypeToName
 unix/linux_common.c:Com_Memcpy
@@ -1253,6 +1274,7 @@ xanim/xanim.cpp:DObjUpdateClientInfo_m
 xanim/xanim.cpp:XAnimAllocRuntimeTree
 xanim/xanim.cpp:XAnimAllocTree
 xanim/xanim.cpp:XAnimBeginLoadFiles
+xanim/xanim.cpp:XAnimClearAnimChildSubtrees_m
 xanim/xanim.cpp:XAnimClearAnimNode_m
 xanim/xanim.cpp:XAnimClearAnimSubtree_m
 xanim/xanim.cpp:XAnimClearAnim_m

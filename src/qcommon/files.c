@@ -581,7 +581,7 @@ qboolean FS_idPak( const char *pak, const char *base ) {
 	}
 
 	strcpy( teststr, pak );
-	*( teststr + ( p - pak ) + 10 ) = '\0';
+	teststr[p - pak + 10] = '\0';
 	if ( FS_FilenameCompare( teststr, va( "%s/localized_", base ) ) ) {
 		return qfalse;
 	}

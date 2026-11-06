@@ -23,15 +23,15 @@ int Com_AddToString( const char *src, char *msg, int len, int maxlen, int mayAdd
 
 	addQuotes = 0;
 	if ( mayAddQuotes ) {
-		if ( src[0] ) {
+		if ( !src[0] ) {
+			addQuotes = 1;
+		} else {
 			for ( i = 0 ; i < maxlen - len && src[i] ; i++ ) {
 				if ( src[i] <= ' ' ) {
 					addQuotes = 1;
 					break;
 				}
 			}
-		} else {
-			addQuotes = 1;
 		}
 	}
 	if ( addQuotes && len < maxlen ) {

@@ -277,9 +277,9 @@ void __cdecl XAnimClearAnim_m( unsigned int *treePtr, int node, float blendTime 
 void __cdecl XAnimClearAnimChildSubtrees_m( unsigned int *treePtr, int node, float blendTime )
 {
   XAnimTree  *tree = (XAnimTree *)treePtr;
-  XAnimEntry *entry;
   int         childCount;
   int         i;
+  XAnimEntry *entry;
 
   if ( blendTime < 0.001f )
     blendTime = 0.0f;

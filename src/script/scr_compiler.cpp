@@ -14,6 +14,7 @@ typedef union sval_u {
 	unsigned int            stringValue;
 	int                     intValue;
 	unsigned int            sourcePosValue;
+	union sval_u           *node;
 } sval_u;
 
 #define SVAL_U( v )         ( *(sval_u *)&(v) )
@@ -49,7 +50,7 @@ typedef struct sval_stmtlist_s {
 #define SVAL_NODE( v )      ( (sval_t *)(v) )
 #define SVAL_LIST( v )      ( (sval_list_t *)(v) )
 #define SVAL_ENTRY( v )     ( (sval_entry_t *)(v) )
-#define SVAL_BLOCKLIST( v ) ( *(sval_stmtlist_t **)(v) )
+#define SVAL_BLOCKLIST( v ) ( (sval_stmtlist_t *)( (sval_u *)(v) )->node )
 
 enum {
 	SVAL_ASSIGNMENT_STATEMENT       = 0x02,
@@ -669,19 +670,15 @@ static void EmitClearArray( sval_pos_t arraySourcePos, sval_pos_t indexSourcePos
 }
 
 static void EmitAnimation( sval_u string, sval_u sourcePos ) {
-	char   *pos;
-	sval_u  name;
 	sval_u  src;
 
 	EmitOpcode( OP_GetAnimation, 1, LOCALDEPTH_NONE );
 	EmitInteger( -1 );
 	AddOpcodePos( sourcePos.sourcePosValue );
 
-	pos = (char *)scrCompileGlob_codePos;
-	name = string;
 	src = sourcePos;
-	Scr_EmitAnimation( pos, name.stringValue, src.sourcePosValue );
-	CompileRemoveRefToString( name.stringValue );
+	Scr_EmitAnimation( (char *)scrCompileGlob_codePos, string.stringValue, src.sourcePosValue );
+	CompileRemoveRefToString( string.stringValue );
 }
 
 static void EmitFieldVariable( sval_u objectNode, sval_u string, sval_u sourcePos ) {
@@ -1050,8 +1047,8 @@ static void EmitCall( sval_u callNode, sval_u args, bool bDropTop ) {
 	void           *function;
 	int             developerOnly;
 	int             savedChecksum;
-	unsigned int    callSourcePos;
 	void           *tempMark;
+	unsigned int    callSourcePos;
 	int             argCount;
 
 	builtinName = GetBuiltin( callNode );
@@ -1130,8 +1127,8 @@ static void EmitMethod( sval_u objectNode, sval_u callNode, sval_u args,
 	void           *method;
 	int             developerOnly;
 	int             savedChecksum;
-	unsigned int    callSourcePos;
 	void           *tempMark;
+	unsigned int    callSourcePos;
 	int             argCount;
 
 	builtinName = GetBuiltin( callNode );
@@ -2216,8 +2213,6 @@ static void EmitSwitchStatement( sval_u valueNode, sval_u bodyNode, sval_u sourc
 	scrCaseTableEntry_t    *table;
 	scrCaseRecord_t        *record;
 	int                     caseCount;
-	scrCaseTableEntry_t    *next;
-	int                     index;
 
 	caseAllowed    = scrCompileGlob_caseAllowed;
 	caseAllowedDev = scrCompileGlob_caseAllowedDev;
@@ -2240,7 +2235,8 @@ static void EmitSwitchStatement( sval_u valueNode, sval_u bodyNode, sval_u sourc
 		(unsigned char)( scrCompileGlob_codegenMode != SCR_CODEGEN_INTERN );
 	scrCompileGlob_caseList        = 0;
 	scrCompileGlob_breakAllowed    = 1;
-	scrCompileGlob_breakAllowedDev = scrCompileGlob_caseAllowedDev;
+	scrCompileGlob_breakAllowedDev =
+		(unsigned char)( scrCompileGlob_codegenMode != SCR_CODEGEN_INTERN );
 	scrCompileGlob_breakList       = 0;
 
 	EmitStatement( SVAL_ARG( bodyNode ) );
@@ -2258,10 +2254,11 @@ static void EmitSwitchStatement( sval_u valueNode, sval_u bodyNode, sval_u sourc
 	*(int *)tablePatch = (int)( (char *)table - tablePatch );
 
 	caseCount = 0;
-	for ( record = (scrCaseRecord_t *)scrCompileGlob_caseList;
-		  record; record = record->next ) {
+	record = (scrCaseRecord_t *)scrCompileGlob_caseList;
+	while ( record ) {
 		EmitInteger( (int)record->value );
 		EmitInteger( (int)record->codePos );
+		record = record->next;
 		caseCount++;
 	}
 
@@ -2269,9 +2266,7 @@ static void EmitSwitchStatement( sval_u valueNode, sval_u bodyNode, sval_u sourc
 	qsort( table, (unsigned int)caseCount, sizeof( scrCaseTableEntry_t ), CompareCaseInfo );
 
 	while ( caseCount > 1 ) {
-		caseCount--;
-		next = table + 1;
-		if ( table->value == next->value ) {
+		if ( table[0].value == table[1].value ) {
 			for ( record = (scrCaseRecord_t *)scrCompileGlob_caseList;
 				  record; record = record->next ) {
 				if ( record->value == table->value ) {
@@ -2279,7 +2274,8 @@ static void EmitSwitchStatement( sval_u valueNode, sval_u bodyNode, sval_u sourc
 				}
 			}
 		}
-		table = next;
+		caseCount--;
+		table++;
 	}
 
 	ConnectBreakStatements();
@@ -2689,7 +2685,6 @@ void ScriptCompile( sval_t parseTree, unsigned short currentFunctionRoot ) {
 	scrScriptLoad_t    *pendingLoads;
 	int                 pendingCount;
 	int                 index;
-	const char         *filename;
 
 	scrCompileGlob_currentFuncRoot = currentFunctionRoot;
 
@@ -2699,9 +2694,8 @@ void ScriptCompile( sval_t parseTree, unsigned short currentFunctionRoot ) {
 	scrCompileGlob_codegenMode    = SCR_CODEGEN_INTERN;
 	scrCompileGlob_bDeferredCheck = 0;
 
-	pendingCount = scrCompilePub_scriptCount;
-	pendingLoads = pendingCount
-		? (scrScriptLoad_t *)_alloca( pendingCount * sizeof( scrScriptLoad_t ) )
+	pendingLoads = scrCompilePub_scriptCount
+		? (scrScriptLoad_t *)_alloca( scrCompilePub_scriptCount * sizeof( scrScriptLoad_t ) )
 		: NULL;
 	scrCompileGlob_loadCursor = (int)pendingLoads;
 
@@ -2718,8 +2712,7 @@ void ScriptCompile( sval_t parseTree, unsigned short currentFunctionRoot ) {
 
 	pendingCount = scrCompilePub_scriptCount;
 	for ( index = 0; index < pendingCount; index++ ) {
-		filename = SL_ConvertToString( pendingLoads[index].filename );
-		if ( !Scr_LoadScript( filename ) ) {
+		if ( !Scr_LoadScript( SL_ConvertToString( pendingLoads[index].filename ) ) ) {
 			CompileError( pendingLoads[index].sourcePos,
 						  "Could not find script '%s'",
 						  SL_ConvertToString( pendingLoads[index].filename ) );

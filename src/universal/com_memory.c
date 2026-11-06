@@ -522,12 +522,21 @@ void Hunk_ClearToLowMark( void ) {
 	FS_ClearDataForFiles( low, high );
 }
 
-void Hunk_ClearToStart( void ) {
+static void Hunk_ClearData( void ) {
 	extern void XModelClearData( void *low, void *high );
 	extern void FS_ClearDataForFiles( void *lowEnd, void *highEnd );
-	extern void FS_ClearMemory( void );
-	char *high;
 	char *low;
+	char *high;
+
+	low = (char *) s_hunkData + HUNK_LOW_PERM;
+	high = (char *) s_hunkData + HUNK_TOTAL - HUNK_HIGH_PERM;
+
+	XModelClearData( low, high );
+	FS_ClearDataForFiles( low, high );
+}
+
+void Hunk_ClearToStart( void ) {
+	extern void FS_ClearMemory( void );
 
 	HUNK_LOW_MARK = 0;
 	HUNK_LOW_TEMPMARK = 0;
@@ -541,13 +550,7 @@ void Hunk_ClearToStart( void ) {
 
 	Com_Printf( "Hunk_Clear: reset the hunk ok\n" );
 
-	{
-		char *low = (char *) s_hunkData + HUNK_LOW_PERM;
-		char *high = (char *) s_hunkData + HUNK_TOTAL - HUNK_HIGH_PERM;
-
-		XModelClearData( low, high );
-		FS_ClearDataForFiles( low, high );
-	}
+	Hunk_ClearData();
 
 	FS_ClearMemory();
 }
@@ -639,6 +642,7 @@ int Hunk_CommitTempMemory( void ) {
 
 void *Hunk_AllocateTempMemoryInternal( int size ) {
 	int *header;
+	int *hdr;
 	int previousLowTemp;
 
 	if ( !s_hunkData ) {
@@ -652,16 +656,19 @@ void *Hunk_AllocateTempMemoryInternal( int size ) {
 	header = (int *) ( (char *) s_hunkData + HUNK_LOW_TEMP );
 	HUNK_LOW_TEMP += size;
 
-	if ( HUNK_HIGH_TEMP + HUNK_LOW_TEMP > HUNK_TOTAL ) {
+	if ( HUNK_LOW_TEMP + HUNK_HIGH_TEMP > HUNK_TOTAL ) {
 		Com_Meminfo_f();
 		Com_Error( ERR_DROP, "\x15" "Hunk_AllocateTempMemory: failed on %i, needs %i",
-				   size, HUNK_HIGH_TEMP + HUNK_LOW_TEMP - HUNK_TOTAL );
+				   size, HUNK_LOW_TEMP + HUNK_HIGH_TEMP - HUNK_TOTAL );
 	}
 
-	header[0] = 0x89537892;
-	header[1] = HUNK_LOW_TEMP - previousLowTemp;
+	hdr = header;
+	header = (int *) ( (char *) hdr + 16 );
 
-	return (char *) header + 16;
+	hdr[0] = 0x89537892;
+	hdr[1] = HUNK_LOW_TEMP - previousLowTemp;
+
+	return header;
 }
 
 void *Hunk_ReallocateTempMemory( int size ) {

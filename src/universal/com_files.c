@@ -1967,7 +1967,6 @@ void FS_ClearDataForFiles( void *lowEnd, void *highEnd ) {
 	fileInPack_t     *pakFile;
 	fs_dirFileList_t *list;
 	fs_dirFile_t     *entry;
-	fileData_t       *fd;
 	int i;
 
 	for ( search = fs_savedSearchpaths ; search ; search = search->next ) {
@@ -1980,9 +1979,8 @@ void FS_ClearDataForFiles( void *lowEnd, void *highEnd ) {
 					 (unsigned char *)pakFile->payload >= (unsigned char *)highEnd ) {
 					continue;
 				}
-				fd = (fileData_t *)&pakFile->basename;
 				if ( pakFile->clearCallback ) {
-					pakFile->clearCallback( fd );
+					pakFile->clearCallback( (fileData_t *)&pakFile->basename );
 					pakFile->clearCallback = NULL;
 				}
 				pakFile->payload = NULL;
@@ -2028,11 +2026,10 @@ static void FS_ShutdownSearchPaths( searchpath_t *paths ) {
 static void FS_ShutdownFileLists( fs_dirFileList_t *lists ) {
 	fs_dirFileList_t *next;
 
-	while ( lists ) {
+	for ( ; lists ; lists = next ) {
 		next = lists->next;
 		free( lists->buildBuffer );
 		free( lists );
-		lists = next;
 	}
 }
 

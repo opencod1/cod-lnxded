@@ -259,7 +259,11 @@ char *SV_ExpandNewlines( const char *string ) {
 		if ( *string == '\n' ) {
 			buf[l++] = '\\';
 			buf[l++] = 'n';
-		} else if ( *string != 20 && *string != 21 ) {
+		} else {
+			if ( *string == 20 || *string == 21 ) {
+				string++;
+				continue;
+			}
 			buf[l++] = *string;
 		}
 		string++;
@@ -351,6 +355,7 @@ void SV_CullIgnorableServerCommands( client_t *client ) {
 void SV_AddServerCommand( client_t *client, int isReliable, const char *cmd ) {
 	int i, j;
 	int replace;
+	int index;
 
 	if ( client->bIsTestClient ) {
 		return;
@@ -390,11 +395,11 @@ void SV_AddServerCommand( client_t *client, int isReliable, const char *cmd ) {
 		cmd = "w \"EXE_SERVERCOMMANDOVERFLOW\"";
 	}
 
-	replace = client->reliableSequence & ( MAX_RELIABLE_COMMANDS - 1 );
-	MSG_WriteReliableCommandToBuffer( cmd, client->reliableCommands[replace].command,
-									  sizeof( client->reliableCommands[replace].command ) );
-	client->reliableCommands[replace].cmdTime = svs.time;
-	client->reliableCommands[replace].cmdType = isReliable;
+	index = client->reliableSequence & ( MAX_RELIABLE_COMMANDS - 1 );
+	MSG_WriteReliableCommandToBuffer( cmd, client->reliableCommands[index].command,
+									  sizeof( client->reliableCommands[index].command ) );
+	client->reliableCommands[index].cmdTime = svs.time;
+	client->reliableCommands[index].cmdType = isReliable;
 }
 
 void QDECL SV_SendServerCommand( client_t *client, int isReliable, const char *fmt, ... ) {

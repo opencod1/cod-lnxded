@@ -59,6 +59,7 @@ void SV_GetChallenge( netadr_t from ) {
 	int oldestTime;
 	challenge_t *challenge;
 	cvar_t      *var;
+	int allowAnonymous;
 	char gameName[MAX_INFO_STRING];
 
 	oldest = 0;
@@ -134,12 +135,14 @@ void SV_GetChallenge( netadr_t from ) {
 
 		Com_DPrintf( "sending getIpAuthorize for %s\n", NET_AdrToString( from ) );
 
+		allowAnonymous = Cvar_Get( "sv_allowAnonymous", "0", CVAR_SERVERINFO )->integer;
+
 		NET_OutOfBandPrint( NS_SERVER, svs.authorizeAddress,
 							"getIpAuthorize %i %i.%i.%i.%i %s %i",
 							svs.challenges[i].challenge,
 							from.ip[0], from.ip[1], from.ip[2], from.ip[3],
 							gameName,
-							Cvar_Get( "sv_allowAnonymous", "0", CVAR_SERVERINFO )->integer );
+							allowAnonymous );
 	}
 }
 
@@ -482,7 +485,7 @@ void SV_DelayDropClient( client_t *cl, const char *reason ) {
 void SV_SendClientGameState( client_t *client ) {
 	int start;
 	entityState_t nullstate;
-	svEntity_t     *svEnt;
+	entityState_t *base;
 	msg_t msg;
 	byte msgBuffer[MAX_MSGLEN];
 
@@ -517,13 +520,13 @@ void SV_SendClientGameState( client_t *client ) {
 
 	memset( &nullstate, 0, sizeof( nullstate ) );
 	for ( start = 0 ; start < MAX_GENTITIES ; start++ ) {
-		svEnt = &sv.svEntities[start];
-		if ( !svEnt->baseline.number ) {
+		base = &sv.svEntities[start].baseline;
+		if ( !base->number ) {
 			continue;
 		}
 		MSG_WriteByte( &msg, svc_baseline );
 		MSG_WriteDeltaEntity( &msg, (const byte *)&nullstate,
-							  (const byte *)&svEnt->baseline, qtrue );
+							  (const byte *)base, qtrue );
 	}
 
 	MSG_WriteByte( &msg, svc_EOF );
@@ -1130,8 +1133,7 @@ int SV_AddTestClient( void ) {
 	netadr_t adr;
 	usercmd_t cmd;
 
-	cl = svs.clients;
-	for ( i = 0 ; i < sv_maxclients->integer ; i++, cl++ ) {
+	for ( i = 0, cl = svs.clients ; i < sv_maxclients->integer ; i++, cl++ ) {
 		if ( cl->state == CS_FREE ) {
 			break;
 		}
@@ -1153,8 +1155,7 @@ int SV_AddTestClient( void ) {
 	sv_testClientCounter++;
 	SV_DirectConnect( adr );
 
-	cl = svs.clients;
-	for ( i = 0 ; i < sv_maxclients->integer ; i++, cl++ ) {
+	for ( i = 0, cl = svs.clients ; i < sv_maxclients->integer ; i++, cl++ ) {
 		if ( cl->state == CS_FREE ) {
 			continue;
 		}

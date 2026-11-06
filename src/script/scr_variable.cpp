@@ -1981,14 +1981,11 @@ void AddSaveObject( unsigned short id ) {
 }
 
 float Scr_GetEndonUsage( unsigned short id ) {
-	unsigned short handle;
 	unsigned short node;
 
-	handle = FindVariableIndexInternal( scrVarPub_pauseArrayId,
-										id + VAR_NAME_OBJECT_BASE );
-	node = scrVarIndirections[handle].id;
+	node = FindVariable( scrVarPub_pauseArrayId, id + VAR_NAME_OBJECT_BASE );
 	if ( node ) {
-		return Scr_GetObjectUsage( VAR_OBJECTID( &scrVarNodes[node] ) );
+		return Scr_GetObjectUsage( FindObject( node ) );
 	}
 	return 0.0f;
 }
@@ -2424,7 +2421,11 @@ void __cdecl Scr_FreeGameVariable( int bComplete ) {
 		scrVarPub_gameId.handle = 0;
 		return;
 	}
-	Scr_MakeValuePrimitive( FindObject( scrVarPub_gameId.handle ) );
+	{
+		unsigned int object = FindObject( scrVarPub_gameId.handle );
+
+		Scr_MakeValuePrimitive( object );
+	}
 }
 
 void Scr_GetChecksum( unsigned int *out ) {
