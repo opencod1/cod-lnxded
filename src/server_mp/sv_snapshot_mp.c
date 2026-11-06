@@ -113,11 +113,8 @@ static void SV_EmitPacketEntities( int from_num_entities, int from_first_entity,
 	newindex = 0;
 	oldindex = 0;
 
-	while ( 1 ) {
+	while ( newindex < to_num_entities || oldindex < from_num_entities ) {
 		if ( newindex >= to_num_entities ) {
-			if ( oldindex >= from_num_entities ) {
-				break;
-			}
 			newnum = 9999;
 		} else {
 			newent = &svs.snapshotEntities[( to_first_entity + newindex )
@@ -172,11 +169,8 @@ static void SV_EmitPacketClients( int from_num_clients, int from_first_client,
 	newindex = 0;
 	oldindex = 0;
 
-	while ( 1 ) {
+	while ( newindex < to_num_clients || oldindex < from_num_clients ) {
 		if ( newindex >= to_num_clients ) {
-			if ( oldindex >= from_num_clients ) {
-				break;
-			}
 			newnum = 9999;
 		} else {
 			newclient = (const byte *)svs.snapshotClients
@@ -308,21 +302,22 @@ void SV_UpdateServerCommandsToClient( client_t *client, msg_t *msg ) {
 	client->reliableSent = client->reliableSequence;
 }
 
-void SV_UpdateServerCommandsToClient_PreventOverflow( msg_t *msg, client_t *client,
+void SV_UpdateServerCommandsToClient_PreventOverflow( client_t *client, msg_t *msg,
 													  int maxSize ) {
 	int i;
-	const char  *cmd;
+	int index;
 
-	for ( i = client->reliableAcknowledge + 1 ; i <= client->reliableSequence ; i++ ) {
-		cmd = client->reliableCommands[i & ( MAX_RELIABLE_COMMANDS - 1 )].command;
+	i = client->reliableAcknowledge;
+	while ( ++i <= client->reliableSequence ) {
+		index = i & ( MAX_RELIABLE_COMMANDS - 1 );
 
-		if ( msg->cursize + (int)strlen( cmd ) + 6 >= maxSize ) {
+		if ( msg->cursize + (int)strlen( client->reliableCommands[index].command ) + 6 >= maxSize ) {
 			break;
 		}
 
 		MSG_WriteByte( msg, svc_serverCommand );
 		MSG_WriteLong( msg, i );
-		MSG_WriteString( msg, cmd );
+		MSG_WriteString( msg, client->reliableCommands[index].command );
 	}
 
 	i--;
@@ -337,7 +332,8 @@ void SV_PrintServerCommandsForClient( client_t *client ) {
 	Com_Printf( "-- Unacknowledged Server Commands for client %i:%s --\n",
 				(int)( client - svs.clients ), client->name );
 
-	for ( i = client->reliableAcknowledge + 1 ; i <= client->reliableSequence ; i++ ) {
+	i = client->reliableAcknowledge;
+	while ( ++i <= client->reliableSequence ) {
 		Com_Printf( "cmd %5d: %8d: %s\n", i,
 					client->reliableCommands[i & ( MAX_RELIABLE_COMMANDS - 1 )].cmdTime,
 					client->reliableCommands[i & ( MAX_RELIABLE_COMMANDS - 1 )].command );
@@ -1117,7 +1113,7 @@ void SV_SendClientSnapshot( client_t *cl ) {
 
 			MSG_Init( &msg, msgBuffer, sizeof( msgBuffer ) );
 			MSG_WriteLong( &msg, cl->lastClientCommand );
-			SV_UpdateServerCommandsToClient_PreventOverflow( &msg, cl, MAX_MSGLEN );
+			SV_UpdateServerCommandsToClient_PreventOverflow( cl, &msg, MAX_MSGLEN );
 			MSG_WriteByte( &msg, svc_EOF );
 		}
 

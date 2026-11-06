@@ -890,6 +890,7 @@ server_mp/sv_net_chan_mp.c:SV_Netchan_UpdateProfileStats
 server_mp/sv_snapshot_mp.c:SV_GetClientArchiveTime
 server_mp/sv_snapshot_mp.c:SV_PrintServerCommandsForClient
 server_mp/sv_snapshot_mp.c:SV_UpdateServerCommandsToClient
+server_mp/sv_snapshot_mp.c:SV_WriteSnapshotToClient
 server_mp/sv_world_mp.c:SV_ClipHandleForEntity
 server_mp/sv_world_mp.c:SV_ClipMoveToEntity
 server_mp/sv_world_mp.c:SV_ClipSightToEntity
