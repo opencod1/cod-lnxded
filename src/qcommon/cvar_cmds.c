@@ -231,7 +231,7 @@ void Cvar_WriteDefaults( fileHandle_t f ) {
 	char buffer[1024];
 
 	for ( var = cvar_vars ; var ; var = var->next ) {
-		if ( var->name && Q_stricmp( var->name, "cl_cdkey" ) == 0 ) {
+		if ( Q_stricmp( var->name, "cl_cdkey" ) == 0 ) {
 			continue;
 		}
 		if ( var->flags & ( CVAR_ROM | CVAR_USER_CREATED | CVAR_CHEAT | CVAR_UNSAFE ) ) {

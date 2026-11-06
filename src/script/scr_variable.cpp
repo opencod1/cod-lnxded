@@ -1577,8 +1577,12 @@ void WriteByte( unsigned char value ) {
 	*(unsigned char *)TempMalloc( 1 ) = value;
 }
 
-char ReadByte( void ) {
-	return *(unsigned char *)scrSave_readPos++;
+unsigned char ReadByte( void ) {
+	unsigned char  *pos = (unsigned char *)scrSave_readPos;
+	unsigned char   value = *pos;
+
+	scrSave_readPos = (char *)( pos + 1 );
+	return value;
 }
 
 void WriteShort( unsigned short value ) {

@@ -189,7 +189,6 @@ winding_t *BaseWindingForPlane( const vec3_t normal, vec_t dist ) {
 	VectorScale( vright, WINDING_HUGE, vright );
 
 	w = AllocWinding( 4 );
-	w->numpoints = 4;
 
 	VectorSubtract( org, vright, w->p[0] );
 	VectorAdd( w->p[0], vup, w->p[0] );
@@ -203,6 +202,7 @@ winding_t *BaseWindingForPlane( const vec3_t normal, vec_t dist ) {
 	VectorSubtract( org, vright, w->p[3] );
 	VectorSubtract( w->p[3], vup, w->p[3] );
 
+	w->numpoints = 4;
 	return w;
 }
 

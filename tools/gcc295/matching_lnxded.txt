@@ -179,6 +179,7 @@ qcommon/cm_patch.c:CM_TransposeGrid
 qcommon/cm_patch.c:CM_ValidateFacet
 qcommon/cm_polylib.c:AddWindingToConvexHull
 qcommon/cm_polylib.c:AllocWinding
+qcommon/cm_polylib.c:BaseWindingForPlane
 qcommon/cm_polylib.c:ChopWinding
 qcommon/cm_polylib.c:CopyWinding
 qcommon/cm_polylib.c:FreeWinding
@@ -194,6 +195,8 @@ qcommon/cm_staticmodel.c:CM_Hunk_AllocXModel
 qcommon/cm_staticmodel.c:CM_Hunk_AllocXModelMesh
 qcommon/cm_terrain.c:CM_PositionTestInTerrainCollide
 qcommon/cm_terrain.c:CM_SightTraceThroughTerrainCollide
+qcommon/cm_terrain.c:CM_TraceSquareThroughTerrainCollide
+qcommon/cm_terrain.c:CM_TraceThroughTerrainCollide
 qcommon/cm_test.c:CM_AreasConnected
 qcommon/cm_test.c:CM_BoxBrushes
 qcommon/cm_test.c:CM_BoxLeafnums
@@ -327,6 +330,7 @@ qcommon/cvar_cmds.c:Cvar_VariableIntegerValue
 qcommon/cvar_cmds.c:Cvar_VariableString
 qcommon/cvar_cmds.c:Cvar_VariableStringBuffer
 qcommon/cvar_cmds.c:Cvar_VariableValue
+qcommon/cvar_cmds.c:Cvar_WriteDefaults
 qcommon/cvar_cmds.c:Cvar_WriteVariables
 qcommon/cvar_cmds.c:SV_SetConfig
 qcommon/files.c:FS_AddCommands
@@ -610,6 +614,7 @@ script/scr_variable.cpp:GetVariableValueAddress
 script/scr_variable.cpp:IsFieldObject
 script/scr_variable.cpp:IsValidArrayIndex
 script/scr_variable.cpp:ReadBuffer
+script/scr_variable.cpp:ReadByte
 script/scr_variable.cpp:ReadCodepos
 script/scr_variable.cpp:ReadFloat
 script/scr_variable.cpp:ReadGameEntry__Fv
@@ -857,6 +862,7 @@ universal/com_files.c:FS_LanguageHasAssets
 universal/com_files.c:FS_ListFiles
 universal/com_files.c:FS_LoadStack
 universal/com_files.c:FS_PakIsPure
+universal/com_files.c:FS_Printf
 universal/com_files.c:FS_Read
 universal/com_files.c:FS_Remove
 universal/com_files.c:FS_ResetFiles
@@ -867,6 +873,8 @@ universal/com_files.c:FS_ShiftedStrStr
 universal/com_files.c:FS_ShutdownServerPakNames
 universal/com_files.c:FS_ShutdownServerReferencedPaks
 universal/com_files.c:FS_TouchFile
+universal/com_files.c:FS_Write
+universal/com_files.c:FS_WriteFile
 universal/com_files.c:FS_filelength
 universal/com_math.c:AddPointToBounds
 universal/com_math.c:AngleDelta

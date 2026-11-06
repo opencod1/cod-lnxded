@@ -541,10 +541,13 @@ void Hunk_ClearToStart( void ) {
 
 	Com_Printf( "Hunk_Clear: reset the hunk ok\n" );
 
-	low = (char *) s_hunkData + HUNK_LOW_PERM;
-	high = (char *) s_hunkData + HUNK_TOTAL - HUNK_HIGH_PERM;
-	XModelClearData( low, high );
-	FS_ClearDataForFiles( low, high );
+	{
+		char *low = (char *) s_hunkData + HUNK_LOW_PERM;
+		char *high = (char *) s_hunkData + HUNK_TOTAL - HUNK_HIGH_PERM;
+
+		XModelClearData( low, high );
+		FS_ClearDataForFiles( low, high );
+	}
 
 	FS_ClearMemory();
 }

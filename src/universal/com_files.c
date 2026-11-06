@@ -908,12 +908,15 @@ int FS_Write( const void *buffer, int len, fileHandle_t f ) {
 		block = remaining;
 		written = fwrite( buf, 1, block, file );
 		if ( written == 0 ) {
-			if ( tries ) {
+			if ( !tries ) {
+				tries = 1;
+			} else {
 				Com_Printf( "FS_Write: 0 bytes written\n" );
 				return 0;
 			}
-			tries = 1;
-		} else if ( written == -1 ) {
+		}
+
+		if ( written == -1 ) {
 			Com_Printf( "FS_Write: -1 bytes written\n" );
 			return 0;
 		}

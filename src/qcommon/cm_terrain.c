@@ -851,11 +851,11 @@ void __cdecl CM_TraceSquareThroughTerrainCollide(traceWork_t *tw, void *tc)
 		Com_DPrintf( "^1Box collision on terrain currently being faked with capsule collision\n" );
 	}
 
+	tw->sphere.use = 1;
 	savedStartZ = tw->start[2];
 	savedEndZ = tw->end[2];
 	savedRadius = tw->sphere.radius;
 
-	tw->sphere.use = 1;
 	tw->sphere.radius = tw->maxs[0];
 
 	CM_TraceSphereThroughTerrainCollide( tw, tc );
