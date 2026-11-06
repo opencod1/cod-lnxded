@@ -4,6 +4,11 @@ extern "C" {
 
 #include "../qcommon/qcommon.h"
 
+#ifdef __cplusplus
+class ScriptErrorClass { };
+#define SCR_RAISES              throw ( ScriptErrorClass )
+#endif
+
 #include "scr_local.h"
 
 #include <setjmp.h>
@@ -93,7 +98,7 @@ extern int              scrVarPub_error_index;
 static __inline int Scr_ReadTsc( void ) {
 	int lo;
 
-	__asm__ __volatile__ ( "rdtsc" : "=a" ( lo ) : : "edx" );
+	__asm__ __volatile__ ( "rdtsc" : "=a" ( lo ) : "d" ( lo ) );
 	return lo;
 }
 #else
@@ -106,17 +111,26 @@ extern float *AllocVector__FPCf( const float *v );
 extern void RuntimeError( const char *codePos, int offset, const char *message,
                           const char *dialogMessage );
 extern void Scr_PrintPrevCodePos( const char *codePos, int offset );
+extern qboolean Scr_IsInOpcodeMemory( const char *pos );
+extern void Scr_DumpScriptVariables( void );
+extern void Scr_SetObjectField( int classnum, int entnum, int offset );
+extern void Scr_GetObjectField( int classnum, int entnum, int offset );
 extern unsigned short   Scr_EvalArrayIndex_m( unsigned short id, VariableValue *index );
 extern unsigned short   EvalArrayRef( unsigned short id, VariableValue *index );
 extern void             ClearArray( unsigned short id, VariableValue *index );
 extern void             GetEmptyArray( VariableValue *value );
+
+void                    VM_ArchiveStack( int count, const char *codePos, unsigned short thread,
+										 unsigned short currentObject, VariableValue *stackBase,
+										 unsigned int time );
+unsigned short          VM_ConcatenateStrings( VariableValue *values );
+void                    VM_Notify( unsigned short objectId, unsigned short name, VariableValue *params );
 
 static unsigned short   VM_Execute( VariableValue *stackTop, const char *codePos,
 									unsigned short thread, unsigned short currentObject,
 									VariableValue *stackBase );
 
 #ifdef __cplusplus
-class ScriptErrorClass { };
 ScriptErrorClass        g_script_error;
 
 #define SCR_ERROR_CAUGHT()      ( scrVmGlob_funcCount )
@@ -139,47 +153,233 @@ static jmp_buf         *scrVmErrorFrame;
 #define VM_ERROR_FRAME_POP()    ( scrVmErrorFrame = savedFrame )
 #endif
 
-void Scr_ErrorNoArg_m( void ) {
-	if ( SCR_ERROR_CAUGHT() ) {
-		SCR_THROW_ERROR();
-	}
-	Com_Error( ERR_DROP, "\x15%s", scrVarPub_error_message );
-}
-
-void Scr_Error( const char *error ) {
-	scrVarPub_error_message = error;
-	Scr_ErrorNoArg_m();
-}
-
-void Scr_ErrorWithDialogMessage( const char *error, const char *dialogError ) {
-	scrVarPub_error_message = error;
-	scrVmGlob_dialog_error_message = dialogError;
-	Scr_ErrorNoArg_m();
-}
-
-void Scr_TerminalError( const char *error ) {
-	Scr_DumpScriptThreads();
-	scrVmPub_terminal_error = 1;
-	Scr_Error( error );
-}
-
-void Scr_ParamError( unsigned int index, const char *error ) {
-	scrVarPub_error_index = index + 1;
-	Scr_Error( error );
-}
-
-void Scr_ObjectError( const char *error ) {
-	scrVarPub_error_index = -1;
-	Scr_Error( error );
-}
-
 #define VAR_NODE( id )          ( &scrVarNodes[ (id) ] )
 #define VAR_TYPEOF( id )        ( (int)( scrVarNodes[ (id) ].status & VAR_STATUS_TYPE_MASK ) )
 #define VAR_NAMEOF( id )        ( scrVarNodes[ (id) ].status >> VAR_STATUS_NAME_SHIFT )
 
 #define SCR_REFSTRING( h )      ( (scrStringEntry_t *)( (scrMemBlock_t *)GetRefString_var + (h) ) )
 
-unsigned char __fastcall IsZero( const char *s ) {
+typedef enum {
+	OP_End                          = 0,
+	OP_Return                       = 1,
+	OP_GetUndefined                 = 2,
+	OP_GetInteger                   = 3,
+	OP_GetFloat                     = 4,
+	OP_GetString                    = 5,
+	OP_GetIString                   = 6,
+	OP_GetSelfObject                = 7,
+	OP_GetLevelObject               = 8,
+	OP_GetAnimObject                = 9,
+	OP_GetSelf                      = 10,
+	OP_GetLevel                     = 11,
+	OP_GetGame                      = 12,
+	OP_GetAnim                      = 13,
+	OP_GetAnimation                 = 14,
+	OP_GetGameRef                   = 15,
+	OP_GetFunction                  = 16,
+	OP_GetLocal                     = 17,
+	OP_SetLocalRef                  = 18,
+	OP_ClearLocal                   = 19,
+	OP_EvalArray                    = 20,
+	OP_EvalArrayRef                 = 21,
+	OP_EvalArrayRefNoCreate         = 22,
+	OP_ClearArray                   = 23,
+	OP_EmptyArray                   = 24,
+	OP_GetField                     = 25,
+	OP_SetFieldRef                  = 26,
+	OP_ClearField                   = 27,
+	OP_StoreTemp                    = 28,
+	OP_SetLocal                     = 29,
+	OP_SetLocalAndClear             = 30,
+	OP_ClearParams                  = 31,
+	OP_CheckClearParams             = 32,
+	OP_StoreRef                     = 33,
+	OP_CallBuiltin                  = 34,
+	OP_CallBuiltinMethod            = 35,
+	OP_Wait                         = 36,
+	OP_ThreadMarker                 = 37,
+	OP_CallFunction                 = 38,
+	OP_CallPointer                  = 39,
+	OP_MethodCallFunction           = 40,
+	OP_MethodCallPointer            = 41,
+	OP_ThreadCallFunction           = 42,
+	OP_ThreadCallPointer            = 43,
+	OP_MethodThreadCallFunction     = 44,
+	OP_MethodThreadCallPointer      = 45,
+	OP_DecTop                       = 46,
+	OP_CastFieldObject              = 47,
+	OP_CastBool                     = 48,
+	OP_CastInt                      = 49,
+	OP_CastFloat                    = 50,
+	OP_CastString                   = 51,
+	OP_BoolNot                      = 52,
+	OP_BitNot                       = 53,
+	OP_JumpOnFalse                  = 54,
+	OP_JumpOnTrueBack               = 55,
+	OP_JumpOnFalseExpr              = 56,
+	OP_JumpOnTrueExpr               = 57,
+	OP_Jump                         = 58,
+	OP_JumpBack                     = 59,
+	OP_Inc                          = 60,
+	OP_Dec                          = 61,
+	OP_BitOr                        = 62,
+	OP_BitXor                       = 63,
+	OP_BitAnd                       = 64,
+	OP_Equality                     = 65,
+	OP_Inequality                   = 66,
+	OP_Less                         = 67,
+	OP_Greater                      = 68,
+	OP_LessEqual                    = 69,
+	OP_GreaterEqual                 = 70,
+	OP_ShiftLeft                    = 71,
+	OP_ShiftRight                   = 72,
+	OP_Plus                         = 73,
+	OP_Minus                        = 74,
+	OP_Multiply                     = 75,
+	OP_Divide                       = 76,
+	OP_Modulus                      = 77,
+	OP_SizeOf                       = 78,
+	OP_WaitTillMatch                = 79,
+	OP_WaitTill                     = 80,
+	OP_Notify                       = 81,
+	OP_EndOn                        = 82,
+	OP_VoidCodePos                  = 83,
+	OP_Switch                       = 84,
+	OP_EndSwitch                    = 85,
+	OP_Vector                       = 86,
+	OP_NOP                          = 87,
+	OP_DevBlockBegin                = 88,
+	OP_DevBlockEnd                  = 89
+} scrOpcode_t;
+
+typedef void (*scrBuiltinFunc_t)( void );
+typedef void (*scrBuiltinMethod_t)( int entnum );
+
+#define SCR_OPERAND_CODEPOS     4
+#define SCR_OPERAND_CALL        8
+#define SCR_OPERAND_POINTERCALL 4
+#define SCR_SWITCH_ENTRY        8
+
+/* ---- VM_Execute's local expansions ---- */
+
+#if __GNUC__ == 2
+#define VM_FISTP( i, f, bias )  { ( i ) = (int)( (double)( f ) + ( bias ) ); }
+#else
+#define VM_FISTP( i, f, bias )  { ( i ) = Q_FISTP( (double)( f ) + ( bias ) ); }
+#endif
+#define VM_FAST_ROUND( out, value ) \
+	{ float vmF_ = ( value ); double vmBias_ = 9.313225746154785e-10; int vmI_; \
+	  VM_FISTP( vmI_, vmF_, vmBias_ ) \
+	  ( out ) = vmI_; }
+
+/* VM_ReleaseInParams: the builtin's parameters, through scrVmPub_top */
+#define VM_RELEASE_IN_PARAMS() \
+	while ( scrVmPub_outparamcount ) { \
+		RemoveRefToValue__FP13VariableValue( scrVmPub_top ); \
+		scrVmPub_top--; \
+		scrVmPub_outparamcount--; }
+
+#define VM_STACK_OVERFLOW_MESSAGE   "script stack overflow (too many embedded function calls)"
+
+#ifdef __cplusplus
+#define VM_VOLATILE
+#else
+#define VM_VOLATILE             volatile
+#endif
+
+/* xanim.cpp (an XAnim begins with its debug name; XAnimTree with its XAnim) */
+extern const char *XAnimGetAnimName( const void *anims, int nodeIndex );
+extern const char *XAnimGetAnimTreeDebugName_m( const void *anims );
+
+typedef struct scr_anim_s {
+	unsigned short  index;
+	unsigned short  tree;
+} scr_anim_t;
+
+typedef struct scr_animtree_s {
+	void           *anims;
+} scr_animtree_t;
+
+typedef scr_animtree_t scr_animtree_pool_t[128];
+
+#define SCR_LOADING_SCRIPTS ( scrVarPub_loadingScripts )
+#define SCR_LOADING_ANIMS   ( scrVarPub_loadingAnims )
+
+unsigned char   scr_inited;
+
+int             scr_loading;
+
+extern float CM_Q_fabs( float v );
+
+extern const char *scrMemTree_constBase;
+extern int scrMemTree_constLen;
+
+static void VM_Init__Fv( void ) {
+	scrVmPub_maxstack = &scrVmPub_stack[SCR_VM_STACK_COUNT - 1];
+	scrVmPub_top      = &scrVmPub_stack[0];
+
+	scrVmGlob_funcCount = 0;
+	scrVarPub_error_message = NULL;
+	scrVmGlob_dialog_error_message = NULL;
+	scrVarPub_error_index = 0;
+	scrVmPub_terminal_error = 0;
+	scrVmPub_outparamcount = 0;
+	scrVmPub_inparamcount = 0;
+
+	scrVarPub_tempVariable = AllocValue();
+
+	scr_timeArrayId        = 0;
+	scrVarPub_pauseArrayId = 0;
+	scrVarPub_levelId      = 0;
+	scrVarPub_gameId.handle       = 0;
+	scrVarPub_animId       = 0;
+	scrVmPub_stack[0].type = VAR_CODEPOS;
+	scr_loading            = 0;
+}
+
+void Scr_Init( int developer, int developerScript ) {
+	scrVarPub_developer = developer;
+	scrVarPub_developerScript = developerScript;
+
+	Var_Init();
+	VM_Init__Fv();
+
+	SCR_LOADING_SCRIPTS = 0;
+	SCR_LOADING_ANIMS = 0;
+	scrCompilePub_scriptsPos = 0;
+	scrCompilePub_loadedScripts = 0;
+	scrAnimPub_treeRoot = 0;
+
+	scr_inited = qtrue;
+}
+
+void Scr_Shutdown( void ) {
+	if ( scr_inited ) {
+		scr_inited = qfalse;
+	}
+}
+
+void Scr_Abort( void ) {
+	scr_timeArrayId = 0;
+	scr_inited = qfalse;
+}
+
+void Scr_SetLoading( int bLoading ) {
+	scr_loading = bLoading;
+}
+
+static void Scr_ErrorNoArg_m( void ) {
+	if ( SCR_ERROR_CAUGHT() ) {
+		SCR_THROW_ERROR();
+	}
+	Com_Error( ERR_DROP, "\x15%s", scrVarPub_error_message );
+}
+
+int Scr_GetNumScriptThreads( void ) {
+	return 0;
+}
+
+static bool IsZero( const char *s ) {
  while (*s <= ' ') {
   if (!*s) return 0;
   ++s;
@@ -189,10 +389,6 @@ unsigned char __fastcall IsZero( const char *s ) {
  if (*s != '.') return 0;
  if (s[1] == '0') return 1;
  return 0;
-}
-
-int Scr_GetNumScriptThreads( void ) {
-	return 0;
 }
 
 bool CastBool( VariableValue *value ) {
@@ -339,7 +535,7 @@ bool CastString( VariableValue *value ) {
 	return qfalse;
 }
 
-bool CastIString( VariableValue *value ) {
+static bool CastIString( VariableValue *value ) {
 	if ( value->type == VAR_ISTRING ) {
 		return qtrue;
 	}
@@ -350,7 +546,7 @@ bool CastIString( VariableValue *value ) {
 	return qfalse;
 }
 
-bool CastVector( VariableValue *value ) {
+static bool CastVector( VariableValue *value ) {
 	if ( value->type == VAR_VECTOR ) {
 		return qtrue;
 	}
@@ -361,7 +557,7 @@ bool CastVector( VariableValue *value ) {
 	return qfalse;
 }
 
-bool CastPointer( VariableValue *value ) {
+static bool CastPointer( VariableValue *value ) {
 	if ( value->type == VAR_OBJECT ) {
 		return qtrue;
 	}
@@ -372,7 +568,7 @@ bool CastPointer( VariableValue *value ) {
 	return qfalse;
 }
 
-void CastVector2( VariableValue *values ) {
+static void CastVector2( VariableValue *values ) {
 	float   v[3];
 	int     i;
 
@@ -389,9 +585,7 @@ void CastVector2( VariableValue *values ) {
 	values[0].u.vectorValue = AllocVector__FPCf( v );
 }
 
-extern const char *scrMemTree_constBase;
-extern int scrMemTree_constLen;
-void ClearVector( VariableValue *values ) {
+static void ClearVector( VariableValue *values ) {
 	int i;
 
 	for ( i = 2; i >= 0; --i ) {
@@ -400,7 +594,7 @@ void ClearVector( VariableValue *values ) {
 	values[0].type = VAR_UNDEFINED;
 }
 
-void UnmatchingTypesError( VariableValue *left, VariableValue *right ) {
+static void UnmatchingTypesError( VariableValue *left, VariableValue *right ) {
 	scrVarPub_error_message = va( "pair has unmatching types '%s' and '%s'",
 								  var_typename[scrVmGlob_leftType],
 								  var_typename[scrVmGlob_rightType] );
@@ -476,8 +670,6 @@ if (lt < rt) {
 }
 }
 
-extern float CM_Q_fabs( float v );
-
 unsigned char CheckEquality( VariableValue *left, VariableValue *right ) {
 	unsigned short  ls, rs;
 	const float    *lv, *rv;
@@ -542,1084 +734,6 @@ unsigned char CheckEquality( VariableValue *left, VariableValue *right ) {
 	UnmatchingTypesError( left, right );
 	return qfalse;
 }
-
-unsigned short VM_ConcatenateStrings( VariableValue *values ) {
-	const char     *a = SL_ConvertToString( values[0].u.stringValue );
-	const char     *b = SL_ConvertToString( values[1].u.stringValue );
-	unsigned int    la = (unsigned int)strlen( a );
-	unsigned int    len = (unsigned int)strlen( b ) + la + 1;
-	char           *buffer = (char *)_alloca( len );
-
-	strcpy( buffer, a );
-	strcpy( buffer + la, b );
-	return SL_GetStringOfLen( buffer, 0, len, SCR_STRING_MT_TYPE );
-}
-
-void IncInParam( void ) {
-	while ( scrVmPub_outparamcount != 0 ) {
-		RemoveRefToValue__FP13VariableValue( scrVmPub_top );
-		scrVmPub_top--;
-		scrVmPub_outparamcount--;
-	}
-
-	scrVmPub_top++;
-	scrVmPub_inparamcount++;
-
-	if ( scrVmPub_top > scrVmPub_maxstack ) {
-		Com_Error( ERR_DROP, "\x15Internal script stack overflow" );
-	}
-
-}
-
-int Scr_GetNumParam( void ) {
-	return scrVmPub_outparamcount;
-}
-
-int Scr_GetType(unsigned int index) {
- if(index < (unsigned int)scrVmPub_outparamcount) return (scrVmPub_top-index)->type;
- Scr_Error(va("parameter %d does not exist",index+1));
- return 0;
-}
-
-int Scr_GetPointerType( unsigned int index ) {
-	if ( index < (unsigned int)scrVmPub_outparamcount ) {
-		if ( ( scrVmPub_top - index )->type == VAR_OBJECT ) {
-			return GetVarType( ( scrVmPub_top - index )->u.halfword.lo );
-		}
-		Scr_Error( va( "parameter %d is not a pointer", index + 1 ) );
-	}
-	Scr_Error( va( "parameter %d does not exist", index + 1 ) );
-	return 0;
-}
-
-int Scr_GetBool( unsigned int index ) {
-	VariableValue *v;
-
-	if ( index < (unsigned int)scrVmPub_outparamcount ) {
-		v = scrVmPub_top - index;
-		if ( v->type == VAR_INTEGER ) {
-			return v->u.intValue != 0;
-		}
-		if ( CastBool( v ) ) {
-			return ( scrVmPub_top - index )->u.intValue;
-		}
-		scrVarPub_error_index = index + 1;
-		Scr_ErrorNoArg_m();
-	}
-	Scr_Error( va( "parameter %d does not exist", index + 1 ) );
-	return 0;
-}
-
-int Scr_GetInt( unsigned int index ) {
-	if ( index < (unsigned int)scrVmPub_outparamcount ) {
-		if ( CastInt( scrVmPub_top - index ) ) {
-			return ( scrVmPub_top - index )->u.intValue;
-		}
-		scrVarPub_error_index = index + 1;
-		Scr_ErrorNoArg_m();
-	}
-	Scr_Error( va( "parameter %d does not exist", index + 1 ) );
-	return 0;
-}
-
-float Scr_GetFloat( unsigned int index ) {
-	if ( index < (unsigned int)scrVmPub_outparamcount ) {
-		if ( CastFloat( scrVmPub_top - index ) ) {
-			return ( scrVmPub_top - index )->u.floatValue;
-		}
-		scrVarPub_error_index = index + 1;
-		Scr_ErrorNoArg_m();
-	}
-	Scr_Error( va( "parameter %d does not exist", index + 1 ) );
-	return 0.0f;
-}
-
-unsigned short Scr_GetConstString( unsigned int index ) {
-	if ( index < (unsigned int)scrVmPub_outparamcount ) {
-		if ( CastString( scrVmPub_top - index ) ) {
-			return ( scrVmPub_top - index )->u.stringValue;
-		}
-		scrVarPub_error_index = index + 1;
-		Scr_ErrorNoArg_m();
-	}
-	Scr_Error( va( "parameter %d does not exist", index + 1 ) );
-	return 0;
-}
-
-const char *Scr_GetString( unsigned int index ) {
-	unsigned short handle = Scr_GetConstString( index );
-
-	return handle != 0 ? SCR_REFSTRING( handle )->text : NULL;
-}
-
-unsigned short Scr_GetConstIString( unsigned int index ) {
-	if ( index < (unsigned int)scrVmPub_outparamcount ) {
-		if ( CastIString( scrVmPub_top - index ) ) {
-			return ( scrVmPub_top - index )->u.stringValue;
-		}
-		scrVarPub_error_index = index + 1;
-		Scr_ErrorNoArg_m();
-	}
-	Scr_Error( va( "parameter %d does not exist", index + 1 ) );
-	return 0;
-}
-
-const char *Scr_GetIString( unsigned int index ) {
-	unsigned short handle = Scr_GetConstIString( index );
-
-	return handle != 0 ? SCR_REFSTRING( handle )->text : NULL;
-}
-
-/* xanim.cpp (an XAnim begins with its debug name; XAnimTree with its XAnim) */
-extern const char *XAnimGetAnimName( const void *anims, int nodeIndex );
-extern const char *XAnimGetAnimTreeDebugName_m( const void *anims );
-
-typedef struct scr_anim_s {
-	unsigned short  index;
-	unsigned short  tree;
-} scr_anim_t;
-
-const char *Scr_GetDebugString( unsigned int index ) {
-	VariableValue  *value;
-	int             type;
-	const char     *typeName;
-	scr_anim_t      anim;
-
-	if ( index < (unsigned int)scrVmPub_outparamcount ) {
-		value = scrVmPub_top - index;
-		type  = value->type;
-		typeName = var_typename[ type != VAR_OBJECT ? type : GetVarType( value->u.halfword.lo ) ];
-
-		if ( CastString( scrVmPub_top - index ) ) {
-			return SL_ConvertToString( ( scrVmPub_top - index )->u.stringValue );
-		}
-
-		scrVarPub_error_message = NULL;
-		scrVmGlob_dialog_error_message = NULL;
-		scrVarPub_error_index = 0;
-
-		if ( type == VAR_ANIMATION ) {
-			memcpy( &anim, &( scrVmPub_top - index )->u, sizeof( anim ) );
-			return XAnimGetAnimName( (void *)Scr_GetAnims( anim.tree ), anim.index );
-		}
-		if ( type == VAR_ISTRING ) {
-			return SL_ConvertToString( ( scrVmPub_top - index )->u.stringValue );
-		}
-		return typeName;
-	}
-	Scr_Error( va( "parameter %d does not exist", index + 1 ) );
-	return NULL;
-}
-
-scr_anim_t Scr_GetAnim( unsigned int index, void **tree ) {
-	VariableValue  *value;
-	scr_anim_t      anim;
-
-	if ( index < (unsigned int)scrVmPub_outparamcount ) {
-		value = scrVmPub_top - index;
-		if ( value->type == VAR_ANIMATION ) {
-			memcpy( &anim, &value->u, sizeof( anim ) );
-			if ( !tree || (void *)Scr_GetAnims( anim.tree ) == *tree ) {
-				return anim;
-			}
-			scrVarPub_error_message = va(
-				"anim '%s' in animtree '%s' does not belong to the entity's animtree '%s'",
-				XAnimGetAnimName( (void *)Scr_GetAnims( anim.tree ), anim.index ),
-				XAnimGetAnimTreeDebugName_m( (void *)Scr_GetAnims( anim.tree ) ),
-				XAnimGetAnimTreeDebugName_m( *tree ) );
-		} else {
-			scrVarPub_error_message = va( "cannot cast %s to anim", var_typename[value->type] );
-		}
-		RemoveRefToValue__FP13VariableValue( scrVmPub_top - index );
-		( scrVmPub_top - index )->type = VAR_UNDEFINED;
-		scrVarPub_error_index = index + 1;
-		Scr_ErrorNoArg_m();
-	}
-	Scr_Error( va( "parameter %d does not exist", index + 1 ) );
-	anim.index = 0;
-	anim.tree = 0;
-	return anim;
-}
-
-typedef struct scr_animtree_s {
-	void           *anims;
-} scr_animtree_t;
-
-typedef scr_animtree_t scr_animtree_pool_t[128];
-
-scr_animtree_t Scr_GetAnimTree( unsigned int index ) {
-	VariableValue  *value;
-	scr_animtree_t *tree;
-	scr_animtree_t  result;
-
-	if ( index < (unsigned int)scrVmPub_outparamcount ) {
-		value = scrVmPub_top - index;
-		if ( value->type == VAR_INTEGER ) {
-			if ( value->u.uintValue <= (unsigned int)scrAnimPub_treeCount[ xanim_activePoolSlot ] ) {
-				tree = (scr_animtree_t *)&scrAnimPub_trees[ 128 * xanim_activePoolSlot + value->u.intValue ];
-				result = *tree;
-				if ( result.anims ) {
-					return *tree;
-				}
-			}
-			scrVarPub_error_message = "bad anim tree";
-		} else {
-			scrVarPub_error_message = va( "cannot cast %s to animtree", var_typename[value->type] );
-		}
-		RemoveRefToValue__FP13VariableValue( scrVmPub_top - index );
-		( scrVmPub_top - index )->type = VAR_UNDEFINED;
-		scrVarPub_error_index = index + 1;
-		Scr_ErrorNoArg_m();
-	}
-	Scr_Error( va( "parameter %d does not exist", index + 1 ) );
-	return ( (scr_animtree_pool_t *)scrAnimPub_trees )[ xanim_activePoolSlot ][0];
-}
-
-void Scr_GetVector( unsigned int index, float *vectorValue ) {
-	if ( index < (unsigned int)scrVmPub_outparamcount ) {
-		if ( CastVector( scrVmPub_top - index ) ) {
-			VectorCopy( ( scrVmPub_top - index )->u.vectorValue, vectorValue );
-			return;
-		}
-		scrVarPub_error_index = index + 1;
-		Scr_ErrorNoArg_m();
-	}
-	Scr_Error( va( "parameter %d does not exist", index + 1 ) );
-}
-
-int Scr_GetFunc(unsigned int index) {
- if(index < (unsigned int)scrVmPub_outparamcount) {
-  if((scrVmPub_top-index)->type==VAR_FUNCTION) return (int)((scrVmPub_top-index)->u.codePosValue-SCR_PROGRAM_BASE);
-  scrVarPub_error_message="not a function";
-  scrVarPub_error_index=index+1;
-  Scr_ErrorNoArg_m();
- }
- Scr_Error(va("parameter %d does not exist",index+1));
- return 0;
-}
-
-int Scr_GetEntityNum( unsigned int index, unsigned int *classnum ) {
-	unsigned short id;
-
-	if ( index < (unsigned int)scrVmPub_outparamcount ) {
-		if ( CastPointer( scrVmPub_top - index ) ) {
-			id = ( scrVmPub_top - index )->u.halfword.lo;
-			if ( GetVarType( id ) == VAR_ENTITY ) {
-				*classnum = GetEntityType( id );
-				return GetEntnum( id );
-			}
-			scrVarPub_error_message = va( "cannot cast %s to entity", var_typename[ GetVarType( id ) ] );
-		}
-		scrVarPub_error_index = index + 1;
-		Scr_ErrorNoArg_m();
-	}
-	Scr_Error( va( "parameter %d does not exist", index + 1 ) );
-	return 0;
-}
-
-void Scr_AddBool( qboolean value ) {
-	IncInParam();
-	scrVmPub_top->type = VAR_INTEGER;
-	scrVmPub_top->u.intValue = value;
-}
-
-void Scr_AddInt( int value ) {
-	IncInParam();
-	scrVmPub_top->type = VAR_INTEGER;
-	scrVmPub_top->u.intValue = value;
-}
-
-void Scr_AddFloat( float value ) {
-	IncInParam();
-	scrVmPub_top->type = VAR_FLOAT;
-	scrVmPub_top->u.floatValue = value;
-}
-
-void Scr_AddAnim( unsigned int value ) {
-	IncInParam();
-	scrVmPub_top->type = VAR_ANIMATION;
-	scrVmPub_top->u.uintValue = value;
-}
-
-void Scr_AddUndefined( void ) {
-	IncInParam();
-	scrVmPub_top->type = VAR_UNDEFINED;
-}
-
-void Scr_AddObject( unsigned short id ) {
-	IncInParam();
-	scrVmPub_top->type = VAR_OBJECT;
-	scrVmPub_top->u.halfword.lo = id;
-	AddRefToObject( id );
-}
-
-void Scr_AddEntityNum( int entnum, int classnum ) {
-	unsigned short id = Scr_GetEntityId( entnum, classnum );
-
-	IncInParam();
-	scrVmPub_top->type = VAR_OBJECT;
-	scrVmPub_top->u.halfword.lo = id;
-	AddRefToObject( id );
-}
-
-void Scr_AddStruct( void ) {
-	unsigned short          id = AllocObject();
-
-	IncInParam();
-	scrVmPub_top->type = VAR_OBJECT;
-	scrVmPub_top->u.halfword.lo = id;
-	AddRefToObject( id );
-	RemoveRefToObject( id );
-}
-
-void Scr_AddString( const char *text ) {
-	IncInParam();
-	scrVmPub_top->type = VAR_STRING;
-	scrVmPub_top->u.stringValue =
-		SL_GetStringOfLen( text, 0, strlen( text ) + 1, SCR_STRING_MT_TYPE_ADD );
-}
-
-void Scr_AddIString( const char *text ) {
-	IncInParam();
-	scrVmPub_top->type = VAR_ISTRING;
-	scrVmPub_top->u.stringValue =
-		SL_GetStringOfLen( text, 0, strlen( text ) + 1, SCR_STRING_MT_TYPE_ADD );
-}
-
-void Scr_AddConstString( unsigned short handle ) {
-	IncInParam();
-	scrVmPub_top->type = VAR_STRING;
-	scrVmPub_top->u.stringValue = handle;
-	SCR_REFSTRING( handle )->refCount++;
-}
-
-void Scr_AddVector( const float *v ) {
-	IncInParam();
-	scrVmPub_top->type = VAR_VECTOR;
-	scrVmPub_top->u.vectorValue = AllocVector__FPCf( v );
-}
-
-void Scr_MakeArray( void ) {
-	IncInParam();
-	scrVmPub_top->type = VAR_OBJECT;
-	scrVmPub_top->u.halfword.lo = Scr_AllocArray();
-}
-
-void Scr_AddArray( void ) {
-	unsigned short  arrayId;
-
-	scrVmPub_top--;
-	scrVmPub_inparamcount--;
-
-	arrayId = scrVmPub_top->u.halfword.lo;
-	SetNewVariableValue( GetArrayVariable( arrayId, GetArraySize( arrayId ) ), scrVmPub_top + 1 );
-}
-
-void Scr_AddArrayStringIndexed( unsigned short name ) {
-	scrVmPub_top--;
-	scrVmPub_inparamcount--;
-	SetNewVariableValue( GetVariable( scrVmPub_top->u.halfword.lo, name ), scrVmPub_top + 1 );
-}
-
-__declspec(noinline) void SetEntityFieldValue__FUiiiP13VariableValue( unsigned int classnum, int entnum,
-												 int offset, VariableValue *value ) {
-	scrVmPub_top = value;
-	scrVmPub_outparamcount = 1;
-
-	SCR_OBJECT_FIELD_FN( scrImport.SetObjectField )( classnum, entnum, offset );
-
-	while ( scrVmPub_outparamcount ) {
-		RemoveRefToValue__FP13VariableValue( scrVmPub_top );
-		--scrVmPub_top;
-		--scrVmPub_outparamcount;
-	}
-}
-
-void GetEntityFieldValue__FUiiiP13VariableValue( unsigned int classnum, int entnum,
-												 int offset, VariableValue *value ) {
-	scrVmPub_top = value - 1;
-	value->type = VAR_UNDEFINED;
-
-	SCR_OBJECT_FIELD_FN( SCR_GET_ENTITY_FIELD )( classnum, entnum, offset );
-
-	scrVmPub_inparamcount = 0;
-}
-
-void Scr_SetDynamicEntityField( int entnum, int classnum, unsigned short name ) {
-	unsigned short entityId = Scr_GetEntityId( entnum, classnum );
-
-	SetVariableFieldValue( GetVariableField( entityId, name ), scrVmPub_top );
-	scrVmPub_top--;
-	scrVmPub_inparamcount = 0;
-}
-
-void VM_ArchiveStack( int count, const char *codePos, unsigned short thread,
-					  unsigned short currentObject, VariableValue *stackBase,
-					  unsigned int time ) {
-	VariableStackBuffer    *buf;
-	unsigned char          *out;
-	VariableValue           value;
-
-	buf = (VariableStackBuffer *)MT_Alloc( SCR_STACK_BUFFER_SIZE( count ), SCR_STACK_MT_TYPE );
-	buf->thread = thread;
-	AddRefToObject( currentObject );
-	buf->valueCount = (unsigned short)count;
-	buf->time = time;
-	buf->codePos = codePos;
-	out = buf->values;
-	scrVmGlob_funcCount--;
-	while ( count ) {
-		count--;
-		*out = (unsigned char)stackBase[1].type;
-		stackBase++;
-		if ( stackBase->type == VAR_CODEPOS ) {
-			scrVmGlob_funcCount--;
-		}
-		out++;
-		*(VariableUnion *)out = stackBase->u;
-		out += 4;
-	}
-	value.type = VAR_STACK;
-	value.u.pointerValue = buf;
-	SetNewVariableValue( GetVariable( currentObject, SCR_NAME_STACK ), &value );
-}
-
-void VM_TerminateStackInternal( unsigned short id, const VariableStackBuffer *buf ) {
-	const unsigned char    *p;
-	int                     count;
-	unsigned short          thread;
-	VariableUnion           u;
-
-	RemoveVariable( id, SCR_NAME_STACK );
-	RemoveRefToObject( id );
-
-	count  = buf->valueCount;
-	thread = buf->thread;
-	p      = buf->values + SCR_STACK_ENTRY_SIZE * count;
-
-	KillThread( thread );
-	RemoveRefToObject( thread );
-
-	while ( count ) {
-		p -= 4;
-		memcpy( &u, p, 4 );
-		p--;
-		count--;
-		if ( *p != VAR_CODEPOS ) {
-			RemoveRefToValue( *p, u );
-		} else {
-			p -= 4;
-			memcpy( &u, p, 4 );
-			p--;
-			count--;
-			KillThread( u.halfword.lo );
-			RemoveRefToObject( u.halfword.lo );
-		}
-	}
-
-	MT_Free( (void *)buf, SCR_STACK_BUFFER_SIZE( buf->valueCount ) );
-}
-
-void VM_TerminateStack( unsigned short id ) {
-	unsigned short child = FindVariable( id, SCR_NAME_STACK );
-
-	if ( child != 0 ) {
-		VM_TerminateStackInternal( id, (const VariableStackBuffer *)
-								   scrVarNodes[child].u.pointerValue );
-		return;
-	}
-	KillThread( id );
-	RemoveRefToObject( id );
-}
-
-void VM_CancelNotify( unsigned short startLocalId, unsigned short notifyListId ) {
-	unsigned short  name;
-	unsigned short  waitRoot;
-	unsigned short  bucket;
-
-	name = GetThreadNotifyName( startLocalId );
-	ClearThreadNotifyName( startLocalId );
-
-	waitRoot = scrVarNodes[ FindVariable( notifyListId, SCR_NAME_NOTIFY_LIST ) ].u.halfword.lo;
-	bucket   = scrVarNodes[ FindVariable( waitRoot, name ) ].u.halfword.lo;
-
-	RemoveObjectVariable( bucket, startLocalId );
-
-	if ( GetArraySize( bucket ) == 0 ) {
-		RemoveVariable( waitRoot, name );
-		if ( GetArraySize( waitRoot ) == 0 ) {
-			RemoveVariable( notifyListId, SCR_NAME_NOTIFY_LIST );
-		}
-	}
-}
-
-void VM_Terminate( unsigned short id ) {
-	unsigned short          stackChild;
-	VariableStackBuffer    *buf;
-	unsigned short          self;
-	unsigned short          pauseSlot;
-	unsigned short          pauseBucket;
-	unsigned short          waitEntry;
-	unsigned short          timeBucket;
-	unsigned int            time;
-
-	stackChild = FindVariable( id, SCR_NAME_STACK );
-	if ( stackChild == 0 ) {
-		return;
-	}
-	buf  = (VariableStackBuffer *)scrVarNodes[stackChild].u.pointerValue;
-	self = GetSelf( id );
-
-	pauseSlot = FindVariable( scrVarPub_pauseArrayId,
-							  (unsigned int)self + VAR_NAME_OBJECT_BASE );
-	if ( pauseSlot != 0 ) {
-		pauseBucket = scrVarNodes[pauseSlot].u.halfword.lo;
-		waitEntry = FindVariable( pauseBucket, (unsigned int)id + VAR_NAME_OBJECT_BASE );
-	} else {
-		pauseBucket = 0;
-		waitEntry = 0;
-	}
-
-	if ( waitEntry != 0 ) {
-		VM_CancelNotify( id, scrVarNodes[waitEntry].u.halfword.lo );
-		AddRefToObject( id );
-		RemoveObjectVariable( pauseBucket, id );
-		if ( GetArraySize( pauseBucket ) == 0 ) {
-			RemoveObjectVariable( scrVarPub_pauseArrayId, self );
-		}
-		VM_TerminateStackInternal( id, buf );
-		return;
-	} else {
-		time = buf->time;
-		timeBucket = scrVarNodes[ FindVariable( scr_timeArrayId, time ) ].u.halfword.lo;
-		AddRefToObject( id );
-		RemoveObjectVariable( timeBucket, id );
-		if ( GetArraySize( timeBucket ) == 0 && time != scrVarPub_time ) {
-			RemoveVariable( scr_timeArrayId, time );
-		}
-	}
-
-	VM_TerminateStackInternal( id, buf );
-}
-
-void VM_TerminateNotifyList( unsigned short id ) {
-	unsigned short  notifyListId;
-	unsigned short  startLocalId;
-
-	for ( ;; ) {
-		notifyListId = FindVariable( id, SCR_NAME_NOTIFY_LIST );
-		if ( !notifyListId ) {
-			break;
-		}
-		notifyListId = FindNextSibling( FindObject( notifyListId ) );
-		if ( !notifyListId ) {
-			break;
-		}
-		notifyListId = FindNextSibling( FindObject( notifyListId ) );
-		if ( !notifyListId ) {
-			break;
-		}
-		startLocalId = GetVariableKeyObject( notifyListId );
-		AddRefToObject( startLocalId );
-		VM_TerminateStack( startLocalId );
-	}
-}
-
-void VM_TerminateTime( unsigned short bucketId ) {
-	unsigned short          entry;
-	unsigned short          thread;
-	unsigned short          stackChild;
-
-	AddRefToObject( bucketId );
-
-	for ( ;; ) {
-		entry = FindNextSibling( bucketId );
-		if ( entry == 0 ) {
-			break;
-		}
-		thread = VAR_NAMEOF( entry ) - VAR_NAME_OBJECT_BASE;
-		AddRefToObject( thread );
-
-		RemoveObjectVariable( bucketId, thread );
-
-		stackChild = FindVariable( thread, SCR_NAME_STACK );
-		if ( stackChild != 0 ) {
-			VM_TerminateStackInternal( thread, (const VariableStackBuffer *)
-									   scrVarNodes[stackChild].u.pointerValue );
-		} else {
-			KillThread( thread );
-			RemoveRefToObject( thread );
-		}
-	}
-
-	RemoveRefToObject( bucketId );
-}
-
-void VM_Resume( unsigned short timeId ) {
-	unsigned short              id;
-	unsigned short              startLocalId;
-	unsigned short              stackId;
-	unsigned short              localId;
-	const VariableStackBuffer  *stackValue;
-	VariableValue              *top;
-	const unsigned char        *buf;
-	const char                 *pos;
-	int                         size;
-
-	scrVmGlob_loopTick = Scr_ReadTsc();
-	AddRefToObject( timeId );
-
-	for ( ;; ) {
-		id = FindNextSibling( timeId );
-		if ( !id ) {
-			break;
-		}
-		startLocalId = GetVariableKeyObject( id );
-		RemoveObjectVariable( timeId, startLocalId );
-
-		stackId = FindVariable( startLocalId, SCR_NAME_STACK );
-		stackValue = (const VariableStackBuffer *)GetVariableValueAddress( stackId )->u.pointerValue;
-		RemoveVariable( startLocalId, SCR_NAME_STACK );
-
-		localId = stackValue->thread;
-		size = stackValue->valueCount;
-		pos = stackValue->codePos;
-		buf = stackValue->values;
-		top = scrVmPub_stack;
-
-		while ( size ) {
-			size--;
-			top++;
-			top->type = *buf++;
-			top->u.codePosValue = *(const char * const *)buf;
-			buf += 4;
-			if ( top->type == VAR_CODEPOS ) {
-				scrVmGlob_callStack[scrVmGlob_funcCount++] = top->u.codePosValue;
-			}
-		}
-		scrVmGlob_callStack[scrVmGlob_funcCount++] = pos;
-
-		MT_Free( (void *)stackValue, SCR_STACK_BUFFER_SIZE( stackValue->valueCount ) );
-
-		if ( IsFieldObject( GetSelf( localId ) ) ) {
-			RemoveRefToObject( VM_Execute( top, pos, localId, startLocalId, scrVmPub_stack ) );
-			RemoveRefToValue( scrVmPub_stack[1].type, scrVmPub_stack[1].u );
-		} else {
-			for ( ;; ) {
-				KillThread( localId );
-				RemoveRefToObject( localId );
-
-				while ( top->type != VAR_CODEPOS ) {
-					RemoveRefToValue__FP13VariableValue( top );
-					top--;
-				}
-				scrVmGlob_funcCount--;
-				if ( top == scrVmPub_stack ) {
-					break;
-				}
-				top--;
-				localId = top->u.halfword.lo;
-				top--;
-				continue;
-			}
-		}
-	}
-
-	RemoveRefToObject( timeId );
-	ClearVariableValue( scrVarPub_tempVariable );
-}
-
-void VM_Notify( unsigned short objectId, unsigned short name, VariableValue *params ) {
-	unsigned short          notifyListId;
-	unsigned short          bucket;
-	unsigned short          entry;
-	unsigned short          thread;
-	unsigned short          self;
-	unsigned short          pauseBucket;
-	unsigned short          stackChild;
-	VariableValueInternal  *stackEntry;
-	VariableStackBuffer    *buf;
-	VariableStackBuffer    *grown;
-	VariableValue          *p;
-	VariableValue           archived;
-	VariableValue           supplied;
-	const unsigned char    *pat;
-	unsigned char          *out;
-	unsigned char           noParams;
-	int                     size;
-	int                     newCount;
-	int                     len;
-
-	notifyListId = FindVariable( objectId, SCR_NAME_NOTIFY_LIST );
-	if ( !notifyListId ) {
-		return;
-	}
-	notifyListId = FindObject( notifyListId );
-
-	bucket = FindVariable( notifyListId, name );
-	if ( !bucket ) {
-		return;
-	}
-	bucket = FindObject( bucket );
-	AddRefToObject( bucket );
-
-	for ( ;; ) {
-		entry = FindNextSibling( bucket );
-next:
-		if ( !entry ) {
-			break;
-		}
-		thread = GetVariableKeyObject( entry );
-		self = GetSelf( thread );
-		pauseBucket = FindObject( FindObjectVariable( scrVarPub_pauseArrayId, self ) );
-
-		stackChild = FindVariable( thread, SCR_NAME_STACK );
-		if ( !stackChild ) {
-			ClearThreadNotifyName( thread );
-			AddRefToObject( thread );
-			RemoveObjectVariable( bucket, thread );
-			if ( !GetArraySize( bucket ) ) {
-				RemoveVariable( notifyListId, name );
-				if ( !GetArraySize( notifyListId ) ) {
-					RemoveVariable( objectId, SCR_NAME_NOTIFY_LIST );
-				}
-			}
-			RemoveObjectVariable( pauseBucket, thread );
-			if ( !GetArraySize( pauseBucket ) ) {
-				RemoveObjectVariable( scrVarPub_pauseArrayId, self );
-			}
-			AddRefToObject( self );
-			KillThread( thread );
-			RemoveRefToObject( thread );
-			VM_Terminate( self );
-			RemoveRefToObject( self );
-			continue;
-		}
-
-		stackEntry = &scrVarNodes[stackChild];
-		buf = (VariableStackBuffer *)stackEntry->u.pointerValue;
-
-		if ( buf->codePos[-1] == 79 ) {
-			size = (signed char)buf->codePos[0];
-			pat = buf->values + SCR_STACK_ENTRY_SIZE * ( buf->valueCount - size );
-
-			for ( p = params; size; p-- ) {
-				if ( p->type == VAR_CODEPOS ) {
-					goto skip;
-				}
-				size--;
-				archived.type = *pat;
-				if ( archived.type == VAR_CODEPOS ) {
-					break;
-				}
-				pat++;
-				archived.u.intValue = *(const int *)pat;
-				pat += 4;
-				AddRefToValue__FP13VariableValue( &archived );
-
-				supplied = *p;
-				AddRefToValue__FP13VariableValue( &supplied );
-
-				if ( !CheckEquality( &archived, &supplied ) ) {
-					RuntimeError( buf->codePos,
-								  (signed char)buf->codePos[0] - size + 2,
-								  scrVarPub_error_message,
-								  (char *)scrVmGlob_dialog_error_message );
-					scrVarPub_error_message = NULL;
-					scrVmGlob_dialog_error_message = NULL;
-					goto skip;
-				}
-				if ( !archived.u.intValue ) {
-					goto skip;
-				}
-			}
-			buf->codePos++;
-			noParams = 1;
-		} else {
-			noParams = params->type == VAR_CODEPOS;
-		}
-
-		ClearThreadNotifyName( thread );
-		RemoveObjectVariable( bucket, thread );
-		if ( !GetArraySize( bucket ) ) {
-			RemoveVariable( notifyListId, name );
-			if ( !GetArraySize( notifyListId ) ) {
-				RemoveVariable( objectId, SCR_NAME_NOTIFY_LIST );
-			}
-		}
-
-		buf->time = scrVarPub_time;
-		GetObjectVariable( GetArray( GetVariable( scr_timeArrayId, scrVarPub_time ) ),
-						   thread );
-
-		RemoveObjectVariable( pauseBucket, thread );
-		if ( !GetArraySize( pauseBucket ) ) {
-			RemoveObjectVariable( scrVarPub_pauseArrayId, self );
-		}
-
-		if ( !noParams ) {
-			size = buf->valueCount;
-			p = params;
-			newCount = size;
-			do {
-				newCount++;
-				p--;
-			} while ( p->type != VAR_CODEPOS );
-
-			len = SCR_STACK_ENTRY_SIZE * size;
-			if ( !MT_Realloc( len + SCR_STACK_HEADER_SIZE,
-							  SCR_STACK_BUFFER_SIZE( newCount ) ) ) {
-				grown = (VariableStackBuffer *)MT_Alloc( SCR_STACK_BUFFER_SIZE( newCount ),
-														 SCR_STACK_MT_TYPE );
-				grown->time    = buf->time;
-				grown->codePos = buf->codePos;
-				grown->thread  = buf->thread;
-				Com_Memcpy( grown->values, buf->values, len );
-				MT_Free( buf, len + SCR_STACK_HEADER_SIZE );
-				buf = grown;
-				stackEntry->u.pointerValue = buf;
-			}
-			buf->valueCount = (unsigned short)newCount;
-
-			out = buf->values + len;
-			newCount -= size;
-			do {
-				p++;
-				AddRefToValue__FP13VariableValue( p );
-				*out = (unsigned char)p->type;
-				out++;
-				*(VariableUnion *)out = p->u;
-				out += 4;
-			} while ( --newCount );
-		}
-		continue;
-skip:
-		entry = FindNextSibling( entry );
-		goto next;
-	}
-
-	RemoveRefToObject( bucket );
-}
-
-void Scr_NotifyId( unsigned short id, unsigned short name, unsigned int paramCount ) {
-	VariableValue  *base;
-	int             savedType;
-	int             savedIn;
-
-	while (scrVmPub_outparamcount) { RemoveRefToValue( scrVmPub_top->type, scrVmPub_top->u ); --scrVmPub_top; --scrVmPub_outparamcount; }
-
-	base    = scrVmPub_top - paramCount;
-	savedIn = scrVmPub_inparamcount - (int)paramCount;
-
-	savedType  = base->type;
-	base->type = VAR_CODEPOS;
-	scrVmPub_inparamcount = 0;
-
-	VM_Notify( id, name, scrVmPub_top );
-
-	base->type = savedType;
-	while ( scrVmPub_top != base ) {
-		RemoveRefToValue__FP13VariableValue( scrVmPub_top );
-		scrVmPub_top--;
-	}
-	scrVmPub_inparamcount = savedIn;
-}
-
-void Scr_NotifyNum( int entnum, int classnum, unsigned short name,
-					unsigned int paramCount ) {
-	VariableValue  *base;
-	unsigned short  id;
-	int             savedType;
-	int             savedIn;
-
-	while (scrVmPub_outparamcount) { RemoveRefToValue( scrVmPub_top->type, scrVmPub_top->u ); --scrVmPub_top; --scrVmPub_outparamcount; }
-
-	base    = scrVmPub_top - paramCount;
-	savedIn = scrVmPub_inparamcount - (int)paramCount;
-
-	id = FindEntityId( entnum, classnum );
-	if ( id != 0 ) {
-		savedType  = base->type;
-		base->type = VAR_CODEPOS;
-		scrVmPub_inparamcount = 0;
-		VM_Notify( id, name, scrVmPub_top );
-		base->type = savedType;
-	}
-
-	while ( scrVmPub_top != base ) {
-		RemoveRefToValue__FP13VariableValue( scrVmPub_top );
-		scrVmPub_top--;
-	}
-	scrVmPub_inparamcount = savedIn;
-}
-
-void VM_SetTime( void ) {
-	unsigned short child;
-
-	if ( scr_timeArrayId == 0 ) {
-		return;
-	}
-	child = FindVariable( scr_timeArrayId, scrVarPub_time );
-	if ( child == 0 ) {
-		return;
-	}
-	VM_Resume( scrVarNodes[child].u.halfword.lo );
-	SafeRemoveVariable( scr_timeArrayId, scrVarPub_time );
-}
-
-void Scr_RunCurrentThreads( void ) {
-	VM_SetTime();
-}
-
-void Scr_SetTime(int time) {
- unsigned short child;
- time &= 0xFFFFFF;
- if((int)((unsigned int)time-scrVarPub_time)>0) {
-  do {
-   if(scr_timeArrayId != 0) {
-    child=FindVariable(scr_timeArrayId,scrVarPub_time);
-    if(child != 0) {
-     VM_Resume(scrVarNodes[child].u.halfword.lo);
-     SafeRemoveVariable(scr_timeArrayId,scrVarPub_time);
-    }
-   }
-   ++scrVarPub_time;
-   scrVarPub_time &= 0xFFFFFF;
-  } while(scrVarPub_time != (unsigned int)time);
- } else scrVarPub_time=(unsigned int)time;
-}
-
-void Scr_ResetTimeout( void ) {
-	scrVmGlob_loopTick = Scr_ReadTsc();
-}
-
-typedef enum {
-	OP_End                          = 0,
-	OP_Return                       = 1,
-	OP_GetUndefined                 = 2,
-	OP_GetInteger                   = 3,
-	OP_GetFloat                     = 4,
-	OP_GetString                    = 5,
-	OP_GetIString                   = 6,
-	OP_GetSelfObject                = 7,
-	OP_GetLevelObject               = 8,
-	OP_GetAnimObject                = 9,
-	OP_GetSelf                      = 10,
-	OP_GetLevel                     = 11,
-	OP_GetGame                      = 12,
-	OP_GetAnim                      = 13,
-	OP_GetAnimation                 = 14,
-	OP_GetGameRef                   = 15,
-	OP_GetFunction                  = 16,
-	OP_GetLocal                     = 17,
-	OP_SetLocalRef                  = 18,
-	OP_ClearLocal                   = 19,
-	OP_EvalArray                    = 20,
-	OP_EvalArrayRef                 = 21,
-	OP_EvalArrayRefNoCreate         = 22,
-	OP_ClearArray                   = 23,
-	OP_EmptyArray                   = 24,
-	OP_GetField                     = 25,
-	OP_SetFieldRef                  = 26,
-	OP_ClearField                   = 27,
-	OP_StoreTemp                    = 28,
-	OP_SetLocal                     = 29,
-	OP_SetLocalAndClear             = 30,
-	OP_ClearParams                  = 31,
-	OP_CheckClearParams             = 32,
-	OP_StoreRef                     = 33,
-	OP_CallBuiltin                  = 34,
-	OP_CallBuiltinMethod            = 35,
-	OP_Wait                         = 36,
-	OP_ThreadMarker                 = 37,
-	OP_CallFunction                 = 38,
-	OP_CallPointer                  = 39,
-	OP_MethodCallFunction           = 40,
-	OP_MethodCallPointer            = 41,
-	OP_ThreadCallFunction           = 42,
-	OP_ThreadCallPointer            = 43,
-	OP_MethodThreadCallFunction     = 44,
-	OP_MethodThreadCallPointer      = 45,
-	OP_DecTop                       = 46,
-	OP_CastFieldObject              = 47,
-	OP_CastBool                     = 48,
-	OP_CastInt                      = 49,
-	OP_CastFloat                    = 50,
-	OP_CastString                   = 51,
-	OP_BoolNot                      = 52,
-	OP_BitNot                       = 53,
-	OP_JumpOnFalse                  = 54,
-	OP_JumpOnTrueBack               = 55,
-	OP_JumpOnFalseExpr              = 56,
-	OP_JumpOnTrueExpr               = 57,
-	OP_Jump                         = 58,
-	OP_JumpBack                     = 59,
-	OP_Inc                          = 60,
-	OP_Dec                          = 61,
-	OP_BitOr                        = 62,
-	OP_BitXor                       = 63,
-	OP_BitAnd                       = 64,
-	OP_Equality                     = 65,
-	OP_Inequality                   = 66,
-	OP_Less                         = 67,
-	OP_Greater                      = 68,
-	OP_LessEqual                    = 69,
-	OP_GreaterEqual                 = 70,
-	OP_ShiftLeft                    = 71,
-	OP_ShiftRight                   = 72,
-	OP_Plus                         = 73,
-	OP_Minus                        = 74,
-	OP_Multiply                     = 75,
-	OP_Divide                       = 76,
-	OP_Modulus                      = 77,
-	OP_SizeOf                       = 78,
-	OP_WaitTillMatch                = 79,
-	OP_WaitTill                     = 80,
-	OP_Notify                       = 81,
-	OP_EndOn                        = 82,
-	OP_VoidCodePos                  = 83,
-	OP_Switch                       = 84,
-	OP_EndSwitch                    = 85,
-	OP_Vector                       = 86,
-	OP_NOP                          = 87,
-	OP_DevBlockBegin                = 88,
-	OP_DevBlockEnd                  = 89
-} scrOpcode_t;
-
-typedef void (*scrBuiltinFunc_t)( void );
-typedef void (*scrBuiltinMethod_t)( int entnum );
-
-#define SCR_OPERAND_CODEPOS     4
-#define SCR_OPERAND_CALL        8
-#define SCR_OPERAND_POINTERCALL 4
-#define SCR_SWITCH_ENTRY        8
-
-/* ---- VM_Execute's local expansions ---- */
-
-#if __GNUC__ == 2
-#define VM_FISTP( i, f, bias )  { ( i ) = (int)( (double)( f ) + ( bias ) ); }
-#else
-#define VM_FISTP( i, f, bias )  { ( i ) = Q_FISTP( (double)( f ) + ( bias ) ); }
-#endif
-#define VM_FAST_ROUND( out, value ) \
-	{ float vmF_ = ( value ); double vmBias_ = 9.313225746154785e-10; int vmI_; \
-	  VM_FISTP( vmI_, vmF_, vmBias_ ) \
-	  ( out ) = vmI_; }
-
-/* VM_ReleaseInParams: the builtin's parameters, through scrVmPub_top */
-#define VM_RELEASE_IN_PARAMS() \
-	while ( scrVmPub_outparamcount ) { \
-		RemoveRefToValue__FP13VariableValue( scrVmPub_top ); \
-		scrVmPub_top--; \
-		scrVmPub_outparamcount--; }
-
-#define VM_STACK_OVERFLOW_MESSAGE   "script stack overflow (too many embedded function calls)"
-
-#ifdef __cplusplus
-#define VM_VOLATILE
-#else
-#define VM_VOLATILE             volatile
-#endif
 
 static unsigned short VM_Execute( VariableValue * VM_VOLATILE top, const char * VM_VOLATILE codePos,
 								  unsigned short VM_VOLATILE thread, unsigned short currentObject,
@@ -2943,6 +2057,522 @@ builtin_return:
 	}
 }
 
+void VM_ArchiveStack( int count, const char *codePos, unsigned short thread,
+					  unsigned short currentObject, VariableValue *stackBase,
+					  unsigned int time ) {
+	VariableStackBuffer    *buf;
+	unsigned char          *out;
+	VariableValue           value;
+
+	buf = (VariableStackBuffer *)MT_Alloc( SCR_STACK_BUFFER_SIZE( count ), SCR_STACK_MT_TYPE );
+	buf->thread = thread;
+	AddRefToObject( currentObject );
+	buf->valueCount = (unsigned short)count;
+	buf->time = time;
+	buf->codePos = codePos;
+	out = buf->values;
+	scrVmGlob_funcCount--;
+	while ( count ) {
+		count--;
+		*out = (unsigned char)stackBase[1].type;
+		stackBase++;
+		if ( stackBase->type == VAR_CODEPOS ) {
+			scrVmGlob_funcCount--;
+		}
+		out++;
+		*(VariableUnion *)out = stackBase->u;
+		out += 4;
+	}
+	value.type = VAR_STACK;
+	value.u.pointerValue = buf;
+	SetNewVariableValue( GetVariable( currentObject, SCR_NAME_STACK ), &value );
+}
+
+static void VM_TerminateStackInternal( unsigned short id, const VariableStackBuffer *buf ) {
+	const unsigned char    *p;
+	int                     count;
+	unsigned short          thread;
+	VariableUnion           u;
+
+	RemoveVariable( id, SCR_NAME_STACK );
+	RemoveRefToObject( id );
+
+	count  = buf->valueCount;
+	thread = buf->thread;
+	p      = buf->values + SCR_STACK_ENTRY_SIZE * count;
+
+	KillThread( thread );
+	RemoveRefToObject( thread );
+
+	while ( count ) {
+		p -= 4;
+		memcpy( &u, p, 4 );
+		p--;
+		count--;
+		if ( *p != VAR_CODEPOS ) {
+			RemoveRefToValue( *p, u );
+		} else {
+			p -= 4;
+			memcpy( &u, p, 4 );
+			p--;
+			count--;
+			KillThread( u.halfword.lo );
+			RemoveRefToObject( u.halfword.lo );
+		}
+	}
+
+	MT_Free( (void *)buf, SCR_STACK_BUFFER_SIZE( buf->valueCount ) );
+}
+
+void VM_TerminateStack( unsigned short id ) {
+	unsigned short child = FindVariable( id, SCR_NAME_STACK );
+
+	if ( child != 0 ) {
+		VM_TerminateStackInternal( id, (const VariableStackBuffer *)
+								   GetVariableValueAddress( child )->u.pointerValue );
+		return;
+	}
+	KillThread( id );
+	RemoveRefToObject( id );
+}
+
+void VM_CancelNotify( unsigned short startLocalId, unsigned short notifyListId ) {
+	unsigned short  name;
+	unsigned short  waitRoot;
+	unsigned short  bucket;
+
+	name = GetThreadNotifyName( startLocalId );
+	ClearThreadNotifyName( startLocalId );
+
+	waitRoot = scrVarNodes[ FindVariable( notifyListId, SCR_NAME_NOTIFY_LIST ) ].u.halfword.lo;
+	bucket   = scrVarNodes[ FindVariable( waitRoot, name ) ].u.halfword.lo;
+
+	RemoveObjectVariable( bucket, startLocalId );
+
+	if ( GetArraySize( bucket ) == 0 ) {
+		RemoveVariable( waitRoot, name );
+		if ( GetArraySize( waitRoot ) == 0 ) {
+			RemoveVariable( notifyListId, SCR_NAME_NOTIFY_LIST );
+		}
+	}
+}
+
+void VM_Terminate( unsigned short id ) {
+	unsigned short          stackChild;
+	VariableStackBuffer    *buf;
+	unsigned short          self;
+	unsigned short          pauseSlot;
+	unsigned short          pauseBucket;
+	unsigned short          waitEntry;
+	unsigned short          timeBucket;
+	unsigned int            time;
+
+	stackChild = FindVariable( id, SCR_NAME_STACK );
+	if ( stackChild == 0 ) {
+		return;
+	}
+	buf  = (VariableStackBuffer *)scrVarNodes[stackChild].u.pointerValue;
+	self = GetSelf( id );
+
+	pauseSlot = FindVariable( scrVarPub_pauseArrayId,
+							  (unsigned int)self + VAR_NAME_OBJECT_BASE );
+	if ( pauseSlot != 0 ) {
+		pauseBucket = scrVarNodes[pauseSlot].u.halfword.lo;
+		waitEntry = FindVariable( pauseBucket, (unsigned int)id + VAR_NAME_OBJECT_BASE );
+	} else {
+		pauseBucket = 0;
+		waitEntry = 0;
+	}
+
+	if ( waitEntry != 0 ) {
+		VM_CancelNotify( id, scrVarNodes[waitEntry].u.halfword.lo );
+		AddRefToObject( id );
+		RemoveObjectVariable( pauseBucket, id );
+		if ( GetArraySize( pauseBucket ) == 0 ) {
+			RemoveObjectVariable( scrVarPub_pauseArrayId, self );
+		}
+		VM_TerminateStackInternal( id, buf );
+		return;
+	} else {
+		time = buf->time;
+		timeBucket = scrVarNodes[ FindVariable( scr_timeArrayId, time ) ].u.halfword.lo;
+		AddRefToObject( id );
+		RemoveObjectVariable( timeBucket, id );
+		if ( GetArraySize( timeBucket ) == 0 && time != scrVarPub_time ) {
+			RemoveVariable( scr_timeArrayId, time );
+		}
+	}
+
+	VM_TerminateStackInternal( id, buf );
+}
+
+void VM_Notify( unsigned short objectId, unsigned short name, VariableValue *params ) {
+	unsigned short          notifyListId;
+	unsigned short          bucket;
+	unsigned short          entry;
+	unsigned short          thread;
+	unsigned short          self;
+	unsigned short          pauseBucket;
+	unsigned short          stackChild;
+	VariableValueInternal  *stackEntry;
+	VariableStackBuffer    *buf;
+	VariableStackBuffer    *grown;
+	VariableValue          *p;
+	VariableValue           archived;
+	VariableValue           supplied;
+	const unsigned char    *pat;
+	unsigned char          *out;
+	unsigned char           noParams;
+	int                     size;
+	int                     newCount;
+	int                     len;
+
+	notifyListId = FindVariable( objectId, SCR_NAME_NOTIFY_LIST );
+	if ( !notifyListId ) {
+		return;
+	}
+	notifyListId = FindObject( notifyListId );
+
+	bucket = FindVariable( notifyListId, name );
+	if ( !bucket ) {
+		return;
+	}
+	bucket = FindObject( bucket );
+	AddRefToObject( bucket );
+
+	for ( ;; ) {
+		entry = FindNextSibling( bucket );
+next:
+		if ( !entry ) {
+			break;
+		}
+		thread = GetVariableKeyObject( entry );
+		self = GetSelf( thread );
+		pauseBucket = FindObject( FindObjectVariable( scrVarPub_pauseArrayId, self ) );
+
+		stackChild = FindVariable( thread, SCR_NAME_STACK );
+		if ( !stackChild ) {
+			ClearThreadNotifyName( thread );
+			AddRefToObject( thread );
+			RemoveObjectVariable( bucket, thread );
+			if ( !GetArraySize( bucket ) ) {
+				RemoveVariable( notifyListId, name );
+				if ( !GetArraySize( notifyListId ) ) {
+					RemoveVariable( objectId, SCR_NAME_NOTIFY_LIST );
+				}
+			}
+			RemoveObjectVariable( pauseBucket, thread );
+			if ( !GetArraySize( pauseBucket ) ) {
+				RemoveObjectVariable( scrVarPub_pauseArrayId, self );
+			}
+			AddRefToObject( self );
+			KillThread( thread );
+			RemoveRefToObject( thread );
+			VM_Terminate( self );
+			RemoveRefToObject( self );
+			continue;
+		}
+
+		stackEntry = &scrVarNodes[stackChild];
+		buf = (VariableStackBuffer *)stackEntry->u.pointerValue;
+
+		if ( buf->codePos[-1] == 79 ) {
+			size = (signed char)buf->codePos[0];
+			pat = buf->values + SCR_STACK_ENTRY_SIZE * ( buf->valueCount - size );
+
+			for ( p = params; size; p-- ) {
+				if ( p->type == VAR_CODEPOS ) {
+					goto skip;
+				}
+				size--;
+				archived.type = *pat;
+				if ( archived.type == VAR_CODEPOS ) {
+					break;
+				}
+				pat++;
+				archived.u.intValue = *(const int *)pat;
+				pat += 4;
+				AddRefToValue__FP13VariableValue( &archived );
+
+				supplied = *p;
+				AddRefToValue__FP13VariableValue( &supplied );
+
+				if ( !CheckEquality( &archived, &supplied ) ) {
+					RuntimeError( buf->codePos,
+								  (signed char)buf->codePos[0] - size + 2,
+								  scrVarPub_error_message,
+								  (char *)scrVmGlob_dialog_error_message );
+					scrVarPub_error_message = NULL;
+					scrVmGlob_dialog_error_message = NULL;
+					goto skip;
+				}
+				if ( !archived.u.intValue ) {
+					goto skip;
+				}
+			}
+			buf->codePos++;
+			noParams = 1;
+		} else {
+			noParams = params->type == VAR_CODEPOS;
+		}
+
+		ClearThreadNotifyName( thread );
+		RemoveObjectVariable( bucket, thread );
+		if ( !GetArraySize( bucket ) ) {
+			RemoveVariable( notifyListId, name );
+			if ( !GetArraySize( notifyListId ) ) {
+				RemoveVariable( objectId, SCR_NAME_NOTIFY_LIST );
+			}
+		}
+
+		buf->time = scrVarPub_time;
+		GetObjectVariable( GetArray( GetVariable( scr_timeArrayId, scrVarPub_time ) ),
+						   thread );
+
+		RemoveObjectVariable( pauseBucket, thread );
+		if ( !GetArraySize( pauseBucket ) ) {
+			RemoveObjectVariable( scrVarPub_pauseArrayId, self );
+		}
+
+		if ( !noParams ) {
+			size = buf->valueCount;
+			p = params;
+			newCount = size;
+			do {
+				newCount++;
+				p--;
+			} while ( p->type != VAR_CODEPOS );
+
+			len = SCR_STACK_ENTRY_SIZE * size;
+			if ( !MT_Realloc( len + SCR_STACK_HEADER_SIZE,
+							  SCR_STACK_BUFFER_SIZE( newCount ) ) ) {
+				grown = (VariableStackBuffer *)MT_Alloc( SCR_STACK_BUFFER_SIZE( newCount ),
+														 SCR_STACK_MT_TYPE );
+				grown->time    = buf->time;
+				grown->codePos = buf->codePos;
+				grown->thread  = buf->thread;
+				Com_Memcpy( grown->values, buf->values, len );
+				MT_Free( buf, len + SCR_STACK_HEADER_SIZE );
+				buf = grown;
+				stackEntry->u.pointerValue = buf;
+			}
+			buf->valueCount = (unsigned short)newCount;
+
+			out = buf->values + len;
+			newCount -= size;
+			do {
+				p++;
+				AddRefToValue__FP13VariableValue( p );
+				*out = (unsigned char)p->type;
+				out++;
+				*(VariableUnion *)out = p->u;
+				out += 4;
+			} while ( --newCount );
+		}
+		continue;
+skip:
+		entry = FindNextSibling( entry );
+		goto next;
+	}
+
+	RemoveRefToObject( bucket );
+}
+
+void Scr_NotifyId( unsigned short id, unsigned short name, unsigned int paramCount ) {
+	VariableValue  *base;
+	int             savedType;
+	int             savedIn;
+
+	while (scrVmPub_outparamcount) { RemoveRefToValue( scrVmPub_top->type, scrVmPub_top->u ); --scrVmPub_top; --scrVmPub_outparamcount; }
+
+	base    = scrVmPub_top - paramCount;
+	savedIn = scrVmPub_inparamcount - (int)paramCount;
+
+	savedType  = base->type;
+	base->type = VAR_CODEPOS;
+	scrVmPub_inparamcount = 0;
+
+	VM_Notify( id, name, scrVmPub_top );
+
+	base->type = savedType;
+	while ( scrVmPub_top != base ) {
+		RemoveRefToValue__FP13VariableValue( scrVmPub_top );
+		scrVmPub_top--;
+	}
+	scrVmPub_inparamcount = savedIn;
+}
+
+void Scr_NotifyNum( int entnum, int classnum, unsigned short name,
+					unsigned int paramCount ) {
+	VariableValue  *base;
+	unsigned short  id;
+	int             savedType;
+	int             savedIn;
+
+	while (scrVmPub_outparamcount) { RemoveRefToValue( scrVmPub_top->type, scrVmPub_top->u ); --scrVmPub_top; --scrVmPub_outparamcount; }
+
+	base    = scrVmPub_top - paramCount;
+	savedIn = scrVmPub_inparamcount - (int)paramCount;
+
+	id = FindEntityId( entnum, classnum );
+	if ( id != 0 ) {
+		savedType  = base->type;
+		base->type = VAR_CODEPOS;
+		scrVmPub_inparamcount = 0;
+		VM_Notify( id, name, scrVmPub_top );
+		base->type = savedType;
+	}
+
+	while ( scrVmPub_top != base ) {
+		RemoveRefToValue__FP13VariableValue( scrVmPub_top );
+		scrVmPub_top--;
+	}
+	scrVmPub_inparamcount = savedIn;
+}
+
+void VM_TerminateNotifyList( unsigned short id ) {
+	unsigned short  notifyListId;
+	unsigned short  startLocalId;
+
+	for ( ;; ) {
+		notifyListId = FindVariable( id, SCR_NAME_NOTIFY_LIST );
+		if ( !notifyListId ) {
+			break;
+		}
+		notifyListId = FindNextSibling( FindObject( notifyListId ) );
+		if ( !notifyListId ) {
+			break;
+		}
+		notifyListId = FindNextSibling( FindObject( notifyListId ) );
+		if ( !notifyListId ) {
+			break;
+		}
+		startLocalId = GetVariableKeyObject( notifyListId );
+		AddRefToObject( startLocalId );
+		VM_TerminateStack( startLocalId );
+	}
+}
+
+void VM_TerminateTime( unsigned short bucketId ) {
+	unsigned short          entry;
+	unsigned short          thread;
+	unsigned short          stackChild;
+
+	AddRefToObject( bucketId );
+
+	for ( ;; ) {
+		entry = FindNextSibling( bucketId );
+		if ( entry == 0 ) {
+			break;
+		}
+		thread = VAR_NAMEOF( entry ) - VAR_NAME_OBJECT_BASE;
+		AddRefToObject( thread );
+
+		RemoveObjectVariable( bucketId, thread );
+
+		stackChild = FindVariable( thread, SCR_NAME_STACK );
+		if ( stackChild != 0 ) {
+			VM_TerminateStackInternal( thread, (const VariableStackBuffer *)
+									   scrVarNodes[stackChild].u.pointerValue );
+		} else {
+			KillThread( thread );
+			RemoveRefToObject( thread );
+		}
+	}
+
+	RemoveRefToObject( bucketId );
+}
+
+void VM_Resume( unsigned short timeId ) {
+	unsigned short              id;
+	unsigned short              startLocalId;
+	unsigned short              stackId;
+	unsigned short              localId;
+	const VariableStackBuffer  *stackValue;
+	VariableValue              *top;
+	const unsigned char        *buf;
+	const char                 *pos;
+	int                         size;
+
+	scrVmGlob_loopTick = Scr_ReadTsc();
+	AddRefToObject( timeId );
+
+	for ( ;; ) {
+		id = FindNextSibling( timeId );
+		if ( !id ) {
+			break;
+		}
+		startLocalId = GetVariableKeyObject( id );
+		RemoveObjectVariable( timeId, startLocalId );
+
+		stackId = FindVariable( startLocalId, SCR_NAME_STACK );
+		stackValue = (const VariableStackBuffer *)GetVariableValueAddress( stackId )->u.pointerValue;
+		RemoveVariable( startLocalId, SCR_NAME_STACK );
+
+		localId = stackValue->thread;
+		size = stackValue->valueCount;
+		pos = stackValue->codePos;
+		buf = stackValue->values;
+		top = scrVmPub_stack;
+
+		while ( size ) {
+			size--;
+			top++;
+			top->type = *buf++;
+			top->u.codePosValue = *(const char * const *)buf;
+			buf += 4;
+			if ( top->type == VAR_CODEPOS ) {
+				scrVmGlob_callStack[scrVmGlob_funcCount++] = top->u.codePosValue;
+			}
+		}
+		scrVmGlob_callStack[scrVmGlob_funcCount++] = pos;
+
+		MT_Free( (void *)stackValue, SCR_STACK_BUFFER_SIZE( stackValue->valueCount ) );
+
+		if ( IsFieldObject( GetSelf( localId ) ) ) {
+			RemoveRefToObject( VM_Execute( top, pos, localId, startLocalId, scrVmPub_stack ) );
+			RemoveRefToValue( scrVmPub_stack[1].type, scrVmPub_stack[1].u );
+		} else {
+			for ( ;; ) {
+				KillThread( localId );
+				RemoveRefToObject( localId );
+
+				while ( top->type != VAR_CODEPOS ) {
+					RemoveRefToValue__FP13VariableValue( top );
+					top--;
+				}
+				scrVmGlob_funcCount--;
+				if ( top == scrVmPub_stack ) {
+					break;
+				}
+				top--;
+				localId = top->u.halfword.lo;
+				top--;
+				continue;
+			}
+		}
+	}
+
+	RemoveRefToObject( timeId );
+	ClearVariableValue( scrVarPub_tempVariable );
+}
+
+static void IncInParam( void ) {
+	while ( scrVmPub_outparamcount != 0 ) {
+		RemoveRefToValue__FP13VariableValue( scrVmPub_top );
+		scrVmPub_top--;
+		scrVmPub_outparamcount--;
+	}
+
+	scrVmPub_top++;
+	scrVmPub_inparamcount++;
+
+	if ( scrVmPub_top > scrVmPub_maxstack ) {
+		Com_Error( ERR_DROP, "\x15Internal script stack overflow" );
+	}
+
+}
+
 unsigned short VM_execute( unsigned short self, const char *codePos, int paramCount ) {
 	VariableValue  *base;
 	unsigned short  thread;
@@ -2994,6 +2624,7 @@ unsigned short Scr_ExecThread( int posOffset, int paramCount ) {
 	if ( scrVmGlob_funcCount == 0 ) {
 		scrVmGlob_loopTick = Scr_ReadTsc();
 	}
+	Scr_IsInOpcodeMemory( SCR_PROGRAM_BASE + posOffset );
 	thread = VM_execute( scrVarPub_levelId, SCR_PROGRAM_BASE + posOffset, paramCount );
 	RemoveRefToValue__FP13VariableValue( scrVmPub_top );
 	scrVmPub_top->type = VAR_UNDEFINED;
@@ -3010,6 +2641,7 @@ unsigned short Scr_ExecEntThreadNum( int entnum, int classnum, int posOffset,
 	if ( scrVmGlob_funcCount == 0 ) {
 		scrVmGlob_loopTick = Scr_ReadTsc();
 	}
+	Scr_IsInOpcodeMemory( SCR_PROGRAM_BASE + posOffset );
 	thread = VM_execute( Scr_GetEntityId(entnum,classnum), SCR_PROGRAM_BASE + posOffset, paramCount );
 	RemoveRefToValue__FP13VariableValue( scrVmPub_top );
 	scrVmPub_top->type = VAR_UNDEFINED;
@@ -3024,6 +2656,7 @@ void Scr_AddExecThread( int posOffset, int paramCount ) {
 	if ( scrVmGlob_funcCount == 0 ) {
 		scrVmGlob_loopTick = Scr_ReadTsc();
 	}
+	Scr_IsInOpcodeMemory( SCR_PROGRAM_BASE + posOffset );
 	thread = VM_execute( scrVarPub_levelId, SCR_PROGRAM_BASE + posOffset, paramCount );
 	RemoveRefToObject( thread );
 }
@@ -3035,12 +2668,27 @@ void Scr_AddExecEntThreadNum( int entnum, int classnum, int posOffset, int param
 	if ( scrVmGlob_funcCount == 0 ) {
 		scrVmGlob_loopTick = Scr_ReadTsc();
 	}
+	Scr_IsInOpcodeMemory( SCR_PROGRAM_BASE + posOffset );
 	thread = VM_execute( Scr_GetEntityId(entnum,classnum), SCR_PROGRAM_BASE + posOffset, paramCount );
 	RemoveRefToObject( thread );
 }
 
 void Scr_FreeThread( unsigned short thread ) {
 	RemoveRefToObject( thread );
+}
+
+static void VM_SetTime( void ) {
+	unsigned short child;
+
+	if ( scr_timeArrayId == 0 ) {
+		return;
+	}
+	child = FindVariable( scr_timeArrayId, scrVarPub_time );
+	if ( child == 0 ) {
+		return;
+	}
+	VM_Resume( FindObject( child ) );
+	SafeRemoveVariable( scr_timeArrayId, scrVarPub_time );
 }
 
 void Scr_InitSystem( int unused, int time ) {
@@ -3086,74 +2734,432 @@ void Scr_ShutdownSystem( void ) {
 	scrVarPub_pauseArrayId = 0;
 }
 
-void VM_Init__Fv( void ) {
-	scrVmPub_maxstack = &scrVmPub_stack[SCR_VM_STACK_COUNT - 1];
-	scrVmPub_top      = &scrVmPub_stack[0];
-
-	scrVmGlob_funcCount = 0;
-	scrVarPub_error_message = NULL;
-	scrVmGlob_dialog_error_message = NULL;
-	scrVarPub_error_index = 0;
-	scrVmPub_terminal_error = 0;
-	scrVmPub_outparamcount = 0;
-	scrVmPub_inparamcount = 0;
-
-	scrVarPub_tempVariable = AllocValue();
-
-	scr_timeArrayId        = 0;
-	scrVarPub_pauseArrayId = 0;
-	scrVarPub_levelId      = 0;
-	scrVarPub_gameId.handle       = 0;
-	scrVarPub_animId       = 0;
-	scr_loading            = 0;
-
-	scrVmPub_stack[0].type = VAR_CODEPOS;
-}
-
-#define SCR_LOADING_SCRIPTS ( scrVarPub_loadingScripts )
-#define SCR_LOADING_ANIMS   ( scrVarPub_loadingAnims )
-
-unsigned char   scr_inited;
-
-int             scr_loading;
-
-void Scr_Init( int developer, int developerScript ) {
-	scrVarPub_developer = developer;
-	scrVarPub_developerScript = developerScript;
-
-	Var_Init();
-	VM_Init__Fv();
-
-	SCR_LOADING_SCRIPTS = 0;
-	SCR_LOADING_ANIMS = 0;
-	scrCompilePub_scriptsPos = 0;
-	scrCompilePub_loadedScripts = 0;
-	scrAnimPub_treeRoot = 0;
-
-	scr_inited = qtrue;
-}
-
-void Scr_Shutdown( void ) {
-	if ( scr_inited ) {
-		scr_inited = qfalse;
-	}
-}
-
-void Scr_Abort( void ) {
-	scr_timeArrayId = 0;
-	scr_inited = qfalse;
-}
-
-void Scr_SetLoading( int bLoading ) {
-	scr_loading = bLoading;
-}
-
 qboolean Scr_IsSystemActive( void ) {
 	return scr_timeArrayId != 0 ? qtrue : qfalse;
 }
 
-unsigned char CastWeakerPair__FP13VariableValue(VariableValue *values) {
- return CastWeakerPair(values,values+1);
+int Scr_GetBool( unsigned int index ) SCR_RAISES {
+	VariableValue *v;
+
+	if ( index < (unsigned int)scrVmPub_outparamcount ) {
+		v = scrVmPub_top - index;
+		if ( v->type == VAR_INTEGER ) {
+			return v->u.intValue != 0;
+		}
+		if ( CastBool( v ) ) {
+			return ( scrVmPub_top - index )->u.intValue;
+		}
+		scrVarPub_error_index = index + 1;
+		Scr_ErrorNoArg_m();
+	}
+	Scr_Error( va( "parameter %d does not exist", index + 1 ) );
+	return 0;
+}
+
+int Scr_GetInt( unsigned int index ) SCR_RAISES {
+	if ( index < (unsigned int)scrVmPub_outparamcount ) {
+		if ( CastInt( scrVmPub_top - index ) ) {
+			return ( scrVmPub_top - index )->u.intValue;
+		}
+		scrVarPub_error_index = index + 1;
+		Scr_ErrorNoArg_m();
+	}
+	Scr_Error( va( "parameter %d does not exist", index + 1 ) );
+	return 0;
+}
+
+scr_anim_t Scr_GetAnim( unsigned int index, void **tree ) SCR_RAISES {
+	VariableValue  *value;
+	scr_anim_t      anim;
+
+	if ( index < (unsigned int)scrVmPub_outparamcount ) {
+		value = scrVmPub_top - index;
+		if ( value->type == VAR_ANIMATION ) {
+			memcpy( &anim, &value->u, sizeof( anim ) );
+			if ( !tree || (void *)Scr_GetAnims( anim.tree ) == *tree ) {
+				return anim;
+			}
+			scrVarPub_error_message = va(
+				"anim '%s' in animtree '%s' does not belong to the entity's animtree '%s'",
+				XAnimGetAnimName( (void *)Scr_GetAnims( anim.tree ), anim.index ),
+				XAnimGetAnimTreeDebugName_m( (void *)Scr_GetAnims( anim.tree ) ),
+				XAnimGetAnimTreeDebugName_m( *tree ) );
+		} else {
+			scrVarPub_error_message = va( "cannot cast %s to anim", var_typename[value->type] );
+		}
+		RemoveRefToValue__FP13VariableValue( scrVmPub_top - index );
+		( scrVmPub_top - index )->type = VAR_UNDEFINED;
+		scrVarPub_error_index = index + 1;
+		Scr_ErrorNoArg_m();
+	}
+	Scr_Error( va( "parameter %d does not exist", index + 1 ) );
+	anim.index = 0;
+	anim.tree = 0;
+	return anim;
+}
+
+scr_animtree_t Scr_GetAnimTree( unsigned int index ) SCR_RAISES {
+	VariableValue  *value;
+	scr_animtree_t *tree;
+	scr_animtree_t  result;
+
+	if ( index < (unsigned int)scrVmPub_outparamcount ) {
+		value = scrVmPub_top - index;
+		if ( value->type == VAR_INTEGER ) {
+			if ( value->u.uintValue <= (unsigned int)scrAnimPub_treeCount[ xanim_activePoolSlot ] ) {
+				tree = (scr_animtree_t *)&scrAnimPub_trees[ 128 * xanim_activePoolSlot + value->u.intValue ];
+				result = *tree;
+				if ( result.anims ) {
+					return *tree;
+				}
+			}
+			scrVarPub_error_message = "bad anim tree";
+		} else {
+			scrVarPub_error_message = va( "cannot cast %s to animtree", var_typename[value->type] );
+		}
+		RemoveRefToValue__FP13VariableValue( scrVmPub_top - index );
+		( scrVmPub_top - index )->type = VAR_UNDEFINED;
+		scrVarPub_error_index = index + 1;
+		Scr_ErrorNoArg_m();
+	}
+	Scr_Error( va( "parameter %d does not exist", index + 1 ) );
+	return ( (scr_animtree_pool_t *)scrAnimPub_trees )[ xanim_activePoolSlot ][0];
+}
+
+float Scr_GetFloat( unsigned int index ) SCR_RAISES {
+	if ( index < (unsigned int)scrVmPub_outparamcount ) {
+		if ( CastFloat( scrVmPub_top - index ) ) {
+			return ( scrVmPub_top - index )->u.floatValue;
+		}
+		scrVarPub_error_index = index + 1;
+		Scr_ErrorNoArg_m();
+	}
+	Scr_Error( va( "parameter %d does not exist", index + 1 ) );
+	return 0.0f;
+}
+
+unsigned short Scr_GetConstString( unsigned int index ) SCR_RAISES {
+	if ( index < (unsigned int)scrVmPub_outparamcount ) {
+		if ( CastString( scrVmPub_top - index ) ) {
+			return ( scrVmPub_top - index )->u.stringValue;
+		}
+		scrVarPub_error_index = index + 1;
+		Scr_ErrorNoArg_m();
+	}
+	Scr_Error( va( "parameter %d does not exist", index + 1 ) );
+	return 0;
+}
+
+const char *Scr_GetString( unsigned int index ) SCR_RAISES {
+	unsigned short handle = Scr_GetConstString( index );
+
+	return handle != 0 ? SCR_REFSTRING( handle )->text : NULL;
+}
+
+const char *Scr_GetDebugString( unsigned int index ) SCR_RAISES {
+	VariableValue  *value;
+	int             type;
+	const char     *typeName;
+	scr_anim_t      anim;
+
+	if ( index < (unsigned int)scrVmPub_outparamcount ) {
+		value = scrVmPub_top - index;
+		type  = value->type;
+		typeName = var_typename[ type != VAR_OBJECT ? type : GetVarType( value->u.halfword.lo ) ];
+
+		if ( CastString( scrVmPub_top - index ) ) {
+			return SL_ConvertToString( ( scrVmPub_top - index )->u.stringValue );
+		}
+
+		scrVarPub_error_message = NULL;
+		scrVmGlob_dialog_error_message = NULL;
+		scrVarPub_error_index = 0;
+
+		if ( type == VAR_ANIMATION ) {
+			memcpy( &anim, &( scrVmPub_top - index )->u, sizeof( anim ) );
+			return XAnimGetAnimName( (void *)Scr_GetAnims( anim.tree ), anim.index );
+		}
+		if ( type == VAR_ISTRING ) {
+			return SL_ConvertToString( ( scrVmPub_top - index )->u.stringValue );
+		}
+		return typeName;
+	}
+	Scr_Error( va( "parameter %d does not exist", index + 1 ) );
+	return NULL;
+}
+
+unsigned short Scr_GetConstIString( unsigned int index ) SCR_RAISES {
+	if ( index < (unsigned int)scrVmPub_outparamcount ) {
+		if ( CastIString( scrVmPub_top - index ) ) {
+			return ( scrVmPub_top - index )->u.stringValue;
+		}
+		scrVarPub_error_index = index + 1;
+		Scr_ErrorNoArg_m();
+	}
+	Scr_Error( va( "parameter %d does not exist", index + 1 ) );
+	return 0;
+}
+
+const char *Scr_GetIString( unsigned int index ) SCR_RAISES {
+	unsigned short handle = Scr_GetConstIString( index );
+
+	return handle != 0 ? SCR_REFSTRING( handle )->text : NULL;
+}
+
+void Scr_GetVector( unsigned int index, float *vectorValue ) SCR_RAISES {
+	if ( index < (unsigned int)scrVmPub_outparamcount ) {
+		if ( CastVector( scrVmPub_top - index ) ) {
+			VectorCopy( ( scrVmPub_top - index )->u.vectorValue, vectorValue );
+			return;
+		}
+		scrVarPub_error_index = index + 1;
+		Scr_ErrorNoArg_m();
+	}
+	Scr_Error( va( "parameter %d does not exist", index + 1 ) );
+}
+
+int Scr_GetFunc(unsigned int index) SCR_RAISES {
+ if(index < (unsigned int)scrVmPub_outparamcount) {
+  if((scrVmPub_top-index)->type==VAR_FUNCTION) return (int)((scrVmPub_top-index)->u.codePosValue-SCR_PROGRAM_BASE);
+  scrVarPub_error_message="not a function";
+  scrVarPub_error_index=index+1;
+  Scr_ErrorNoArg_m();
+ }
+ Scr_Error(va("parameter %d does not exist",index+1));
+ return 0;
+}
+
+int Scr_GetEntityNum( unsigned int index, unsigned int *classnum ) SCR_RAISES {
+	unsigned short id;
+
+	if ( index < (unsigned int)scrVmPub_outparamcount ) {
+		if ( CastPointer( scrVmPub_top - index ) ) {
+			id = ( scrVmPub_top - index )->u.halfword.lo;
+			if ( GetVarType( id ) == VAR_ENTITY ) {
+				*classnum = GetEntityType( id );
+				return GetEntnum( id );
+			}
+			scrVarPub_error_message = va( "cannot cast %s to entity", var_typename[ GetVarType( id ) ] );
+		}
+		scrVarPub_error_index = index + 1;
+		Scr_ErrorNoArg_m();
+	}
+	Scr_Error( va( "parameter %d does not exist", index + 1 ) );
+	return 0;
+}
+
+int Scr_GetType(unsigned int index) SCR_RAISES {
+ if(index < (unsigned int)scrVmPub_outparamcount) return (scrVmPub_top-index)->type;
+ Scr_Error(va("parameter %d does not exist",index+1));
+ return 0;
+}
+
+int Scr_GetPointerType( unsigned int index ) SCR_RAISES {
+	if ( index < (unsigned int)scrVmPub_outparamcount ) {
+		if ( ( scrVmPub_top - index )->type == VAR_OBJECT ) {
+			return GetVarType( ( scrVmPub_top - index )->u.halfword.lo );
+		}
+		Scr_Error( va( "parameter %d is not a pointer", index + 1 ) );
+	}
+	Scr_Error( va( "parameter %d does not exist", index + 1 ) );
+	return 0;
+}
+
+int Scr_GetNumParam( void ) {
+	return scrVmPub_outparamcount;
+}
+
+void Scr_AddBool( qboolean value ) {
+	IncInParam();
+	scrVmPub_top->type = VAR_INTEGER;
+	scrVmPub_top->u.intValue = value;
+}
+
+void Scr_AddInt( int value ) {
+	IncInParam();
+	scrVmPub_top->type = VAR_INTEGER;
+	scrVmPub_top->u.intValue = value;
+}
+
+void Scr_AddFloat( float value ) {
+	IncInParam();
+	scrVmPub_top->type = VAR_FLOAT;
+	scrVmPub_top->u.floatValue = value;
+}
+
+void Scr_AddAnim( unsigned int value ) {
+	IncInParam();
+	scrVmPub_top->type = VAR_ANIMATION;
+	scrVmPub_top->u.uintValue = value;
+}
+
+void Scr_AddUndefined( void ) {
+	IncInParam();
+	scrVmPub_top->type = VAR_UNDEFINED;
+}
+
+void Scr_AddObject( unsigned short id ) {
+	IncInParam();
+	scrVmPub_top->type = VAR_OBJECT;
+	scrVmPub_top->u.halfword.lo = id;
+	AddRefToObject( id );
+}
+
+void Scr_AddEntityNum( int entnum, int classnum ) {
+	unsigned short id = Scr_GetEntityId( entnum, classnum );
+
+	IncInParam();
+	scrVmPub_top->type = VAR_OBJECT;
+	scrVmPub_top->u.halfword.lo = id;
+	AddRefToObject( id );
+}
+
+void Scr_AddStruct( void ) {
+	unsigned short          id = AllocObject();
+
+	Scr_AddObject( id );
+	RemoveRefToObject( id );
+}
+
+void Scr_AddString( const char *text ) {
+	IncInParam();
+	scrVmPub_top->type = VAR_STRING;
+	scrVmPub_top->u.stringValue = SL_GetString( text, 0 );
+}
+
+void Scr_AddIString( const char *text ) {
+	IncInParam();
+	scrVmPub_top->type = VAR_ISTRING;
+	scrVmPub_top->u.stringValue = SL_GetString( text, 0 );
+}
+
+void Scr_AddConstString( unsigned short handle ) {
+	IncInParam();
+	scrVmPub_top->type = VAR_STRING;
+	scrVmPub_top->u.stringValue = handle;
+	SL_AddRefToString( handle );
+}
+
+void Scr_AddVector( const float *v ) {
+	IncInParam();
+	scrVmPub_top->type = VAR_VECTOR;
+	scrVmPub_top->u.vectorValue = AllocVector__FPCf( v );
+}
+
+void Scr_MakeArray( void ) {
+	IncInParam();
+	scrVmPub_top->type = VAR_OBJECT;
+	scrVmPub_top->u.halfword.lo = Scr_AllocArray();
+}
+
+void Scr_AddArray( void ) {
+	scrVmPub_top--;
+	scrVmPub_inparamcount--;
+
+	SetNewVariableValue( GetArrayVariable( scrVmPub_top->u.halfword.lo, GetArraySize( scrVmPub_top->u.halfword.lo ) ),
+						 scrVmPub_top + 1 );
+}
+
+void Scr_AddArrayStringIndexed( unsigned short name ) {
+	scrVmPub_top--;
+	scrVmPub_inparamcount--;
+	SetNewVariableValue( GetVariable( scrVmPub_top->u.halfword.lo, name ), scrVmPub_top + 1 );
+}
+
+void Scr_Error( const char *error ) SCR_RAISES {
+	scrVarPub_error_message = error;
+	Scr_ErrorNoArg_m();
+}
+
+void Scr_ErrorWithDialogMessage( const char *error, const char *dialogError ) SCR_RAISES {
+	scrVarPub_error_message = error;
+	scrVmGlob_dialog_error_message = dialogError;
+	Scr_ErrorNoArg_m();
+}
+
+void Scr_TerminalError( const char *error ) SCR_RAISES {
+	Scr_DumpScriptThreads();
+	Scr_DumpScriptVariables();
+	scrVmPub_terminal_error = 1;
+	Scr_Error( error );
+}
+
+void Scr_ParamError( unsigned int index, const char *error ) SCR_RAISES {
+	scrVarPub_error_index = index + 1;
+	Scr_Error( error );
+}
+
+void Scr_ObjectError( const char *error ) SCR_RAISES {
+	scrVarPub_error_index = -1;
+	Scr_Error( error );
+}
+
+__declspec(noinline) void SetEntityFieldValue__FUiiiP13VariableValue( unsigned int classnum, int entnum,
+												 int offset, VariableValue *value ) {
+	scrVmPub_top = value;
+	scrVmPub_outparamcount = 1;
+
+	Scr_SetObjectField( classnum, entnum, offset );
+
+	while ( scrVmPub_outparamcount ) {
+		RemoveRefToValue__FP13VariableValue( scrVmPub_top );
+		--scrVmPub_top;
+		--scrVmPub_outparamcount;
+	}
+}
+
+void GetEntityFieldValue__FUiiiP13VariableValue( unsigned int classnum, int entnum,
+												 int offset, VariableValue *value ) {
+	scrVmPub_top = value - 1;
+	value->type = VAR_UNDEFINED;
+
+	Scr_GetObjectField( classnum, entnum, offset );
+
+	scrVmPub_inparamcount = 0;
+}
+
+void Scr_SetDynamicEntityField( int entnum, int classnum, unsigned short name ) {
+	SetVariableFieldValue( GetVariableField( Scr_GetEntityId( entnum, classnum ), name ), scrVmPub_top );
+	scrVmPub_top--;
+	scrVmPub_inparamcount = 0;
+}
+
+void Scr_SetTime(int time) {
+ unsigned short child;
+ time &= 0xFFFFFF;
+ if((int)((unsigned int)time-scrVarPub_time)>0) {
+  do {
+   if(scr_timeArrayId != 0) {
+    child=FindVariable(scr_timeArrayId,scrVarPub_time);
+    if(child != 0) {
+     VM_Resume(FindObject(child));
+     SafeRemoveVariable(scr_timeArrayId,scrVarPub_time);
+    }
+   }
+   ++scrVarPub_time;
+   scrVarPub_time &= 0xFFFFFF;
+  } while(scrVarPub_time != (unsigned int)time);
+ } else scrVarPub_time=(unsigned int)time;
+}
+
+void Scr_RunCurrentThreads( void ) {
+	VM_SetTime();
+}
+
+void Scr_ResetTimeout( void ) {
+	scrVmGlob_loopTick = Scr_ReadTsc();
+}
+
+unsigned short VM_ConcatenateStrings( VariableValue *values ) {
+	const char     *a = SL_ConvertToString( values[0].u.stringValue );
+	const char     *b = SL_ConvertToString( values[1].u.stringValue );
+	unsigned int    la = (unsigned int)strlen( a );
+	unsigned int    len = (unsigned int)strlen( b ) + la + 1;
+	char           *buffer = (char *)_alloca( len );
+
+	strcpy( buffer, a );
+	strcpy( buffer + la, b );
+	return SL_GetStringOfLen( buffer, 0, len, SCR_STRING_MT_TYPE );
 }
 
 #ifdef __cplusplus

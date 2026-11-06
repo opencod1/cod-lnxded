@@ -394,8 +394,11 @@ void            Scr_FreeEntityNum( int entnum, int classnum );
  * ---------------------------------------------------------------------------
  */
 void            Scr_DumpScriptThreads( void );
-void            Scr_Error( const char *msg );
-void            Scr_TerminalError( const char *msg );
+#ifndef SCR_RAISES
+#define SCR_RAISES
+#endif
+void            Scr_Error( const char *msg ) SCR_RAISES;
+void            Scr_TerminalError( const char *msg ) SCR_RAISES;
 
 void            GetEntityFieldValue__FUiiiP13VariableValue(
 					unsigned int classnum, int entnum, int offset, VariableValue *value );
