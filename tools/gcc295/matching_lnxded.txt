@@ -875,11 +875,13 @@ server_mp/sv_main_mp.c:SV_CheckPaused
 server_mp/sv_main_mp.c:SV_CheckTimeouts
 server_mp/sv_main_mp.c:SV_ExpandNewlines
 server_mp/sv_main_mp.c:SV_FlushRedirect
+server_mp/sv_main_mp.c:SV_Frame
 server_mp/sv_main_mp.c:SV_FreeClientScriptId
 server_mp/sv_main_mp.c:SV_GetClientScore
 server_mp/sv_main_mp.c:SV_MasterGameCompleteStatus
 server_mp/sv_main_mp.c:SV_MasterHeartbeat
 server_mp/sv_main_mp.c:SV_MasterShutdown
+server_mp/sv_main_mp.c:SV_RunFrame
 server_mp/sv_main_mp.c:SV_SendServerCommand
 server_mp/sv_net_chan_mp.c:SV_Netchan_AddOOBProfilePacket
 server_mp/sv_net_chan_mp.c:SV_Netchan_Decode

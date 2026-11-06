@@ -41,6 +41,8 @@ int      sv_rconLastTime;
 
 #define SV_RCON_THROTTLE_MS     500
 
+void Hunk_ClearTempMemory( void );
+
 void SVC_Status( netadr_t from ) {
 	char player[1024];
 	char status[MAX_MSGLEN];
@@ -611,7 +613,7 @@ void SV_PacketEvent( netadr_t from, msg_t *msg ) {
 	}
 
 	if ( !++com_skelTimeStamp ) {
-		com_skelTimeStamp = 1;
+		++com_skelTimeStamp;
 	}
 	com_skelInvalidated = 1;
 
@@ -665,16 +667,17 @@ void SV_PacketEvent( netadr_t from, msg_t *msg ) {
 
 done:
 	com_skelInvalidated = 0;
-	if ( s_hunkData ) {
-		SV_HUNK_LOW_TEMP = SV_HUNK_LOW_PERM;
-	}
+	Hunk_ClearTempMemory();
 }
+
+playerState_t   *SV_GameClientNum( int clientNum );
 
 void SV_CalcPings( void ) {
 	int i, j;
 	int delta;
 	int total, count;
 	client_t    *cl;
+	playerState_t *ps;
 
 	for ( i = 0 ; i < sv_maxclients->integer ; i++ ) {
 		cl = &svs.clients[i];
@@ -708,8 +711,8 @@ void SV_CalcPings( void ) {
 			}
 		}
 
-		( (playerState_t *)( (byte *)sv.gameClients + i * sv.gameClientSize ) )->ping
-			= cl->ping;
+		ps = SV_GameClientNum( i );
+		ps->ping = cl->ping;
 	}
 }
 
@@ -776,16 +779,14 @@ void SV_RunFrame( void ) {
 	VM_Call( vm, GAME_UPDATE_CVARS );
 
 	if ( !++com_skelTimeStamp ) {
-		com_skelTimeStamp = 1;
+		++com_skelTimeStamp;
 	}
 	com_skelInvalidated = 1;
 
 	VM_Call( vm, GAME_RUN_FRAME, svs.time );
 
 	com_skelInvalidated = 0;
-	if ( s_hunkData ) {
-		SV_HUNK_LOW_TEMP = SV_HUNK_LOW_PERM;
-	}
+	Hunk_ClearTempMemory();
 }
 
 playerState_t   *SV_GameClientNum( int clientNum );
@@ -825,7 +826,7 @@ static void SV_UpdateBots( void ) {
 	client_t    *cl;
 
 	if ( !++com_skelTimeStamp ) {
-		com_skelTimeStamp = 1;
+		++com_skelTimeStamp;
 	}
 	com_skelInvalidated = 1;
 
@@ -839,16 +840,13 @@ static void SV_UpdateBots( void ) {
 	}
 
 	com_skelInvalidated = 0;
-	if ( s_hunkData ) {
-		SV_HUNK_LOW_TEMP = SV_HUNK_LOW_PERM;
-	}
+	Hunk_ClearTempMemory();
 }
 
 void SV_Frame( int msec ) {
 	char mapname[MAX_QPATH];
 	int frameMsec;
 	int startTime;
-	qboolean more;
 
 	if ( sv_killserver->integer ) {
 		Com_Shutdown( "EXE_SERVERKILLED" );
@@ -874,57 +872,49 @@ void SV_Frame( int msec ) {
 	}
 
 	if ( svs.time > SV_TIME_WRAP_LIMIT ) {
-		strncpy( mapname, sv_mapname->string, MAX_QPATH - 1 );
-		mapname[MAX_QPATH - 1] = 0;
+		Q_strncpyz( mapname, sv_mapname->string, MAX_QPATH );
 		Com_Shutdown( "EXE_SERVERRESTARTTIMEWRAP" );
 		Cbuf_AddText( va( "map %s\n", mapname ) );
 		return;
 	}
 	if ( svs.nextSnapshotEntities >= SV_SNAPSHOT_COUNTER_LIMIT - svs.numSnapshotEntities ) {
-		strncpy( mapname, sv_mapname->string, MAX_QPATH - 1 );
-		mapname[MAX_QPATH - 1] = 0;
+		Q_strncpyz( mapname, sv_mapname->string, MAX_QPATH );
 		Com_Shutdown( "EXE_SERVERRESTARTMISC\x15numSnapshotEntities" );
 		Cbuf_AddText( va( "map %s\n", mapname ) );
 		return;
 	}
 	if ( svs.nextCachedSnapshotEntities >= SV_CACHED_SNAP_ENTITIES_LIMIT ) {
-		strncpy( mapname, sv_mapname->string, MAX_QPATH - 1 );
-		mapname[MAX_QPATH - 1] = 0;
+		Q_strncpyz( mapname, sv_mapname->string, MAX_QPATH );
 		Com_Shutdown( "EXE_SERVERRESTARTMISC\x15nextCachedSnapshotEntities" );
 		Cbuf_AddText( va( "map %s\n", mapname ) );
 		return;
 	}
 	if ( svs.nextCachedSnapshotClients >= SV_CACHED_SNAP_CLIENTS_LIMIT ) {
-		strncpy( mapname, sv_mapname->string, MAX_QPATH - 1 );
-		mapname[MAX_QPATH - 1] = 0;
+		Q_strncpyz( mapname, sv_mapname->string, MAX_QPATH );
 		Com_Shutdown( "EXE_SERVERRESTARTMISC\x15nextCachedSnapshotClients" );
 		Cbuf_AddText( va( "map %s\n", mapname ) );
 		return;
 	}
 	if ( svs.nextArchivedSnapshotFrames >= SV_ARCHIVED_SNAP_FRAMES_LIMIT ) {
-		strncpy( mapname, sv_mapname->string, MAX_QPATH - 1 );
-		mapname[MAX_QPATH - 1] = 0;
+		Q_strncpyz( mapname, sv_mapname->string, MAX_QPATH );
 		Com_Shutdown( "EXE_SERVERRESTARTMISC\x15nextArchivedSnapshotFrames" );
 		Cbuf_AddText( va( "map %s\n", mapname ) );
 		return;
 	}
 	if ( svs.nextArchivedSnapshotBuffer >= SV_ARCHIVED_SNAP_BUFFER_LIMIT ) {
-		strncpy( mapname, sv_mapname->string, MAX_QPATH - 1 );
-		mapname[MAX_QPATH - 1] = 0;
+		Q_strncpyz( mapname, sv_mapname->string, MAX_QPATH );
 		Com_Shutdown( "EXE_SERVERRESTARTMISC\x15nextArchivedSnapshotBuffer" );
 		Cbuf_AddText( va( "map %s\n", mapname ) );
 		return;
 	}
 	if ( svs.nextCachedSnapshotFrames >= SV_CACHED_SNAP_FRAMES_LIMIT ) {
-		strncpy( mapname, sv_mapname->string, MAX_QPATH - 1 );
-		mapname[MAX_QPATH - 1] = 0;
+		Q_strncpyz( mapname, sv_mapname->string, MAX_QPATH );
 		Com_Shutdown( "EXE_SERVERRESTARTMISC\x15nextCachedSnapshotFrames" );
 		Cbuf_AddText( va( "map %s\n", mapname ) );
 		return;
 	}
 	if ( svs.nextSnapshotClients >= SV_SNAPSHOT_COUNTER_LIMIT - svs.numSnapshotClients ) {
-		strncpy( mapname, sv_mapname->string, MAX_QPATH - 1 );
-		mapname[MAX_QPATH - 1] = 0;
+		Q_strncpyz( mapname, sv_mapname->string, MAX_QPATH );
 		Com_Shutdown( "EXE_SERVERRESTARTMISC\x15numSnapshotClients" );
 		Cbuf_AddText( va( "map %s\n", mapname ) );
 		return;
@@ -951,20 +941,18 @@ void SV_Frame( int msec ) {
 
 	SV_CalcPings();
 
-	do {
+	for ( ;; ) {
 		sv.timeResidual -= frameMsec;
 		svs.time += frameMsec;
 
-		CL_FlushDebugData( 1 );
 		SV_RunFrame();
 		Scr_SetLoading( qfalse );
 
-		more = qfalse;
-		if ( sv.timeResidual >= frameMsec ) {
-			SV_ArchiveSnapshot();
-			more = qtrue;
+		if ( sv.timeResidual < frameMsec ) {
+			break;
 		}
-	} while ( more );
+		SV_ArchiveSnapshot();
+	}
 
 	if ( com_speeds->integer ) {
 		time_frontend = Sys_Milliseconds() - startTime;
