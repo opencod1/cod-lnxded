@@ -6,6 +6,7 @@
 #include <ctype.h>
 
 int FS_Read2( void *buffer, int len, fileHandle_t f ) {
+	FS_CheckFileSystemStarted();
 	if ( !f ) {
 		return 0;
 	}
@@ -162,6 +163,8 @@ fileHandle_t FS_SV_FOpenFileWrite( const char *filename ) {
 	char ospath[MAX_OSPATH];
 	fileHandle_t f;
 
+	FS_CheckFileSystemStarted();
+
 	FS_BuildOSPath( fs_homepath->string, filename, "", ospath );
 	ospath[strlen( ospath ) - 1] = '\0';
 
@@ -192,6 +195,8 @@ fileHandle_t FS_SV_FOpenFileWrite( const char *filename ) {
 int FS_SV_FOpenFileRead( const char *filename, fileHandle_t *fp ) {
 	char ospath[MAX_OSPATH];
 	fileHandle_t f;
+
+	FS_CheckFileSystemStarted();
 
 	f = FS_HandleForFile( 0 );
 	fsh[f].zipFile = qfalse;
@@ -253,6 +258,7 @@ void FS_SV_Rename( const char *from, const char *to ) {
 	char from_ospath[MAX_OSPATH];
 	char to_ospath[MAX_OSPATH];
 
+	FS_CheckFileSystemStarted();
 	FS_BuildOSPath( fs_homepath->string, from, "", from_ospath );
 	FS_BuildOSPath( fs_homepath->string, to, "", to_ospath );
 	from_ospath[strlen( from_ospath ) - 1] = '\0';
@@ -343,6 +349,8 @@ int FS_FileIsInPAK( const char *filename, int *pChecksum ) {
 	pack_t *pak;
 	fileInPack_t *pakFile;
 	long hash = 0;
+
+	FS_CheckFileSystemStarted();
 
 	if ( !filename ) {
 		Com_Error( ERR_FATAL, "\x15" "FS_FOpenFileRead: NULL 'filename' parameter passed\n" );

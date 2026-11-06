@@ -322,6 +322,7 @@ qcommon/cvar_cmds.c:Cvar_WriteVariables
 qcommon/cvar_cmds.c:SV_SetConfig
 qcommon/files.c:FS_AddCommands
 qcommon/files.c:FS_Dir_f
+qcommon/files.c:FS_FileIsInPAK
 qcommon/files.c:FS_LoadedPakChecksums
 qcommon/files.c:FS_LoadedPakNames
 qcommon/files.c:FS_LoadedPakPureChecksums
@@ -329,7 +330,10 @@ qcommon/files.c:FS_NewDir_f
 qcommon/files.c:FS_ReferencedPakChecksums
 qcommon/files.c:FS_ReferencedPakNames
 qcommon/files.c:FS_RemoveCommands
+qcommon/files.c:FS_SV_FOpenFileRead
+qcommon/files.c:FS_SV_FOpenFileWrite
 qcommon/files.c:FS_SV_FileExists
+qcommon/files.c:FS_SV_Rename
 qcommon/files.c:FS_SetRestrictions
 qcommon/files.c:FS_ShiftStr
 qcommon/files.c:FS_TouchFile_f
@@ -713,6 +717,7 @@ universal/com_files.c:FS_Remove
 universal/com_files.c:FS_ResetFiles
 universal/com_files.c:FS_Restart
 universal/com_files.c:FS_ReturnPath
+universal/com_files.c:FS_Seek
 universal/com_files.c:FS_ShiftedStrStr
 universal/com_files.c:FS_ShutdownServerPakNames
 universal/com_files.c:FS_ShutdownServerReferencedPaks

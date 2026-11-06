@@ -946,7 +946,7 @@ int FS_Seek( fileHandle_t f, int offset, int origin ) {
 
 	if ( fsh[f].streamed ) {
 		fsh[f].streamed = qfalse;
-		FS_Seek( f, offset, origin );
+		Sys_StreamSeek( f, offset, origin );
 		fsh[f].streamed = qtrue;
 	}
 

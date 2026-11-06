@@ -807,6 +807,8 @@ int MSG_ReadBits( msg_t *msg, int bits );
 
 void MSG_BeginReading( msg_t *msg );
 void *Hunk_AllocInternal( int size );
+void FS_CheckFileSystemStarted( void );
+void Sys_StreamSeek( fileHandle_t f, int offset, int origin );
 int XAnimSetUser( int slot );
 void MSG_WriteData( msg_t *msg, const void *data, int length );
 void MSG_WriteShort( msg_t *msg, int c );
