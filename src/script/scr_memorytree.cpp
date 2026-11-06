@@ -40,7 +40,7 @@ static void MT_InitBits( void ) {
 		mt_popcount[value] = count;
 
 		count = 8;
-		while ( ( ( ( 1 << count ) - 1 ) & value ) != 0 ) {
+		while ( ( value & ( ( 1 << count ) - 1 ) ) != 0 ) {
 			count--;
 		}
 		mt_trailingZeroBits[value] = count;
@@ -80,20 +80,24 @@ static int MT_GetSubTreeSize( int blockIndex ) {
 	if ( blockIndex == 0 ) {
 		return 0;
 	}
-	return MT_GetSubTreeSize( scrMemTree_blocks[blockIndex].node.left )
-		 + MT_GetSubTreeSize( scrMemTree_blocks[blockIndex].node.right )
-		 + 1;
+	{
+		scrMemNode_t *node = &scrMemTree_blocks[blockIndex].node;
+
+		return 1 + MT_GetSubTreeSize( node->left ) + MT_GetSubTreeSize( node->right );
+	}
 }
 
 void MT_DumpTree( void ) {
 	int bucket;
 	int nodes;
+	int total;
 
 	Com_Printf( "********************************\n" );
 	for ( bucket = 0; bucket <= SCR_MT_MAX_BUCKET; bucket++ ) {
 		nodes = MT_GetSubTreeSize( scrMemTree_freeRoots[bucket] );
+		total = nodes << bucket;
 		Com_Printf( "%d subtree has %d * %d = %d free buckets\n",
-					bucket, nodes, 1 << bucket, nodes * ( 1 << bucket ) );
+					bucket, nodes, 1 << bucket, total );
 	}
 	Com_Printf( "********************************\n" );
 	Com_Printf( "********************************\n" );
@@ -115,15 +119,16 @@ static void MT_Error( const char *caller, int size ) {
 
 static int MT_GetSize( int size ) {
 	int blocks;
+	int bucket;
 
 	if ( size < SCR_MT_MAX_ALLOC_SIZE ) {
 		blocks = ( size + SCR_MT_BLOCK_SIZE - 1 ) / SCR_MT_BLOCK_SIZE - 1;
 		if ( blocks <= 255 ) {
-			blocks = mt_bitWidth[blocks];
+			bucket = mt_bitWidth[blocks];
 		} else {
-			blocks = mt_bitWidth[blocks >> 8] + 8;
+			bucket = mt_bitWidth[blocks >> 8] + 8;
 		}
-		return blocks;
+		return bucket;
 	}
 	MT_Error( "MT_GetSize: max allocation exceeded", size );
 	return 0;
@@ -367,13 +372,12 @@ void MT_FreeIndex( unsigned short blockIndex, unsigned int size ) {
 	for ( ;; ) {
 		bucketSize = 1 << bucket;
 		if ( bucket == SCR_MT_MAX_BUCKET || !MT_RemoveMemoryNode( blockIndex ^ bucketSize, bucket ) ) {
-			break;
+			MT_AddMemoryNode( blockIndex, bucket );
+			return;
 		}
 		blockIndex = (unsigned short)( blockIndex & ~bucketSize );
 		bucket++;
 	}
-
-	MT_AddMemoryNode( blockIndex, bucket );
 }
 
 void *MT_Alloc( int size, int type ) {

@@ -31,7 +31,7 @@
 typedef struct scrMemNode_s {
 	unsigned short  left;
 	unsigned short  right;
-	unsigned int    payload;
+	unsigned short  payload[2];
 } scrMemNode_t;
 
 typedef union scrMemBlock_u {

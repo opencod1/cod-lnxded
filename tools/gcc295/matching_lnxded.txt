@@ -542,6 +542,11 @@ script/scr_main.cpp:Scr_PrecacheAnimTrees
 script/scr_memorytree.cpp:MT_AddMemoryNode
 script/scr_memorytree.cpp:MT_Alloc
 script/scr_memorytree.cpp:MT_AllocIndex
+script/scr_memorytree.cpp:MT_DumpTree
+script/scr_memorytree.cpp:MT_Free
+script/scr_memorytree.cpp:MT_FreeIndex
+script/scr_memorytree.cpp:MT_GetSubTreeSize
+script/scr_memorytree.cpp:MT_Init
 script/scr_memorytree.cpp:MT_Realloc
 script/scr_memorytree.cpp:MT_RemoveHeadMemoryNode
 script/scr_memorytree.cpp:Scr_GetStringUsage
