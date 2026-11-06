@@ -1124,11 +1124,11 @@ static void SV_UserMove( client_t *cl, msg_t *msg, qboolean delta ) {
 }
 
 int SV_AddTestClient( void ) {
+	char userinfo[MAX_INFO_STRING];
 	int i;
 	client_t    *cl;
 	netadr_t adr;
 	usercmd_t cmd;
-	char userinfo[MAX_INFO_STRING];
 
 	cl = svs.clients;
 	for ( i = 0 ; i < sv_maxclients->integer ; i++, cl++ ) {
