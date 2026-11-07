@@ -922,10 +922,11 @@ void __cdecl DObjCreate( const DObjModel *models, unsigned short modelCount, XAn
                           DObj *dobj, unsigned short scrNotifyId )
 {
     int modelIndex;
-    int childIndex;
     int numBones;
+    const XModel *model;
+    int childIndex;
+    const DObjModel *dobjModel;
     int total;
-    const DObjModel *modelList;
 
     dobj->tree                = tree;
     dobj->evalStorage          = 0;
@@ -935,24 +936,27 @@ void __cdecl DObjCreate( const DObjModel *models, unsigned short modelCount, XAn
 
     if ( tree ) {
         int            nodeCount = tree->sourceTree->nodeCount;
+        unsigned char *generationSlot;
+        unsigned char  generation;
         struct {
             int headerSize;
             int remapCount;
         } layout;
-        unsigned char *remapTable;
-        unsigned char  generation;
 
         layout.headerSize = 2 * nodeCount + 8;
-        layout.remapCount = 3 * nodeCount + 1;
-        dobj->partRemapTable = (unsigned char *)tree + layout.headerSize
-                             + tree->partRemapTableSelector * layout.remapCount;
-        remapTable = dobj->partRemapTable;
-        generation = remapTable[2 * nodeCount] + 1;
+        {
+            int oddCount = 2 * nodeCount + 1;
+
+            layout.remapCount = oddCount + nodeCount;
+        }
+        dobj->partRemapTable = (unsigned char *)tree + layout.headerSize + layout.remapCount * tree->partRemapTableSelector;
+        generationSlot = &dobj->partRemapTable[2 * nodeCount];
+        generation = *generationSlot + 1;
         if ( !generation ) {
             generation = 1;
-            Com_Memset( &remapTable[2 * nodeCount + 1], 0, nodeCount );
+            Com_Memset( generationSlot + 1, 0, nodeCount );
         }
-        remapTable[2 * nodeCount] = generation;
+        *generationSlot = generation;
         tree->partRemapTableSelector = 1 - tree->partRemapTableSelector;
     } else {
         dobj->partRemapTable = 0;
@@ -961,17 +965,18 @@ void __cdecl DObjCreate( const DObjModel *models, unsigned short modelCount, XAn
     childIndex = 0;
     numBones   = 0;
 
-    modelList = models;
-    for ( modelIndex = 0; modelIndex < (int)modelCount; ++modelIndex ) {
-        const XModel *model = (const XModel *)modelList[modelIndex].model;
+    dobjModel = models;
+    for ( modelIndex = 0; modelIndex < (int)modelCount; ++modelIndex, ++dobjModel ) {
         const char   *tagName;
+
+        model = (const XModel *)dobjModel->model;
 
         dobj->childRefs[childIndex]              = (unsigned int)model;
         dobj->childParentPartIndices[childIndex] = DOBJ_CHILD_PARENT_NONE;
-        dobj->childModelIndices[childIndex]      = modelList[modelIndex].negativeModelIndex;
+        dobj->childModelIndices[childIndex]      = dobjModel->negativeModelIndex;
         dobj->childPartBaseIndices[childIndex]   = (unsigned char)numBones;
 
-        if ( modelIndex && ( tagName = modelList[modelIndex].tagName ) != 0 && *tagName ) {
+        if ( modelIndex && ( tagName = dobjModel->tagName ) != 0 && *tagName ) {
             unsigned short tagHandle = SL_FindString( tagName );
             int            j;
 
@@ -992,7 +997,7 @@ void __cdecl DObjCreate( const DObjModel *models, unsigned short modelCount, XAn
             continue;
         }
 foundParent:
-        total = numBones + XModelNumBones( model );
+        total = numBones + (*model->info)->data->partNameTableSlot->partNameTable->count;
         if ( total >= 128 ) {
             Com_Error( ERR_DROP, "\025dobj for xmodel '%s' has more than %d bones",
                        DOBJ_CHILD_MODEL( dobj, 0 )->name, 127 );
@@ -1196,11 +1201,11 @@ typedef struct DObjSurfaceBits_s {
     unsigned int boneUsage[4];
 } DObjSurfaceBits;
 
-void __cdecl DObjGetSurfaces( unsigned int *partBits, DObj *dobj, DObjSurfaceRef *out,
+void __cdecl DObjGetSurfaces( DObj *dobj, DObjSurfaceRef *out, unsigned int *partBits,
                         const int *lodIndices )
 {
-    int childIndex;
     int childCount;
+    int childIndex;
 
     Com_Memset( partBits, 0, 16 );
 
@@ -1215,8 +1220,9 @@ void __cdecl DObjGetSurfaces( unsigned int *partBits, DObj *dobj, DObjSurfaceRef
         DObjSurfaceBits **surfaces;
         int           childBaseBit;
         int           extraWords;
-        int           destWord;
         int           shift;
+        int           carryShift;
+        int           destWord;
         int           i;
         int           k;
         int           dest;
@@ -1226,7 +1232,7 @@ void __cdecl DObjGetSurfaces( unsigned int *partBits, DObj *dobj, DObjSurfaceRef
             continue;
 
         model      = DOBJ_CHILD_MODEL( dobj, childIndex );
-        surfsField = *(int *)( (const char *)model->info + 20 * lod + 20 );
+        surfsField = ( (const XModelInfo *)model->info )->lodRecords[lod].surfs;
         if ( !surfsField )
             continue;
 
@@ -1240,7 +1246,7 @@ void __cdecl DObjGetSurfaces( unsigned int *partBits, DObj *dobj, DObjSurfaceRef
         shift        = childBaseBit & 0x1F;
 
         if ( shift ) {
-            int carryShift = 32 - shift;
+            carryShift = 32 - shift;
 
             for ( i = 0; i < surfaceCount; ++i, ++out, ++surfaces ) {
                 out->surfaceIndex = (short)i;
