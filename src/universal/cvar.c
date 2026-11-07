@@ -91,7 +91,6 @@ cvar_t *Cvar_Get( const char *var_name, const char *var_value, int flags ) {
 	cvar_t  *var;
 	long hash;
 	cvar_t  **prev;
-	char *str;
 
 	if ( !var_name || !var_value ) {
 		Com_Error( ERR_FATAL, "\x15" "Cvar_Get: NULL parameter" );
@@ -140,19 +139,13 @@ cvar_t *Cvar_Get( const char *var_name, const char *var_value, int flags ) {
 	var = &cvar_indexes[cvar_numIndexes];
 	cvar_numIndexes++;
 
-	str = Z_MallocInternal( strlen( var_name ) + 1 );
-	strcpy( str, var_name );
-	var->name = str;
-	str = Z_MallocInternal( strlen( var_value ) + 1 );
-	strcpy( str, var_value );
-	var->string = str;
+	var->name = CopyStringInternal( var_name );
+	var->string = CopyStringInternal( var_value );
 	var->modified = qtrue;
 	var->modificationCount = 1;
 	var->value = atof( var->string );
 	var->integer = atoi( var->string );
-	str = Z_MallocInternal( strlen( var_value ) + 1 );
-	strcpy( str, var_value );
-	var->resetString = str;
+	var->resetString = CopyStringInternal( var_value );
 
 	prev = &cvar_vars;
 	while ( *prev ) {

@@ -862,18 +862,18 @@ void FS_PureServerSetLoadedPaks( const char *pakSums, const char *pakNames ) {
 	int newPaks[MAX_SEARCH_PATHS];
 	char *newPakNames[MAX_SEARCH_PATHS];
 
-	Cmd_TokenizeString2( pakSums, 0 );
+	Cmd_TokenizeString( pakSums );
 	c = Cmd_Argc();
-	if ( Cmd_Argc() > MAX_SEARCH_PATHS ) {
+	if ( c > MAX_SEARCH_PATHS ) {
 		c = MAX_SEARCH_PATHS;
 	}
 	for ( i = 0 ; i < c ; i++ ) {
 		newPaks[i] = atoi( Cmd_Argv( i ) );
 	}
 
-	Cmd_TokenizeString2( pakNames, 0 );
+	Cmd_TokenizeString( pakNames );
 	d = Cmd_Argc();
-	if ( Cmd_Argc() > MAX_SEARCH_PATHS ) {
+	if ( d > MAX_SEARCH_PATHS ) {
 		d = MAX_SEARCH_PATHS;
 	}
 	for ( i = 0 ; i < d ; i++ ) {
@@ -886,36 +886,26 @@ void FS_PureServerSetLoadedPaks( const char *pakSums, const char *pakNames ) {
 
 	if ( c == fs_numServerPaks ) {
 		for ( i = 0 ; i < c ; i++ ) {
-			for ( j = 0 ; ; j++ ) {
-				if ( j >= fs_numServerPaks ) {
-#ifndef DEDICATED
-					MSS_StopSounds( 8 );
-#endif
-
-					for ( j = 0 ; j < fs_numServerPaks ; j++ ) {
-						if ( fs_serverPakNames[j] ) {
-							Z_Free( fs_serverPakNames[j] );
-						}
-						fs_serverPakNames[j] = NULL;
-					}
-
-					fs_numServerPaks = c;
-					if ( fs_numServerPaks ) {
-						Com_DPrintf( "Connected to a pure server.\n" );
-						Com_Memcpy( fs_serverPaks, newPaks, 4 * fs_numServerPaks );
-						Com_Memcpy( fs_serverPakNames, newPakNames, 4 * fs_numServerPaks );
-					}
-					return;
-				}
+			for ( j = 0 ; j < fs_numServerPaks ; j++ ) {
 				if ( newPaks[i] == fs_serverPaks[j] && !Q_stricmp( newPakNames[i], fs_serverPakNames[j] ) ) {
 					break;
 				}
 			}
+			if ( j == fs_numServerPaks ) {
+				FS_ShutdownServerPakNames();
+				fs_numServerPaks = c;
+				if ( fs_numServerPaks ) {
+					Com_DPrintf( "Connected to a pure server.\n" );
+					Com_Memcpy( fs_serverPaks, newPaks, 4 * fs_numServerPaks );
+					Com_Memcpy( fs_serverPakNames, newPakNames, 4 * fs_numServerPaks );
+				}
+				return;
+			}
 		}
 	}
 
-	for ( j = 0 ; j < d ; j++ ) {
-		Z_Free( newPakNames[j] );
+	for ( i = 0 ; i < d ; i++ ) {
+		Z_Free( newPakNames[i] );
 	}
 }
 

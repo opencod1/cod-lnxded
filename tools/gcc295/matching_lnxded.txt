@@ -1249,6 +1249,7 @@ universal/com_sndalias.c:Com_SoundAliasString
 universal/com_sndalias.c:Com_StringEdReferenceExists
 universal/com_sndalias.c:Com_UnloadSoundAliases
 universal/cvar.c:Cvar_FindVar
+universal/cvar.c:Cvar_Get
 universal/cvar.c:Cvar_Init
 universal/cvar.c:Cvar_Register
 universal/cvar.c:Cvar_Reset
