@@ -28,7 +28,7 @@ typedef struct {
 	float dist;
 } dplane_t;
 
-static void CMod_LoadShaders( lump_t *l ) {
+void CMod_LoadShaders( lump_t *l ) {
 	dmaterial_t *in;
 	int count;
 
@@ -514,8 +514,7 @@ void CM_LoadMap( const char *name, qboolean clientload, int *checksum ) {
 		Com_Error( ERR_DROP, "\x15" "CM_LoadMap: NULL name" );
 	}
 
-	strncpy( mapName, name, 63 );
-	mapName[63] = 0;
+	Q_strncpyz( mapName, name, sizeof( mapName ) );
 
 	cm_noCurves = Cvar_Get( "cm_noCurves", "0", CVAR_CHEAT );
 	cm_playerCurveClip = Cvar_Get( "cm_playerCurveClip", "1", CVAR_CHEAT | CVAR_ARCHIVE );
@@ -572,8 +571,7 @@ void CM_LoadMap( const char *name, qboolean clientload, int *checksum ) {
 	CM_LoadStaticModels();
 
 	if ( !clientload ) {
-		strncpy( cm_mapName, mapName, 63 );
-		cm_mapName[63] = 0;
+		Q_strncpyz( cm_mapName, mapName, sizeof( cm_mapName ) );
 	}
 }
 
