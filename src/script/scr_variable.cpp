@@ -1615,15 +1615,8 @@ unsigned short ReadString( void ) {
 	return handle;
 }
 
-__int16 SafeReadString( void ) {
-	__int16 string;
-
-	if ( ReadByte() ) {
-		string = ReadString();
-	} else {
-		string = 0;
-	}
-	return string;
+unsigned short SafeReadString( void ) {
+	return ReadByte() ? ReadString() : 0;
 }
 
 void WriteFloat( float value ) {
