@@ -780,10 +780,6 @@ unsigned int GetInternalVariableIndex( unsigned int index ) {
 	return ( index + VAR_NAME_INDEX_BIAS ) & VAR_NAME_INDEX_MASK;
 }
 
-static unsigned short FindArrayVariableIndex( unsigned short parentId, unsigned int index ) {
-	return FindVariableIndexInternal( parentId, GetInternalVariableIndex( index ) );
-}
-
 unsigned short FindArrayVariable( unsigned short parentId, int index ) {
 	return scrVarIndirections[ FindVariableIndexInternal( parentId, GetInternalVariableIndex( (unsigned int)index ) ) ].id;
 }
