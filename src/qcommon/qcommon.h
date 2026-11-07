@@ -358,7 +358,7 @@ void Com_WriteConfig_f( void );
 void Com_WriteDefaults_f( void );
 
 int Com_ConfigureChecksum( const char *data, int len );
-qboolean Com_ConfigureFileChanged( void );
+static qboolean Com_ConfigureFileChanged( void );
 void Com_SetRecommended( int restart );
 
 void Com_ReadCDKey( const char *filename );
@@ -726,7 +726,7 @@ extern sysInfo_t sys_info;
 void Sys_GetInfo( sysInfo_t *info );
 extern int sys_hasSSE;
 extern int sys_monkeySpank;
-int  Sys_DeleteInstanceMarker( void );
+void Sys_DeleteInstanceMarker( void );
 void Sys_ShutdownTimer( void );
 qboolean Sys_IsLANAddress( netadr_t adr );
 char *Sys_DefaultCDPath( void );

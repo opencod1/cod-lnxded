@@ -267,9 +267,11 @@ qcommon/common.c:Com_Close
 qcommon/common.c:Com_Crash_f
 qcommon/common.c:Com_DPrintf
 qcommon/common.c:Com_EndRedirect
+qcommon/common.c:Com_Error
 qcommon/common.c:Com_Error_f
 qcommon/common.c:Com_EventLoop
 qcommon/common.c:Com_ForceSafeMode
+qcommon/common.c:Com_Frame
 qcommon/common.c:Com_FreeWeaponInfoMemory
 qcommon/common.c:Com_Freeze_f
 qcommon/common.c:Com_GetClientDObj
@@ -287,6 +289,7 @@ qcommon/common.c:Com_ParseCommandLine
 qcommon/common.c:Com_PrintMessage
 qcommon/common.c:Com_Printf
 qcommon/common.c:Com_PushEvent
+qcommon/common.c:Com_Quit_f
 qcommon/common.c:Com_ReadCDKey
 qcommon/common.c:Com_RunAndTimeServerPacket
 qcommon/common.c:Com_SafeClientDObjFree

@@ -922,8 +922,7 @@ qboolean Sys_CheckCrashOrRerun( void ) {
 	return qtrue;
 }
 
-int Sys_DeleteInstanceMarker( void ) {
-	return 0;
+void Sys_DeleteInstanceMarker( void ) {
 }
 
 void Sys_LoadingKeepAlive( void ) {

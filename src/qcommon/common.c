@@ -251,12 +251,10 @@ void Com_ErrorCleanup( void ) {
 }
 
 void Com_CleanupSkeletons( void ) {
-	com_skelTimeStamp++;
-	if ( !com_skelTimeStamp ) {
-		com_skelTimeStamp = 1;
+	if ( !++com_skelTimeStamp ) {
+		++com_skelTimeStamp;
 	}
 	com_skelInvalidated = 0;
-	com_skelInvalidated2 = 0;
 }
 
 void Com_SetErrorMessage( const char *errorMessage ) {
@@ -282,6 +280,7 @@ void Com_SetErrorMessage( const char *errorMessage ) {
 	}
 }
 
+void __cdecl Com_FreeWeaponInfoMemory( int owner, int iSource );
 void QDECL Com_Error( int code, const char *fmt, ... ) {
 	va_list argptr;
 	static int lastErrorTimeLocal;
@@ -328,10 +327,8 @@ void QDECL Com_Error( int code, const char *fmt, ... ) {
 		Cbuf_Init();
 	}
 
-	if ( com_weaponInfoBlockOwner == 1 || com_weaponInfoBlockOwner == 2 ) {
-		com_weaponInfoBlockPtr = 0;
-		com_weaponInfoBlockOwner = 0;
-	}
+	Com_FreeWeaponInfoMemory( 1, 0 );
+	Com_FreeWeaponInfoMemory( 2, 0 );
 
 	FS_PureServerSetLoadedPaks( "", "" );
 
@@ -347,7 +344,6 @@ void QDECL Com_Error( int code, const char *fmt, ... ) {
 
 	if ( code == ERR_SERVERDISCONNECT || code == ERR_AUTOUPDATE || code == ERR_DROP
 		 || code == ERR_DISCONNECT || code == ERR_NEED_CD ) {
-		scr_updatingScreen = qfalse;
 		com_errorCode = code;
 		longjmp( abortframe, -1 );
 	}
@@ -785,28 +781,22 @@ void Com_AppendCDKey( const char *filename ) {
 	}
 }
 
-int Com_ConfigureChecksum( const char *data, int len ) {
-	int checksum;
-	int i;
-
-	checksum = 0;
-	for ( i = 0 ; i < len ; i++ ) {
-		checksum = data[i] + 31337 * checksum;
-	}
-	return ( checksum & 0x0FFFFFFF ) + 1;
-}
-
-qboolean Com_ConfigureFileChanged( void ) {
+static qboolean Com_ConfigureFileChanged( void ) {
 	void *buffer;
 	int len;
 	int checksum;
+	int i;
 
 	len = FS_ReadFile( "configure_mp.csv", &buffer );
 	if ( len < 0 ) {
 		Com_Error( ERR_FATAL, "EXE_ERR_NOT_FOUND\x15" "configure_mp.csv" );
 	}
 
-	checksum = Com_ConfigureChecksum( (const char *)buffer, len );
+	checksum = 0;
+	for ( i = 0 ; i < len ; i++ ) {
+		checksum = ( (const char *)buffer )[i] + 31337 * checksum;
+	}
+	checksum = ( checksum & 0x0FFFFFFF ) + 1;
 	FS_FreeFile( buffer );
 
 	return Sys_ConfigureChecksumChanged( checksum );
@@ -1059,6 +1049,7 @@ int Com_ModifyMsec( int msec ) {
 	return msec;
 }
 
+extern void SetAnimCheck( int result );
 void Com_Frame( void ) {
 	int msec, minMsec;
 	int timeBeforeFirstEvents, timeBeforeServer, timeBeforeEvents, timeBeforeClient, timeAfter;
@@ -1083,7 +1074,7 @@ void Com_Frame( void ) {
 		com_viewlog->modified = qfalse;
 	}
 
-	com_animCheckCached = com_animCheck->integer;
+	SetAnimCheck( com_animCheck->integer );
 
 	if ( com_speeds->integer ) {
 		timeBeforeFirstEvents = Sys_Milliseconds();
@@ -1116,14 +1107,14 @@ void Com_Frame( void ) {
 	if ( com_dedicated->modified ) {
 		Cvar_Get( "dedicated", "0", 0 );
 		com_dedicated->modified = qfalse;
-		if ( com_dedicated->integer ) {
-			CL_Shutdown();
-			Sys_ShowConsole( 1, qtrue );
-			Sys_DeleteInstanceMarker();
-		} else {
+		if ( !com_dedicated->integer ) {
 			CL_Init();
 			CL_StartHunkUsers();
 			Sys_ShowConsole( com_viewlog->integer, qfalse );
+		} else {
+			CL_Shutdown();
+			Sys_ShowConsole( 1, qtrue );
+			Sys_DeleteInstanceMarker();
 		}
 	}
 
@@ -1148,9 +1139,11 @@ void Com_Frame( void ) {
 		int all, sv, ev, cl;
 
 		all = timeAfter - timeBeforeServer;
-		sv = timeBeforeEvents - timeBeforeServer - time_frontend;
-		ev = timeBeforeClient + timeBeforeServer - timeBeforeFirstEvents - timeBeforeEvents;
-		cl = timeAfter - timeBeforeClient - ( time_backend + time_game );
+		sv = timeBeforeEvents - timeBeforeServer;
+		ev = timeBeforeServer - timeBeforeFirstEvents + timeBeforeClient - timeBeforeEvents;
+		cl = timeAfter - timeBeforeClient;
+		sv -= time_frontend;
+		cl -= time_backend + time_game;
 
 		Com_Printf( "frame:%i all:%3i sv:%3i ev:%3i cl:%3i gm:%3i rf:%3i bk:%3i\n",
 					com_frameNumber, all, sv, ev, cl, time_frontend, time_backend, time_game );
@@ -1453,8 +1446,8 @@ void Com_SyncClientDObjsFromServer_m( void ) {
 	for ( i = 0; i < MAX_DOBJS; i++ ) {
 		index = (short)com_clientDObjHandles[i];
 		if ( index ) {
-			com_dobjAllocBits[index >> 2] &= ~( 1 << ( 2 * ( index & 3 ) ) );
 			com_clientDObjHandles[i] = 0;
+			com_dobjAllocBits[index >> 2] &= ~( 1 << ( 2 * ( index & 3 ) ) );
 			if ( !( com_dobjAllocBits[index >> 2] & ( 3 << ( 2 * ( index & 3 ) ) ) ) ) {
 				DObjFree( &com_dobjPool[index * DOBJ_STRIDE], 0 );
 			}

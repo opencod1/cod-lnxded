@@ -109,6 +109,11 @@ def main():
                     continue
                 if target in at and same_bytes(name, at[target]):
                     continue
+                # or retail itself has two functions with these bytes (empty stubs), which we may pair either way
+                if name in body:
+                    size = len(body[name][1])
+                    if re_.d[t[4] + where[name] - t[3]:][:size] == re_.d[t[4] + target - t[3]:][:size]:
+                        continue
                 bad.setdefault(rel + ":" + n, []).append("calls %s (retail %#x), retail's goes to %#x%s" % (name, where[name], target, " " + at[target] if target in at else ""))
                 continue
             if ambiguous_owner:
