@@ -214,7 +214,7 @@ static void FS_ReplaceSeparators( char *path ) {
 	}
 }
 
-void FS_BuildOSPath3( const char *base, const char *game, const char *qpath,
+static void FS_BuildOSPath3( const char *base, const char *game, const char *qpath,
 					  char *fs_path, int allowOverflow ) {
 	int baseLen, gameLen, qLen;
 
@@ -1657,25 +1657,17 @@ static int paksort( const void *a, const void *b ) {
 	aa = *(char **)a;
 	bb = *(char **)b;
 
-	if ( Q_strncmp( aa, "          ", 10 ) ) {
-		return FS_PathCmp( aa, bb );
-	}
-	if ( Q_strncmp( bb, "          ", 10 ) ) {
-		return FS_PathCmp( aa, bb );
-	}
+	if ( !Q_strncmp( aa, "          ", 10 ) && !Q_strncmp( bb, "          ", 10 ) ) {
+		langA = PakFileLanguage( aa );
+		langB = PakFileLanguage( bb );
 
-	langA = PakFileLanguage( aa );
-	langB = PakFileLanguage( bb );
-
-	if ( !Q_stricmp( langA, "english" ) ) {
-		if ( !Q_stricmp( langB, "english" ) ) {
-			return FS_PathCmp( aa, bb );
+		if ( !Q_stricmp( langA, "english" ) ) {
+			if ( Q_stricmp( langB, "english" ) ) {
+				return -1;
+			}
+		} else if ( !Q_stricmp( langB, "english" ) ) {
+			return 1;
 		}
-		return -1;
-	}
-
-	if ( !Q_stricmp( langB, "english" ) ) {
-		return 1;
 	}
 
 	return FS_PathCmp( aa, bb );
