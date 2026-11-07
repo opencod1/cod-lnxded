@@ -1188,8 +1188,8 @@ void MSG_ReadDeltaField( msg_t *msg, const byte *from, byte *to,
 		}
 		if ( !MSG_ReadBit( msg ) ) {
 			small = MSG_ReadBits( msg, MSG_SMALL_FLOAT_BITS );
-			small += ( MSG_ReadByte( msg ) - ( MSG_SMALL_FLOAT_BIAS >> MSG_SMALL_FLOAT_BITS ) )
-					 << MSG_SMALL_FLOAT_BITS;
+			small += MSG_ReadByte( msg ) << MSG_SMALL_FLOAT_BITS;
+			small -= MSG_SMALL_FLOAT_BIAS;
 			*(float *)toF = (float)small;
 			if ( print ) {
 				Com_Printf( "%s:%i ", field->name, small );
@@ -1374,27 +1374,28 @@ void MSG_ReadDeltaHudElems( msg_t *msg, const hudelem_t *from, hudelem_t *to, in
 #define PS_HUD_ELEMS            31
 #define PS_HUD_TOTAL_BYTES    6944
 
-void MSG_WriteDeltaPlayerstate( msg_t *msg, const byte *from, const byte *to ) {
+void MSG_WriteDeltaPlayerstate( msg_t *msg, const playerState_t *from, const playerState_t *to ) {
 	playerState_t nullState;
-	int i, j, lc;
-	const netField_t *field;
-	const int *fromF, *toF;
+	int ammobits[PS_AMMO_GROUPS];
 	float fullFloat;
 	int trunc;
+	int i, j, statsbits, clipbits;
+	const netField_t *field;
+	int lc, numFields;
+	const int *fromF, *toF;
 	int v, bits, lowBits;
-	int statsbits;
-	int ammobits[PS_AMMO_GROUPS];
-	int clipbits;
 
 	if ( !from ) {
-		from = (const byte *)&nullState;
+		from = &nullState;
 		memset( &nullState, 0, sizeof( nullState ) );
 	}
 
+	numFields = MSG_PLAYERSTATE_FIELDS;
+
 	lc = 0;
-	for ( i = 0, field = msg_playerStateFields; i < MSG_PLAYERSTATE_FIELDS; i++, field++ ) {
-		fromF = (const int *)( from + field->offset );
-		toF = (const int *)( to + field->offset );
+	for ( i = 0, field = msg_playerStateFields; i < numFields; i++, field++ ) {
+		fromF = (const int *)( (const byte *)from + field->offset );
+		toF = (const int *)( (const byte *)to + field->offset );
 		if ( *fromF != *toF ) {
 			lc = i + 1;
 		}
@@ -1403,8 +1404,8 @@ void MSG_WriteDeltaPlayerstate( msg_t *msg, const byte *from, const byte *to ) {
 	MSG_WriteByte( msg, lc );
 
 	for ( i = 0, field = msg_playerStateFields; i < lc; i++, field++ ) {
-		fromF = (const int *)( from + field->offset );
-		toF = (const int *)( to + field->offset );
+		fromF = (const int *)( (const byte *)from + field->offset );
+		toF = (const int *)( (const byte *)to + field->offset );
 
 		if ( *fromF == *toF ) {
 			MSG_WriteBit0( msg );
@@ -1419,8 +1420,9 @@ void MSG_WriteDeltaPlayerstate( msg_t *msg, const byte *from, const byte *to ) {
 			if ( (float)trunc == fullFloat && trunc + MSG_SMALL_FLOAT_BIAS >= 0
 				 && trunc + MSG_SMALL_FLOAT_BIAS < MSG_SMALL_FLOAT_RANGE ) {
 				MSG_WriteBit0( msg );
-				MSG_WriteBits( msg, trunc + MSG_SMALL_FLOAT_BIAS, MSG_SMALL_FLOAT_BITS );
-				MSG_WriteByte( msg, ( trunc + MSG_SMALL_FLOAT_BIAS ) >> MSG_SMALL_FLOAT_BITS );
+				trunc += MSG_SMALL_FLOAT_BIAS;
+				MSG_WriteBits( msg, trunc, MSG_SMALL_FLOAT_BITS );
+				MSG_WriteByte( msg, trunc >> MSG_SMALL_FLOAT_BITS );
 			} else {
 				MSG_WriteBit1( msg );
 				MSG_WriteLong( msg, *toF );
@@ -1435,7 +1437,7 @@ void MSG_WriteDeltaPlayerstate( msg_t *msg, const byte *from, const byte *to ) {
 				v >>= lowBits;
 			}
 			while ( bits ) {
-				MSG_WriteByte( msg, v & 0xFF );
+				MSG_WriteByte( msg, v );
 				v >>= 8;
 				bits -= 8;
 			}
@@ -1444,8 +1446,7 @@ void MSG_WriteDeltaPlayerstate( msg_t *msg, const byte *from, const byte *to ) {
 
 	statsbits = 0;
 	for ( i = 0; i < PS_STATS_COUNT; i++ ) {
-		if ( *(const int *)( to + PS_STATS_OFFSET + i * 4 )
-			 != *(const int *)( from + PS_STATS_OFFSET + i * 4 ) ) {
+		if ( to->stats[i] != from->stats[i] ) {
 			statsbits |= 1 << i;
 		}
 	}
@@ -1453,23 +1454,23 @@ void MSG_WriteDeltaPlayerstate( msg_t *msg, const byte *from, const byte *to ) {
 		MSG_WriteBit1( msg );
 		MSG_WriteBits( msg, statsbits, PS_STATS_BITS );
 		if ( statsbits & 1 ) {
-			MSG_WriteShort( msg, *(const int *)( to + PS_STATS_OFFSET + 0 * 4 ) );
+			MSG_WriteShort( msg, to->stats[0] );
 		}
 		if ( statsbits & 2 ) {
-			MSG_WriteShort( msg, *(const int *)( to + PS_STATS_OFFSET + 1 * 4 ) );
+			MSG_WriteShort( msg, to->stats[1] );
 		}
 		if ( statsbits & 4 ) {
-			MSG_WriteShort( msg, *(const int *)( to + PS_STATS_OFFSET + 2 * 4 ) );
+			MSG_WriteShort( msg, to->stats[2] );
 		}
 		if ( statsbits & 8 ) {
-			MSG_WriteBits( msg, *(const int *)( to + PS_STATS_OFFSET + PS_STATS_WEAPON_INDEX * 4 ),
+			MSG_WriteBits( msg, to->stats[PS_STATS_WEAPON_INDEX],
 						   PS_STATS_WEAPON_BITS );
 		}
 		if ( statsbits & 16 ) {
-			MSG_WriteShort( msg, *(const int *)( to + PS_STATS_OFFSET + 4 * 4 ) );
+			MSG_WriteShort( msg, to->stats[4] );
 		}
 		if ( statsbits & 32 ) {
-			MSG_WriteByte( msg, *(const int *)( to + PS_STATS_OFFSET + 5 * 4 ) );
+			MSG_WriteByte( msg, to->stats[5] );
 		}
 	} else {
 		MSG_WriteBit0( msg );
@@ -1478,15 +1479,12 @@ void MSG_WriteDeltaPlayerstate( msg_t *msg, const byte *from, const byte *to ) {
 	for ( j = 0; j < PS_AMMO_GROUPS; j++ ) {
 		ammobits[j] = 0;
 		for ( i = 0; i < PS_AMMO_GROUP_SIZE; i++ ) {
-			if ( *(const int *)( to + PS_AMMO_OFFSET + ( j * PS_AMMO_GROUP_SIZE + i ) * 4 )
-				 != *(const int *)( from + PS_AMMO_OFFSET + ( j * PS_AMMO_GROUP_SIZE + i ) * 4 ) ) {
+			if ( to->ammo[j * PS_AMMO_GROUP_SIZE + i] != from->ammo[j * PS_AMMO_GROUP_SIZE + i] ) {
 				ammobits[j] |= 1 << i;
 			}
 		}
 	}
-	if ( !ammobits[0] && !ammobits[1] && !ammobits[2] && !ammobits[3] ) {
-		MSG_WriteBit0( msg );
-	} else {
+	if ( ammobits[0] || ammobits[1] || ammobits[2] || ammobits[3] ) {
 		MSG_WriteBit1( msg );
 		for ( j = 0; j < PS_AMMO_GROUPS; j++ ) {
 			if ( ammobits[j] ) {
@@ -1494,21 +1492,21 @@ void MSG_WriteDeltaPlayerstate( msg_t *msg, const byte *from, const byte *to ) {
 				MSG_WriteShort( msg, ammobits[j] );
 				for ( i = 0; i < PS_AMMO_GROUP_SIZE; i++ ) {
 					if ( ammobits[j] & ( 1 << i ) ) {
-						MSG_WriteShort( msg, *(const int *)( to + PS_AMMO_OFFSET
-															 + ( j * PS_AMMO_GROUP_SIZE + i ) * 4 ) );
+						MSG_WriteShort( msg, to->ammo[j * PS_AMMO_GROUP_SIZE + i] );
 					}
 				}
 			} else {
 				MSG_WriteBit0( msg );
 			}
 		}
+	} else {
+		MSG_WriteBit0( msg );
 	}
 
 	for ( j = 0; j < PS_AMMO_GROUPS; j++ ) {
 		clipbits = 0;
 		for ( i = 0; i < PS_AMMO_GROUP_SIZE; i++ ) {
-			if ( *(const int *)( to + PS_AMMOCLIP_OFFSET + ( j * PS_AMMO_GROUP_SIZE + i ) * 4 )
-				 != *(const int *)( from + PS_AMMOCLIP_OFFSET + ( j * PS_AMMO_GROUP_SIZE + i ) * 4 ) ) {
+			if ( to->ammoclip[j * PS_AMMO_GROUP_SIZE + i] != from->ammoclip[j * PS_AMMO_GROUP_SIZE + i] ) {
 				clipbits |= 1 << i;
 			}
 		}
@@ -1517,8 +1515,7 @@ void MSG_WriteDeltaPlayerstate( msg_t *msg, const byte *from, const byte *to ) {
 			MSG_WriteShort( msg, clipbits );
 			for ( i = 0; i < PS_AMMO_GROUP_SIZE; i++ ) {
 				if ( clipbits & ( 1 << i ) ) {
-					MSG_WriteShort( msg, *(const int *)( to + PS_AMMOCLIP_OFFSET
-														 + ( j * PS_AMMO_GROUP_SIZE + i ) * 4 ) );
+					MSG_WriteShort( msg, to->ammoclip[j * PS_AMMO_GROUP_SIZE + i] );
 				}
 			}
 		} else {
@@ -1526,44 +1523,41 @@ void MSG_WriteDeltaPlayerstate( msg_t *msg, const byte *from, const byte *to ) {
 		}
 	}
 
-	if ( memcmp( from + PS_OBJECTIVE_OFFSET, to + PS_OBJECTIVE_OFFSET,
-				 PS_OBJECTIVE_COUNT * PS_OBJECTIVE_SIZE ) == 0 ) {
+	if ( memcmp( from->objective, to->objective, sizeof( from->objective ) ) == 0 ) {
 		MSG_WriteBit0( msg );
 	} else {
 		MSG_WriteBit1( msg );
 		for ( i = 0; i < PS_OBJECTIVE_COUNT; i++ ) {
-			MSG_WriteBits( msg, *(const int *)( to + PS_OBJECTIVE_OFFSET + i * PS_OBJECTIVE_SIZE ),
-						   PS_OBJECTIVE_STATE_BITS );
-			MSG_WriteDeltaFields_0( qfalse, msg, from + PS_OBJECTIVE_OFFSET + i * PS_OBJECTIVE_SIZE,
-									to + PS_OBJECTIVE_OFFSET + i * PS_OBJECTIVE_SIZE,
+			MSG_WriteBits( msg, to->objective[i].state, PS_OBJECTIVE_STATE_BITS );
+			MSG_WriteDeltaFields_0( qfalse, msg, (const byte *)&from->objective[i],
+									(const byte *)&to->objective[i],
 									MSG_OBJECTIVE_FIELDS, msg_objectiveFields );
 		}
 	}
 
-	if ( memcmp( from + PS_HUD_CURRENT_OFFSET, to + PS_HUD_CURRENT_OFFSET,
-				 PS_HUD_TOTAL_BYTES ) == 0 ) {
+	if ( memcmp( &from->hud, &to->hud, sizeof( from->hud ) ) == 0 ) {
 		MSG_WriteBit0( msg );
 	} else {
 		MSG_WriteBit1( msg );
-		MSG_WriteDeltaHudElems( msg, (const hudelem_t *)( from + PS_HUD_ARCHIVE_OFFSET ),
-								(const hudelem_t *)( to + PS_HUD_ARCHIVE_OFFSET ), PS_HUD_ELEMS );
-		MSG_WriteDeltaHudElems( msg, (const hudelem_t *)( from + PS_HUD_CURRENT_OFFSET ),
-								(const hudelem_t *)( to + PS_HUD_CURRENT_OFFSET ), PS_HUD_ELEMS );
+		MSG_WriteDeltaHudElems( msg, from->hud.archival, to->hud.archival, PS_HUD_ELEMS );
+		MSG_WriteDeltaHudElems( msg, from->hud.current, to->hud.current, PS_HUD_ELEMS );
 	}
 }
 
-void MSG_ReadDeltaPlayerstate( msg_t *msg, const byte *from, byte *to ) {
+void MSG_ReadDeltaPlayerstate( msg_t *msg, const playerState_t *from, playerState_t *to ) {
 	playerState_t nullState;
 	int i, j, lc;
-	int bits, lowBits, bit;
+	int bits, lowBits;
+	int statsbits;
 	const netField_t *field;
 	const int *fromF;
 	int *toF;
 	qboolean print;
 	int trunc, v;
+	int numFields;
 
 	if ( !from ) {
-		from = (const byte *)&nullState;
+		from = &nullState;
 		memset( &nullState, 0, sizeof( nullState ) );
 	}
 
@@ -1576,11 +1570,12 @@ void MSG_ReadDeltaPlayerstate( msg_t *msg, const byte *from, byte *to ) {
 		print = qfalse;
 	}
 
+	numFields = MSG_PLAYERSTATE_FIELDS;
 	lc = MSG_ReadByte( msg );
 
 	for ( i = 0, field = msg_playerStateFields; i < lc; i++, field++ ) {
-		fromF = (const int *)( from + field->offset );
-		toF = (int *)( to + field->offset );
+		fromF = (const int *)( (const byte *)from + field->offset );
+		toF = (int *)( (byte *)to + field->offset );
 
 		if ( !MSG_ReadBit( msg ) ) {
 			*toF = *fromF;
@@ -1588,8 +1583,8 @@ void MSG_ReadDeltaPlayerstate( msg_t *msg, const byte *from, byte *to ) {
 			if ( field->bits == 0 ) {
 				if ( MSG_ReadBit( msg ) == 0 ) {
 					trunc = MSG_ReadBits( msg, MSG_SMALL_FLOAT_BITS );
-					trunc += ( MSG_ReadByte( msg ) - ( MSG_SMALL_FLOAT_BIAS >> MSG_SMALL_FLOAT_BITS ) )
-							 << MSG_SMALL_FLOAT_BITS;
+					trunc += MSG_ReadByte( msg ) << MSG_SMALL_FLOAT_BITS;
+					trunc -= MSG_SMALL_FLOAT_BIAS;
 					*(float *)toF = (float)trunc;
 					if ( print ) {
 						Com_Printf( "%s:%i ", field->name, trunc );
@@ -1604,8 +1599,8 @@ void MSG_ReadDeltaPlayerstate( msg_t *msg, const byte *from, byte *to ) {
 				bits = field->bits >= 0 ? field->bits : -field->bits;
 				lowBits = bits & 7;
 				v = lowBits ? MSG_ReadBits( msg, lowBits ) : 0;
-				for ( bit = lowBits; bit < bits; bit += 8 ) {
-					v |= MSG_ReadByte( msg ) << bit;
+				for ( j = lowBits; j < bits; j += 8 ) {
+					v |= MSG_ReadByte( msg ) << j;
 				}
 				*toF = v;
 				if ( print ) {
@@ -1614,9 +1609,9 @@ void MSG_ReadDeltaPlayerstate( msg_t *msg, const byte *from, byte *to ) {
 			}
 		}
 	}
-	for ( i = lc, field = &msg_playerStateFields[lc]; i < MSG_PLAYERSTATE_FIELDS; i++, field++ ) {
-		fromF = (const int *)( from + field->offset );
-		toF = (int *)( to + field->offset );
+	for ( i = lc, field = &msg_playerStateFields[lc]; i < numFields; i++, field++ ) {
+		fromF = (const int *)( (const byte *)from + field->offset );
+		toF = (int *)( (byte *)to + field->offset );
 		*toF = *fromF;
 	}
 
@@ -1624,25 +1619,25 @@ void MSG_ReadDeltaPlayerstate( msg_t *msg, const byte *from, byte *to ) {
 		if ( cl_shownet && cl_shownet->integer == 4 ) {
 			Com_Printf( "%s ", "PS_STATS" );
 		}
-		bits = MSG_ReadBits( msg, PS_STATS_BITS );
-		if ( bits & 1 ) {
-			*(int *)( to + PS_STATS_OFFSET + 0 * 4 ) = MSG_ReadShort( msg );
+		statsbits = MSG_ReadBits( msg, PS_STATS_BITS );
+		if ( statsbits & 1 ) {
+			to->stats[0] = MSG_ReadShort( msg );
 		}
-		if ( bits & 2 ) {
-			*(int *)( to + PS_STATS_OFFSET + 1 * 4 ) = MSG_ReadShort( msg );
+		if ( statsbits & 2 ) {
+			to->stats[1] = MSG_ReadShort( msg );
 		}
-		if ( bits & 4 ) {
-			*(int *)( to + PS_STATS_OFFSET + 2 * 4 ) = MSG_ReadShort( msg );
+		if ( statsbits & 4 ) {
+			to->stats[2] = MSG_ReadShort( msg );
 		}
-		if ( bits & 8 ) {
-			*(int *)( to + PS_STATS_OFFSET + PS_STATS_WEAPON_INDEX * 4 ) =
+		if ( statsbits & 8 ) {
+			to->stats[PS_STATS_WEAPON_INDEX] =
 				MSG_ReadBits( msg, PS_STATS_WEAPON_BITS );
 		}
-		if ( bits & 16 ) {
-			*(int *)( to + PS_STATS_OFFSET + 4 * 4 ) = MSG_ReadShort( msg );
+		if ( statsbits & 16 ) {
+			to->stats[4] = MSG_ReadShort( msg );
 		}
-		if ( bits & 32 ) {
-			*(int *)( to + PS_STATS_OFFSET + 5 * 4 ) = MSG_ReadByte( msg );
+		if ( statsbits & 32 ) {
+			to->stats[5] = MSG_ReadByte( msg );
 		}
 	}
 
@@ -1652,10 +1647,10 @@ void MSG_ReadDeltaPlayerstate( msg_t *msg, const byte *from, byte *to ) {
 				if ( cl_shownet && cl_shownet->integer == 4 ) {
 					Com_Printf( "%s ", "PS_AMMO" );
 				}
-				bits = MSG_ReadShort( msg );
+				statsbits = MSG_ReadShort( msg );
 				for ( i = 0; i < PS_AMMO_GROUP_SIZE; i++ ) {
-					if ( bits & ( 1 << i ) ) {
-						*(int *)( to + PS_AMMO_OFFSET + ( j * PS_AMMO_GROUP_SIZE + i ) * 4 ) =
+					if ( statsbits & ( 1 << i ) ) {
+						to->ammo[j * PS_AMMO_GROUP_SIZE + i] =
 							MSG_ReadShort( msg );
 					}
 				}
@@ -1668,10 +1663,10 @@ void MSG_ReadDeltaPlayerstate( msg_t *msg, const byte *from, byte *to ) {
 			if ( cl_shownet && cl_shownet->integer == 4 ) {
 				Com_Printf( "%s ", "PS_AMMOCLIP" );
 			}
-			bits = MSG_ReadShort( msg );
+			statsbits = MSG_ReadShort( msg );
 			for ( i = 0; i < PS_AMMO_GROUP_SIZE; i++ ) {
-				if ( bits & ( 1 << i ) ) {
-					*(int *)( to + PS_AMMOCLIP_OFFSET + ( j * PS_AMMO_GROUP_SIZE + i ) * 4 ) =
+				if ( statsbits & ( 1 << i ) ) {
+					to->ammoclip[j * PS_AMMO_GROUP_SIZE + i] =
 						MSG_ReadShort( msg );
 				}
 			}
@@ -1680,19 +1675,16 @@ void MSG_ReadDeltaPlayerstate( msg_t *msg, const byte *from, byte *to ) {
 
 	if ( MSG_ReadBit( msg ) ) {
 		for ( i = 0; i < PS_OBJECTIVE_COUNT; i++ ) {
-			*(int *)( to + PS_OBJECTIVE_OFFSET + i * PS_OBJECTIVE_SIZE ) =
-				MSG_ReadBits( msg, PS_OBJECTIVE_STATE_BITS );
+			to->objective[i].state = MSG_ReadBits( msg, PS_OBJECTIVE_STATE_BITS );
 			MSG_ReadDeltaFields( msg, MSG_OBJECTIVE_FIELDS,
-								 from + PS_OBJECTIVE_OFFSET + i * PS_OBJECTIVE_SIZE,
-								 to + PS_OBJECTIVE_OFFSET + i * PS_OBJECTIVE_SIZE,
+								 (const byte *)&from->objective[i],
+								 (byte *)&to->objective[i],
 								 msg_objectiveFields );
 		}
 	}
 
 	if ( MSG_ReadBit( msg ) ) {
-		MSG_ReadDeltaHudElems( msg, (const hudelem_t *)( from + PS_HUD_ARCHIVE_OFFSET ),
-							   (hudelem_t *)( to + PS_HUD_ARCHIVE_OFFSET ), PS_HUD_ELEMS );
-		MSG_ReadDeltaHudElems( msg, (const hudelem_t *)( from + PS_HUD_CURRENT_OFFSET ),
-							   (hudelem_t *)( to + PS_HUD_CURRENT_OFFSET ), PS_HUD_ELEMS );
+		MSG_ReadDeltaHudElems( msg, from->hud.archival, to->hud.archival, PS_HUD_ELEMS );
+		MSG_ReadDeltaHudElems( msg, from->hud.current, to->hud.current, PS_HUD_ELEMS );
 	}
 }
