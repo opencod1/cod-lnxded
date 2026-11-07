@@ -177,8 +177,8 @@ extern int xanim_pendingFilesHandle;
 extern int xanim_poolUsedCount;
 extern int xanim_poolHighWaterCount;
 extern void *FS_GetDataForFile( const char *dir, const char *name, const char *ext );
-extern int ReadQuat( const short *packed, short *out );
-extern int ReadQuat2( const short *packed, short *out );
+extern void ReadQuat( const short *packed, short *out );
+extern void ReadQuat2( const short *packed, short *out );
 #include "xanim_load.inc"
 
 XAnim *__cdecl XAnimAllocTree( const char *name, int nodeCount, void *(__cdecl *alloc)(int) )

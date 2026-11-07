@@ -370,7 +370,7 @@ void XModelPartsFree(XModelPartsEntry *entry);
 void XModelFree(XModel *entry);
 void XModelSurfsFree(XModelSurfs *entry);
 void XModelExpandQuatToAxis(float *quat);
-int ReadQuat(const short *packed, short *out);
+void ReadQuat(const short *packed, short *out);
 
 void __cdecl XModelEnforceExist(int enforce)
 {
@@ -387,43 +387,35 @@ void XModel_SetAnimCheck(int result)
  xmodel_animCheck=result;
 }
 
-int ReadQuat(const short *packed, short *out)
+void ReadQuat(const short *packed, short *out)
 {
-    int x, y, z;
+    int q[4];
     int lenSq;
-    int w;
 
     out[0] = packed[0];
     out[1] = packed[1];
     out[2] = packed[2];
-    x = out[0];
-    y = out[1];
-    z = out[2];
-    lenSq = 1073676289 - z * z - y * y - x * x;
+    q[0] = out[0];
+    q[1] = out[1];
+    q[2] = out[2];
+    lenSq = 1073676289 - ( q[0] * q[0] + q[1] * q[1] + q[2] * q[2] );
     if ( lenSq > 0 )
-        w = (int)(unsigned int)floor(sqrt((double)lenSq) + 0.5);
+        q[3] = (int)floor(sqrt((double)lenSq) + 0.5);
     else
-        w = 0;
-    out[3] = (short)w;
-    if ( 0 ) XModelBad( 0 );
-    return w;
+        q[3] = 0;
+    out[3] = (short)q[3];
 }
 
-int ReadQuat2(const short *packed, short *out)
+void ReadQuat2(const short *packed, short *out)
 {
-    short x = packed[0];
+    int q[2];
     int lenSq;
-    int w;
 
-    out[0] = x;
-    lenSq = 1073676289 - x * x;
-    if ( lenSq > 0 )
-        w = (int)floor(sqrt((double)lenSq) + 0.5);
-    else
-        w = 0;
-    out[1] = (short)w;
-    if ( 0 ) XModelBad( 0 );
-    return w;
+    out[0] = packed[0];
+    q[0] = out[0];
+    lenSq = 1073676289 - q[0] * q[0];
+    q[1] = lenSq > 0 ? (int)floor(sqrt((double)lenSq) + 0.5) : 0;
+    out[1] = (short)q[1];
 }
 
 __inline void __cdecl XModelExpandQuatToAxis(float *quat)

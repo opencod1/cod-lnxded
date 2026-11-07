@@ -1501,6 +1501,8 @@ xanim/xanim.cpp:cand_XAnimFindHeaviestLeaf
 xanim/xanim.cpp:cand_XAnimSaveTree
 xanim/xanim.cpp:cand_XAnimSeedParentChain
 xanim/xanim.cpp:cand_XAnimWriteInfo
+xanim/xmodel.cpp:ReadQuat
+xanim/xmodel.cpp:ReadQuat2
 xanim/xmodel.cpp:XModelBad
 xanim/xmodel.cpp:XModelBoneNames
 xanim/xmodel.cpp:XModelClearData

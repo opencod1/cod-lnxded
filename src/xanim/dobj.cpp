@@ -202,8 +202,8 @@ extern void        SL_RemoveRefToStringOfLen( unsigned short handle,
                                               unsigned int size );
 extern void        SL_RemoveRefToString( unsigned short handle );
 extern void __cdecl XAnimClearTree( XAnimTree *tree );
-extern int ReadQuat( const short *packed, short *out );
-extern int ReadQuat2( const short *packed, short *out );
+extern void ReadQuat( const short *packed, short *out );
+extern void ReadQuat2( const short *packed, short *out );
 extern int __cdecl XModelGetLodForDist( const void *model, float distance );
 extern int __cdecl XModelGetBoneIndex( const XModel *model, unsigned short name );
 extern int __cdecl XModelGetContents( const XModel *model );
