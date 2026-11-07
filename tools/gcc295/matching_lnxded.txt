@@ -312,6 +312,7 @@ qcommon/common.c:ConcatRemaining
 qcommon/common.c:Field_Clear
 qcommon/common.c:Field_CompleteCommand
 qcommon/common.c:FindMatches
+qcommon/common.c:Hunk_AllocXAnimCreateTree
 qcommon/common.c:Hunk_AllocXModelPrecache
 qcommon/common.c:Hunk_AllocXModelPrecacheMesh
 qcommon/common.c:Info_Print
@@ -587,7 +588,9 @@ script/scr_parsetree.cpp:prepend_node
 script/scr_stringlist.cpp:SL_AddRefToString__FUs
 script/scr_stringlist.cpp:SL_ConvertFromString__FPCc
 script/scr_stringlist.cpp:SL_ConvertToString__FUs
+script/scr_stringlist.cpp:SL_FindLowercaseString__FPCc
 script/scr_stringlist.cpp:SL_FindString__FPCc
+script/scr_stringlist.cpp:SL_GetLowercaseStringOfLen__FPCcUcUii
 script/scr_stringlist.cpp:SL_GetLowercaseString__FPCcUc
 script/scr_stringlist.cpp:SL_GetLowercaseString___FPCcUci
 script/scr_stringlist.cpp:SL_GetStringForFloat__Ff
@@ -598,8 +601,10 @@ script/scr_stringlist.cpp:SL_GetString___FPCcUci
 script/scr_stringlist.cpp:SL_Init__Fv
 script/scr_stringlist.cpp:SL_RemoveRefToStringOfLen__FUsUi
 script/scr_stringlist.cpp:SL_RemoveRefToString__FUs
+script/scr_stringlist.cpp:SL_ShutdownSystem__FUc
 script/scr_stringlist.cpp:SL_TransferRefToString__FUsUc
 script/scr_stringlist.cpp:Scr_AllocString__FPCc
+script/scr_stringlist.cpp:Scr_CreateCanonicalFilename__FPCc
 script/scr_stringlist.cpp:Scr_SetString__FPUsUs
 script/scr_tempmemory.cpp:TempMalloc
 script/scr_tempmemory.cpp:TempMemoryReset
@@ -940,6 +945,7 @@ universal/com_files.c:FS_CopyFiles
 universal/com_files.c:FS_CreatePath
 universal/com_files.c:FS_Delete
 universal/com_files.c:FS_DisplayPath
+universal/com_files.c:FS_FCloseFile
 universal/com_files.c:FS_FOpenFileAppend
 universal/com_files.c:FS_FOpenFileByMode
 universal/com_files.c:FS_FOpenFileRead
@@ -968,6 +974,7 @@ universal/com_files.c:FS_Printf
 universal/com_files.c:FS_Read
 universal/com_files.c:FS_ReadFile
 universal/com_files.c:FS_Remove
+universal/com_files.c:FS_Rename
 universal/com_files.c:FS_ResetFiles
 universal/com_files.c:FS_Restart
 universal/com_files.c:FS_ReturnPath
@@ -1140,6 +1147,7 @@ universal/com_memory.c:Z_FreeInternal
 universal/com_memory.c:Z_MallocInternal
 universal/com_sndalias.c:COM_WriteFinalStringEdFile
 universal/com_sndalias.c:Com_FinishBuildingSoundAlias
+universal/com_sndalias.c:Com_GetSoundAlias
 universal/com_sndalias.c:Com_GetSubtitleStringEdReference
 universal/com_sndalias.c:Com_LoadSoundAliasField
 universal/com_sndalias.c:Com_PickSoundAlias

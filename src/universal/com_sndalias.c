@@ -1072,7 +1072,7 @@ snd_alias_t *Com_PickSoundAlias( const char *name, int source ) {
 	return selected;
 }
 
-snd_alias_t *Com_GetSoundAlias( int source, int index ) {
+snd_alias_t *Com_GetSoundAlias( int index, int source ) {
 	if ( index <= 0 || index > snd_aliasTableCount[source] ) {
 		return NULL;
 	}

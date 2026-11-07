@@ -1464,7 +1464,7 @@ void Com_SyncClientDObjsFromServer_m( void ) {
 
 void *__cdecl Hunk_AllocXAnimCreateTree(int size)
 {
-  return Hunk_AllocLowAlignInternal(size, 32);
+  return Hunk_AllocInternal(size);
 }
 
 void *__cdecl Hunk_AllocXModelPrecache(unsigned int size)

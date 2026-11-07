@@ -401,15 +401,20 @@ void FS_Rename( const char *from, const char *to ) {
 	}
 
 	if ( rename( fromOSPath, toOSPath ) ) {
-		remove( toOSPath );
+		FS_Remove( toOSPath );
 		if ( rename( fromOSPath, toOSPath ) ) {
 			FS_CopyFile( fromOSPath, toOSPath );
-			remove( fromOSPath );
+			FS_Remove( fromOSPath );
 		}
 	}
 }
 
+void Sys_EndStreamedFile( fileHandle_t f );
+
 void FS_FCloseFile( fileHandle_t f ) {
+	if ( fsh[f].streamed ) {
+		Sys_EndStreamedFile( f );
+	}
 	if ( fsh[f].zipFile == qtrue ) {
 		unzCloseCurrentFile( fsh[f].handleFiles.file.z );
 		if ( fsh[f].handleFiles.unique ) {
