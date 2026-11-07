@@ -193,6 +193,7 @@ qcommon/cm_patch.c:CM_ValidateFacet
 qcommon/cm_polylib.c:AddWindingToConvexHull
 qcommon/cm_polylib.c:AllocWinding
 qcommon/cm_polylib.c:BaseWindingForPlane
+qcommon/cm_polylib.c:CheckWinding
 qcommon/cm_polylib.c:ChopWinding
 qcommon/cm_polylib.c:CopyWinding
 qcommon/cm_polylib.c:FreeWinding

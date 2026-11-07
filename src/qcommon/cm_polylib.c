@@ -2,9 +2,6 @@
 #include "cm_polylib.h"
 
 float _VectorLength( const vec3_t v );
-static __inline vec_t Winding_VectorLength( const vec3_t v ) {
-	return (vec_t)sqrt( v[0] * v[0] + v[1] * v[1] + v[2] * v[2] );
-}
 
 #define MAX_POINTS_ON_WINDING   64
 #define MAX_HULL_POINTS         128
@@ -473,7 +470,7 @@ void CheckWinding( winding_t *w ) {
 		p2 = w->p[j];
 		VectorSubtract( p2, p1, dir );
 
-		if ( Winding_VectorLength( dir ) < ON_EPSILON ) {
+		if ( (vec_t)sqrt( dir[0] * dir[0] + dir[1] * dir[1] + dir[2] * dir[2] ) < ON_EPSILON ) {
 			Com_Error( ERR_DROP, "\x15" "CheckWinding: degenerate edge" );
 		}
 
@@ -486,8 +483,7 @@ void CheckWinding( winding_t *w ) {
 			if ( j == i ) {
 				continue;
 			}
-			p2 = w->p[j];
-			d = DotProduct( p2, edgenormal );
+			d = DotProduct( w->p[j], edgenormal );
 			if ( d > edgedist ) {
 				Com_Error( ERR_DROP, "\x15" "CheckWinding: non-convex" );
 			}
