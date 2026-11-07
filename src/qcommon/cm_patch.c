@@ -38,9 +38,7 @@ typedef struct cmPatchTrace_t
 
 #define SURFACE_CLIP_EPSILON    0.125f
 
-#define CM_DOT( a, b, i, j, k ) \
-	( ( (double)( a )[i] * ( b )[i] + (double)( a )[j] * ( b )[j] ) \
-	  + (double)( a )[k] * ( b )[k] )
+#define CM_DOT( a, b, i, j, k )     DotProduct( a, b )
 
 #define PLANE_TRI_EPSILON       0.1       /* CM_FindPlane / CM_PointOnPlaneSide / CM_AddFacetBevels side tolerance */
 
@@ -244,7 +242,11 @@ static void CM_SetGridWrapWidth( cGrid_t *grid )
 		}
 	}
 
-	grid->wrapWidth = ( i == grid->height );
+	if ( i == grid->height ) {
+		grid->wrapWidth = qtrue;
+	} else {
+		grid->wrapWidth = qfalse;
+	}
 }
 
 static void CM_SubdivideGridColumns( cGrid_t *grid, int maxError )

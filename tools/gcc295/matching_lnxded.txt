@@ -184,9 +184,12 @@ qcommon/cm_load.c:CMod_LoadNodes
 qcommon/cm_load.c:CMod_LoadPlanes
 qcommon/cm_load.c:CMod_LoadSubmodels
 qcommon/cm_patch.c:CM_EdgePlaneNum
+qcommon/cm_patch.c:CM_FindPlane
 qcommon/cm_patch.c:CM_FindPlane2
+qcommon/cm_patch.c:CM_GeneratePatchCollide
 qcommon/cm_patch.c:CM_PatchCollideFromGrid
 qcommon/cm_patch.c:CM_PlaneEqual
+qcommon/cm_patch.c:CM_PositionTestInPatchCollide
 qcommon/cm_patch.c:CM_RemoveDegenerateColumns
 qcommon/cm_patch.c:CM_TransposeGrid
 qcommon/cm_patch.c:CM_ValidateFacet
@@ -237,6 +240,7 @@ qcommon/cm_trace.c:CM_SightTraceThroughLeaf
 qcommon/cm_trace.c:CM_SightTraceThroughPatch
 qcommon/cm_trace.c:CM_SightTraceThroughTree
 qcommon/cm_trace.c:CM_TestBoundingBoxInCapsule
+qcommon/cm_trace.c:CM_TestCapsuleInCapsule
 qcommon/cm_trace.c:CM_TestInLeaf
 qcommon/cm_trace.c:CM_TraceBoundingBoxThroughCapsule
 qcommon/cm_trace.c:CM_TraceCapsuleThroughCapsule
@@ -245,6 +249,7 @@ qcommon/cm_trace.c:CM_TraceThroughLeaf
 qcommon/cm_trace.c:CM_TraceThroughPatch
 qcommon/cm_trace.c:CM_TraceThroughTree
 qcommon/cm_trace.c:CM_TransformedBoxSightTrace
+qcommon/cm_trace.c:CM_TransformedBoxTrace
 qcommon/cm_trace.c:CM_TransformedBoxTraceExternal
 qcommon/cm_trace.c:CM_VectorDistanceSquared
 qcommon/cm_trace.c:CreateRotationMatrix

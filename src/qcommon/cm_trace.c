@@ -252,85 +252,59 @@ void CM_TestInLeaf( traceWork_t *tw, const cLeaf_t *leaf ) {
 }
 
 void CM_TestCapsuleInCapsule( traceWork_t *tw ) {
-	vec3_t startTop, startBottom;
-	vec3_t center;
-	float offsetMaxs2, halfheight, radiusSquared;
-	float topZ, bottomZ;
-	float topDelta[2], bottomDelta0;
-	double startBottom0, offsetMaxs0, radius;
-	double topD0, topD1, bottomD0, bottomD1, d2;
-	double zdelta, cylinderHalfHeight;
+	vec3_t top, bottom;
+	vec3_t p1, p2, tmp;
+	vec3_t offset, symetricSize[2];
+	float radius, halfwidth, halfheight, offs, r;
+	rfloat zdelta, cylinderHalfHeight;
 	int i;
 
-	VectorAdd( tw->start, tw->sphere.offset, startTop );
-	startBottom0 = ( double )tw->start[0] - tw->sphere.offset[0];
-	startBottom[1] = tw->start[1] - tw->sphere.offset[1];
-	startBottom[2] = tw->start[2] - tw->sphere.offset[2];
-
+	VectorAdd( tw->start, tw->sphere.offset, top );
+	VectorSubtract( tw->start, tw->sphere.offset, bottom );
 	for ( i = 0; i < 3; i++ ) {
-		center[i] = ( cm_boxModel.mins[i] + cm_boxModel.maxs[i] ) * 0.5f;
+		offset[i] = ( cm_boxModel.mins[i] + cm_boxModel.maxs[i] ) * 0.5f;
+		symetricSize[0][i] = cm_boxModel.mins[i] - offset[i];
+		symetricSize[1][i] = cm_boxModel.maxs[i] - offset[i];
 	}
-	offsetMaxs0 = ( double )cm_boxModel.maxs[0] - center[0];
-	offsetMaxs2 = cm_boxModel.maxs[2] - center[2];
+	halfwidth = symetricSize[1][0];
+	halfheight = symetricSize[1][2];
+	radius = ( halfwidth > halfheight ) ? halfheight : halfwidth;
+	offs = halfheight - radius;
 
-	radius = offsetMaxs0 > offsetMaxs2 ? offsetMaxs2 : offsetMaxs0;
-	halfheight = ( float )( offsetMaxs2 - radius );
-	radiusSquared = ( float )( ( radius + tw->sphere.radius ) *
-							   ( radius + tw->sphere.radius ) );
-
-	topZ = center[2] + halfheight;
-
-	topD0 = ( double )center[0] - startTop[0];
-	topDelta[0] = ( float )topD0;
-	topD1 = ( double )center[1] - startTop[1];
-	topDelta[1] = ( float )topD1;
-	d2 = ( double )topZ - startTop[2];
-	if ( d2 * d2 + topD1 * topD1 + topD0 * topD0 < radiusSquared ) {
-		tw->trace.allsolid = 1;
-		tw->trace.startsolid = 1;
+	r = ( tw->sphere.radius + radius ) * ( tw->sphere.radius + radius );
+	VectorCopy( offset, p1 );
+	p1[2] += offs;
+	VectorSubtract( p1, top, tmp );
+	if ( DotProduct( tmp, tmp ) < r ) {
+		tw->trace.startsolid = tw->trace.allsolid = qtrue;
+		tw->trace.fraction = 0.0f;
+	}
+	VectorSubtract( p1, bottom, tmp );
+	if ( DotProduct( tmp, tmp ) < r ) {
+		tw->trace.startsolid = tw->trace.allsolid = qtrue;
+		tw->trace.fraction = 0.0f;
+	}
+	VectorCopy( offset, p2 );
+	p2[2] -= offs;
+	VectorSubtract( p2, top, tmp );
+	if ( DotProduct( tmp, tmp ) < r ) {
+		tw->trace.startsolid = tw->trace.allsolid = qtrue;
+		tw->trace.fraction = 0.0f;
+	}
+	VectorSubtract( p2, bottom, tmp );
+	if ( DotProduct( tmp, tmp ) < r ) {
+		tw->trace.startsolid = tw->trace.allsolid = qtrue;
 		tw->trace.fraction = 0.0f;
 	}
 
-	bottomD0 = center[0] - startBottom0;
-	bottomDelta0 = ( float )bottomD0;
-	bottomD1 = ( double )center[1] - startBottom[1];
-	d2 = ( double )topZ - startBottom[2];
-	if ( d2 * d2 + bottomD1 * bottomD1 +
-		 ( double )bottomDelta0 * bottomDelta0 < radiusSquared ) {
-		tw->trace.allsolid = 1;
-		tw->trace.startsolid = 1;
-		tw->trace.fraction = 0.0f;
-	}
-
-	bottomZ = center[2] - halfheight;
-
-	d2 = ( double )bottomZ - startTop[2];
-	if ( d2 * d2 + ( double )topDelta[1] * topDelta[1] +
-		 ( double )topDelta[0] * topDelta[0] < radiusSquared ) {
-		tw->trace.allsolid = 1;
-		tw->trace.startsolid = 1;
-		tw->trace.fraction = 0.0f;
-	}
-
-	d2 = ( double )bottomZ - startBottom[2];
-	if ( d2 * d2 + bottomD1 * bottomD1 +
-		 ( double )bottomDelta0 * bottomDelta0 < radiusSquared ) {
-		tw->trace.allsolid = 1;
-		tw->trace.startsolid = 1;
-		tw->trace.fraction = 0.0f;
-	}
-
-	zdelta = ( double )tw->start[2] - center[2];
-	cylinderHalfHeight = ( double )halfheight + tw->sphere.halfheight -
-						 tw->sphere.radius;
-
+	zdelta = tw->start[2] - offset[2];
+	cylinderHalfHeight = offs + tw->sphere.halfheight - tw->sphere.radius;
 	if ( zdelta <= cylinderHalfHeight && zdelta >= -cylinderHalfHeight ) {
-		topD0 = ( double )startTop[0] - center[0];
-		topD1 = ( double )startTop[1] - center[1];
-		if ( topD1 * topD1 + topD0 * topD0 < radiusSquared ) {
-			tw->trace.allsolid = 1;
-			tw->trace.startsolid = 1;
+		top[2] = p1[2] = 0;
+		VectorSubtract( top, p1, tmp );
+		if ( DotProduct( tmp, tmp ) < r ) {
 			tw->trace.fraction = 0.0f;
+			tw->trace.startsolid = tw->trace.allsolid = qtrue;
 		}
 	}
 }
@@ -1277,15 +1251,7 @@ void CM_TransformedBoxTrace( trace_t *results, const vec3_t start,
 
 	if ( rotated && trace.fraction < results->fraction ) {
 		TransposeMatrix( matrix, transpose );
-		x = trace.normal[0];
-		y = trace.normal[1];
-		z = trace.normal[2];
-		trace.normal[0] = transpose[0][2] * z + transpose[0][1] * y +
-						  transpose[0][0] * x;
-		trace.normal[1] = transpose[1][2] * z + transpose[1][1] * y +
-						  transpose[1][0] * x;
-		trace.normal[2] = transpose[2][2] * z + transpose[2][1] * y +
-						  transpose[2][0] * x;
+		RotatePoint( trace.normal, transpose );
 	}
 
 	trace.endpos[0] = start[0] + trace.fraction * ( end[0] - start[0] );
