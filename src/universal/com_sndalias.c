@@ -159,7 +159,7 @@ int   Com_LoadSoundAliasFile( const char *sourceName, const char *csvPath,
 void  Com_MakeSoundAliasesPermanent( int count, int source );
 static snd_aliasBuild_t *Com_SortTempSoundAliases_r( snd_aliasBuild_t *head, int *count );
 
-int Com_HashAliasName( const char *name ) {
+static int Com_HashAliasName( const char *name ) {
 	unsigned int hash;
 
 	hash = 0;
@@ -171,7 +171,7 @@ int Com_HashAliasName( const char *name ) {
 	return (int) ( hash & ( SND_ALIAS_HASH_SIZE - 1 ) );
 }
 
-qboolean Com_IsValidAliasName( const char *name ) {
+static qboolean Com_IsValidAliasName( const char *name ) {
 	if ( *name < ' ' || ( !isalpha( *name ) && *name != '_' ) ) {
 		return qfalse;
 	}

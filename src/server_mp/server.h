@@ -622,7 +622,6 @@ void SV_FreeClients( void );
 void SV_Shutdown( const char *finalmsg );
 
 char *SV_ExpandNewlines( const char *string );
-qboolean SV_IsFirstTokenEqual( const char *a, const char *b );
 int SV_CanReplaceServerCommand( client_t *client, const char *cmd );
 void SV_CullIgnorableServerCommands( client_t *client );
 void SV_AddServerCommand( client_t *client, int isReliable, const char *cmd );

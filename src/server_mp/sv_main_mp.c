@@ -285,7 +285,7 @@ char *SV_ExpandNewlines( const char *string ) {
 	return buf;
 }
 
-qboolean SV_IsFirstTokenEqual( const char *a, const char *b ) {
+static qboolean SV_IsFirstTokenEqual( const char *a, const char *b ) {
 	while ( *a && *b && *a != ' ' && *b != ' ' ) {
 		if ( *a != *b ) {
 			return qfalse;

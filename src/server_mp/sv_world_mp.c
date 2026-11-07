@@ -120,7 +120,7 @@ int FastRound( float f );
 #define SV_FastRound FastRound
 #endif
 
-void SnapAngles( float *v ) {
+static void SnapAngles( float *v ) {
 	int i;
 	rfloat r;
 	rfloat delta;

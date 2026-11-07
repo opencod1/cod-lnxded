@@ -993,14 +993,6 @@ void __cdecl cand_XAnimWriteInfo( int *infoPtr )
   cand_XAnimWriteState(&info->states[1]);
 }
 
-void __cdecl cand_XAnimReadInfo( XAnimInfo *dst, const void *src )
-{
-  memcpy( dst, src, 0x44u );
-
-  if ( dst->notifyName )
-    ++*(unsigned short *)SL_REFSTRING( dst->notifyName );
-}
-
 unsigned int __cdecl cand_XAnimRestoreTree( int treePtr )
 {
   XAnimTree     *tree = (XAnimTree *)treePtr;

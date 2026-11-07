@@ -1626,7 +1626,7 @@ void FS_Path_f( void ) {
 	FS_DisplayPath( qfalse );
 }
 
-char *PakFileLanguage( const char *pakName ) {
+static char *PakFileLanguage( const char *pakName ) {
 	static char buffers[CODUO_FS_LANGUAGE_NAME_BUFFER_COUNT][CODUO_FS_LANGUAGE_NAME_BUFFER_SIZE];
 	static int index;
 	int i;
