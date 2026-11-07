@@ -3173,11 +3173,14 @@ void Scr_ResetTimeout( void ) {
 }
 
 unsigned short VM_ConcatenateStrings( VariableValue *values ) {
+	unsigned int    len;
 	const char     *a = SL_ConvertToString( values[0].u.stringValue );
 	const char     *b = SL_ConvertToString( values[1].u.stringValue );
 	unsigned int    la = (unsigned int)strlen( a );
-	unsigned int    len = (unsigned int)strlen( b ) + la + 1;
-	char           *buffer = (char *)_alloca( len );
+	char           *buffer;
+
+	len = (unsigned int)strlen( b ) + la + 1;
+	buffer = (char *)_alloca( len );
 
 	strcpy( buffer, a );
 	strcpy( buffer + la, b );

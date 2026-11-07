@@ -613,6 +613,8 @@ script/scr_variable.cpp:AllocValue
 script/scr_variable.cpp:AllocVector
 script/scr_variable.cpp:AllocVector__FPCf
 script/scr_variable.cpp:ClearObject
+script/scr_variable.cpp:ClearThreadNotifyName
+script/scr_variable.cpp:ClearVariableField
 script/scr_variable.cpp:ClearVariableValue
 script/scr_variable.cpp:CopyEntity
 script/scr_variable.cpp:FindArrayVariable
@@ -656,6 +658,7 @@ script/scr_variable.cpp:RemoveObjectVariable
 script/scr_variable.cpp:RemoveRefToObject
 script/scr_variable.cpp:RemoveRefToValue
 script/scr_variable.cpp:RemoveRefToVector
+script/scr_variable.cpp:RemoveVariable
 script/scr_variable.cpp:SafeRemoveVariable
 script/scr_variable.cpp:SafeWriteString
 script/scr_variable.cpp:Scr_AddFields
@@ -757,6 +760,7 @@ script/scr_vm.cpp:Scr_TerminalError
 script/scr_vm.cpp:SetEntityFieldValue__FUiiiP13VariableValue
 script/scr_vm.cpp:VM_ArchiveStack
 script/scr_vm.cpp:VM_CancelNotify
+script/scr_vm.cpp:VM_ConcatenateStrings
 script/scr_vm.cpp:VM_Execute
 script/scr_vm.cpp:VM_TerminateNotifyList
 script/scr_vm.cpp:VM_TerminateStack

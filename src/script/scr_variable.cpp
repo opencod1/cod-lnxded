@@ -309,23 +309,22 @@ static unsigned short FindVariableIndexInternal( unsigned short parentId, unsign
 	unsigned short          link;
 	Variable               *slot;
 
-	if ( VAR_STAT( node ) != VAR_STAT_HEAD ) {
-		return 0;
-	}
-	if ( VAR_NAME( node ) == name ) {
-		return bucket;
-	}
-
-	link = node->hashNext;
-	slot = &scrVarIndirections[link];
-	node = &scrVarNodes[ slot->id ];
-	while ( slot != bucketSlot ) {
+	if ( VAR_STAT( node ) == VAR_STAT_HEAD ) {
 		if ( VAR_NAME( node ) == name ) {
-			return link;
+			return bucket;
 		}
+
 		link = node->hashNext;
 		slot = &scrVarIndirections[link];
 		node = &scrVarNodes[ slot->id ];
+		while ( slot != bucketSlot ) {
+			if ( VAR_NAME( node ) == name ) {
+				return link;
+			}
+			link = node->hashNext;
+			slot = &scrVarIndirections[link];
+			node = &scrVarNodes[ slot->id ];
+		}
 	}
 	return 0;
 }
@@ -537,10 +536,11 @@ void SetThreadNotifyName( unsigned short id, unsigned short name ) {
 }
 
 void ClearThreadNotifyName( unsigned short id ) {
-	VariableValueInternal *entry = &scrVarNodes[id];
+	unsigned short name;
 
-	SL_RemoveRefToString( GetThreadNotifyName( id ) );
-	entry->status &= 0xFF;
+	name = GetThreadNotifyName( id );
+	SL_RemoveRefToString( name );
+	scrVarNodes[id].status &= 0xFF;
 }
 
 void KillThread( unsigned short id ) {
