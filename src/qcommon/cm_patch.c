@@ -464,8 +464,7 @@ static int CM_PointOnPlaneSide( const vec3_t p, int planeNum )
 	}
 
 	plane = cm_patchPlanes[planeNum].plane;
-	d = ( (double)plane[2] * p[2] + (double)plane[1] * p[1] )
-		+ (double)plane[0] * p[0] - plane[3];
+	d = DotProduct( p, plane ) - plane[3];
 
 	if ( d > PLANE_TRI_EPSILON ) {
 		return CM_SIDE_FRONT;
@@ -580,6 +579,14 @@ static void CM_SetBorderInward( facet_t *facet, const cGrid_t *grid,
 	( void ) gridPlanes;
 
 	switch ( which ) {
+	case CM_FACET_QUAD:
+		points[0] = grid->points[i][j];
+		points[1] = grid->points[i + 1][j];
+		points[2] = grid->points[i + 1][j + 1];
+		points[3] = grid->points[i][j + 1];
+		numPoints = 4;
+		break;
+
 	case CM_FACET_LOWER:
 		points[0] = grid->points[i][j];
 		points[1] = grid->points[i + 1][j];
@@ -592,14 +599,6 @@ static void CM_SetBorderInward( facet_t *facet, const cGrid_t *grid,
 		points[1] = grid->points[i][j + 1];
 		points[2] = grid->points[i][j];
 		numPoints = 3;
-		break;
-
-	case CM_FACET_QUAD:
-		points[0] = grid->points[i][j];
-		points[1] = grid->points[i + 1][j];
-		points[2] = grid->points[i + 1][j + 1];
-		points[3] = grid->points[i][j + 1];
-		numPoints = 4;
 		break;
 
 	default:
