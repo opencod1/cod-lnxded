@@ -113,11 +113,8 @@ void SV_Netchan_UpdateProfileStats( void ) {
 	}
 }
 
+/* the dedicated server has no cgame to draw the overlay: the else arms below compile to nothing */
 static void SV_ProfDraw( int y, const char *text ) {
-	if ( !cgvm ) {
-		return;
-	}
-	VM_Call( cgvm, CG_PROFILE_DRAW_TRAP, 32, y, text, 0, 6, 8, 0 );
 }
 
 void SV_Netchan_PrintProfileStats( qboolean bPrintToConsole ) {
