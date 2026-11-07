@@ -92,14 +92,15 @@ const char *SV_GetConfigstringConstPtr_m( int index ) {
 	return sv_emptyString;
 }
 
-const char *SV_GetConfigstringConst( int start, const char *key, int max ) {
+const char *SV_GetConfigstringConst( int start, int max, const char *key ) {
 	int i;
+	char **cs;
 
-	for ( i = 0 ; i < max ; i++ ) {
-		if ( !sv.configstrings[start + i][0] ) {
+	for ( i = 0, cs = &sv.configstrings[start] ; i < max ; i++, cs++ ) {
+		if ( !( *cs )[0] ) {
 			break;
 		}
-		if ( !_stricmp( key, sv.configstrings[start + i] ) ) {
+		if ( !_stricmp( key, *cs ) ) {
 			return sv.configstrings[start + max + i];
 		}
 	}
@@ -148,8 +149,7 @@ void SV_GetUserinfo( int index, char *buffer, int bufferSize ) {
 		Com_Error( ERR_DROP, "\x15SV_GetUserinfo: bad index %i\n", index );
 	}
 
-	strncpy( buffer, svs.clients[index].userinfo, bufferSize - 1 );
-	buffer[bufferSize - 1] = 0;
+	Q_strncpyz( buffer, svs.clients[index].userinfo, bufferSize );
 }
 
 void SV_CreateBaseline( void ) {

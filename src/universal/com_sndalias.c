@@ -1554,9 +1554,9 @@ void Com_WriteLocalizedSoundAliasFiles( void ) {
 	int     numFiles;
 	int     i;
 
-	FS_BuildOSPath3( fs_homepath->string,
-					 "../source_data/string_resources/subtitle.st", "",
-					 masterPath, 0 );
+	FS_BuildOSPath( fs_homepath->string,
+					"../source_data/string_resources/subtitle.st", "",
+					masterPath );
 	masterPath[strlen( masterPath ) - 1] = '\0';
 
 	probe = fopen( masterPath, "r+" );
@@ -1566,7 +1566,7 @@ void Com_WriteLocalizedSoundAliasFiles( void ) {
 	}
 	fclose( probe );
 
-	FS_BuildOSPath3( fs_basepath->string, fs_gamedir, SUBTITLE_FILE, localPath, 0 );
+	FS_BuildOSPath( fs_basepath->string, fs_gamedir, SUBTITLE_FILE, localPath );
 	FS_CopyFile( masterPath, localPath );
 
 	if ( !FS_FileExists( SUBTITLE_FILE ) ) {

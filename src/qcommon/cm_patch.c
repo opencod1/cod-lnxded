@@ -285,17 +285,17 @@ static void CM_SubdivideGridColumns( cGrid_t *grid, int maxError )
 
 static qboolean __cdecl CM_ComparePoints( const vec3_t a, const vec3_t b )
 {
-	rfloat d;
+	float d;
 
-	d = (double)a[0] - b[0];
+	d = a[0] - b[0];
 	if ( d < -POINT_EPSILON || d > POINT_EPSILON ) {
 		return qfalse;
 	}
-	d = (double)a[1] - b[1];
+	d = a[1] - b[1];
 	if ( d < -POINT_EPSILON || d > POINT_EPSILON ) {
 		return qfalse;
 	}
-	d = (double)a[2] - b[2];
+	d = a[2] - b[2];
 	if ( d < -POINT_EPSILON || d > POINT_EPSILON ) {
 		return qfalse;
 	}
@@ -333,10 +333,10 @@ static qboolean __cdecl CM_PlaneEqual( float *p, float *plane, int *flipped )
 {
 	vec4_t invplane;
 
-	if ( fabs( (double)p[0] - plane[0] ) < NORMAL_EPSILON
-		 && fabs( (double)p[1] - plane[1] ) < NORMAL_EPSILON
-		 && fabs( (double)p[2] - plane[2] ) < NORMAL_EPSILON
-		 && fabs( (double)p[3] - plane[3] ) < DIST_EPSILON ) {
+	if ( fabs( p[0] - plane[0] ) < NORMAL_EPSILON
+		 && fabs( p[1] - plane[1] ) < NORMAL_EPSILON
+		 && fabs( p[2] - plane[2] ) < NORMAL_EPSILON
+		 && fabs( p[3] - plane[3] ) < DIST_EPSILON ) {
 		*flipped = qfalse;
 		return qtrue;
 	}
@@ -344,10 +344,10 @@ static qboolean __cdecl CM_PlaneEqual( float *p, float *plane, int *flipped )
 	VectorNegate( plane, invplane );
 	invplane[3] = -plane[3];
 
-	if ( fabs( (rfloat)p[0] - invplane[0] ) < NORMAL_EPSILON
-		 && fabs( (double)p[1] - invplane[1] ) < NORMAL_EPSILON
-		 && fabs( (double)p[2] - invplane[2] ) < NORMAL_EPSILON
-		 && fabs( (double)p[3] - invplane[3] ) < DIST_EPSILON ) {
+	if ( fabs( p[0] - invplane[0] ) < NORMAL_EPSILON
+		 && fabs( p[1] - invplane[1] ) < NORMAL_EPSILON
+		 && fabs( p[2] - invplane[2] ) < NORMAL_EPSILON
+		 && fabs( p[3] - invplane[3] ) < DIST_EPSILON ) {
 		*flipped = qtrue;
 		return qtrue;
 	}

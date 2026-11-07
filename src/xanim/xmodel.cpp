@@ -418,7 +418,7 @@ int ReadQuat2(const short *packed, short *out)
     out[0] = x;
     lenSq = 1073676289 - x * x;
     if ( lenSq > 0 )
-        w = (int)(unsigned int)floor(sqrt((double)lenSq) + 0.5);
+        w = (int)floor(sqrt((double)lenSq) + 0.5);
     else
         w = 0;
     out[1] = (short)w;
@@ -1283,7 +1283,11 @@ void __cdecl XModelClearData(unsigned int rangeStart, unsigned int rangeEnd)
 
     while ( surfs )
     {
-        if ( (unsigned int)surfs < rangeStart || (unsigned int)surfs >= rangeEnd )
+        if ( (unsigned int)surfs >= rangeStart && (unsigned int)surfs < rangeEnd )
+        {
+            *link = surfs->next;
+        }
+        else
         {
             int i;
 
@@ -1293,21 +1297,17 @@ void __cdecl XModelClearData(unsigned int rangeStart, unsigned int rangeEnd)
 
                 if ( surface )
                 {
-                    unsigned int nv = (unsigned int)surface->optimizedDataNV;
-                    unsigned int ati;
-
-                    if ( nv >= rangeStart && nv < rangeEnd )
+                    if ( (unsigned int)surface->optimizedDataNV >= rangeStart
+                      && (unsigned int)surface->optimizedDataNV < rangeEnd )
                         surface->optimizedDataNV = 0;
-                    ati = (unsigned int)surface->optimizedDataATI;
-                    if ( ati >= rangeStart && ati < rangeEnd )
+                    if ( (unsigned int)surface->optimizedDataATI >= rangeStart
+                      && (unsigned int)surface->optimizedDataATI < rangeEnd )
                         surface->optimizedDataATI = 0;
                 }
             }
+            for ( i = 0; i < surfs->surfaceCount; ++i ) {
+            }
             link = &surfs->next;
-        }
-        else
-        {
-            *link = surfs->next;
         }
         surfs = surfs->next;
     }
@@ -1340,15 +1340,10 @@ int __cdecl XModelGetBoneIndex(const XModel *model, unsigned short name)
 
 void __cdecl XModelGetBounds(const XModel *model, float *mins, float *maxs)
 {
-    const float *mn = model->info->mins;
-    const float *mx = model->info->maxs;
+    const XModelInfo *info = model->info;
 
-    mins[0] = mn[0];
-    mins[1] = mn[1];
-    mins[2] = mn[2];
-    maxs[0] = mx[0];
-    maxs[1] = mx[1];
-    maxs[2] = mx[2];
+    VectorCopy( info->mins, mins );
+    VectorCopy( info->maxs, maxs );
 }
 
 int __cdecl XModelGetSurfaces(const XModel *model, XSurface ***surfaces, int lodIndex)
@@ -1359,14 +1354,13 @@ int __cdecl XModelGetSurfaces(const XModel *model, XSurface ***surfaces, int lod
     return model->info->lodRecords[lodIndex].surfs->surfs->surfaceCount;
 }
 
-const char *__cdecl XModelGetSurfaceName(int lodIndex, const XModel *model,
-                                         int surfaceIndex)
+const char *__cdecl XModelGetSurfaceName(const XModel *model, int surfaceIndex, int lodIndex)
 {
     unsigned short handle =
         model->info->lodRecords[lodIndex].surfaceNameTable[surfaceIndex];
 
     if ( handle )
-        return SL_REFSTRING(handle) + 4;
+        return SL_ConvertToString( handle );
     return "DEFAULT";
 }
 
@@ -1651,9 +1645,7 @@ int __cdecl XModelGetLodForDist(const XModel *model, float distance)
     lodCount = model->info->lodCount;
     for ( lodIndex = 0; lodIndex < lodCount; ++lodIndex, ++lod )
     {
-        if ( lod->distance == 0.0f )
-            return lodIndex;
-        if ( distance < lod->distance )
+        if ( lod->distance == 0.0f || distance < lod->distance )
             return lodIndex;
     }
     return -1;

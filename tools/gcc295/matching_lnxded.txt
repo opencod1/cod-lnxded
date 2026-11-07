@@ -176,6 +176,8 @@ qcommon/cm_load.c:CM_SetTempBoxModelContents
 qcommon/cm_patch.c:CM_EdgePlaneNum
 qcommon/cm_patch.c:CM_FindPlane2
 qcommon/cm_patch.c:CM_PatchCollideFromGrid
+qcommon/cm_patch.c:CM_PlaneEqual
+qcommon/cm_patch.c:CM_RemoveDegenerateColumns
 qcommon/cm_patch.c:CM_TransposeGrid
 qcommon/cm_patch.c:CM_ValidateFacet
 qcommon/cm_polylib.c:AddWindingToConvexHull
@@ -888,6 +890,7 @@ server_mp/sv_init_mp.c:SV_FinalMessage
 server_mp/sv_init_mp.c:SV_FreeClients
 server_mp/sv_init_mp.c:SV_GetConfigstring
 server_mp/sv_init_mp.c:SV_GetConfigstringConstPtr_m
+server_mp/sv_init_mp.c:SV_GetUserinfo
 server_mp/sv_init_mp.c:SV_Init
 server_mp/sv_init_mp.c:SV_InitArchivedSnapshot
 server_mp/sv_init_mp.c:SV_SetConfigValueForKey
@@ -1441,14 +1444,18 @@ xanim/xanim.cpp:cand_XAnimSeedParentChain
 xanim/xanim.cpp:cand_XAnimWriteInfo
 xanim/xmodel.cpp:XModelBad
 xanim/xmodel.cpp:XModelBoneNames
+xanim/xmodel.cpp:XModelClearData
 xanim/xmodel.cpp:XModelEnforceExist
 xanim/xmodel.cpp:XModelExists
 xanim/xmodel.cpp:XModelFree
 xanim/xmodel.cpp:XModelGetBoneIndex
+xanim/xmodel.cpp:XModelGetBounds
 xanim/xmodel.cpp:XModelGetContents
+xanim/xmodel.cpp:XModelGetLodForDist
 xanim/xmodel.cpp:XModelGetModelFileCount
 xanim/xmodel.cpp:XModelGetName
 xanim/xmodel.cpp:XModelGetNumLods
+xanim/xmodel.cpp:XModelGetSurfaceName
 xanim/xmodel.cpp:XModelGetSurfaces
 xanim/xmodel.cpp:XModelLoadCollData
 xanim/xmodel.cpp:XModelNumBones
