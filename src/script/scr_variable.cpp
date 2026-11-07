@@ -966,11 +966,23 @@ void ClearVariableValue( unsigned short id ) {
 
 void SetVariableFieldValue( unsigned short id, VariableValue *value ) {
 	VariableValueInternal *node = &scrVarNodes[id];
-	if ( VAR_TYPE( node ) == VAR_KEYVALUE ) {
+	switch (node->status & VAR_STATUS_TYPE_MASK) {
+	case VAR_KEYVALUE:
 		SetEntityFieldValue__FUiiiP13VariableValue(node->status >> 8, VAR_KVENTNUM(node), VAR_KVOFFSET(node), value);
 		return;
+	case VAR_OBJECT:
+		RemoveRefToObject(VAR_OBJECTID(node));
+		break;
+	case VAR_STRING:
+	case VAR_ISTRING:
+		SL_RemoveRefToString(node->u.stringValue);
+		break;
+	case VAR_VECTOR:
+		RemoveRefToVector(node->u.vectorValue);
+		break;
+	case VAR_ANIMATION:
+		break;
 	}
-	RemoveRefToValue( VAR_TYPE( node ), node->u );
 	node->status &= ~VAR_STATUS_TYPE_MASK;
 	node->status |= (unsigned int)value->type;
 	node->u = value->u;

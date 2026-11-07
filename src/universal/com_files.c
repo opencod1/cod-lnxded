@@ -518,10 +518,10 @@ qboolean FS_FilenameCompare( const char *s1, const char *s2 ) {
 		c1 = *s1++;
 		c2 = *s2++;
 
-		if ( c1 >= 'a' && c1 <= 'z' ) {
+		if ( Q_islower( c1 ) ) {
 			c1 -= ( 'a' - 'A' );
 		}
-		if ( c2 >= 'a' && c2 <= 'z' ) {
+		if ( Q_islower( c2 ) ) {
 			c2 -= ( 'a' - 'A' );
 		}
 
@@ -1529,10 +1529,10 @@ int FS_PathCmp( const char *s1, const char *s2 ) {
 		c1 = *s1++;
 		c2 = *s2++;
 
-		if ( c1 >= 'a' && c1 <= 'z' ) {
+		if ( Q_islower( c1 ) ) {
 			c1 -= ( 'a' - 'A' );
 		}
-		if ( c2 >= 'a' && c2 <= 'z' ) {
+		if ( Q_islower( c2 ) ) {
 			c2 -= ( 'a' - 'A' );
 		}
 

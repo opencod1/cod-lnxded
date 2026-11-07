@@ -750,6 +750,7 @@ script/scr_variable.cpp:Scr_SetClassMap
 script/scr_variable.cpp:SetEmptyArray
 script/scr_variable.cpp:SetNewVariableValue
 script/scr_variable.cpp:SetThreadNotifyName
+script/scr_variable.cpp:SetVariableFieldValue
 script/scr_variable.cpp:SetVariableValue
 script/scr_variable.cpp:ThreadInfoCompare
 script/scr_variable.cpp:Var_Init
@@ -1024,11 +1025,13 @@ universal/com_files.c:FS_FOpenTextFileWrite
 universal/com_files.c:FS_FTell
 universal/com_files.c:FS_FileCompare
 universal/com_files.c:FS_FileExists
+universal/com_files.c:FS_FilenameCompare
 universal/com_files.c:FS_Flush
 universal/com_files.c:FS_ForceFlush
 universal/com_files.c:FS_FreeFile
 universal/com_files.c:FS_FreeFileList
 universal/com_files.c:FS_FullPath_f
+universal/com_files.c:FS_GetDataForFile
 universal/com_files.c:FS_GetFileList
 universal/com_files.c:FS_HandleForFile
 universal/com_files.c:FS_HashFileName
@@ -1039,6 +1042,7 @@ universal/com_files.c:FS_ListFiles
 universal/com_files.c:FS_LoadStack
 universal/com_files.c:FS_MakeReadOnly
 universal/com_files.c:FS_PakIsPure
+universal/com_files.c:FS_PathCmp
 universal/com_files.c:FS_Path_f
 universal/com_files.c:FS_Printf
 universal/com_files.c:FS_Read
