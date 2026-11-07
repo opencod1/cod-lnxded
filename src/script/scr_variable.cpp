@@ -144,14 +144,14 @@ int __cdecl ThreadInfoCompare( const void *a, const void *b ) {
 	const scrThreadInfo_t *tb = (const scrThreadInfo_t *)b;
 	int i;
 
-	int count = ta->callStackCount;
-
-	for ( i = 0; i < count && i < tb->callStackCount; i++ ) {
+	for ( i = 0; ; i++ ) {
+		if ( i >= ta->callStackCount || i >= tb->callStackCount ) {
+			return ta->callStackCount - tb->callStackCount;
+		}
 		if ( ta->callStack[i] != tb->callStack[i] ) {
 			return (int)( ta->callStack[i] - tb->callStack[i] );
 		}
 	}
-	return count - tb->callStackCount;
 }
 
 void Scr_DumpScriptThreads( void ) {
@@ -1035,12 +1035,11 @@ void GetSizeValue( VariableValue *value ) {
 	}
 
 	if ( value->type == VAR_STRING ) {
-		unsigned short  handle = value->u.stringValue;
-		const char     *text;
+		unsigned short  handle;
 
 		value->type = VAR_INTEGER;
-		text = SL_ConvertToString( handle );
-		value->u.intValue = (int)strlen( text );
+		handle = value->u.stringValue;
+		value->u.intValue = (int)strlen( SL_ConvertToString( handle ) );
 		SL_RemoveRefToString( handle );
 		return;
 	}
@@ -1734,36 +1733,29 @@ static void WriteStack( const VariableStackBuffer *buf ) {
 VariableStackBuffer *ReadStack( void ) {
 	VariableStackBuffer *buf;
 	unsigned short       count;
-	int                  codePos;
 	char                *entry;
-	int                  i;
 
-	count = *(unsigned short *)scrSave_readPos;
-	scrSave_readPos += 2;
+	count = ReadShort();
 
-	i = count;
 	buf = (VariableStackBuffer *)MT_Alloc(
-			SCR_STACKENTRY_SIZE * i + SCR_STACKBUFFER_HEADER, 1 );
+			SCR_STACKENTRY_SIZE * count + SCR_STACKBUFFER_HEADER, 1 );
 	buf->size = count;
 
-	buf->pos = *(const char **)scrSave_readPos;
-	scrSave_readPos += 4;
-
-	codePos = *(const int *)scrSave_readPos;
-	scrSave_readPos += 4;
-	buf->codePos = codePos >= 0 ? (const char *)(scrVarPub_programBuffer + codePos) : NULL;
+	buf->pos = (const char *)ReadInt();
+	buf->codePos = (const char *)ReadCodepos();
 
 	buf->objectId = ReadId();
 
 	entry = (char *)buf + SCR_STACKBUFFER_HEADER;
-	if (count) do {
+	while ( count ) {
 		VariableValue value;
 
+		count--;
 		DoLoadEntryInternal( &value );
 		*entry++ = (char)value.type;
 		*(VariableUnion *)entry = value.u;
 		entry += sizeof(VariableUnion);
-	} while (--i);
+	}
 	return buf;
 }
 

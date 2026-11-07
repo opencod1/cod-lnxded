@@ -458,6 +458,7 @@ qcommon/net_chan_mp.c:NetProf_AddPacket
 qcommon/net_chan_mp.c:NetProf_NewRecievePacket
 qcommon/net_chan_mp.c:NetProf_NewSendPacket
 qcommon/net_chan_mp.c:NetProf_PrepProfiling
+qcommon/net_chan_mp.c:NetProf_UpdateStatistics
 qcommon/net_chan_mp.c:Net_DumpProfile_f
 qcommon/net_chan_mp.c:Netchan_Init
 qcommon/net_chan_mp.c:Netchan_Process
@@ -472,6 +473,7 @@ qcommon/vm.c:VM_Free
 qcommon/vm.c:VM_Init
 qcommon/vm.c:VM_Restart
 script/scr_animtree.cpp:Hunk_AllocXAnimPrecache
+script/scr_animtree.cpp:Scr_CheckAnimsDefined
 script/scr_animtree.cpp:Scr_EmitAnimation
 script/scr_animtree.cpp:Scr_FindAnimTree
 script/scr_animtree.cpp:Scr_GetAnimTreeSize
@@ -663,6 +665,7 @@ script/scr_variable.cpp:GetInternalVariableIndex
 script/scr_variable.cpp:GetObject
 script/scr_variable.cpp:GetObjectVariable
 script/scr_variable.cpp:GetSelf
+script/scr_variable.cpp:GetSizeValue
 script/scr_variable.cpp:GetThreadNotifyName
 script/scr_variable.cpp:GetVarType
 script/scr_variable.cpp:GetVariable
@@ -683,6 +686,7 @@ script/scr_variable.cpp:ReadGameEntry__Fv
 script/scr_variable.cpp:ReadId
 script/scr_variable.cpp:ReadInt
 script/scr_variable.cpp:ReadShort
+script/scr_variable.cpp:ReadStack
 script/scr_variable.cpp:ReadString
 script/scr_variable.cpp:ReadVector
 script/scr_variable.cpp:RemoveObjectVariable
@@ -719,6 +723,7 @@ script/scr_variable.cpp:SetEmptyArray
 script/scr_variable.cpp:SetNewVariableValue
 script/scr_variable.cpp:SetThreadNotifyName
 script/scr_variable.cpp:SetVariableValue
+script/scr_variable.cpp:ThreadInfoCompare
 script/scr_variable.cpp:Var_Init
 script/scr_variable.cpp:WriteBuffer
 script/scr_variable.cpp:WriteByte
@@ -836,6 +841,7 @@ server_mp/sv_ccmds_mp.c:SV_Kick_f
 server_mp/sv_ccmds_mp.c:SV_KillServer_f
 server_mp/sv_ccmds_mp.c:SV_MapRestart_f
 server_mp/sv_ccmds_mp.c:SV_MapRotate_f
+server_mp/sv_ccmds_mp.c:SV_Map_f
 server_mp/sv_ccmds_mp.c:SV_RemoveOperatorCommands
 server_mp/sv_ccmds_mp.c:SV_ScriptUsage_f
 server_mp/sv_ccmds_mp.c:SV_Serverinfo_f

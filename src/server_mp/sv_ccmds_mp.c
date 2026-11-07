@@ -115,18 +115,19 @@ static client_t *SV_GetPlayerByNum( void ) {
 static void SV_Map_f( void ) {
 	const char  *map;
 	qboolean cheats;
-	char expanded[MAX_QPATH];
+	const char  *cmd;
 	char mapname[MAX_QPATH];
+	char expanded[MAX_QPATH];
 
 	map = Cmd_Argv( 1 );
 	if ( !map ) {
 		return;
 	}
 
-	if ( Q_stricmpn( map, "mp/", 3 ) && Q_stricmpn( map, "mp\\", 3 ) ) {
-		Com_sprintf( expanded, sizeof( expanded ), "maps/mp/%s.bsp", map );
-	} else {
+	if ( !Q_stricmpn( map, "mp/", 3 ) || !Q_stricmpn( map, "mp\\", 3 ) ) {
 		Com_sprintf( expanded, sizeof( expanded ), "maps/%s.bsp", map );
+	} else {
+		Com_sprintf( expanded, sizeof( expanded ), "maps/mp/%s.bsp", map );
 	}
 
 	if ( FS_ReadFile( expanded, NULL ) == -1 ) {
@@ -134,14 +135,13 @@ static void SV_Map_f( void ) {
 		return;
 	}
 
-	cheats = ( Q_stricmp( Cmd_Argv( 0 ), "devmap" ) == 0 );
+	cmd = Cmd_Argv( 0 );
+	cheats = ( Q_stricmp( cmd, "devmap" ) == 0 );
 
-	if ( Q_stricmpn( map, "mp/", 3 ) && Q_stricmpn( map, "mp\\", 3 ) ) {
-		strncpy( mapname, map, 63 );
-		mapname[63] = 0;
+	if ( !Q_stricmpn( map, "mp/", 3 ) || !Q_stricmpn( map, "mp\\", 3 ) ) {
+		Q_strncpyz( mapname, map + 3, sizeof( mapname ) - 3 );
 	} else {
-		strncpy( mapname, map + 3, 60 );
-		mapname[60] = 0;
+		Q_strncpyz( mapname, map, sizeof( mapname ) );
 	}
 
 	if ( com_sv_running->integer && !_stricmp( mapname, sv_mapname->string ) ) {

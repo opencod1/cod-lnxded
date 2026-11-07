@@ -639,7 +639,7 @@ static void CM_ClipMoveToEntities_r( moveclip_t *clip, worldSector_t *node,
 	if ( clip->trace.fraction <= p1f ) {
 		return;
 	}
-	if ( ( clip->contentmask & node->entityContents ) == 0 ) {
+	if ( ( node->entityContents & clip->contentmask ) == 0 ) {
 		return;
 	}
 
@@ -716,7 +716,7 @@ static qboolean CM_ClipSightTraceToEntities_r( sightclip_t *clip,
 	qboolean result;
 	cmEntityLink_t *touch;
 
-	if ( ( clip->contentmask & node->entityContents ) == 0 ) {
+	if ( ( node->entityContents & clip->contentmask ) == 0 ) {
 		return qfalse;
 	}
 
@@ -814,7 +814,7 @@ static void CM_PointTraceToEntities_r( pointtrace_t *clip, worldSector_t *node,
 	if ( clip->trace.fraction <= p1f ) {
 		return;
 	}
-	if ( ( clip->contentmask & node->entityContents ) == 0 ) {
+	if ( ( node->entityContents & clip->contentmask ) == 0 ) {
 		return;
 	}
 
@@ -861,7 +861,7 @@ static qboolean CM_PointSightTraceToEntities_r( sightpointtrace_t *clip,
 	qboolean result;
 	cmEntityLink_t *touch;
 
-	if ( ( clip->contentmask & node->entityContents ) == 0 ) {
+	if ( ( node->entityContents & clip->contentmask ) == 0 ) {
 		return qfalse;
 	}
 

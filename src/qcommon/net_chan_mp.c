@@ -115,8 +115,8 @@ void NetProf_NewRecievePacket( netchan_t *chan, int iSize, int bFragment ) {
 void NetProf_UpdateStatistics( netProfileStream_t *pStream ) {
 	int i, now;
 	int iNumPackets, iNumFragments;
-	int iTotalBytes, iSmallestSize, iLargestSize;
-	int iOldestPacket, iOldestPacketTime, iTimeSpan;
+	int iOldestPacket, iOldestPacketTime;
+	int iTotalBytes, iSmallestSize, iLargestSize, iTimeSpan;
 
 	iNumPackets = 0;
 	iNumFragments = 0;
@@ -173,21 +173,21 @@ void NetProf_UpdateStatistics( netProfileStream_t *pStream ) {
 	if ( pStream->iLastBPSCalcTime + NET_PROFILE_RECALC_MS < Sys_Milliseconds() ) {
 		iTimeSpan = Sys_Milliseconds() - iOldestPacketTime;
 		if ( iOldestPacket != -1 ) {
-			iNumPackets--;
 			iTotalBytes -= pStream->packets[iOldestPacket].iSize;
+			iNumPackets--;
 			if ( pStream->packets[iOldestPacket].bFragment ) {
 				iNumFragments--;
 			}
 		}
-		if ( iTimeSpan >= 1 && iNumPackets ) {
+		if ( iTimeSpan < 1 || !iNumPackets ) {
+			pStream->iBytesPerSecond = 0;
+		} else {
 			if ( !iTotalBytes ) {
 				pStream->iBytesPerSecond = 0;
 			} else {
-				pStream->iBytesPerSecond = (int)( (double)iTotalBytes / ( (double)iTimeSpan * 0.001f ) );
+				pStream->iBytesPerSecond = (int)( iTotalBytes / ( iTimeSpan * 0.001f ) );
 			}
 			pStream->iLastBPSCalcTime = Sys_Milliseconds();
-		} else {
-			pStream->iBytesPerSecond = 0;
 		}
 	}
 

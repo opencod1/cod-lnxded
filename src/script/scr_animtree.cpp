@@ -531,11 +531,12 @@ void Scr_CheckAnimsDefined( unsigned short unresolvedRoot, unsigned short treeNa
 	for ( child = FindNextSibling( unresolvedRoot ); child != 0;
 		  child = FindNextSibling( child ) ) {
 		unsigned short  animName;
-		const char     *codePos;
+		VariableValue  *value;
 		char           *message;
 
 		animName = (unsigned short)GetVariableName( child );
-		if ( GetVariableValueAddress( child )->u.pointerValue == NULL ) {
+		value = GetVariableValueAddress( child );
+		if ( value->u.pointerValue == NULL ) {
 			continue;
 		}
 
@@ -543,9 +544,8 @@ void Scr_CheckAnimsDefined( unsigned short unresolvedRoot, unsigned short treeNa
 					   SL_ConvertToString( animName ),
 					   SL_ConvertToString( treeName ) );
 
-		codePos = GetVariableValueAddress( child )->u.codePosValue;
-		if ( Scr_IsInOpcodeMemory( codePos ) || Scr_IsInOpcodeBuffer_m( codePos ) ) {
-			CompileError2( codePos, "%s", message );
+		if ( Scr_IsInOpcodeMemory( value->u.codePosValue ) || Scr_IsInOpcodeBuffer_m( value->u.codePosValue ) ) {
+			CompileError2( value->u.codePosValue, "%s", message );
 		} else {
 			Com_Error( ERR_DROP, "\x15%s", message );
 		}
