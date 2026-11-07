@@ -68,6 +68,9 @@ typedef struct XAnimFileEntry_s {
     void      (*freeData)( struct XAnimFileEntry_s * );
 } XAnimFileEntry;
 
+extern unsigned short SL_GetLowercaseString_( const char *text, unsigned char user, int type );
+extern unsigned short GetVariable( unsigned short parentId, unsigned int name );
+
 void __cdecl XAnimFreeMemory( XAnimFileEntry *entry )
 {
     XAnimParts      *parts = entry->parts;
@@ -80,11 +83,8 @@ void __cdecl XAnimFreeMemory( XAnimFileEntry *entry )
     if ( (unsigned short)xanim_pendingFilesHandle ) {
         unsigned short nameHandle;
 
-        nameHandle = SL_GetLowercaseStringOfLen(
-                         entry->name, 0,
-                         (unsigned int)strlen( entry->name ) + 1,
-                         XANIM_FILENAME_STRING_TYPE );
-        GetVariableIndexInternal( (unsigned short)xanim_pendingFilesHandle, nameHandle );
+        nameHandle = SL_GetLowercaseString_( entry->name, 0, XANIM_FILENAME_STRING_TYPE );
+        GetVariable( (unsigned short)xanim_pendingFilesHandle, nameHandle );
         SL_RemoveRefToString( nameHandle );
     }
 

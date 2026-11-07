@@ -1358,6 +1358,7 @@ xanim/dobj.cpp:XAnimInitSmallTreePool
 xanim/xanim.cpp:DObjDisplayAnim
 xanim/xanim.cpp:DObjInitServerTime
 xanim/xanim.cpp:DObjUpdateClientInfo_m
+xanim/xanim.cpp:DObjUpdateOldServerTime_m
 xanim/xanim.cpp:DObjUpdateServerInfo
 xanim/xanim.cpp:XAnimAllocRuntimeTree
 xanim/xanim.cpp:XAnimAllocTree
@@ -1368,8 +1369,11 @@ xanim/xanim.cpp:XAnimClearAnimNode_m
 xanim/xanim.cpp:XAnimClearAnimSubtree_m
 xanim/xanim.cpp:XAnimClearAnim_m
 xanim/xanim.cpp:XAnimCopyRuntimeTree
+xanim/xanim.cpp:XAnimCopyTree
 xanim/xanim.cpp:XAnimDisplay
 xanim/xanim.cpp:XAnimFindServerNoteTrack
+xanim/xanim.cpp:XAnimGetAbsDeltaForTime_m
+xanim/xanim.cpp:XAnimGetAbsDelta_m
 xanim/xanim.cpp:XAnimGetAnimName
 xanim/xanim.cpp:XAnimGetAnimTreeDebugName_m
 xanim/xanim.cpp:XAnimGetAnimTreeSize
@@ -1379,6 +1383,8 @@ xanim/xanim.cpp:XAnimGetLength
 xanim/xanim.cpp:XAnimGetNumChildren_m
 xanim/xanim.cpp:XAnimGetPoolHighWaterBytes
 xanim/xanim.cpp:XAnimGetPoolUsedBytes
+xanim/xanim.cpp:XAnimGetRelDeltaForTime_m
+xanim/xanim.cpp:XAnimGetRelDelta_m
 xanim/xanim.cpp:XAnimGetTime
 xanim/xanim.cpp:XAnimGetWeight
 xanim/xanim.cpp:XAnimHasTime
@@ -1390,6 +1396,9 @@ xanim/xanim.cpp:XAnimLoadPendingFiles
 xanim/xanim.cpp:XAnimNotetrackExists_m
 xanim/xanim.cpp:XAnimProcessServerNotify
 xanim/xanim.cpp:XAnimRuntimeTreeSourceTree
+xanim/xanim.cpp:XAnimSetAnimInternal_m
+xanim/xanim.cpp:XAnimSetAnimKnobAll_m
+xanim/xanim.cpp:XAnimSetAnimKnobInternal_m
 xanim/xanim.cpp:XAnimSetAnimKnob_m
 xanim/xanim.cpp:XAnimSetAnimLimited_m
 xanim/xanim.cpp:XAnimSetAnimRate_m
@@ -1402,7 +1411,12 @@ xanim/xanim.cpp:XAnimShutdown
 xanim/xanim.cpp:XAnimStampSecondaryWindowStart_m
 xanim/xanim.cpp:XAnimSubtreeHasWeight_m
 xanim/xanim.cpp:XAnimUpdateInfoNoWeightClient
+xanim/xanim.cpp:XAnimUpdateNotifyIndex_m
+xanim/xanim.cpp:XAnimUpdateOldServerTime
 xanim/xanim.cpp:XAnimUpdateOldServerTimeNoWeight
+xanim/xanim.cpp:cand_XAnimFindHeaviestLeaf
+xanim/xanim.cpp:cand_XAnimSaveTree
+xanim/xanim.cpp:cand_XAnimSeedParentChain
 xanim/xanim.cpp:cand_XAnimWriteInfo
 xanim/xmodel.cpp:XModelBad
 xanim/xmodel.cpp:XModelBoneNames

@@ -240,13 +240,20 @@ XAnim *__cdecl XAnimRuntimeTreeSourceTree( XAnimTree *tree )
     return tree->sourceTree;
 }
 
-__int16 __cdecl XAnimSetModel(int a1, int a2, int a3)
+typedef struct XAnimToXModel_s {
+    unsigned int  partBits[4];
+    unsigned char partIndex[1];     /* [animPartCount] */
+} XAnimToXModel;
+
+unsigned short __cdecl XAnimSetModel(int a1, int a2, int a3)
 {
-    unsigned char        *remap;
-    const unsigned short *animPartNameTable;
+    int                   modelPartCount;
     const unsigned short *animPartNames;
-    int                   animPartCount;
+    const unsigned short *handles;
     unsigned int          remapSize;
+    XAnimToXModel        *remap;
+    const unsigned short *animPartNameTable;
+    int                   animPartCount;
     int                   sourcePart;
     int                   modelIndex;
     int                   i;
@@ -257,24 +264,28 @@ __int16 __cdecl XAnimSetModel(int a1, int a2, int a3)
     animPartCount = *(const short *)animPartNameTable;
     animPartNames = animPartNameTable + 1;
     remapSize     = (unsigned int)( animPartCount + XANIM_REMAP_PREFIX );
-    remap = (unsigned char *)_alloca( remapSize );
+    remap = (XAnimToXModel *)_alloca( remapSize );
 
-    memset( remap, 0, XANIM_REMAP_PREFIX );
+    {
+        unsigned int *bits = remap->partBits + 3;
+
+        for ( i = 3; i >= 0; --i, --bits ) {
+            *bits = 0;
+        }
+    }
     for ( i = animPartCount - 1; i >= 0; --i ) {
-        remap[XANIM_REMAP_PREFIX + i] = XANIM_REMAP_SENTINEL;
+        remap->partIndex[i] = XANIM_REMAP_SENTINEL;
     }
 
     sourcePart = 0;
     for ( modelIndex = 0; modelIndex < a3; ++modelIndex ) {
         const XAnimModelPartNameTable *modelParts;
-        int                            modelPartCount;
         int                            modelPart;
-        const unsigned short          *handles;
 
         modelParts = ***(XAnimModelPartNameTable ****)
                         ( **(int **)( *(int *)( a2 + 4 * modelIndex ) + 4 ) + 4 );
-        modelPartCount = modelParts->count;
         handles        = modelParts->handles;
+        modelPartCount = modelParts->count;
 
         for ( modelPart = 0; modelPart < modelPartCount;
               ++modelPart, ++sourcePart ) {
@@ -285,17 +296,17 @@ __int16 __cdecl XAnimSetModel(int a1, int a2, int a3)
                 if ( modelPartName != animPartNames[animPart] ) {
                     continue;
                 }
-                if ( remap[XANIM_REMAP_PREFIX + animPart] == XANIM_REMAP_SENTINEL ) {
-                    remap[XANIM_REMAP_PREFIX + animPart] = (unsigned char)sourcePart;
-                    remap[sourcePart >> 3] |= 1 << ( sourcePart & 7 );
+                if ( remap->partIndex[animPart] == XANIM_REMAP_SENTINEL ) {
+                    remap->partIndex[animPart] = (unsigned char)sourcePart;
+                    ( (unsigned char *)remap->partBits )[sourcePart >> 3] |= 1 << ( sourcePart & 7 );
                 }
                 break;
             }
         }
     }
 
-    return (__int16)SL_GetStringOfLen( (const char *)remap, 0, remapSize,
-                                       XANIM_REMAP_STRING_TYPE );
+    return SL_GetStringOfLen( (const char *)remap, 0, remapSize,
+                              XANIM_REMAP_STRING_TYPE );
 }
 
 static int __cdecl XAnimFindByteKey( float frameFrac, const unsigned char *keys, int targetKey, int keyCount )
@@ -1036,7 +1047,7 @@ static void __cdecl TransformToQuatRefFrame( const float *quat, float *vec )
     }
 }
 
-void __cdecl XAnimCalcRelDeltaParts(float *result, int parts, float weight, float time0, float time1)
+void __cdecl XAnimCalcRelDeltaParts(int parts, float weight, float *result, float time0, float time1)
 {
   const XAnimDeltaKeys *trans;
   rfloat transZ;
@@ -1053,38 +1064,33 @@ void __cdecl XAnimCalcRelDeltaParts(float *result, int parts, float weight, floa
     && (trans = ((const XAnimDeltaPart *)((const XAnimParts *)parts)->deltaMotion)->trans) != NULL )
   {
     /* the animation wrapped: add the whole-cycle translation */
-    unsigned short lastKey = trans->size;
-
-    if ( !lastKey )
+    if ( !trans->size )
     {
-      trans1[0] = trans1[0] + ((const float *)trans)[0];
-      trans1[1] = trans1[1] + ((const float *)trans)[2];
-      transZ = (rfloat)trans1[2] + ((const float *)trans)[3];
+      trans1[0] += ((const float *)trans)[0];
+      trans1[1] += ((const float *)trans)[2];
+      trans1[2] += ((const float *)trans)[3];
     }
     else
     {
-      const float *last = ((const float (*)[3])trans->frames)[lastKey];
+      const float *last = ((const float (*)[3])trans->frames)[trans->size];
 
-      trans1[0] = trans1[0] + last[0];
-      trans1[1] = trans1[1] + last[1];
-      transZ = (rfloat)trans1[2] + last[2];
+      trans1[0] += last[0];
+      trans1[1] += last[1];
+      trans1[2] += last[2];
     }
   }
-  else
-  {
-    transZ = trans1[2];
-  }
+  transZ = trans1[2];
   scale = (rfloat)weight * 9.3137942e-10f;
-  result[0] = (rot1[0] * rot0[1] - rot1[1] * rot0[0]) * scale + result[0];
-  result[1] = (rot0[1] * rot1[1] + rot1[0] * rot0[0]) * scale + result[1];
+  result[0] += (rot1[0] * rot0[1] - rot1[1] * rot0[0]) * scale;
+  result[1] += (rot0[1] * rot1[1] + rot1[0] * rot0[0]) * scale;
   delta[0] = trans1[0] - trans0[0];
   delta[1] = trans1[1] - trans0[1];
   delta[2] = transZ - trans0[2];
   TransformToQuatRefFrame(rot1, delta);
-  result[2] = weight + result[2];
-  result[3] = delta[0] * weight + result[3];
-  result[4] = delta[1] * weight + result[4];
-  result[5] = delta[2] * weight + result[5];
+  result[2] += weight;
+  result[3] += delta[0] * weight;
+  result[4] += delta[1] * weight;
+  result[5] += delta[2] * weight;
 }
 
 static void __cdecl XAnimCalcAbsDeltaParts(float *result_acc, unsigned __int16 *parts, float weight, float time)
@@ -1095,12 +1101,12 @@ static void __cdecl XAnimCalcAbsDeltaParts(float *result_acc, unsigned __int16 *
 
   XAnimCalcDeltaParts((const XAnimParts *)parts, rot, trans, time);
   scale = (rfloat)weight * 0.000030518509f;
-  result_acc[0] = rot[0] * scale + result_acc[0];
-  result_acc[1] = rot[1] * scale + result_acc[1];
-  result_acc[2] = weight + result_acc[2];
-  result_acc[3] = trans[0] * weight + result_acc[3];
-  result_acc[4] = trans[1] * weight + result_acc[4];
-  result_acc[5] = trans[2] * weight + result_acc[5];
+  result_acc[0] += rot[0] * scale;
+  result_acc[1] += rot[1] * scale;
+  result_acc[2] += weight;
+  result_acc[3] += trans[0] * weight;
+  result_acc[4] += trans[1] * weight;
+  result_acc[5] += trans[2] * weight;
 }
 
 static void __cdecl XAnimClearServerInfo_m( XAnimInfo *node )
@@ -1644,12 +1650,17 @@ void __cdecl XAnimUpdateOldServerTime( int nodeIndex )
         return;
 
     node = &xanim_pool[handle];
-    node->states[0].time                     = node->states[1].oldTime;
-    node->states[0].cycleCount               = node->states[1].oldCycleCount;
-    node->states[0].targetWeight             = node->states[1].targetWeight;
-    node->states[0].rateScale                = node->states[1].rateScale;
-    node->states[0].weightBlendTimeRemaining = node->states[1].weightBlendTimeRemaining;
-    node->states[0].currentWeight            = node->states[1].currentWeight;
+    {
+        XAnimState *state    = &node->states[0];
+        XAnimState *srvState = &node->states[1];
+
+        state->time                     = srvState->oldTime;
+        state->cycleCount               = srvState->oldCycleCount;
+        state->targetWeight             = srvState->targetWeight;
+        state->rateScale                = srvState->rateScale;
+        state->weightBlendTimeRemaining = srvState->weightBlendTimeRemaining;
+        state->currentWeight            = srvState->currentWeight;
+    }
 
     entry       = &tree->sourceTree->entries[nodeIndex];
     numChildren = entry->childCount;
@@ -1717,10 +1728,11 @@ void __cdecl XAnimInitServerTime_m( int nodeIndex )
 {
     unsigned short handle;
     XAnimInfo     *node;
+    XAnimState    *state;
     XAnimEntry    *entry;
     int            childCount;
     int            i;
-    unsigned char  anyChildAlive;
+    bool           anyChildAlive;
     float          newWeight;
 
     handle = ((XAnimTree *)xanim_currentTree)->poolNodeHandles[nodeIndex];
@@ -1728,23 +1740,24 @@ void __cdecl XAnimInitServerTime_m( int nodeIndex )
         return;
 
     node = &xanim_pool[handle];
-    node->states[1].oldTime       = node->states[1].time;
-    node->states[1].oldCycleCount = node->states[1].cycleCount;
+    state = &node->states[1];
+    state->oldTime       = state->time;
+    state->oldCycleCount = state->cycleCount;
 
-    if ( *(float *)&xanim_currentTime + 0.001f > node->states[1].weightBlendTimeRemaining )
+    if ( *(float *)&xanim_currentTime + 0.001f > state->weightBlendTimeRemaining )
     {
-        node->states[1].currentWeight            = node->states[1].targetWeight;
-        node->states[1].weightBlendTimeRemaining = 0.0f;
+        state->currentWeight            = state->targetWeight;
+        state->weightBlendTimeRemaining = 0.0f;
     }
     else
     {
-        newWeight = ( node->states[1].targetWeight - node->states[1].currentWeight )
-                  / node->states[1].weightBlendTimeRemaining * *(float *)&xanim_currentTime
-                  + node->states[1].currentWeight;
-        node->states[1].currentWeight = newWeight;
+        newWeight = ( state->targetWeight - state->currentWeight )
+                  / state->weightBlendTimeRemaining * *(float *)&xanim_currentTime
+                  + state->currentWeight;
+        state->currentWeight = newWeight;
         if ( newWeight < 1.0000001e-6f )
-            node->states[1].currentWeight = node->states[1].targetWeight * 0.001f;
-        node->states[1].weightBlendTimeRemaining -= *(float *)&xanim_currentTime;
+            state->currentWeight = state->targetWeight * 0.001f;
+        state->weightBlendTimeRemaining -= *(float *)&xanim_currentTime;
     }
 
     entry      = &((XAnimTree *)xanim_currentTree)->sourceTree->entries[nodeIndex];
@@ -1752,8 +1765,8 @@ void __cdecl XAnimInitServerTime_m( int nodeIndex )
 
     if ( !childCount )
     {
-        if ( node->states[1].currentWeight == 0.0f
-          && node->states[1].targetWeight == 0.0f
+        if ( state->currentWeight == 0.0f
+          && state->targetWeight == 0.0f
           && node->states[0].currentWeight == 0.0f
           && node->states[0].targetWeight == 0.0f )
         {
@@ -1763,7 +1776,7 @@ void __cdecl XAnimInitServerTime_m( int nodeIndex )
         return;
     }
 
-    if ( node->states[1].currentWeight == 0.0f && node->states[1].targetWeight == 0.0f )
+    if ( state->currentWeight == 0.0f && state->targetWeight == 0.0f )
     {
         anyChildAlive = 0;
         for ( i = 0; i < childCount; ++i )
@@ -2450,7 +2463,7 @@ void __cdecl XAnimDisplay( XAnimTree *tree, int nodeIndex, int depth )
 }
 
 void __cdecl XAnimCalcTreeDelta_m( XAnimTree *tree, int nodeIndex, float weight,
-                         float *delta, unsigned char isFirst, unsigned char isChild )
+                         float *delta, bool isFirst, bool isChild )
 {
     XAnimEntry *entry      = &tree->sourceTree->entries[nodeIndex];
     int         childCount = entry->childCount;
@@ -2491,7 +2504,7 @@ void __cdecl XAnimCalcTreeDelta_m( XAnimTree *tree, int nodeIndex, float weight,
         if ( xanim_evalLeafOutputMode ) {
             XAnimCalcAbsDeltaParts( delta, (unsigned short *)parts, weight, state->time );
         } else {
-            XAnimCalcRelDeltaParts( delta, (int)parts, weight, state->oldTime, state->time );
+            XAnimCalcRelDeltaParts( (int)parts, weight, delta, state->oldTime, state->time );
         }
         return;
     }
@@ -2838,8 +2851,8 @@ void __cdecl DObjCalcAnim( DObj *dobj, unsigned int *requestBits )
 
 #define XANIM_NOTIFY_ARG( x )   ( x )
 extern int __cdecl XAnimSetAnimInternal_m( int nodeIndex, float weight, float blendTime,
-                        float rate, char force, unsigned __int16 notifyName,
-                        __int16 notifyType );
+                        float rate, bool force, unsigned __int16 notifyName,
+                        unsigned __int16 notifyType );
 extern int currentPos;
 extern char *scrSave_readPos;
 extern void *Hunk_ReallocateTempMemory( int size );

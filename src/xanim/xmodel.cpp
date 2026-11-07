@@ -29,7 +29,7 @@ struct XModelSurfsData_s;
 extern void __cdecl XAnimClearServerNotify( struct XAnimInfo_s *node );
 extern void __cdecl XAnimDisplay( void *tree, int nodeIndex, int depth );
 extern void __cdecl XAnimCalcTreeDelta_m( void *tree, int nodeIndex, float weight,
-                                float *delta, int isFirst, int isChild );
+                                float *delta, bool isFirst, bool isChild );
 extern void __cdecl XModelOptimize( struct XModelSurfsData_s *modelSurfs, void *(*alloc)( int size ) );
 
 typedef struct XModelPartNameTable_s

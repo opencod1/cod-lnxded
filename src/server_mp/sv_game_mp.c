@@ -136,8 +136,8 @@ extern int DObjNumBones( void *dobj );
 extern int XAnimClearAnimNode_m( void *tree, int node, float blend );
 extern int XAnimClearAnim_m( void *tree, int node, float blend );
 extern int XAnimClearAnimChildSubtrees_m( void *tree, int node, float blend );
-extern int XAnimGetRelDelta_m( void *tree, int node, float *dirDelta, void *posDelta, int deltaRootNode );
-extern int XAnimGetAbsDelta_m( void *tree, int node, float *dirDelta, void *posDelta );
+extern void XAnimGetRelDelta_m( void *tree, int node, float *dirDelta, float *posDelta, int deltaRootNode );
+extern void XAnimGetAbsDelta_m( void *tree, int node, float *dirDelta, float *posDelta );
 extern int XAnimGetRelDeltaForTime_m( int sourceTree, int node, float *dirDelta, void *posDelta, float time0, float time1 );
 extern void XAnimGetAbsDeltaForTime_m( const void *sourceTree, int node, float *dirDelta, float *posDelta, float time );
 #define SV_NOTIFY_T		unsigned short

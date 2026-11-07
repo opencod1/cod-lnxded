@@ -11,53 +11,51 @@ void __cdecl DObjDisplayAnim(int **treeSlot)
   Com_Printf("\n");
 }
 
-int __cdecl XAnimGetRelDelta_m( void *tree, int node, float *dirDelta,
-                                int *posDelta, int deltaRootNode )
+void __cdecl XAnimGetRelDelta_m( void *tree, int node, float *dirDelta,
+                                 float *posDelta, int deltaRootNode )
 {
   float delta[6];
 
-  xanim_evalPoolWeightSelector = deltaRootNode;
   xanim_evalLeafOutputMode = 0;
+  xanim_evalPoolWeightSelector = deltaRootNode;
   XAnimCalcTreeDelta_m( tree, node, 1.0f, delta, 1, 0 );
-  if ( delta[0] == 0.0f
-    || delta[1] == 0.0f )
-  {
-    dirDelta[0] = 0.0f;
-    dirDelta[1] = 1.0f;
-  }
-  else
+  if ( delta[0] != 0.0f
+    && delta[1] != 0.0f )
   {
     dirDelta[0] = delta[0];
     dirDelta[1] = delta[1];
   }
-  posDelta[0] = ((int *)delta)[3];
-  posDelta[1] = ((int *)delta)[4];
-  posDelta[2] = ((int *)delta)[5];
-  return ((int *)delta)[3];
+  else
+  {
+    dirDelta[0] = 0.0f;
+    dirDelta[1] = 1.0f;
+  }
+  posDelta[0] = delta[3];
+  posDelta[1] = delta[4];
+  posDelta[2] = delta[5];
 }
 
-int __cdecl XAnimGetAbsDelta_m( void *tree, int node, float *dirDelta, int *posDelta )
+void __cdecl XAnimGetAbsDelta_m( void *tree, int node, float *dirDelta, float *posDelta )
 {
   float delta[6];
 
   xanim_evalLeafOutputMode = 1;
   xanim_evalPoolWeightSelector = 1;
   XAnimCalcTreeDelta_m( tree, node, 1.0f, delta, 1, 0 );
-  if ( delta[0] == 0.0f
-    && delta[1] == 0.0f )
-  {
-    dirDelta[0] = 0.0f;
-    dirDelta[1] = 1.0f;
-  }
-  else
+  if ( delta[0] != 0.0f
+    || delta[1] != 0.0f )
   {
     dirDelta[0] = delta[0];
     dirDelta[1] = delta[1];
   }
-  posDelta[0] = ((int *)delta)[3];
-  posDelta[1] = ((int *)delta)[4];
-  posDelta[2] = ((int *)delta)[5];
-  return ((int *)delta)[4];
+  else
+  {
+    dirDelta[0] = 0.0f;
+    dirDelta[1] = 1.0f;
+  }
+  posDelta[0] = delta[3];
+  posDelta[1] = delta[4];
+  posDelta[2] = delta[5];
 }
 
 /*
@@ -69,13 +67,13 @@ int __cdecl XAnimGetAbsDelta_m( void *tree, int node, float *dirDelta, int *posD
 void __cdecl XAnimGetRelDeltaForTime_m( int sourceTree, int node, float *dirDelta,
                                         float *posDelta, float time0, float time1 )
 {
-  const XAnim *source = (const XAnim *)sourceTree;
+  const XAnimEntry *entry = &( (const XAnim *)sourceTree )->entries[node];
   const char  *parts;
   float        delta[6];
 
-  if ( !source->entries[node].childCount )
+  if ( !entry->childCount )
   {
-    parts = ((const char **)source->entries[node].u.leafAsset)[1];
+    parts = ((const char **)entry->u.leafAsset)[1];
     if ( parts[3] )   /* XAnimParts::hasDeltaMotion */
     {
       delta[0] = 0.0f;
@@ -84,16 +82,16 @@ void __cdecl XAnimGetRelDeltaForTime_m( int sourceTree, int node, float *dirDelt
       delta[3] = 0.0f;
       delta[4] = 0.0f;
       delta[5] = 0.0f;
-      XAnimCalcRelDeltaParts( delta, (int)parts, 1.0f, time0, time1 );
-      if ( delta[0] == 0.0f && delta[1] == 0.0f )
-      {
-        dirDelta[0] = 0.0f;
-        dirDelta[1] = 1.0f;
-      }
-      else
+      XAnimCalcRelDeltaParts( (int)parts, 1.0f, delta, time0, time1 );
+      if ( delta[0] != 0.0f || delta[1] != 0.0f )
       {
         dirDelta[0] = delta[0];
         dirDelta[1] = delta[1];
+      }
+      else
+      {
+        dirDelta[0] = 0.0f;
+        dirDelta[1] = 1.0f;
       }
       posDelta[0] = delta[3];
       posDelta[1] = delta[4];
@@ -111,12 +109,13 @@ void __cdecl XAnimGetRelDeltaForTime_m( int sourceTree, int node, float *dirDelt
 
 void __cdecl XAnimGetAbsDeltaForTime_m( const XAnim *sourceTree, int node, float *dirDelta, float *posDelta, float time )
 {
+  const XAnimEntry *entry = &sourceTree->entries[node];
   const char *parts;
   float       delta[6];
 
-  if ( !sourceTree->entries[node].childCount )
+  if ( !entry->childCount )
   {
-    parts = ((const char **)sourceTree->entries[node].u.leafAsset)[1];
+    parts = ((const char **)entry->u.leafAsset)[1];
     if ( parts[3] )   /* XAnimParts::hasDeltaMotion */
     {
       delta[0] = 0.0f;
@@ -126,15 +125,15 @@ void __cdecl XAnimGetAbsDeltaForTime_m( const XAnim *sourceTree, int node, float
       delta[4] = 0.0f;
       delta[5] = 0.0f;
       XAnimCalcAbsDeltaParts( delta, (unsigned short *)parts, 1.0f, time );
-      if ( delta[0] == 0.0f && delta[1] == 0.0f )
-      {
-        dirDelta[0] = 0.0f;
-        dirDelta[1] = 1.0f;
-      }
-      else
+      if ( delta[0] != 0.0f || delta[1] != 0.0f )
       {
         dirDelta[0] = delta[0];
         dirDelta[1] = delta[1];
+      }
+      else
+      {
+        dirDelta[0] = 0.0f;
+        dirDelta[1] = 1.0f;
       }
       posDelta[0] = delta[3];
       posDelta[1] = delta[4];
@@ -153,6 +152,7 @@ void __cdecl XAnimGetAbsDeltaForTime_m( const XAnim *sourceTree, int node, float
 static XAnimInfo *__cdecl XAnimAllocInfo( XAnimTree *tree, int nodeIndex )
 {
     unsigned short handle;
+    unsigned short next;
 
     handle = xanim_pool[0].freeNext;
     if ( !xanim_pool[0].freeNext ) {
@@ -165,8 +165,9 @@ static XAnimInfo *__cdecl XAnimAllocInfo( XAnimTree *tree, int nodeIndex )
         xanim_poolHighWaterCount = xanim_poolUsedCount;
     }
 
-    xanim_pool[0].freeNext = xanim_pool[xanim_pool[0].freeNext].freeNext;
-    xanim_pool[xanim_pool[0].freeNext].freePrev = 0;
+    next = xanim_pool[handle].freeNext;
+    xanim_pool[0].freeNext = next;
+    xanim_pool[next].freePrev = 0;
     tree->poolNodeHandles[nodeIndex] = handle;
     return &xanim_pool[handle];
 }
@@ -293,53 +294,44 @@ void __cdecl XAnimClearAnimChildSubtrees_m( unsigned int *treePtr, int node, flo
 void __cdecl XAnimSetGoalWeight_m( XAnimTree *tree, int nodeIndex, float goalWeight,
                          float blendFactor )
 {
-    XAnimEntry *parentEntry;
     int         siblingCount;
+    XAnimEntry *parentEntry;
     int         i;
     float       maxWeight;
     float       blendTime;
-    rfloat      blendProduct;
 
     if ( nodeIndex == 0 ) {
         return;
     }
 
-    maxWeight=0.0f;
+    maxWeight    = 0.0f;
     parentEntry  = &tree->sourceTree->entries[
                        tree->sourceTree->entries[nodeIndex].parentIndex];
     siblingCount = parentEntry->childCount;
 
     for ( i = 0; i < siblingCount; ++i ) {
-        int            sibling = parentEntry->u.parent.firstChildIndex + i;
-        unsigned short handle  = tree->poolNodeHandles[parentEntry->u.parent.firstChildIndex + i];
-        float          weight  = handle ? XANIM_LANE( handle ).currentWeight
-                                        : 0.0f;
-        float          candidate;
+        unsigned short handle = tree->poolNodeHandles[parentEntry->u.parent.firstChildIndex + i];
+        float          weight = handle ? XANIM_LANE( handle ).currentWeight : 0.0f;
 
-        if ( sibling == nodeIndex ) {
-            union { float f; unsigned int u; } bits;
-
-            bits.f    = goalWeight - weight;
-            bits.u   &= 0x7FFFFFFFu;
-            candidate = bits.f;
-        } else {
-            candidate = weight;
+        if ( parentEntry->u.parent.firstChildIndex + i == nodeIndex ) {
+            weight = (float)fabs( weight - goalWeight );
         }
 
-        if ( candidate > maxWeight ) {
-            maxWeight = candidate;
+        if ( weight > maxWeight ) {
+            maxWeight = weight;
         }
     }
 
-    blendProduct = (rfloat)maxWeight * blendFactor;
-    blendTime    = (float)blendProduct;
-    if ( blendProduct < 0.001f ) {
+    blendTime = maxWeight * blendFactor;
+    if ( blendTime < 0.001f ) {
         blendTime = 0.0f;
     }
 
     for ( i = 0; i < siblingCount; ++i ) {
-        if ( parentEntry->u.parent.firstChildIndex + i != nodeIndex ) {
-            XAnimClearAnimNode_m( (unsigned int *)tree, parentEntry->u.parent.firstChildIndex + i, blendTime );
+        int sibling = parentEntry->u.parent.firstChildIndex + i;
+
+        if ( sibling != nodeIndex ) {
+            XAnimClearAnimNode_m( (unsigned int *)tree, sibling, blendTime );
         }
     }
 }
@@ -363,7 +355,6 @@ int __cdecl XAnimSetAnimKnobAll_m( unsigned int *treePtr, int node, int stopNode
 {
   XAnimTree *tree = (XAnimTree *)treePtr;
   int        result;
-  int        cur;
 
   xanim_currentTree = (int)treePtr;
   if ( weight < 0.001f )
@@ -374,22 +365,21 @@ int __cdecl XAnimSetAnimKnobAll_m( unsigned int *treePtr, int node, int stopNode
                                    notifyName, notifyType );
   cand_XAnimSeedParentChain( node, blendTime );
   XAnimReseedTiming_m( node, animFlags );
-  if ( xanim_activePoolSlot )
-    XAnimUpdateNotifyIndex_m( node );
-  cur = node;
-  while ( cur )
+  for ( ;; )
   {
-    cur = tree->sourceTree->entries[cur].parentIndex;
-    if ( cur == stopNode )
+    if ( xanim_activePoolSlot )
+      XAnimUpdateNotifyIndex_m( node );
+    if ( !node )
+      return 1;
+
+    node = tree->sourceTree->entries[node].parentIndex;
+    if ( node == stopNode )
       return result;
 
-    XAnimSetGoalWeight_m( tree, cur, 1.0f, blendTime );
-    XAnimSetAnimInternal_m( cur, 1.0f, blendTime, 1.0f, 0, 0, 0 );
-    XAnimReseedTiming_m( cur, animFlags );
-    if ( xanim_activePoolSlot )
-      XAnimUpdateNotifyIndex_m( cur );
+    XAnimSetGoalWeight_m( tree, node, 1.0f, blendTime );
+    XAnimSetAnimInternal_m( node, 1.0f, blendTime, 1.0f, 0, 0, 0 );
+    XAnimReseedTiming_m( node, animFlags );
   }
-  return 1;
 }
 
 extern int __cdecl XAnimSetAnimInternalLimited_m( int a3, int a4, float a5, float a6, float a7,
@@ -423,11 +413,10 @@ void __cdecl XAnimClearAnimChildren_m( unsigned int *treePtr, int node, float bl
     XAnimClearAnimNode_m( treePtr, entry->u.parent.firstChildIndex + i, blendTime );
 }
 
-int __cdecl XAnimClearTree_r( unsigned int *treePtr, int node )
+void __cdecl XAnimClearTree_r( unsigned int *treePtr, int node )
 {
   XAnimTree     *tree   = (XAnimTree *)treePtr;
   unsigned short handle = tree->poolNodeHandles[node];
-  int            result = node;
 
   if ( handle )
   {
@@ -438,10 +427,9 @@ int __cdecl XAnimClearTree_r( unsigned int *treePtr, int node )
     for ( i = 0; i < childCount; ++i )
       XAnimClearTree_r( treePtr, entry->u.parent.firstChildIndex + i );
 
-    result = XAnimFreeInfo( handle );
+    XAnimFreeInfo( handle );
     tree->poolNodeHandles[node] = 0;
   }
-  return result;
 }
 
 void __cdecl XAnimClearTree( XAnimTree *tree )
@@ -502,9 +490,8 @@ static int __cdecl cand_XAnimClearPrimaryTiming( int info )
 
 int __cdecl cand_XAnimFindHeaviestLeaf( int node )
 {
-  XAnimEntry *entry;
-  int         childCount;
   int         best;
+  XAnimEntry *entry;
   int         leaf;
   int         i;
   float       bestWeight;
@@ -516,8 +503,7 @@ int __cdecl cand_XAnimFindHeaviestLeaf( int node )
 
   bestWeight = 0.0f;
   best       = 0;
-  childCount = entry->childCount;
-  for ( i = 0; i < childCount; ++i )
+  for ( i = 0; i < entry->childCount; ++i )
   {
     weight = XANIM_LANE( ((XAnimTree *)xanim_currentTree)->poolNodeHandles[entry->u.parent.firstChildIndex + i] ).targetWeight;
     if ( !( weight <= bestWeight ) )
@@ -536,14 +522,12 @@ int __cdecl cand_XAnimFindHeaviestLeaf( int node )
 float CM_Q_fabs( float v );
 
 int __cdecl XAnimSetAnimInternal_m( int nodeIndex, float weight, float blendTime,
-                        float rate, char force, unsigned __int16 notifyName,
-                        __int16 notifyType )
+                        float rate, bool force, unsigned __int16 notifyName,
+                        unsigned __int16 notifyType )
 {
     XAnimInfo      *node;
     unsigned short  handle;
-    float           weightDelta;
-    rfloat          blendRemaining;
-    int             slot;
+    XAnimState     *state;
 
     handle = ((XAnimTree *)xanim_currentTree)->poolNodeHandles[nodeIndex];
     if ( !handle ) {
@@ -566,27 +550,20 @@ int __cdecl XAnimSetAnimInternal_m( int nodeIndex, float weight, float blendTime
     if ( nodeIndex == 0 ) {
         weight    = 1.0f;
         blendTime = 0.0f;
-        rate      = 1.0f;
+        rate      = weight;
     }
 
-    slot = xanim_activePoolSlot;
-
-    node->states[slot].targetWeight             = weight;
-    weightDelta = weight - node->states[slot].currentWeight;
-    weightDelta = CM_Q_fabs( weightDelta );
-
-    blendRemaining                              = (rfloat)weightDelta * blendTime;
-    node->states[slot].weightBlendTimeRemaining = (float)blendRemaining;
-
-    if ( blendRemaining < 0.001f ) {
-        node->states[slot].weightBlendTimeRemaining = 0.0f;
-        node->states[slot].currentWeight            = weight;
-    } else if ( node->states[slot].currentWeight == 0.0f ) {
-        node->states[slot].currentWeight = weight * 0.001f;
+    state = &node->states[xanim_activePoolSlot];
+    state->targetWeight             = weight;
+    if ( ( state->weightBlendTimeRemaining = (float)fabs( weight - state->currentWeight ) * blendTime ) < 0.001f ) {
+        state->weightBlendTimeRemaining = 0.0f;
+        state->currentWeight            = weight;
+    } else if ( state->currentWeight == 0.0f ) {
+        state->currentWeight = 0.001f * weight;
     }
-    node->states[slot].rateScale = rate;
+    node->states[xanim_activePoolSlot].rateScale = rate;
 
-    if ( slot ) {
+    if ( xanim_activePoolSlot ) {
         XAnimEntry *entry;
 
         node->notifyName = notifyName;
@@ -596,15 +573,13 @@ int __cdecl XAnimSetAnimInternal_m( int nodeIndex, float weight, float blendTime
         node->notifyIndex = -1;
         entry = &((XAnimTree *)xanim_currentTree)->sourceTree->entries[nodeIndex];
 
-        if ( !notifyName || entry->childCount == 0
-          || ( entry->u.parent.flags & 3 ) == 0 ) {
+        if ( notifyName && entry->childCount && ( entry->u.parent.flags & 3 ) ) {
+            node->notifyChildIndex = (unsigned short)cand_XAnimFindHeaviestLeaf( nodeIndex );
+            if ( !node->notifyChildIndex ) {
+                return 2;
+            }
+        } else {
             node->notifyChildIndex = 0;
-            return 0;
-        }
-
-        node->notifyChildIndex = (unsigned short)cand_XAnimFindHeaviestLeaf( nodeIndex );
-        if ( !node->notifyChildIndex ) {
-            return 2;
         }
     } else {
         node->notifyType = notifyType;
@@ -620,9 +595,8 @@ static void __cdecl XAnimSetRate_m(int nodeIndex, float rate)
     XANIM_LANE( handle ).rateScale = rate;
 }
 
-void __cdecl XAnimSetupSyncNodes_r( unsigned int *treePtr, int node, unsigned char isFirst )
+void __cdecl XAnimSetupSyncNodes_r( XAnim *source, int node, unsigned char isFirst )
 {
-  XAnim *source=(XAnim *)treePtr;
   XAnimEntry *entry=&source->entries[node];
   int childCount=entry->childCount;
   int syncFlag;
@@ -648,45 +622,45 @@ void __cdecl XAnimSetupSyncNodes_r( unsigned int *treePtr, int node, unsigned ch
     } while ( entry->childCount );
     Com_Error(ERR_DROP,"\x15" "duplicate specification of animation sync in '%s', %d nodes above '%s'",source->name,depth,*(const int *)entry->u.leafAsset);
   }
-  syncFlag=((unsigned char)isFirst == 0)+1;
-  entry->u.parent.flags |= (unsigned short)syncFlag;
+  entry->u.parent.flags |= isFirst ? 1 : 2;
   for(i=0;i<childCount;++i)
-    XAnimSetupSyncNodes_r(treePtr,entry->u.parent.firstChildIndex+i,isFirst);
+    XAnimSetupSyncNodes_r(source,entry->u.parent.firstChildIndex+i,isFirst);
   return;
 }
 
-void __cdecl XAnimCheckSyncNodes_r( unsigned int *treePtr, int node )
+void __cdecl XAnimCheckSyncNodes_r( XAnim *source, int node )
 {
-  XAnim        *source = (XAnim *)treePtr;
+  XAnimEntry   *entry;
   int           childCount;
   int           syncFlags;
   unsigned char isLooping;
   int           i;
 
-  childCount = source->entries[node].childCount;
+  entry      = &source->entries[node];
+  childCount = entry->childCount;
   if ( !childCount )
     return;
 
-  syncFlags = source->entries[node].u.parent.flags & 3;
+  syncFlags = entry->u.parent.flags & 3;
   if ( syncFlags )
   {
     if ( syncFlags == 3 )
       Com_Error( ERR_DROP, "\x15" "animation cannot be sync looping and sync nonlooping" );
-    source->entries[node].u.parent.flags |= 4;
+    entry->u.parent.flags |= 4;
     isLooping = syncFlags == 1;
     for ( i = 0; i < childCount; ++i )
-      XAnimSetupSyncNodes_r( treePtr, source->entries[node].u.parent.firstChildIndex + i, isLooping );
+      XAnimSetupSyncNodes_r( source, entry->u.parent.firstChildIndex + i, isLooping );
   }
   else
   {
     for ( i = 0; i < childCount; ++i )
-      XAnimCheckSyncNodes_r( treePtr, source->entries[node].u.parent.firstChildIndex + i );
+      XAnimCheckSyncNodes_r( source, entry->u.parent.firstChildIndex + i );
   }
 }
 
 void __cdecl XAnimSetupSyncNodes(unsigned int *a1)
 {
-  XAnimCheckSyncNodes_r(a1, 0);
+  XAnimCheckSyncNodes_r((XAnim *)a1, 0);
 }
 
 int XAnimIsLeafNode_m(const XAnim *tree,unsigned int index) {
@@ -742,7 +716,7 @@ void __cdecl XAnimUpdateNotifyIndex_m( int node )
         return;
     }
 
-    if ( *(const int *)&info->states[1].time == 1065353216 ) {
+    if ( info->states[1].time == 1.0f ) {
         info->notifyIndex = -1;
         return;
     }
@@ -869,7 +843,7 @@ void __cdecl cand_XAnimSeedParentChain( int node, float blendTime )
     tree = (XAnimTree *)xanim_currentTree;
     node = tree->sourceTree->entries[node].parentIndex;
     if ( tree->poolNodeHandles[node] )   /* already seeded -- stop climbing */
-      break;
+      return;
     XAnimSetAnimInternal_m( node, 0.0f, blendTime, 1.0f, 1, 0, 0 );
   }
 }
@@ -1055,6 +1029,8 @@ unsigned int __cdecl cand_XAnimRestoreTree( int treePtr )
   return nodeCount;
 }
 
+extern void WriteBuffer( const void *buf, int len );
+
 void __cdecl cand_XAnimSaveTree( XAnimTree *tree )
 {
   unsigned int   bitmapBytes;
@@ -1071,31 +1047,37 @@ void __cdecl cand_XAnimSaveTree( XAnimTree *tree )
     if ( tree->poolNodeHandles[i] )
       bitmap[i >> 3] |= 1 << ( i & 7 );
 
-  newPos = currentPos + bitmapBytes;
-  dst    = (char *)Hunk_ReallocateTempMemory( newPos ) + currentPos;
-  currentPos = newPos;
-  Com_Memcpy( dst, bitmap, bitmapBytes );
+  WriteBuffer( bitmap, bitmapBytes );
 
   for ( i = 0; i < (unsigned int)tree->sourceTree->nodeCount; i++ )
-    if ( tree->poolNodeHandles[i] )
-      cand_XAnimWriteInfo( (int *)&xanim_pool[ tree->poolNodeHandles[i] ] );
+  {
+    unsigned short handle = tree->poolNodeHandles[i];
+
+    if ( handle )
+    {
+      XAnimInfo *info = &xanim_pool[handle];
+
+      cand_XAnimWriteInfo( (int *)info );
+    }
+  }
 }
 
 void __cdecl XAnimCopyTree( const XAnimTree *from, XAnimTree *to )
 {
-    int            nodeCount;
     int            i;
-    unsigned short srcHandle;
     XAnimInfo     *dst;
+    int            nodeCount;
+    unsigned short handle;
 
     nodeCount = from->sourceTree->nodeCount;
 
     for ( i = 0 ; i < nodeCount ; i++ ) {
-        srcHandle = from->poolNodeHandles[i];
+        handle = from->poolNodeHandles[i];
 
-        if ( !srcHandle ) {
-            if ( to->poolNodeHandles[i] ) {
-                XAnimFreeInfo( to->poolNodeHandles[i] );
+        if ( !handle ) {
+            handle = to->poolNodeHandles[i];
+            if ( handle ) {
+                XAnimFreeInfo( handle );
                 to->poolNodeHandles[i] = 0;
             }
             continue;
@@ -1110,7 +1092,7 @@ void __cdecl XAnimCopyTree( const XAnimTree *from, XAnimTree *to )
             }
         }
 
-        memcpy( dst, &xanim_pool[srcHandle], sizeof( XAnimInfo ) );
+        *dst = xanim_pool[handle];
 
         if ( dst->notifyName ) {
             SL_AddRefToString( dst->notifyName );
