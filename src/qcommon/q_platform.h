@@ -61,9 +61,8 @@ typedef unsigned char bool;
 #define __forceinline           __inline__ __attribute__(( always_inline ))
 
 #define _stricmp    strcasecmp
-#define _strnicmp   strncasecmp
+#define _strnicmp   strnicmp
 #define stricmp     strcasecmp
-#define strnicmp    strncasecmp
 #define _vsnprintf  vsnprintf
 #define _snprintf   snprintf
 #define _alloca     alloca
@@ -81,14 +80,53 @@ typedef unsigned char bool;
 	*( cosOut ) = (float)q_c_; \
 } while ( 0 )
 
-#ifdef __cplusplus
-extern "C" {
-#endif
-char *strlwr( char *s );
-char *strupr( char *s );
-#ifdef __cplusplus
+static __inline int strnicmp( const char *s1, const char *s2, int n ) {
+	char c1, c2;
+
+	while ( *s1 && n ) {
+		n--;
+		c1 = (char)tolower( *s1 );
+		c2 = (char)tolower( *s2 );
+		s1++;
+		s2++;
+		if ( c1 < c2 ) {
+			return -1;
+		}
+		if ( c1 > c2 ) {
+			return 1;
+		}
+	}
+	if ( *s1 != *s2 && n ) {
+		return -1;
+	}
+	return 0;
 }
-#endif
+
+static __inline char *strlwr( char *s ) {
+	char *p;
+
+	p = s;
+	if ( p ) {
+		while ( *p ) {
+			*p = tolower( *p );
+			p++;
+		}
+	}
+	return s;
+}
+
+static __inline char *strupr( char *s ) {
+	char *p;
+
+	p = s;
+	if ( p ) {
+		while ( *p ) {
+			*p = toupper( *p );
+			p++;
+		}
+	}
+	return s;
+}
 #define _strlwr     strlwr
 #define _strupr     strupr
 

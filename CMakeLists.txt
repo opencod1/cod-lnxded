@@ -167,7 +167,6 @@ list(APPEND GAME_SOURCES
   ${SRC}/universal/com_math.c
   ${SRC}/universal/q_shared.c
   ${SRC}/universal/q_parse.c
-  ${SRC}/unix/unix_crt.c
 )
 
 add_library(game_mp SHARED ${GAME_SOURCES})

@@ -466,30 +466,6 @@ int FloatAsInt_1( float f ) {
 	return temp;
 }
 
-static __inline int SV_strnicmp( const char *s1, const char *s2, int n ) {
-	char c1, c2;
-
-	while ( *s1 && n ) {
-		n--;
-		c1 = (char)tolower( *s1 );
-		c2 = (char)tolower( *s2 );
-		s1++;
-		s2++;
-		if ( c1 < c2 ) {
-			return -1;
-		}
-		if ( c1 > c2 ) {
-			return 1;
-		}
-	}
-	if ( *s1 != *s2 && n ) {
-		return -1;
-	}
-	return 0;
-}
-#undef _strnicmp
-#define _strnicmp SV_strnicmp
-
 void *SV_XModelGet( const char *name ) {
 	if ( _strnicmp( name, "xmodel", 6 )
 		 || ( name[6] != '/' && name[6] != '\\' ) ) {

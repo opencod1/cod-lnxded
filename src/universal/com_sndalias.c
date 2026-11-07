@@ -16,6 +16,7 @@ extern void     FS_BuildOSPath3( const char *base, const char *game,
 extern void     FS_BuildOSPath( const char *base, const char *game,
 								const char *qpath, char *fs_path );
 extern void     FS_Remove( const char *osPath );
+extern char     **FS_ListFiles( const char *path, const char *extension, int *numfiles );
 
 extern char     *Com_Parse( char **data_p );
 extern char     *Com_ParseOnLine( char **data_p );
@@ -934,14 +935,14 @@ void Com_LoadSoundAliases( const char *name, int source ) {
 			strcpy( normalized, name + 5 );
 			length = strlen( normalized );
 			if ( !_stricmp( normalized + length - 4, ".bsp" ) ) {
-				*( normalized + length - 4 ) = '\0';
+				normalized[length - 4] = '\0';
 			}
 		} else {
 			strcpy( normalized, name );
 		}
 		_strlwr( normalized );
 
-		files = FS_ListFilteredFiles( "soundaliases", "csv", NULL, &numFiles );
+		files = FS_ListFiles( "soundaliases", "csv", &numFiles );
 		if ( !numFiles ) {
 			Com_Printf( "WARNING: can't find any sound alias files (soundaliases/*.csv)\n" );
 			return;
@@ -1278,10 +1279,10 @@ void Com_SetStringEdReference( const char *referenceTag, const char *englishText
 	FS_Write( copyFrom, strlen( copyFrom ), f );
 	FS_FCloseFile( f );
 
-	FS_BuildOSPath3( fs_basepath->string, fs_gamedir, "soundaliases/temp.st", tempPath, 0 );
-	FS_BuildOSPath3( fs_basepath->string, fs_gamedir, SUBTITLE_FILE, realPath, 0 );
+	FS_BuildOSPath( fs_basepath->string, fs_gamedir, "soundaliases/temp.st", tempPath );
+	FS_BuildOSPath( fs_basepath->string, fs_gamedir, SUBTITLE_FILE, realPath );
 	FS_CopyFile( tempPath, realPath );
-	remove( tempPath );
+	FS_Remove( tempPath );
 }
 
 static void Com_ProcessSoundAliasFileLocalization( const char *filename, const char *stringEdPath ) {
@@ -1576,7 +1577,7 @@ void Com_WriteLocalizedSoundAliasFiles( void ) {
 	Com_Printf( "Localizing sound alias subtitle text...\n" );
 	Com_Printf( "Writing to StringEd file %s\n", masterPath );
 
-	files = FS_ListFilteredFiles( "soundaliases", "csv", NULL, &numFiles );
+	files = FS_ListFiles( "soundaliases", "csv", &numFiles );
 	if ( !numFiles ) {
 		Com_Printf( "WARNING: can't find any sound alias files (soundaliases/*.csv)\n" );
 		return;
@@ -1591,6 +1592,6 @@ void Com_WriteLocalizedSoundAliasFiles( void ) {
 
 	FS_FreeFileList( files );
 	COM_WriteFinalStringEdFile( localPath, masterPath );
-	remove( localPath );
+	FS_Remove( localPath );
 	Com_Printf( "done\n" );
 }
