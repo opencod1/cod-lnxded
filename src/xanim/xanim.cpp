@@ -1805,8 +1805,7 @@ static float __cdecl XAnimGetServerNotifyFracSyncTotal( XAnimInfo *node, XAnimEn
     float          childFrac;
 
     frac = XAnimGetNotifyFracServer( node, entry );
-    childCount = entry->childCount;
-    for ( i = 0; i < childCount; ++i )
+    for ( i = 0; i < entry->childCount; ++i )
     {
         childHandle = ((XAnimTree *)xanim_currentTree)->poolNodeHandles[entry->u.parent.firstChildIndex + i];
         if ( childHandle )
@@ -1832,9 +1831,7 @@ float __cdecl XAnimFindServerNoteTrack( int nodeIndex, float dtime )
     XAnimEntry    *entry;
     int            childCount;
     float          newTime;
-    unsigned short cycle;
     unsigned short newCycle;
-    unsigned short baseCycle;
 
     handle = ((XAnimTree *)xanim_currentTree)->poolNodeHandles[nodeIndex];
     if ( !handle )
@@ -1852,13 +1849,12 @@ float __cdecl XAnimFindServerNoteTrack( int nodeIndex, float dtime )
     {
         XAnimParts *parts = *(XAnimParts **)( (char *)entry->u.leafAsset + 4 );
 
-        dtime = parts->frequency * state->rateScale * dtime;
+        dtime = state->rateScale * parts->frequency * dtime;
         if ( dtime == 0.0f )
             return 1.0f;
 
-        newTime  = dtime + state->oldTime;
-        cycle    = state->oldCycleCount;
-        newCycle = cycle;
+        newTime  = state->oldTime + dtime;
+        newCycle = state->oldCycleCount;
         if ( !parts->looped )
         {
             if ( newTime >= 1.0f )
@@ -1869,28 +1865,26 @@ float __cdecl XAnimFindServerNoteTrack( int nodeIndex, float dtime )
                 newTime = newTime - 1.0f;
         }
 
-        baseCycle = state->cycleCount;
-        if ( (float)( (short)newCycle - (short)baseCycle ) < state->time - newTime )
+        if ( (float)( (short)newCycle - (short)state->cycleCount ) < state->time - newTime )
             return 1.0f;
 
         xanim_evalTimeStep    = dtime;
         xanim_evalStartTime   = state->oldTime;
-        xanim_evalStartFrame  = cycle;
+        xanim_evalStartFrame  = state->oldCycleCount;
         xanim_evalCurrentTime = newTime;
         xanim_evalWindowTime  = state->time;
-        xanim_evalWindowFrame = baseCycle;
+        xanim_evalWindowFrame = state->cycleCount;
         return XAnimGetNotifyFracServer( node, entry );
     }
 
     if ( entry->u.parent.flags & 3 )
     {
-        dtime = XAnimGetAverageRateFrequency( nodeIndex ) * state->rateScale * dtime;
+        dtime = state->rateScale * XAnimGetAverageRateFrequency( nodeIndex ) * dtime;
         if ( dtime == 0.0f )
             return 1.0f;
 
-        newTime  = dtime + state->oldTime;
-        cycle    = state->oldCycleCount;
-        newCycle = cycle;
+        newTime  = state->oldTime + dtime;
+        newCycle = state->oldCycleCount;
         if ( entry->u.parent.flags & 2 )
         {
             if ( newTime >= 1.0f )
@@ -1901,16 +1895,15 @@ float __cdecl XAnimFindServerNoteTrack( int nodeIndex, float dtime )
                 newTime = newTime - 1.0f;
         }
 
-        baseCycle = state->cycleCount;
-        if ( (float)( (short)newCycle - (short)baseCycle ) < state->time - newTime )
+        if ( (float)( (short)newCycle - (short)state->cycleCount ) < state->time - newTime )
             return 1.0f;
 
         xanim_evalTimeStep    = dtime;
         xanim_evalStartTime   = state->oldTime;
-        xanim_evalStartFrame  = cycle;
+        xanim_evalStartFrame  = state->oldCycleCount;
         xanim_evalCurrentTime = newTime;
         xanim_evalWindowTime  = state->time;
-        xanim_evalWindowFrame = baseCycle;
+        xanim_evalWindowFrame = state->cycleCount;
         return XAnimGetServerNotifyFracSyncTotal( node, entry );
     }
     else
@@ -2083,7 +2076,6 @@ void __cdecl XAnimUpdateServerInfoInternal( int nodeIndex, float dtime, bool not
     int            childCount;
     float          newTime;
     short          cycle;
-    short          baseCycle;
     int            i;
 
     handle = ((XAnimTree *)xanim_currentTree)->poolNodeHandles[nodeIndex];
@@ -2103,7 +2095,7 @@ void __cdecl XAnimUpdateServerInfoInternal( int nodeIndex, float dtime, bool not
     if ( !childCount )
     {
         parts   = *(XAnimParts **)( (char *)entry->u.leafAsset + 4 );
-        newTime = parts->frequency * state->rateScale * dtime + state->oldTime;
+        newTime = state->oldTime + dtime * state->rateScale * parts->frequency;
         cycle   = state->oldCycleCount;
         if ( !parts->looped )
         {
@@ -2125,14 +2117,13 @@ void __cdecl XAnimUpdateServerInfoInternal( int nodeIndex, float dtime, bool not
             }
         }
 
-        baseCycle = state->cycleCount;
-        if ( (float)( cycle - baseCycle ) < state->time - newTime )
+        if ( (float)( cycle - (short)state->cycleCount ) < state->time - newTime )
             return;
         if ( notify )
         {
             xanim_evalCurrentTime = newTime;
             xanim_evalStartTime   = state->time;
-            xanim_evalStartFrame  = baseCycle;
+            xanim_evalStartFrame  = state->cycleCount;
             XAnimProcessServerNotify( node, entry );
         }
         state->cycleCount = cycle;
@@ -2142,8 +2133,7 @@ void __cdecl XAnimUpdateServerInfoInternal( int nodeIndex, float dtime, bool not
 
     if ( entry->u.parent.flags & 3 )
     {
-        newTime = XAnimGetAverageRateFrequency( nodeIndex ) * state->rateScale * dtime
-                + state->oldTime;
+        newTime = state->oldTime + dtime * state->rateScale * XAnimGetAverageRateFrequency( nodeIndex );
         cycle   = state->oldCycleCount;
         if ( entry->u.parent.flags & 2 )
         {
@@ -2165,14 +2155,13 @@ void __cdecl XAnimUpdateServerInfoInternal( int nodeIndex, float dtime, bool not
             }
         }
 
-        baseCycle = state->cycleCount;
-        if ( (float)( cycle - baseCycle ) < state->time - newTime )
+        if ( (float)( cycle - (short)state->cycleCount ) < state->time - newTime )
             return;
         xanim_evalCurrentTime = newTime;
         if ( notify )
         {
             xanim_evalStartTime  = state->time;
-            xanim_evalStartFrame = baseCycle;
+            xanim_evalStartFrame = state->cycleCount;
             XAnimProcessServerNotify_r( node, entry );
         }
         xanim_evalCurrentFrame = cycle;
@@ -2357,10 +2346,10 @@ int XAnimIsLeafNode_m( const XAnim *tree, unsigned int index );
 void __cdecl XAnimDisplay( XAnimTree *tree, int nodeIndex, int depth )
 {
     unsigned short  handle;
+    int             childCount;
     XAnimEntry     *entry;
     XAnimInfo      *info;
     XAnimState     *state;
-    int             childCount;
     int             i;
 
     handle = tree->poolNodeHandles[nodeIndex];
@@ -2377,13 +2366,12 @@ void __cdecl XAnimDisplay( XAnimTree *tree, int nodeIndex, int depth )
         return;
     }
 
-    for ( i = depth; i > 0; --i ) {
+    for ( i = 0; i < depth; ++i ) {
         Com_Printf( " " );
     }
 
     if (childCount == 0) {
-        void      **fileData = (void **)entry->u.leafAsset;
-        XAnimParts *parts    = (XAnimParts *)fileData[1];
+        XAnimParts *parts    = *(XAnimParts **)( (char *)entry->u.leafAsset + 4 );
         float       elapsed  = state->time - state->oldTime;
         rfloat      realTimeDelta;
 
@@ -2396,25 +2384,19 @@ void __cdecl XAnimDisplay( XAnimTree *tree, int nodeIndex, int depth )
             realTimeDelta = 0.0f;
 
         if ( xanim_activePoolSlot && info->notifyName != 0 ) {
-            float frac;
-
-            if ( info->notifyIndex >= 0 ) {
-                frac = parts->notify[info->notifyIndex].frameFrac;
-            } else {
-                frac = 1.0f;
-            }
             Com_Printf(
                 "(name) %s: (weight) %f -> %f, (time) %f -> %f, "
                 "(realtimedelta) %f, '%s' (%f)\n",
-                (const char *)fileData[0],
+                *(const char **)entry->u.leafAsset,
                 state->currentWeight, state->targetWeight,
                 state->oldTime, state->time, realTimeDelta,
-                SL_ConvertToString( info->notifyName ), frac );
+                SL_ConvertToString( info->notifyName ),
+                info->notifyIndex >= 0 ? parts->notify[info->notifyIndex].frameFrac : 1.0f );
         } else {
             Com_Printf(
                 "(name) %s: (weight) %f -> %f, (time) %f -> %f, "
                 "(realtimedelta) %f\n",
-                (const char *)fileData[0],
+                *(const char **)entry->u.leafAsset,
                 state->currentWeight, state->targetWeight,
                 state->oldTime, state->time, realTimeDelta );
         }
@@ -2428,23 +2410,15 @@ void __cdecl XAnimDisplay( XAnimTree *tree, int nodeIndex, int depth )
                         state->oldTime, state->time,
                         SL_ConvertToString( info->notifyName ) );
                 } else {
-                    float frac;
-
-                    if ( info->notifyIndex >= 0 ) {
-                        XAnimParts *parts = *(XAnimParts **)(
-                            (char *)tree->sourceTree
-                                        ->entries[info->notifyChildIndex].u.leafAsset
-                            + 4 );
-
-                        frac = parts->notify[info->notifyIndex].frameFrac;
-                    } else {
-                        frac = 1.0f;
-                    }
                     Com_Printf(
                         "(index) %d: (weight) %f -> %f, (time) %f -> %f, '%s', (%f)\n",
                         nodeIndex, state->currentWeight, state->targetWeight,
                         state->oldTime, state->time,
-                        SL_ConvertToString( info->notifyName ), frac );
+                        SL_ConvertToString( info->notifyName ),
+                        info->notifyIndex >= 0
+                            ? ( *(XAnimParts **)( (char *)tree->sourceTree->entries[info->notifyChildIndex].u.leafAsset + 4 ) )
+                                  ->notify[info->notifyIndex].frameFrac
+                            : 1.0f );
                 }
             } else {
                 Com_Printf( "(index) %d: (weight) %f -> %f, '%s'\n",
@@ -2461,7 +2435,9 @@ void __cdecl XAnimDisplay( XAnimTree *tree, int nodeIndex, int depth )
         }
 
         for ( i = 0; i < childCount; ++i ) {
-            XAnimDisplay( tree, entry->u.parent.firstChildIndex + i, depth + 1 );
+            int childIndex = entry->u.parent.firstChildIndex + i;
+
+            XAnimDisplay( tree, childIndex, depth + 1 );
         }
     }
 }
@@ -2746,7 +2722,7 @@ int __cdecl DObjUpdateServerInfo(DObj *dobj, float serverTime, int stopOnNotetra
   frac = XAnimFindServerNoteTrack(0, serverTime);
   if ( frac != 1.0f )
   {
-    clamped = frac * serverTime + 0.001f;
+    clamped = serverTime * frac + 0.001f;
     if ( clamped <= serverTime )
     {
       XAnimUpdateServerInfoInternal(0, clamped, 1);

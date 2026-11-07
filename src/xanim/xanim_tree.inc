@@ -171,7 +171,7 @@ static XAnimInfo *__cdecl XAnimAllocInfo( XAnimTree *tree, int nodeIndex )
     return &xanim_pool[handle];
 }
 
-static char __cdecl XAnimParentChainHasWeight_m( int nodeIndex, XAnimTree *tree )
+static bool __cdecl XAnimParentChainHasWeight_m( int nodeIndex, XAnimTree *tree )
 {
     while ( nodeIndex ) {
         nodeIndex = tree->sourceTree->entries[nodeIndex].parentIndex;
@@ -410,8 +410,8 @@ int __cdecl XAnimSetAnimLimited_m( unsigned int *tree, int node, float weight,
 void __cdecl XAnimClearAnimChildren_m( unsigned int *treePtr, int node, float blendTime )
 {
   XAnimTree  *tree = (XAnimTree *)treePtr;
-  XAnimEntry *entry;
   int         childCount;
+  XAnimEntry *entry;
   int         i;
 
   if ( blendTime < 0.001f )
