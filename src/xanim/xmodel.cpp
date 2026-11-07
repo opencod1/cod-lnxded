@@ -1385,31 +1385,26 @@ int __cdecl XSurfaceTileMode(const XSurface *surface)
     return surface->tileMode;
 }
 
-void __cdecl XSurfaceGetTris( unsigned int out, int surfacePtr,
-                              unsigned short indexOffset )
+void XSurfaceGetTris( XSurface *surface, unsigned int *out, unsigned short indexOffset )
 {
-  XSurface *surface = (XSurface *)surfacePtr;
-
   if ( indexOffset )
   {
-    /* Same offset added to both packed 16-bit indices of a dword at once. */
     unsigned int        addBoth = indexOffset | ( indexOffset << 16 );
     const unsigned int *src = (const unsigned int *)surface->triangles;
-    unsigned int       *dst = (unsigned int *)out;
-    int                 pairs = surface->triangleCount >> 1; /* 2 tris == 3 dwords */
+    int                 pairs = surface->triangleCount >> 1;
 
     do
     {
-      *dst++ = *src++ + addBoth;
-      *dst++ = *src++ + addBoth;
-      *dst++ = *src++ + addBoth;
+      *out++ = *src++ + addBoth;
+      *out++ = *src++ + addBoth;
+      *out++ = *src++ + addBoth;
       --pairs;
     }
     while ( pairs );
   }
   else
   {
-    memcpy( (void *)out, surface->triangles, 6 * surface->triangleCount );
+    memcpy( out, surface->triangles, 6 * surface->triangleCount );
   }
 }
 

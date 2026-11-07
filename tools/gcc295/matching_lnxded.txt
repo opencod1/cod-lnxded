@@ -1531,6 +1531,7 @@ xanim/xmodel.cpp:XSurfaceGetBoneIndex
 xanim/xmodel.cpp:XSurfaceGetNumTris
 xanim/xmodel.cpp:XSurfaceGetNumVerts
 xanim/xmodel.cpp:XSurfaceGetTexCoordArray
+xanim/xmodel.cpp:XSurfaceGetTris
 xanim/xmodel.cpp:XSurfaceGetVertexInfoArray
 xanim/xmodel.cpp:XSurfaceRemapTextureCoordinates
 xanim/xmodel.cpp:XSurfaceTileMode
