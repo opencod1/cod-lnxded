@@ -1035,7 +1035,8 @@ void CM_TraceThroughTree( traceWork_t *tw, int num, float p1f, float p2f,
 
 	if ( frac < 0.0f ) {
 		frac = 0.0f;
-	} else if ( frac > 1.0f ) {
+	}
+	if ( frac > 1.0f ) {
 		frac = 1.0f;
 	}
 
@@ -1048,7 +1049,8 @@ void CM_TraceThroughTree( traceWork_t *tw, int num, float p1f, float p2f,
 
 	if ( frac2 < 0.0f ) {
 		frac2 = 0.0f;
-	} else if ( frac2 > 1.0f ) {
+	}
+	if ( frac2 > 1.0f ) {
 		frac2 = 1.0f;
 	}
 
@@ -1775,13 +1777,14 @@ int CM_SightTraceThroughTree( const traceWork_t *tw, int num, float p1f,
 		frac2 = ( t1 + offset + SURFACE_CLIP_EPSILON ) * idist;
 	} else {
 		side = 0;
-		frac = 0.0f;
 		frac2 = 1.0f;
+		frac = 0.0f;
 	}
 
 	if ( frac2 < 0.0f ) {
 		frac2 = 0.0f;
-	} else if ( frac2 > 1.0f ) {
+	}
+	if ( frac2 > 1.0f ) {
 		frac2 = 1.0f;
 	}
 
@@ -1797,7 +1800,8 @@ int CM_SightTraceThroughTree( const traceWork_t *tw, int num, float p1f,
 
 	if ( frac < 0.0f ) {
 		frac = 0.0f;
-	} else if ( frac > 1.0f ) {
+	}
+	if ( frac > 1.0f ) {
 		frac = 1.0f;
 	}
 

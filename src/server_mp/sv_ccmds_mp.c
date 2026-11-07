@@ -481,6 +481,8 @@ static void SV_KickNum_f( void ) {
 	cl->lastPacketTime = svs.time;
 }
 
+gentity_t *SV_GentityNum( int num );
+
 static void SV_Status_f( void ) {
 	int i;
 	int j;
@@ -506,18 +508,15 @@ static void SV_Status_f( void ) {
 
 		Com_Printf( "%3i ", i );
 
-		score = vm ? VM_Call( vm, GAME_GET_CLIENT_SCORE, cl - svs.clients ) : 0;
-		Com_Printf( "%5i ", score );
+		SV_GentityNum( i );
+		Com_Printf( "%5i ", SV_GetClientScore( cl ) );
 
 		if ( cl->state == CS_CONNECTED ) {
 			Com_Printf( "CNCT " );
 		} else if ( cl->state == CS_ZOMBIE ) {
 			Com_Printf( "ZMBI " );
 		} else {
-			ping = cl->ping;
-			if ( ping >= 9999 ) {
-				ping = 9999;
-			}
+			ping = cl->ping < 9999 ? cl->ping : 9999;
 			Com_Printf( "%4i ", ping );
 		}
 
