@@ -440,10 +440,10 @@ unsigned short GetVariableIndexInternal( unsigned short parentId, unsigned int n
 }
 
 void MakeVariableExternal( Variable *slot, VariableValueInternal *parentNode ) {
+	unsigned short          newIndex;
 	unsigned short          index = VAR_HANDLEINDEX( slot );
 	VariableValueInternal  *entryValue = &scrVarNodes[ slot->id ];
 	unsigned int            name;
-	unsigned short          newIndex;
 	Variable               *newEntry;
 	VariableValueInternal  *newEntryValue;
 	Variable               *prev;
@@ -819,18 +819,18 @@ unsigned short GetVariableField( unsigned short parentId, unsigned short name ) 
 	if ( parentType < VAR_DEADTHREAD ) {
 
 	if ( parentType != VAR_ENTITY ) {
-		return scrVarIndirections[ GetVariableIndexInternal( parentId, name ) ].id;
+		return GetVariable( parentId, name );
 	}
 
 	fieldId = FindArrayVariable( scrVarPub_classMap[ VAR_NAME( parentNode ) ].id, name );
 	if ( !fieldId ) {
-		return scrVarIndirections[ GetVariableIndexInternal( parentId, name ) ].id;
+		return GetVariable( parentId, name );
 	}
 
 	entnum = VAR_ENTNUM(parentNode);
 	ClearVariableValue( scrVarPub_tempVariable );
 	tempNode = &scrVarNodes[ scrVarPub_tempVariable ];
-	tempNode->status = ( parentNode->status & ~0xFFu ) | tempNode->status | VAR_KEYVALUE;
+	tempNode->status |= VAR_KEYVALUE | ( parentNode->status & ~0xFFu );
 	VAR_KVENTNUM( tempNode ) = entnum;
 	VAR_KVOFFSET( tempNode ) = VAR_ARRAYSIZE( &scrVarNodes[fieldId] );
 
@@ -993,10 +993,11 @@ void GetVariableFieldValue( unsigned short id, VariableValue *value ) {
 	case VAR_KEYVALUE:
 		GetEntityFieldValue__FUiiiP13VariableValue(VAR_NAME(node), VAR_KVENTNUM(node), VAR_KVOFFSET(node), value);
 		if (value->type == VAR_OBJECT && GetVarType(value->u.halfword.lo) == VAR_ARRAY) {
-			id = value->u.halfword.lo;
-			RemoveRefToObject(id);
+			unsigned short objectId = value->u.halfword.lo;
+
+			RemoveRefToObject(objectId);
 			value->u.halfword.lo = Scr_AllocArray();
-			CopyArray(id, value->u.halfword.lo);
+			CopyArray(objectId, value->u.halfword.lo);
 		}
 		return;
 	case VAR_OBJECT:
@@ -1177,15 +1178,14 @@ void Scr_AddClassField( unsigned short classId, const char *name, unsigned short
 
 	canonical = SL_FindCanonicalString( name );
 	if ( canonical ) {
-		childId = scrVarIndirections[
-			GetVariableIndexInternal( classId, GetInternalVariableIndex( canonical ) ) ].id;
+		childId = GetVariable( classId, GetInternalVariableIndex( canonical ) );
 		node = &scrVarNodes[childId];
 		node->status = ( node->status & ~VAR_STATUS_TYPE_MASK ) | VAR_INTEGER;
 		VAR_KVOFFSET( node ) = offset;
 	}
 
 	handle = SL_GetString_( name, 0, SCR_STRING_MT_TYPE_FIELD );
-	childId = scrVarIndirections[ GetVariableIndexInternal( classId, handle ) ].id;
+	childId = GetVariable( classId, handle );
 	SL_RemoveRefToString( handle );
 
 	node = &scrVarNodes[childId];
@@ -1847,7 +1847,7 @@ void DoSaveEntryInternal( unsigned char type, VariableUnion u ) {
 	}
 }
 
-void DoSaveEntry( VariableValue *value, unsigned int name, char bIntern ) {
+void DoSaveEntry( VariableValue *value, unsigned int name, bool bIntern ) {
 	DoSaveEntryInternal( (unsigned char)value->type, value->u );
 
 	if ( bIntern && name < VAR_NAME_OBJECT_LIMIT ) {
@@ -1871,11 +1871,13 @@ void DoSaveEntry( VariableValue *value, unsigned int name, char bIntern ) {
 }
 
 void DoLoadEntryInternal( VariableValue *value ) {
-	unsigned char type = (unsigned char)ReadByte();
+	int type = (unsigned char)ReadByte();
 
 	value->type = type;
 
 	switch ( type & VAR_STATUS_TYPE_MASK ) {
+	case VAR_UNDEFINED:
+		break;
 	case VAR_STRING:
 	case VAR_ISTRING:
 		value->u.stringValue = (unsigned short)ReadString();
@@ -1980,7 +1982,7 @@ float Scr_GetObjectUsage( unsigned short id ) {
 
 	usage = 1.0f;
 	for ( child = FindNextSibling( id ); child; child = FindNextSibling( child ) ) {
-		usage += Scr_GetEntryUsage__FP21VariableValueInternal( &scrVarNodes[child] );
+		usage = Scr_GetEntryUsage__FP21VariableValueInternal( &scrVarNodes[child] ) + usage;
 	}
 	return usage;
 }
@@ -2021,7 +2023,7 @@ float Scr_GetThreadUsage( const VariableStackBuffer *buf, float *endonUsage ) {
 void DoSaveObjectInfo( unsigned short id ) {
 	VariableValueInternal  *node = &scrVarNodes[id];
 	unsigned char           status;
-	unsigned char           bArray;
+	bool                    bArray;
 	unsigned short          count;
 	unsigned short          child;
 
@@ -2037,7 +2039,7 @@ void DoSaveObjectInfo( unsigned short id ) {
 		WriteShort( (short)VAR_NAME( node ) );
 	}
 
-	bArray = (char)( VAR_TYPE( node ) == VAR_ARRAY );
+	bArray = VAR_TYPE( node ) == VAR_ARRAY;
 
 	count = 0;
 	for (child = FindNextSibling(id); child; child = FindNextSibling(child)) {
@@ -2049,9 +2051,11 @@ void DoSaveObjectInfo( unsigned short id ) {
 		VariableValueInternal  *entry = &scrVarNodes[child];
 		VariableValue           value;
 
+		unsigned int name = VAR_NAME( entry );
+
 		value.type = (unsigned char)( entry->status & 0x9F );
 		value.u    = entry->u;
-		DoSaveEntry( &value, VAR_NAME( entry ), bArray );
+		DoSaveEntry( &value, name, bArray );
 	}
 }
 
@@ -2168,9 +2172,13 @@ void Scr_SavePost( void ) {
 	WriteId( scr_timeArrayId );
 	WriteId( scrVarPub_pauseArrayId );
 
-	for ( i = 0; i < scrVarPub_classNum; i++ ) {
-		WriteId( VAR_OBJECTID( &scrVarNodes[
-			scrVarIndirections[ FindVariableIndexInternal( scrVarPub_entId, i ) ].id ] ) );
+	{
+		unsigned int classIndex;
+
+		for ( classIndex = 0; classIndex < scrVarPub_classNum; classIndex++ ) {
+			WriteId( VAR_OBJECTID( &scrVarNodes[
+				scrVarIndirections[ FindVariableIndexInternal( scrVarPub_entId, classIndex ) ].id ] ) );
+		}
 	}
 }
 

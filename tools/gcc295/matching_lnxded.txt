@@ -622,6 +622,8 @@ script/scr_variable.cpp:ClearThreadNotifyName
 script/scr_variable.cpp:ClearVariableField
 script/scr_variable.cpp:ClearVariableValue
 script/scr_variable.cpp:CopyEntity
+script/scr_variable.cpp:DoLoadEntryInternal
+script/scr_variable.cpp:DoSaveObjectInfo
 script/scr_variable.cpp:FindArrayVariable
 script/scr_variable.cpp:FindEntityId
 script/scr_variable.cpp:FindNextSibling
@@ -643,12 +645,14 @@ script/scr_variable.cpp:GetSelf
 script/scr_variable.cpp:GetThreadNotifyName
 script/scr_variable.cpp:GetVarType
 script/scr_variable.cpp:GetVariable
+script/scr_variable.cpp:GetVariableField
 script/scr_variable.cpp:GetVariableKeyObject
 script/scr_variable.cpp:GetVariableName
 script/scr_variable.cpp:GetVariableValue
 script/scr_variable.cpp:GetVariableValueAddress
 script/scr_variable.cpp:IsFieldObject
 script/scr_variable.cpp:IsValidArrayIndex
+script/scr_variable.cpp:MakeVariableExternal
 script/scr_variable.cpp:ReadBuffer
 script/scr_variable.cpp:ReadByte
 script/scr_variable.cpp:ReadCodepos
@@ -685,6 +689,7 @@ script/scr_variable.cpp:Scr_GetThreadUsage
 script/scr_variable.cpp:Scr_IsThreadAlive
 script/scr_variable.cpp:Scr_LoadShutdown
 script/scr_variable.cpp:Scr_RemoveClassMap
+script/scr_variable.cpp:Scr_SavePost
 script/scr_variable.cpp:Scr_SaveShutdown
 script/scr_variable.cpp:Scr_SetClassMap
 script/scr_variable.cpp:SetEmptyArray
