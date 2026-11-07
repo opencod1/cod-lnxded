@@ -869,6 +869,7 @@ int __cdecl PC_Directive_define(source_t *source)
     PC_UnreadSourceToken(source,&token);
     if ( !PC_Directive_undef( source ) )
       return 0;
+    define = PC_FindHashedDefine( (define_t **)source->definehash, token.string );
   }
   /* allocate define */
   define = (define_t *)GetMemory( sizeof(define_t) + strlen(token.string) + 1 );
