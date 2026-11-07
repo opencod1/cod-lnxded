@@ -325,7 +325,7 @@ static int FS_ExtractFromPakFile_m( char *ospath, int game, char *qpath ) {
 					different = qfalse;
 				}
 			}
-			free( diskData );
+			Z_Free( diskData );
 		}
 		fclose( f );
 	}
@@ -435,13 +435,13 @@ static char **Sys_ConcatenateFileLists( char **list0, char **list1, char **list2
 	*dst = NULL;
 
 	if ( list0 ) {
-		free( list0 );
+		Z_Free( list0 );
 	}
 	if ( list1 ) {
-		free( list1 );
+		Z_Free( list1 );
 	}
 	if ( list2 ) {
-		free( list2 );
+		Z_Free( list2 );
 	}
 
 	return cat;
@@ -894,7 +894,7 @@ void FS_PureServerSetLoadedPaks( const char *pakSums, const char *pakNames ) {
 
 					for ( j = 0 ; j < fs_numServerPaks ; j++ ) {
 						if ( fs_serverPakNames[j] ) {
-							free( fs_serverPakNames[j] );
+							Z_Free( fs_serverPakNames[j] );
 						}
 						fs_serverPakNames[j] = NULL;
 					}
@@ -915,7 +915,7 @@ void FS_PureServerSetLoadedPaks( const char *pakSums, const char *pakNames ) {
 	}
 
 	for ( j = 0 ; j < d ; j++ ) {
-		free( newPakNames[j] );
+		Z_Free( newPakNames[j] );
 	}
 }
 

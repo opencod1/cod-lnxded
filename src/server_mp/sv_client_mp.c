@@ -572,7 +572,7 @@ static void SV_CloseDownload( client_t *cl ) {
 
 	for ( i = 0 ; i < MAX_DOWNLOAD_WINDOW ; i++ ) {
 		if ( cl->downloadBlocks[i] ) {
-			free( cl->downloadBlocks[i] );
+			Z_Free( cl->downloadBlocks[i] );
 			cl->downloadBlocks[i] = NULL;
 		}
 	}

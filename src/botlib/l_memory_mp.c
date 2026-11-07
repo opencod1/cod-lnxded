@@ -91,7 +91,7 @@ void FreeMemory( void *ptr ) {
 	memid = (unsigned long *) ( (char *) ptr - sizeof( unsigned long ) );
 
 	if ( *memid == MEM_ID ) {
-		free( memid );
+		Z_Free( memid );
 	}
 }
 

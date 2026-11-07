@@ -2471,7 +2471,7 @@ static void Scr_TransferStatementListToDeveloperBuffer( void ) {
 					(size_t)( newCapacity - scrCompileGlob_devPatchMax ) * sizeof( char * ) );
 
 		scrCompileGlob_devPatchMax = newCapacity;
-		free( (void *)scrCompileGlob_devPatchTable );
+		Z_Free( (void *)scrCompileGlob_devPatchTable );
 		scrCompileGlob_devPatchTable = (void *)newTable;
 	}
 
@@ -2553,7 +2553,7 @@ void Scr_InsertDeveloperOpcodes__Fv( void ) {
 				SL_TransferToCanonicalString( *( (scrStringFixup_t *)scrCompileGlob_stringFixups )->codePos );
 		}
 		next = ( (scrStringFixup_t *)scrCompileGlob_stringFixups )->next;
-		free( scrCompileGlob_stringFixups );
+		Z_Free( scrCompileGlob_stringFixups );
 		scrCompileGlob_stringFixups = (void *)next;
 	}
 }
@@ -2564,11 +2564,11 @@ void Scr_ShutdownDeveloperOpcodes__Fv( void ) {
 	}
 
 	if ( scrCompileGlob_devOpBuffer ) {
-		free( (void *)scrCompileGlob_devOpBuffer );
+		Z_Free( (void *)scrCompileGlob_devOpBuffer );
 		scrCompileGlob_devOpBuffer = 0;
 	}
 	if ( scrCompileGlob_devPatchTable ) {
-		free( (void *)scrCompileGlob_devPatchTable );
+		Z_Free( (void *)scrCompileGlob_devPatchTable );
 		scrCompileGlob_devPatchTable = 0;
 	}
 }

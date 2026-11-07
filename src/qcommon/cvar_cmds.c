@@ -366,16 +366,16 @@ void Cvar_Restart_f( void ) {
 		if ( var->flags & CVAR_USER_CREATED ) {
 			*prev = var->next;
 			if ( var->name ) {
-				free( var->name );
+				Z_Free( var->name );
 			}
 			if ( var->string ) {
-				free( var->string );
+				Z_Free( var->string );
 			}
 			if ( var->latchedString ) {
-				free( var->latchedString );
+				Z_Free( var->latchedString );
 			}
 			if ( var->resetString ) {
-				free( var->resetString );
+				Z_Free( var->resetString );
 			}
 			memset( var, 0, sizeof( var ) );
 			continue;

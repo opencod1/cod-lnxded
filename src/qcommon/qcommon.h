@@ -820,6 +820,7 @@ int MSG_ReadShort( msg_t *msg );
 int MSG_ReadLong( msg_t *msg );
 void Hunk_FreeTempMemory( void *buf );
 void Z_FreeInternal( void *block );
+#define Z_Free  Z_FreeInternal
 #ifndef GAMEDLL
 void Com_SkipRestOfLine( char **data_p );
 #endif

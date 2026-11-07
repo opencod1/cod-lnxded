@@ -355,9 +355,9 @@ void    Cmd_RemoveCommand( const char *cmd_name ) {
 		if ( !strcmp( cmd_name, cmd->name ) ) {
 			*back = cmd->next;
 			if ( cmd->name ) {
-				free( cmd->name );
+				Z_Free( cmd->name );
 			}
-			free( cmd );
+			Z_Free( cmd );
 			return;
 		}
 		back = &cmd->next;
@@ -370,8 +370,8 @@ void    Cmd_Shutdown( void ) {
 	while ( cmd_functions ) {
 		cmd = cmd_functions;
 		cmd_functions = cmd_functions->next;
-		free( cmd->name );
-		free( cmd );
+		Z_Free( cmd->name );
+		Z_Free( cmd );
 	}
 }
 

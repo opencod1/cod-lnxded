@@ -548,7 +548,7 @@ void Com_PushEvent( sysEvent_t *event ) {
 			Com_Printf( "WARNING: Com_PushEvent overflow\n" );
 		}
 		if ( ev->evPtr ) {
-			free( ev->evPtr );
+			Z_Free( ev->evPtr );
 		}
 		com_pushedEventsTail++;
 	} else {
@@ -629,19 +629,19 @@ int Com_EventLoop( void ) {
 			break;
 		case SE_CONSOLE:
 			Cbuf_AddText( (char *)ev.evPtr );
-			free( ev.evPtr );
+			Z_Free( ev.evPtr );
 			Cbuf_AddText( "\n" );
 			break;
 		case SE_PACKET:
 			evFrom = *(netadr_t *)ev.evPtr;
 			buf.cursize = ev.evPtrLength - sizeof( evFrom );
 			if ( (unsigned int)buf.cursize > (unsigned int)buf.maxsize ) {
-				free( ev.evPtr );
+				Z_Free( ev.evPtr );
 				Com_Printf( "Com_EventLoop: oversize packet\n" );
 				continue;
 			}
 			memcpy( buf.data, (byte *)( (netadr_t *)ev.evPtr + 1 ), buf.cursize );
-			free( ev.evPtr );
+			Z_Free( ev.evPtr );
 			if ( com_sv_running->integer ) {
 				Com_RunAndTimeServerPacket( &evFrom, &buf );
 			} else {

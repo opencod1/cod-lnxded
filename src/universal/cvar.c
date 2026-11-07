@@ -70,18 +70,18 @@ void Cvar_Shutdown( void ) {
 	for ( i = 0 ; i < sizeof( cvar_hashTable ) / sizeof( cvar_hashTable[0] ) ; i++ ) {
 		for ( var = cvar_hashTable[i] ; var ; var = var->hashNext ) {
 			if ( var->latchedString ) {
-				free( var->latchedString );
+				Z_Free( var->latchedString );
 				var->latchedString = NULL;
 			}
 			if ( var->string ) {
-				free( var->string );
+				Z_Free( var->string );
 				var->string = NULL;
 			}
 			if ( var->resetString ) {
-				free( var->resetString );
+				Z_Free( var->resetString );
 				var->resetString = NULL;
 			}
-			free( var->name );
+			Z_Free( var->name );
 			var->name = NULL;
 		}
 	}
@@ -107,7 +107,7 @@ cvar_t *Cvar_Get( const char *var_name, const char *var_value, int flags ) {
 			 && !( flags & ( CVAR_USER_CREATED | CVAR_UNSAFE ) )
 			 && ( var_value[0] || ( flags & CVAR_CHEAT ) ) ) {
 			var->flags &= ~( CVAR_USER_CREATED | CVAR_UNSAFE );
-			free( var->resetString );
+			Z_Free( var->resetString );
 			var->resetString = CopyStringInternal( var_value );
 			cvar_modifiedFlags |= flags;
 		}
@@ -115,7 +115,7 @@ cvar_t *Cvar_Get( const char *var_name, const char *var_value, int flags ) {
 		var->flags |= flags;
 
 		if ( !var->resetString[0] ) {
-			free( var->resetString );
+			Z_Free( var->resetString );
 			var->resetString = CopyStringInternal( var_value );
 		} else if ( var_value[0] && strcmp( var->resetString, var_value ) ) {
 			Com_DPrintf( "Warning: cvar \"%s\" given initial values: \"%s\" and \"%s\"\n",
@@ -128,7 +128,7 @@ cvar_t *Cvar_Get( const char *var_name, const char *var_value, int flags ) {
 			s = var->latchedString;
 			var->latchedString = NULL;
 			Cvar_Set2( var_name, s, qtrue );
-			free( s );
+			Z_Free( s );
 		}
 
 		return var;
@@ -200,7 +200,7 @@ cvar_t *Cvar_Set2( const char *var_name, const char *value, qboolean force ) {
 
 	if ( !strcmp( value, var->string ) ) {
 		if ( ( var->flags & CVAR_LATCH ) && var->latchedString ) {
-			free( var->latchedString );
+			Z_Free( var->latchedString );
 			var->latchedString = NULL;
 		}
 		return var;
@@ -229,7 +229,7 @@ cvar_t *Cvar_Set2( const char *var_name, const char *value, qboolean force ) {
 				if ( !strcmp( value, var->latchedString ) ) {
 					return var;
 				}
-				free( var->latchedString );
+				Z_Free( var->latchedString );
 			} else {
 				if ( !strcmp( value, var->string ) ) {
 					return var;
@@ -243,7 +243,7 @@ cvar_t *Cvar_Set2( const char *var_name, const char *value, qboolean force ) {
 		}
 	} else {
 		if ( var->latchedString ) {
-			free( var->latchedString );
+			Z_Free( var->latchedString );
 			var->latchedString = NULL;
 		}
 	}
@@ -255,7 +255,7 @@ cvar_t *Cvar_Set2( const char *var_name, const char *value, qboolean force ) {
 	var->modified = qtrue;
 	var->modificationCount++;
 
-	free( var->string );
+	Z_Free( var->string );
 
 	var->string = CopyStringInternal( value );
 	var->value = atof( var->string );

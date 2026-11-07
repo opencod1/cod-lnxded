@@ -31,7 +31,7 @@ void SV_SetConfigstring( unsigned int index, const char *val ) {
 		return;
 	}
 
-	free( sv.configstrings[index] );
+	Z_Free( sv.configstrings[index] );
 	sv.configstrings[index] = CopyStringInternal( val );
 
 	if ( sv.state == SS_GAME || sv.restarting ) {
@@ -295,12 +295,12 @@ void SV_SetExpectedHunkUsage( const char *mapname ) {
 			token = Com_Parse( &parse );
 			if ( token && token[0] ) {
 				Cvar_Set( "com_expectedhunkusage", token );
-				free( buf );
+				Z_Free( buf );
 				return;
 			}
 		}
 
-		free( buf );
+		Z_Free( buf );
 	}
 	Cvar_Set( "com_expectedhunkusage", "-1" );
 }
@@ -310,7 +310,7 @@ void SV_ClearServer( void ) {
 
 	for ( i = 0 ; i < MAX_CONFIGSTRINGS ; i++ ) {
 		if ( sv.configstrings[i] ) {
-			Z_FreeInternal( sv.configstrings[i] );
+			Z_Free( sv.configstrings[i] );
 		}
 	}
 
@@ -344,23 +344,23 @@ void SV_InitArchivedSnapshot( void ) {
 
 static void SV_FreeArchivedSnapshot( void ) {
 	if ( svs.cachedSnapshotFrames ) {
-		free( svs.cachedSnapshotFrames );
+		Z_Free( svs.cachedSnapshotFrames );
 		svs.cachedSnapshotFrames = NULL;
 	}
 	if ( svs.cachedSnapshotEntities ) {
-		free( svs.cachedSnapshotEntities );
+		Z_Free( svs.cachedSnapshotEntities );
 		svs.cachedSnapshotEntities = NULL;
 	}
 	if ( svs.archivedSnapshotFrames ) {
-		free( svs.archivedSnapshotFrames );
+		Z_Free( svs.archivedSnapshotFrames );
 		svs.archivedSnapshotFrames = NULL;
 	}
 	if ( svs.archivedSnapshotBuffer ) {
-		free( svs.archivedSnapshotBuffer );
+		Z_Free( svs.archivedSnapshotBuffer );
 		svs.archivedSnapshotBuffer = NULL;
 	}
 	if ( svs.cachedSnapshotClients ) {
-		free( svs.cachedSnapshotClients );
+		Z_Free( svs.cachedSnapshotClients );
 		svs.cachedSnapshotClients = NULL;
 	}
 }

@@ -996,7 +996,7 @@ void Com_UnloadSoundAliases( int source ) {
 
 	if ( snd_aliasTable[source] ) {
 		if ( source != SND_LOCALE_INGAME || !snd_aliasTable[SND_LOCALE_LOCALIZED] ) {
-			free( snd_aliasTable[source] );
+			Z_Free( snd_aliasTable[source] );
 		}
 		snd_aliasTable[source]      = NULL;
 		snd_aliasTableCount[source] = 0;

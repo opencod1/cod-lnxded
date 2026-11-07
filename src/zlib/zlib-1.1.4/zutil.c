@@ -205,8 +205,9 @@ extern voidp  calloc OF((uInt items, uInt size));
 extern void   free   OF((voidpf ptr));
 #endif
 
-/* id's one change to zlib: its allocator, as retail has it */
+/* id's change to zlib: its allocator and free, as retail has them */
 extern void *Z_MallocInternal (int size);
+extern void Z_FreeInternal (void *block);
 
 voidpf zcalloc (opaque, items, size)
     voidpf opaque;
@@ -220,7 +221,7 @@ void  zcfree (opaque, ptr)
     voidpf opaque;
     voidpf ptr;
 {
-    free(ptr);
+    Z_FreeInternal(ptr);
     if (opaque) return; /* make compiler happy */
 }
 

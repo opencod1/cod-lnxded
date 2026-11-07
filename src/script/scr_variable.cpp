@@ -174,11 +174,7 @@ void Scr_DumpScriptThreads( void ) {
 	float                       threadVarUsage;
 	float                       endonUsage;
 
-	threadInfo = (scrThreadInfo_t *)malloc( sizeof( scrThreadInfo_t ) * VARIABLELIST_SIZE );
-	if ( !threadInfo ) {
-		Sys_OutOfMemoryError();
-	}
-	Com_Memset( threadInfo, 0, sizeof( scrThreadInfo_t ) * VARIABLELIST_SIZE );
+	threadInfo = (scrThreadInfo_t *)Z_MallocInternal( sizeof( scrThreadInfo_t ) * VARIABLELIST_SIZE );
 
 	numThreads = 0;
 	nextInfo = threadInfo;
@@ -237,7 +233,7 @@ void Scr_DumpScriptThreads( void ) {
 			Scr_PrintPrevCodePos( pInfo->callStack[j], 0 );
 		}
 	}
-	free( threadInfo );
+	Z_Free( threadInfo );
 
 	Com_Printf( "********************************\n" );
 	for ( i = 0; i < scrVarPub_classNum; i++ ) {

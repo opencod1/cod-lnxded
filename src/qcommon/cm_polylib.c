@@ -49,7 +49,7 @@ void FreeWinding( winding_t *w ) {
 	}
 	w->numpoints = WINDING_FREED;
 	c_active_windings--;
-	free( w );
+	Z_Free( w );
 }
 
 void RemoveColinearPoints( winding_t *w ) {

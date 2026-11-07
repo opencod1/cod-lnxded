@@ -1285,7 +1285,7 @@ static pack_t *FS_LoadZipFile( char *zipfile, const char *basename ) {
 	pack->checksum = Com_BlockChecksum( fs_headerLongs, 4 * fs_numHeaderLongs );
 	pack->pure_checksum = FS_LittleLong( Com_BlockChecksumKey( fs_headerLongs, 4 * fs_numHeaderLongs, FS_LittleLong( fs_checksumFeed ) ) );
 
-	free( fs_headerLongs );
+	Z_Free( fs_headerLongs );
 
 	pack->buildBuffer = buildBuffer;
 	return pack;
@@ -1477,9 +1477,9 @@ void FS_FreeFileList( char **list ) {
 	}
 
 	for ( i = 0 ; list[i] ; i++ ) {
-		free( list[i] );
+		Z_Free( list[i] );
 	}
-	free( list );
+	Z_Free( list );
 }
 
 int FS_GetFileList( const char *path, const char *extension, char *listbuf, int bufsize ) {
@@ -1577,7 +1577,7 @@ void FS_SortFileList( char **filelist, int numfiles ) {
 	}
 
 	Com_Memcpy( filelist, sortedlist, numfiles * sizeof( *filelist ) );
-	free( sortedlist );
+	Z_Free( sortedlist );
 }
 
 void FS_DisplayPath( qboolean showAll ) {
@@ -2038,13 +2038,13 @@ static void FS_ShutdownSearchPaths( searchpath_t *paths ) {
 
 		if ( p->pack ) {
 			unzClose( p->pack->handle );
-			free( p->pack->buildBuffer );
-			free( p->pack );
+			Z_Free( p->pack->buildBuffer );
+			Z_Free( p->pack );
 		}
 		if ( p->dir ) {
-			free( p->dir );
+			Z_Free( p->dir );
 		}
-		free( p );
+		Z_Free( p );
 	}
 }
 
@@ -2053,8 +2053,8 @@ static void FS_ShutdownFileLists( fs_dirFileList_t *lists ) {
 
 	for ( ; lists ; lists = next ) {
 		next = lists->next;
-		free( lists->buildBuffer );
-		free( lists );
+		Z_Free( lists->buildBuffer );
+		Z_Free( lists );
 	}
 }
 
@@ -2074,7 +2074,7 @@ void FS_ShutdownServerPakNames( void ) {
 
 	for ( i = 0 ; i < fs_numServerPaks ; i++ ) {
 		if ( fs_serverPakNames[i] ) {
-			free( fs_serverPakNames[i] );
+			Z_Free( fs_serverPakNames[i] );
 		}
 		fs_serverPakNames[i] = NULL;
 	}
@@ -2086,7 +2086,7 @@ void FS_ShutdownServerReferencedPaks( void ) {
 
 	for ( i = 0 ; i < fs_numServerReferencedPaks ; i++ ) {
 		if ( fs_serverReferencedPakNames[i] ) {
-			free( fs_serverReferencedPakNames[i] );
+			Z_Free( fs_serverReferencedPakNames[i] );
 		}
 		fs_serverReferencedPakNames[i] = NULL;
 	}

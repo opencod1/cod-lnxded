@@ -119,31 +119,31 @@ void ShutdownOpcodeLookup( void ) {
 
 	for ( i = 0; i < SCR_SOURCEPOS_TABLE_COUNT; i++ ) {
 		if ( scrParser_posTable[i] ) {
-			free( scrParser_posTable[i] );
+			Z_Free( scrParser_posTable[i] );
 			scrParser_posTable[i] = NULL;
 		}
 	}
 
 	if ( scrParser_sourcePosPool ) {
-		free( scrParser_sourcePosPool );
+		Z_Free( scrParser_sourcePosPool );
 		scrParser_sourcePosPool = NULL;
 	}
 
 	if ( scrParser_sourceFiles ) {
 		for ( i = 0; (unsigned int)i < scrParser_sourceFileCount; i++ ) {
-			free( scrParser_sourceFiles[i].name );
+			Z_Free( scrParser_sourceFiles[i].name );
 		}
-		free( scrParser_sourceFiles );
+		Z_Free( scrParser_sourceFiles );
 		scrParser_sourceFiles = NULL;
 	}
 
 	if ( scrParser_savedSource ) {
 		for ( i = 0; i < scrParser_savedSourceCount; i++ ) {
 			if ( scrParser_savedSource[i].source ) {
-				free( scrParser_savedSource[i].source );
+				Z_Free( scrParser_savedSource[i].source );
 			}
 		}
-		free( scrParser_savedSource );
+		Z_Free( scrParser_savedSource );
 		scrParser_savedSourceCount = SCR_SAVEDSOURCE_NONE;
 		scrParser_savedSource      = NULL;
 	}
@@ -171,7 +171,7 @@ void AddOpcodePos( unsigned int sourcePos ) {
 		memset( newTable, 0, scrParser_posCapacity[tableIndex] * sizeof( scrSourcePosRecord_t ) );
 		Com_Memcpy( newTable, scrParser_posTable[tableIndex],
 					scrParser_posCount[tableIndex] * sizeof( scrSourcePosRecord_t ) );
-		free( scrParser_posTable[tableIndex] );
+		Z_Free( scrParser_posTable[tableIndex] );
 		scrParser_posTable[tableIndex] = newTable;
 	}
 
@@ -181,7 +181,7 @@ void AddOpcodePos( unsigned int sourcePos ) {
 			(int)( scrParser_poolCapacity * sizeof( unsigned int ) ) );
 		Com_Memcpy( newPool, scrParser_sourcePosPool,
 					scrParser_poolCount * sizeof( unsigned int ) );
-		free( scrParser_sourcePosPool );
+		Z_Free( scrParser_sourcePosPool );
 		scrParser_sourcePosPool = newPool;
 	}
 
@@ -297,7 +297,7 @@ static scrSourceFile_t *Scr_GetNewSourceBuffer( void ) {
 			(int)( scrParser_sourceFileCapacity * sizeof( scrSourceFile_t ) ) );
 		Com_Memcpy( newFiles, scrParser_sourceFiles,
 					scrParser_sourceFileCount * sizeof( scrSourceFile_t ) );
-		free( scrParser_sourceFiles );
+		Z_Free( scrParser_sourceFiles );
 		scrParser_sourceFiles = newFiles;
 	}
 
@@ -338,7 +338,7 @@ char *Scr_AddSourceBuffer( const char *filename, const char *codeStart,
 		*dest = '\0';
 
 		if ( scrParser_savedSource[ scrParser_savedSourceCount ].source ) {
-			free( scrParser_savedSource[ scrParser_savedSourceCount ].source );
+			Z_Free( scrParser_savedSource[ scrParser_savedSourceCount ].source );
 		}
 	} else {
 		sourceLen = FS_FOpenFileByMode( filename, &f, FS_READ );
