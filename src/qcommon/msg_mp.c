@@ -1113,9 +1113,9 @@ void MSG_WriteDeltaStruct( msg_t *msg, const byte *from, const byte *to, qboolea
 	}
 
 	lastChanged = 0;
-	for ( i = 0; i < numFields; i++ ) {
-		if ( *(const int *)( from + stateFields[i].offset )
-			 != *(const int *)( to + stateFields[i].offset ) ) {
+	for ( i = 0, field = stateFields; i < numFields; i++, field++ ) {
+		if ( *(const int *)( from + field->offset )
+			 != *(const int *)( to + field->offset ) ) {
 			lastChanged = i + 1;
 		}
 	}

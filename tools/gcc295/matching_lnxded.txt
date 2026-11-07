@@ -429,6 +429,7 @@ qcommon/msg_mp.c:MSG_WriteDeltaKey
 qcommon/msg_mp.c:MSG_WriteDeltaKeyByte
 qcommon/msg_mp.c:MSG_WriteDeltaKeyFloat
 qcommon/msg_mp.c:MSG_WriteDeltaKeyShort
+qcommon/msg_mp.c:MSG_WriteDeltaStruct
 qcommon/msg_mp.c:MSG_WriteKey
 qcommon/msg_mp.c:MSG_WriteLong
 qcommon/msg_mp.c:MSG_WriteShort

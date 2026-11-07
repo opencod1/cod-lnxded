@@ -1184,6 +1184,10 @@ int      unzGoToFirstFile( unzFile file );
 int      unzGoToNextFile( unzFile file );
 int      unzGetCurrentFileInfoPosition( unzFile file, unsigned long *pos );
 
+static __inline int FS_LittleLong( int l ) {
+	return l;
+}
+
 static pack_t *FS_LoadZipFile( char *zipfile, const char *basename ) {
 	fileInPack_t    *buildBuffer;
 	pack_t          *pack;
@@ -1266,13 +1270,13 @@ static pack_t *FS_LoadZipFile( char *zipfile, const char *basename ) {
 		Q_strlwr( filename_inzip );
 		hash = FS_HashFileName( filename_inzip, pack->hashSize );
 		buildBuffer[i].name = namePtr;
-		strcpy( namePtr, filename_inzip );
+		strcpy( buildBuffer[i].name, filename_inzip );
 		for ( k = strlen( namePtr ) - 1; k >= 0; k-- ) {
 			if ( namePtr[k] == '/' || namePtr[k] == '\\' ) {
 				break;
 			}
 		}
-		buildBuffer[i].basename = namePtr + k + 1;
+		buildBuffer[i].basename = &namePtr[k + 1];
 		namePtr += strlen( filename_inzip ) + 1;
 		// store the file position in the zip
 		unzGetCurrentFileInfoPosition( uf, (unsigned long *) &buildBuffer[i].zipPosition );
@@ -1283,7 +1287,7 @@ static pack_t *FS_LoadZipFile( char *zipfile, const char *basename ) {
 	}
 
 	pack->checksum = Com_BlockChecksum( fs_headerLongs, 4 * fs_numHeaderLongs );
-	pack->pure_checksum = Com_BlockChecksumKey( fs_headerLongs, 4 * fs_numHeaderLongs, fs_checksumFeed );
+	pack->pure_checksum = FS_LittleLong( Com_BlockChecksumKey( fs_headerLongs, 4 * fs_numHeaderLongs, FS_LittleLong( fs_checksumFeed ) ) );
 
 	free( fs_headerLongs );
 
