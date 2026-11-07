@@ -818,10 +818,8 @@ const char *FS_ReferencedPakPureChecksums( void ) {
 
 	for ( nFlags = 2 ; nFlags >= 0 ; nFlags-- ) {
 		if ( nFlags == 0 ) {
-			l = strlen( fs_referencedPakPureChecksums );
-			*( fs_referencedPakPureChecksums + l + 1 ) = '\0';
-			l = strlen( fs_referencedPakPureChecksums );
-			*( fs_referencedPakPureChecksums + l + 2 ) = '\0';
+			fs_referencedPakPureChecksums[strlen( fs_referencedPakPureChecksums ) + 1] = '\0';
+			fs_referencedPakPureChecksums[strlen( fs_referencedPakPureChecksums ) + 2] = '\0';
 			fs_referencedPakPureChecksums[strlen( fs_referencedPakPureChecksums )] = '@';
 			fs_referencedPakPureChecksums[strlen( fs_referencedPakPureChecksums )] = ' ';
 		}

@@ -296,6 +296,7 @@ static int Com_SoundAliasLoadSpec( const char *sourceName, const char *value ) {
 	unsigned int sourceLen;
 	char *cursor;
 	char *match;
+	char *s;
 
 	sourceLen = strlen( sourceName );
 	spec[SND_ALIAS_LOADSPEC_MAX] = '\0';
@@ -306,36 +307,35 @@ static int Com_SoundAliasLoadSpec( const char *sourceName, const char *value ) {
 				   snd_currentFile, SND_ALIAS_LOADSPEC_MAX );
 	}
 
-	_strlwr( spec );
+	for ( s = spec; *s; s++ ) {
+		*s = tolower( *s );
+	}
 	cursor = spec;
 
 	if ( spec[0] == '!' ) {
 		do {
 			cursor++;
-			if ( *cursor > ' ' ) {
-				break;
-			}
-		} while ( *cursor );
+		} while ( *cursor <= ' ' && *cursor );
 
-		if ( !strcmp( cursor, sourceName ) ) {
+		if ( !strcmp( cursor, sourceName ) || !strcmp( cursor, "all_mp" ) ) {
 			return 0;
 		}
-		return strcmp( cursor, "all_mp" ) != 0;
+		return 1;
 	}
 
-	match = strstr( spec, sourceName );
 	for ( ;; ) {
+		match = strstr( cursor, sourceName );
 		if ( !match ) {
-			return strcmp( cursor, "all_mp" ) == 0;
+			if ( !strcmp( cursor, "all_mp" ) ) {
+				return 1;
+			}
+			return 0;
 		}
 		if ( ( match == spec || *( match - 1 ) <= ' ' ) && match[sourceLen] <= ' ' ) {
-			break;
+			return 1;
 		}
 		cursor = match + 1;
-		match = strstr( cursor, sourceName );
 	}
-
-	return 1;
 }
 
 static void Com_SoundAliasMasterSlave( const char *value, snd_aliasBuild_t *node ) {

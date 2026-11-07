@@ -245,16 +245,7 @@ void Cmd_TokenizeString2( const char *text_in, int max_tokens ) {
 			return;
 		}
 		if ( !--max_tokens ) {
-			if ( !*text ) {
-				return;
-			}
-			cmd_argv[cmd_argc] = textOut;
-			cmd_argc++;
-			while ( *text ) {
-				*textOut++ = *text++;
-			}
-			*textOut = 0;
-			return;
+			break;
 		}
 
 		while ( 1 ) {
@@ -317,6 +308,16 @@ void Cmd_TokenizeString2( const char *text_in, int max_tokens ) {
 			text++;
 		}
 	}
+
+	if ( !*text ) {
+		return;
+	}
+	cmd_argv[cmd_argc] = textOut;
+	cmd_argc++;
+	while ( *text ) {
+		*textOut++ = *text++;
+	}
+	*textOut = 0;
 }
 
 void Cmd_TokenizeString( const char *text_in ) {

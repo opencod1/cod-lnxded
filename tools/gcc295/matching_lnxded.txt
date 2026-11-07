@@ -285,6 +285,7 @@ qcommon/cmd.c:Cmd_List_f
 qcommon/cmd.c:Cmd_RemoveCommand
 qcommon/cmd.c:Cmd_Shutdown
 qcommon/cmd.c:Cmd_TokenizeString
+qcommon/cmd.c:Cmd_TokenizeString2
 qcommon/cmd.c:Cmd_Vstr_f
 qcommon/cmd.c:Cmd_Wait_f
 qcommon/common.c:Com_AddStartupCommands
@@ -383,6 +384,7 @@ qcommon/files.c:FS_PureServerSetReferencedPaks
 qcommon/files.c:FS_Read2
 qcommon/files.c:FS_ReferencedPakChecksums
 qcommon/files.c:FS_ReferencedPakNames
+qcommon/files.c:FS_ReferencedPakPureChecksums
 qcommon/files.c:FS_RemoveCommands
 qcommon/files.c:FS_SV_FOpenFileRead
 qcommon/files.c:FS_SV_FOpenFileWrite
@@ -1210,6 +1212,7 @@ universal/com_sndalias.c:Com_PickSoundAlias
 universal/com_sndalias.c:Com_SoundAliasChannelForName
 universal/com_sndalias.c:Com_SoundAliasChecksum
 universal/com_sndalias.c:Com_SoundAliasIndex
+universal/com_sndalias.c:Com_SoundAliasLoadSpec
 universal/com_sndalias.c:Com_SoundAliasString
 universal/com_sndalias.c:Com_StringEdReferenceExists
 universal/com_sndalias.c:Com_UnloadSoundAliases
