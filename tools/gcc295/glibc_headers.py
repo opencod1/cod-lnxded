@@ -188,6 +188,12 @@ def main():
       break;
     }
 """ + t[b:]
+    # Retail's C++ files still get the tolower macro, which glibc turned off for C++ on 1999-05-24.
+    h = os.path.join(OUT, "ctype.h")
+    c = open(h, encoding="latin1").read()
+    old = "#if __GNUC__ >= 2 && defined __OPTIMIZE__ && !defined __cplusplus\n# define __tobody"
+    assert old in c, "ctype.h: __tobody guard not found"
+    open(h, "w", encoding="latin1", newline="\n").write(c.replace(old, "#if __GNUC__ >= 2 && defined __OPTIMIZE__\n# define __tobody"))
     open(s2, "w", encoding="latin1", newline="\n").write(t)
 
     # generated headers

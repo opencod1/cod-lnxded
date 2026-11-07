@@ -465,6 +465,7 @@ qcommon/net_chan_mp.c:NET_CompareAdr
 qcommon/net_chan_mp.c:NET_CompareBaseAdr
 qcommon/net_chan_mp.c:NET_GetLoopPacket
 qcommon/net_chan_mp.c:NET_IsLocalAddress
+qcommon/net_chan_mp.c:NET_OutOfBandPrint
 qcommon/net_chan_mp.c:NET_SendLoopPacket
 qcommon/net_chan_mp.c:NET_SendPacket
 qcommon/net_chan_mp.c:NET_StringToAdr

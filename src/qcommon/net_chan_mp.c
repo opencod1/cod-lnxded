@@ -41,6 +41,8 @@ loopback_t loopbacks[2];
 
 char net_string[64];
 
+void SV_Netchan_AddOOBProfilePacket( int iSize );
+
 extern byte svs[];
 #define SV_OOB_PROF_OFFSET  45184
 #define SV_OOB_PROF()       ( (netProfileInfo_t **)&svs[SV_OOB_PROF_OFFSET] )
@@ -595,13 +597,7 @@ void NET_OutOfBandPrint( netsrc_t sock, netadr_t adr, const char *format, ... ) 
 	NET_SendPacket( sock, length, string, adr );
 
 	if ( sock == NS_SERVER ) {
-		if ( net_profile->integer ) {
-			NetProf_PrepProfiling( SV_OOB_PROF() );
-			NetProf_AddPacket( &( *SV_OOB_PROF() )->send, length, qfalse );
-		}
-	} else if ( net_profile->integer ) {
-		NetProf_PrepProfiling( &clc.pProf );
-		NetProf_AddPacket( &clc.pProf->send, length, qfalse );
+		SV_Netchan_AddOOBProfilePacket( length );
 	}
 }
 
@@ -626,13 +622,7 @@ void NET_OutOfBandData( netsrc_t sock, netadr_t adr, int len, const void *data )
 	NET_SendPacket( sock, mbuf.cursize, mbuf.data, adr );
 
 	if ( sock == NS_SERVER ) {
-		if ( net_profile->integer ) {
-			NetProf_PrepProfiling( SV_OOB_PROF() );
-			NetProf_AddPacket( &( *SV_OOB_PROF() )->send, mbuf.cursize, qfalse );
-		}
-	} else if ( net_profile->integer ) {
-		NetProf_PrepProfiling( &clc.pProf );
-		NetProf_AddPacket( &clc.pProf->send, mbuf.cursize, qfalse );
+		SV_Netchan_AddOOBProfilePacket( mbuf.cursize );
 	}
 }
 

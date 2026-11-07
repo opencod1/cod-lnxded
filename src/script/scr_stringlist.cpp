@@ -1,25 +1,6 @@
 #include "scr_local.h"
 #include <malloc.h>
 
-#if __GNUC__ == 2
-#define I_tolower( c ) \
-	( __extension__ ( { \
-		int __res; \
-		if ( sizeof( c ) > 1 ) { \
-			if ( __builtin_constant_p( c ) ) { \
-				int __c = ( c ); \
-				__res = __c < -128 || __c > 255 ? __c : __ctype_tolower[__c]; \
-			} else { \
-				__res = tolower( c ); \
-			} \
-		} else { \
-			__res = __ctype_tolower[(int)( c )]; \
-		} \
-		__res; } ) )
-#else
-#define I_tolower( c ) tolower( c )
-#endif
-
 scrStringHashSlot_t     scrStringHashSlots[SCR_STRING_HASH_SLOT_COUNT];
 
 scrStringHashSlot_t    *scrString_freedHashSlot;
@@ -146,7 +127,7 @@ unsigned short SL_FindLowercaseString( const char *text ) {
 	lowercase = (char *)_alloca( size );
 
 	for ( i = (int)size - 1; i >= 0; i-- ) {
-		lowercase[i] = (char)I_tolower( text[i] );
+		lowercase[i] = (char)tolower( text[i] );
 	}
 
 	return SL_FindStringOfLen( lowercase, size );
@@ -294,7 +275,7 @@ unsigned short SL_GetLowercaseStringOfLen( const char *text, unsigned char user,
 
 	lowercase = (char *)_alloca( size );
 	for ( i = (int)size - 1; i >= 0; i-- ) {
-		lowercase[i] = (char)I_tolower( text[i] );
+		lowercase[i] = (char)tolower( text[i] );
 	}
 
 	return SL_GetStringOfLen( lowercase, user, size, type );
@@ -468,7 +449,7 @@ void CreateCanonicalFilename( char *dest, const char *source, int maxLength ) {
 			if ( (unsigned char)ch < ' ' ) {
 				goto next;
 			}
-			*dest++ = (char)I_tolower( ch );
+			*dest++ = (char)tolower( ch );
 			maxLength--;
 			if ( maxLength == 0 ) {
 				Com_Error( ERR_DROP,
