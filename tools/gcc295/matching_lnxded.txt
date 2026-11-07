@@ -195,6 +195,8 @@ qcommon/cm_polylib.c:AllocWinding
 qcommon/cm_polylib.c:BaseWindingForPlane
 qcommon/cm_polylib.c:CheckWinding
 qcommon/cm_polylib.c:ChopWinding
+qcommon/cm_polylib.c:ChopWindingInPlace
+qcommon/cm_polylib.c:ClipWindingEpsilon
 qcommon/cm_polylib.c:CopyWinding
 qcommon/cm_polylib.c:FreeWinding
 qcommon/cm_polylib.c:RemoveColinearPoints

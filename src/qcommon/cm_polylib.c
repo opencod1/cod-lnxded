@@ -244,8 +244,8 @@ void ClipWindingEpsilon( const winding_t *in, const vec3_t normal, vec_t dist,
 	counts[0] = counts[1] = counts[2] = 0;
 
 	for ( i = 0; i < in->numpoints; i++ ) {
-		dot = ( vec_t )( ( ( double )in->p[i][2] * normal[2] + ( double )in->p[i][0] * normal[0] )
-						 + ( double )normal[1] * in->p[i][1] - dist );
+		dot = DotProduct( in->p[i], normal );
+		dot -= dist;
 		dists[i] = dot;
 		if ( dot > epsilon ) {
 			sides[i] = SIDE_FRONT;
@@ -345,8 +345,8 @@ void ChopWindingInPlace( winding_t **inout, const vec3_t normal, vec_t dist,
 	counts[0] = counts[1] = counts[2] = 0;
 
 	for ( i = 0; i < in->numpoints; i++ ) {
-		dot = ( vec_t )( ( ( double )in->p[i][2] * normal[2] + ( double )in->p[i][0] * normal[0] )
-						 + ( double )normal[1] * in->p[i][1] - dist );
+		dot = DotProduct( in->p[i], normal );
+		dot -= dist;
 		dists[i] = dot;
 		if ( dot > epsilon ) {
 			sides[i] = SIDE_FRONT;
