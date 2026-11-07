@@ -152,13 +152,14 @@ void SV_GetUserinfo( int index, char *buffer, int bufferSize ) {
 	Q_strncpyz( buffer, svs.clients[index].userinfo, bufferSize );
 }
 
+gentity_t *SV_GentityNum( int num );
+
 void SV_CreateBaseline( void ) {
 	gentity_t   *svent;
-	svEntity_t     *base;
 	int entnum;
 
 	for ( entnum = 1 ; entnum < sv.num_entities ; entnum++ ) {
-		svent = (gentity_t *)( (byte *)sv.gentities + entnum * sv.gentitySize );
+		svent = SV_GentityNum( entnum );
 
 		if ( !svent->r.linked ) {
 			continue;
@@ -166,12 +167,11 @@ void SV_CreateBaseline( void ) {
 
 		svent->s.number = entnum;
 
-		base = &sv.svEntities[entnum];
-		base->baseline = svent->s;
-		base->baselineSvFlags = svent->r.svFlags;
-		base->baselineSingleClient = svent->r.singleClient;
-		VectorCopy( svent->r.absmin, base->baselineAbsmin );
-		VectorCopy( svent->r.absmax, base->baselineAbsmax );
+		sv.svEntities[entnum].baseline = svent->s;
+		sv.svEntities[entnum].baselineSvFlags = svent->r.svFlags;
+		sv.svEntities[entnum].baselineSingleClient = svent->r.singleClient;
+		VectorCopy( svent->r.absmin, sv.svEntities[entnum].baselineAbsmin );
+		VectorCopy( svent->r.absmax, sv.svEntities[entnum].baselineAbsmax );
 	}
 }
 

@@ -258,6 +258,7 @@ qcommon/cm_world.c:CM_ClipSightTraceToEntities_r
 qcommon/cm_world.c:CM_GetPlaneNum
 qcommon/cm_world.c:CM_PointSightTraceToEntities
 qcommon/cm_world.c:CM_PointSightTraceToEntities_r
+qcommon/cm_world.c:CM_PointTraceStaticModels
 qcommon/cm_world.c:CM_PointTraceStaticModels_r
 qcommon/cm_world.c:CM_PointTraceToEntities
 qcommon/cm_world.c:CM_PointTraceToEntities_r
@@ -935,6 +936,7 @@ server_mp/sv_game_mp.c:SV_inPVS
 server_mp/sv_game_mp.c:SV_inPVSIgnorePortals
 server_mp/sv_init_mp.c:SV_BoundMaxClients
 server_mp/sv_init_mp.c:SV_ClearServer
+server_mp/sv_init_mp.c:SV_CreateBaseline
 server_mp/sv_init_mp.c:SV_EnableArchivedSnapshot
 server_mp/sv_init_mp.c:SV_FinalMessage
 server_mp/sv_init_mp.c:SV_FreeClients

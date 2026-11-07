@@ -359,27 +359,12 @@ void CM_LinkEntity( cmEntityLink_t *ent, const vec3_t absmin,
 void CM_LinkStaticModel( cmStaticModelLink_t *link ) {
 	int contents;
 	worldSector_t *sector;
+	worldSector_t *next;
 	int axis;
 	float dist;
 	float sectorMins[2], sectorMaxs[2];
-	int isBig;
 
-	do {
-		if ( link->linkMaxs[2] - link->linkMins[2] < 64.0f ) {
-			isBig = 0;
-			break;
-		}
-		if ( link->linkMaxs[1] - link->linkMins[1] < 32.0f ) {
-			isBig = 0;
-			break;
-		}
-		if ( link->linkMaxs[0] - link->linkMins[0] < 32.0f ) {
-			isBig = 0;
-			break;
-		}
-		isBig = 1;
-	} while ( 0 );
-	link->isBig = isBig;
+	link->isBig = 0;
 
 	contents = XModelGetContents( link->model );
 
@@ -400,20 +385,18 @@ void CM_LinkStaticModel( cmStaticModelLink_t *link ) {
 
 		if ( dist < link->linkMins[axis] ) {
 			sectorMins[axis] = dist;
-			if ( sector->children[0] == &sv_listHeadNull ) {
-				break;
-			}
-			sector = sector->children[0];
+			next = sector->children[0];
 		} else {
 			if ( !( dist > link->linkMaxs[axis] ) ) {
 				break;
 			}
 			sectorMaxs[axis] = dist;
-			if ( sector->children[1] == &sv_listHeadNull ) {
-				break;
-			}
-			sector = sector->children[1];
+			next = sector->children[1];
 		}
+		if ( next == &sv_listHeadNull ) {
+			break;
+		}
+		sector = next;
 	}
 
 	link->next = sector->staticModels;
@@ -603,9 +586,9 @@ static void CM_PointTraceStaticModels_r( pointStaticModelWork_t *work,
 
 void CM_PointTraceStaticModels( trace_t *results, const vec3_t start,
 								const vec3_t end, int contentmask ) {
-	vec3_t delta; pointStaticModelWork_t work; unsigned int *clear; int i;
+	pointStaticModelWork_t work; vec3_t delta;
 
-	clear=(unsigned int *)&work.trace; for(i=0;i<sizeof(work.trace)/sizeof(*clear);i++)clear[i]=0;
+	memset( &work.trace, 0, sizeof( work.trace ) );
 	work.trace.fraction = results->fraction;
 	work.contentmask = contentmask;
 	VectorCopy( start, work.start );
