@@ -899,6 +899,7 @@ server_mp/sv_net_chan_mp.c:SV_Netchan_TransmitNextFragment
 server_mp/sv_net_chan_mp.c:SV_Netchan_UpdateProfileStats
 server_mp/sv_snapshot_mp.c:SV_AddCachedEntitiesVisibleFromPoint
 server_mp/sv_snapshot_mp.c:SV_AddEntitiesVisibleFromPoint
+server_mp/sv_snapshot_mp.c:SV_ArchiveSnapshot
 server_mp/sv_snapshot_mp.c:SV_BuildClientSnapshot
 server_mp/sv_snapshot_mp.c:SV_GetArchivedClientInfo
 server_mp/sv_snapshot_mp.c:SV_GetCachedSnapshot

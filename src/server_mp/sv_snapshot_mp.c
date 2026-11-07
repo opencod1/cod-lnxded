@@ -1477,22 +1477,23 @@ static void SV_ArchiveSelfTest( int frameNum ) {
 #endif /* SV_ARCHIVE_SELFTEST */
 
 void SV_ArchiveSnapshot( void ) {
-	msg_t msg;
-	cachedSnapshot_t    *cache;
-	cachedSnapshot_t    *candidate;
-	archivedSnapshot_t  *archived;
-	cachedClient_t      *cc;
-	archivedEntity_t    *ae;
 	archivedEntity_t localEnt;
+	playerState_t ps;
+	msg_t msg;
+	byte buf[SV_ARCHIVE_MSG_BYTES];
+	int e;
+	client_t            *cl;
+	cachedSnapshot_t    *cache;
+	cachedClient_t      *cc;
+	int maxclients, numCached;
+	int i;
+	int clientIndex, cachedIndex, cachedNum;
+	int oldestFrame, staleBefore;
+	int offset, room;
+	archivedSnapshot_t  *archived;
+	archivedEntity_t    *ae;
 	gentity_t           *ent;
 	svEntity_t          *svEnt;
-	client_t            *cl;
-	playerState_t ps;
-	int clientIndex, cachedIndex, cachedNum;
-	int maxclients, numCached;
-	int frameIndex, oldestFrame, staleBefore;
-	int i, len, offset, room;
-	byte buf[SV_ARCHIVE_MSG_BYTES];
 
 	if ( sv.state == SS_DEAD ) {
 		return;
@@ -1509,25 +1510,26 @@ void SV_ArchiveSnapshot( void ) {
 	}
 	staleBefore = svs.nextArchivedSnapshotFrames - sv_fps->integer;
 
-	cache = NULL;
-	for ( frameIndex = svs.nextCachedSnapshotFrames - 1
-		; frameIndex >= oldestFrame
-		; frameIndex-- ) {
-		candidate = &SVS_CACHED_FRAMES[ frameIndex % SV_NUM_CACHED_SNAPSHOT_FRAMES ];
-		if ( candidate->archivedFrame >= staleBefore && !candidate->usesDelta ) {
-			cache = candidate;
+	for ( i = svs.nextCachedSnapshotFrames - 1
+		; i >= oldestFrame
+		; i-- ) {
+		cache = &SVS_CACHED_FRAMES[ i % SV_NUM_CACHED_SNAPSHOT_FRAMES ];
+		if ( cache->archivedFrame < staleBefore ) {
+			continue;
+		}
+		if ( cache->usesDelta ) {
+			continue;
+		}
+		if ( cache->first_entity
+			 < svs.nextCachedSnapshotEntities - SV_NUM_CACHED_SNAPSHOT_ENTITIES ) {
 			break;
 		}
-	}
-
-	if ( cache
-		 && cache->first_entity
-			>= svs.nextCachedSnapshotEntities - SV_NUM_CACHED_SNAPSHOT_ENTITIES
-		 && cache->first_client
-			>= svs.nextCachedSnapshotClients - SV_NUM_CACHED_SNAPSHOT_CLIENTS ) {
-#pragma inline_depth(0)
+		if ( cache->first_client
+			 < svs.nextCachedSnapshotClients - SV_NUM_CACHED_SNAPSHOT_CLIENTS ) {
+			break;
+		}
+		/* Delta path */
 		MSG_WriteBit0( &msg );
-#pragma inline_depth()
 		MSG_WriteLong( &msg, cache->archivedFrame );
 		MSG_WriteLong( &msg, svs.time );
 
@@ -1556,14 +1558,12 @@ void SV_ArchiveSnapshot( void ) {
 				MSG_WriteDeltaClient( &msg, cc->cs,
 									  (const byte *)SV_GetClientState( clientIndex ),
 									  qtrue );
-				if ( VM_Call( vm, GAME_GET_CLIENT_INFO, clientIndex, &ps ) ) {
+				if ( SV_GetFollowPlayerState( clientIndex, &ps ) ) {
 					MSG_WriteBit1( &msg );
 					MSG_WriteDeltaPlayerstate( &msg, (const byte *)&cc->ps,
 											   (const byte *)&ps );
 				} else {
-#pragma inline_depth(0)
 					MSG_WriteBit0( &msg );
-#pragma inline_depth()
 				}
 				cachedIndex++;
 				clientIndex++;
@@ -1574,13 +1574,11 @@ void SV_ArchiveSnapshot( void ) {
 				MSG_WriteDeltaClient( &msg, NULL,
 									  (const byte *)SV_GetClientState( clientIndex ),
 									  qtrue );
-				if ( VM_Call( vm, GAME_GET_CLIENT_INFO, clientIndex, &ps ) ) {
+				if ( SV_GetFollowPlayerState( clientIndex, &ps ) ) {
 					MSG_WriteBit1( &msg );
 					MSG_WriteDeltaPlayerstate( &msg, NULL, (const byte *)&ps );
 				} else {
-#pragma inline_depth(0)
 					MSG_WriteBit0( &msg );
-#pragma inline_depth()
 				}
 				clientIndex++;
 				continue;
@@ -1592,21 +1590,17 @@ void SV_ArchiveSnapshot( void ) {
 			}
 		}
 
-#pragma inline_depth(0)
 		MSG_WriteBit0( &msg );
-#pragma inline_depth()
 
-		for ( i = 0 ; i < sv.num_entities ; i++ ) {
-			ent = SV_GentityNum( i );
+		for ( e = 0 ; e < sv.num_entities ; e++ ) {
+			ent = SV_GentityNum( e );
 			if ( !ent->r.linked ) {
 				continue;
 			}
 			if ( ent->r.svFlags & SVF_NOCLIENT ) {
 				continue;
 			}
-#pragma inline_depth(0)
 			svEnt = SV_SvEntityForGentity( ent );
-#pragma inline_depth()
 			if ( !( ent->r.svFlags & SVF_ARCHIVE_ALWAYS )
 				 && !svEnt->numClusters ) {
 				continue;
@@ -1621,7 +1615,10 @@ void SV_ArchiveSnapshot( void ) {
 				(const byte *)&SV_SvEntityNum( ent->s.number )->baseline,
 				(const byte *)&localEnt, qtrue );
 		}
-	} else {
+		goto done;
+	}
+
+	{
 		MSG_WriteBit1( &msg );
 		MSG_WriteLong( &msg, svs.time );
 
@@ -1645,7 +1642,7 @@ void SV_ArchiveSnapshot( void ) {
 			memcpy( cc->cs, SV_GetClientState( i ), sizeof( cc->cs ) );
 			MSG_WriteDeltaClient( &msg, NULL, cc->cs, qtrue );
 
-			cc->havePlayerState = VM_Call( vm, GAME_GET_CLIENT_INFO, i, &cc->ps );
+			cc->havePlayerState = (int)SV_GetFollowPlayerState( i, &cc->ps );
 			if ( cc->havePlayerState ) {
 				MSG_WriteBit1( &msg );
 				MSG_WriteDeltaPlayerstate( &msg, NULL, (const byte *)&cc->ps );
@@ -1662,8 +1659,8 @@ void SV_ArchiveSnapshot( void ) {
 
 		MSG_WriteBit0( &msg );
 
-		for ( i = 0 ; i < sv.num_entities ; i++ ) {
-			ent = SV_GentityNum( i );
+		for ( e = 0 ; e < sv.num_entities ; e++ ) {
+			ent = SV_GentityNum( e );
 			if ( !ent->r.linked ) {
 				continue;
 			}
@@ -1700,27 +1697,27 @@ void SV_ArchiveSnapshot( void ) {
 		}
 	}
 
+done:
 	MSG_WriteBits( &msg, ENTITYNUM_NONE, 10 );
-	len = msg.cursize;
 
 	archived = &svs.archivedSnapshotFrames[ svs.nextArchivedSnapshotFrames
 											% SV_NUM_ARCHIVED_SNAPSHOT_FRAMES ];
 	archived->start = svs.nextArchivedSnapshotBuffer;
-	archived->len = len;
+	archived->len = msg.cursize;
 
 	offset = svs.nextArchivedSnapshotBuffer % SV_ARCHIVED_SNAPSHOT_BUFFER_BYTES;
 
-	svs.nextArchivedSnapshotBuffer += len;
+	svs.nextArchivedSnapshotBuffer += msg.cursize;
 	if ( svs.nextArchivedSnapshotBuffer >= SV_SNAPSHOT_COUNTER_LIMIT ) {
 		Com_Error( ERR_FATAL, "\x15svs.nextArchivedSnapshotBuffer wrapped" );
 	}
 
 	room = SV_ARCHIVED_SNAPSHOT_BUFFER_BYTES - offset;
-	if ( len <= room ) {
-		memcpy( svs.archivedSnapshotBuffer + offset, msg.data, (size_t)len );
+	if ( msg.cursize <= room ) {
+		memcpy( svs.archivedSnapshotBuffer + offset, msg.data, (size_t)msg.cursize );
 	} else {
 		memcpy( svs.archivedSnapshotBuffer + offset, msg.data, (size_t)room );
-		memcpy( svs.archivedSnapshotBuffer, msg.data + room, (size_t)( len - room ) );
+		memcpy( svs.archivedSnapshotBuffer, msg.data + room, (size_t)( msg.cursize - room ) );
 	}
 
 	svs.nextArchivedSnapshotFrames++;
