@@ -142,12 +142,12 @@ botlib/l_script_mp.c:StripDoubleQuotes
 botlib/l_script_mp.c:StripSingleQuotes
 null/null_client.c:CL_AddDebugLine
 null/null_client.c:CL_AddDebugString
+null/null_client.c:CL_CDDialog
 null/null_client.c:CL_CDKeyValidate
 null/null_client.c:CL_CharEvent
 null/null_client.c:CL_ConsoleFixPosition
 null/null_client.c:CL_ConsolePrint
 null/null_client.c:CL_Disconnect
-null/null_client.c:CL_FlushDebugData
 null/null_client.c:CL_ForwardCommandToServer
 null/null_client.c:CL_Frame
 null/null_client.c:CL_GameCommand
@@ -309,6 +309,7 @@ qcommon/common.c:Com_Crash_f
 qcommon/common.c:Com_DPrintf
 qcommon/common.c:Com_EndRedirect
 qcommon/common.c:Com_Error
+qcommon/common.c:Com_ErrorCleanup
 qcommon/common.c:Com_Error_f
 qcommon/common.c:Com_EventLoop
 qcommon/common.c:Com_ForceSafeMode
@@ -340,6 +341,7 @@ qcommon/common.c:Com_SafeServerDObjFree
 qcommon/common.c:Com_SaveCvarsToBuffer
 qcommon/common.c:Com_ServerDObjCreate
 qcommon/common.c:Com_SetErrorMessage
+qcommon/common.c:Com_Shutdown
 qcommon/common.c:Com_ShutdownDObj
 qcommon/common.c:Com_StartupVariable
 qcommon/common.c:Com_WriteConfigToFile

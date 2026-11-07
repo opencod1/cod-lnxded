@@ -165,3 +165,6 @@ qboolean CL_GameCommand( void ) {
 qboolean UI_GameCommand( void ) {
 	return qfalse;
 }
+
+void CL_CDDialog( void ) {
+}

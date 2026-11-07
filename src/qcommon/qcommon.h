@@ -759,6 +759,7 @@ void CL_ShutdownCGame( void );
 void CL_ShutdownUI( void );
 void CL_ShutdownRef( void );
 void CL_StartHunkUsers( void );
+void CL_CDDialog( void );
 void CL_ConsolePrint( int channel, const char *txt, int msgtime, int width );
 void CL_ConsoleFixPosition( void );
 void CL_PacketEvent( netadr_t from, msg_t *msg );

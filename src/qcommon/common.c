@@ -199,25 +199,8 @@ void QDECL Com_DPrintf( const char *fmt, ... ) {
 void Com_Shutdown( const char *finalmsg ) {
 	CL_Disconnect( qtrue );
 	CL_ShutdownCGame();
-	CL_ShutdownUI();
-
-	if ( re_ShutdownPtr ) {
-		re_ShutdownPtr( 0 );
-	}
-
-	cls_loadingPlaque = 0;
-	cls_rendererStarted = 0;
-
 	SV_Shutdown( finalmsg );
-	CL_ShutdownCGame();
-	CL_ShutdownUI();
-	SV_ShutdownGameProgs();
-#ifndef DEDICATED
-	CIN_CloseAllVideos();
-#endif
-
-	Hunk_ClearToStart();
-	VM_Clear();
+	Hunk_Clear();
 	CL_StartHunkUsers();
 }
 
@@ -230,9 +213,6 @@ void Com_ErrorCleanup( void ) {
 		com_errorEntered = qfalse;
 	} else if ( com_errorCode == ERR_DROP || com_errorCode == ERR_DISCONNECT ) {
 		Com_Printf( "********************\nERROR: %s\n********************\n", com_errorMessage );
-		if ( com_errorCode == ERR_DROP && ( !com_dedicated || !com_dedicated->integer ) ) {
-			CL_ConsoleFixPosition();
-		}
 		Com_Shutdown( com_errorMessage );
 		com_errorEntered = qfalse;
 		if ( com_errorCode == ERR_DROP && Cvar_Get( "r_vc_compile", "0", 0 )->integer == 2 ) {
@@ -242,7 +222,7 @@ void Com_ErrorCleanup( void ) {
 		Com_Shutdown( "EXE_SERVERDIDNTHAVECD" );
 		if ( com_cl_running && com_cl_running->integer ) {
 			com_errorEntered = qfalse;
-			cls_cddialog = 1;
+			CL_CDDialog();
 		} else {
 			Com_Printf( "Server didn't have CD\n" );
 		}
