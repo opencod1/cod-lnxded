@@ -79,8 +79,8 @@ extern float *MatrixTransposeTransformVector( float *worldPoint, float *matrix,
 extern void DObjGetBounds( int dobj, float *mins, float *maxs );
 extern char DObjTraceParts( svDObjTrace_t *trace, int dobj, float *start,
 							float *end, const byte *partState );
-extern int  DObjTraceModelParts( svDObjTrace_t *trace, int dobj, float *start,
-								 float *end, int contentmask );
+extern int  DObjTraceModelParts( int dobj, float *start, float *end, int contentmask,
+								 svDObjTrace_t *trace );
 extern int  DObjHasContents( int dobj, int contentmask );
 
 extern gentity_t *SV_GentityNum( int num );
@@ -427,8 +427,8 @@ void SV_PointTraceToEntity( pointtrace_t *clip, svEntity_t *entity ) {
 
 		dobjTrace.fraction = clip->trace.fraction;
 		if ( touch->r.svFlags & SVF_USE_MODEL_BOUNDS ) {
-			DObjTraceModelParts( &dobjTrace, (int)obj, localStart, localEnd,
-								 clip->contentmask );
+			DObjTraceModelParts( (int)obj, localStart, localEnd, clip->contentmask,
+								 &dobjTrace );
 		} else {
 			DObjTraceParts( &dobjTrace, (int)obj, localStart, localEnd,
 							clip->dobjTracePartState );

@@ -24,9 +24,9 @@ typedef struct DObjAnimMat_s {
 } DObjAnimMat;
 
 typedef struct XAnimEvalStorage_s {
-    unsigned char evaluatedPartBits[16];
-    unsigned char controlPartBits[16];
-    unsigned char blockedPartBits[16];
+    int evaluatedPartBits[4];
+    int controlPartBits[4];
+    int blockedPartBits[4];
     DObjSkelMat   basePose[1];
 } XAnimEvalStorage;
 
@@ -150,6 +150,17 @@ typedef struct XModelPartsEntry_s {
     void           (*freeData)(struct XModelPartsEntry_s *);
 } XModelPartsEntry;
 
+typedef struct XModelLodInfo_s {
+    int pad[3];
+    unsigned short *surfaceNameTable;
+    int surfs;
+} XModelLodInfo;
+
+typedef struct XModelInfo_s {
+    XModelPartsEntry *parts;
+    XModelLodInfo     lodRecords[3];
+} XModelInfo;
+
 typedef struct XModel_s {
     const char       *name;
     XModelPartsEntry **info;
@@ -195,6 +206,7 @@ extern int ReadQuat( const short *packed, short *out );
 extern int ReadQuat2( const short *packed, short *out );
 extern int __cdecl XModelGetLodForDist( const void *model, float distance );
 extern int __cdecl XModelGetBoneIndex( const XModel *model, unsigned short name );
+extern int __cdecl XModelGetContents( const XModel *model );
 extern int XModelTraceLine( int model, int work, const float *basePose,
                        const float *start, const float *end, int contentmask );
 
@@ -378,12 +390,13 @@ static float *__cdecl DObjQuatMultiplyIntoSecond( float *by, float *q )
   return q;
 }
 
-int __cdecl DObjFindPartIndex( DObj *dobj, unsigned short nameHandle )
+static int __cdecl DObjFindPartIndex( DObj *dobj, unsigned short nameHandle )
 {
     int childIndex;
+    int childCount = dobj->childCount;
     int partBase = 0;
 
-    for ( childIndex = 0; childIndex < (int)dobj->childCount; ++childIndex ) {
+    for ( childIndex = 0; childIndex < childCount; ++childIndex ) {
         XModel *model     = DOBJ_CHILD_MODEL( dobj, childIndex );
         int     localPart = XModelGetBoneIndex( model, nameHandle );
 
@@ -397,11 +410,18 @@ int __cdecl DObjFindPartIndex( DObj *dobj, unsigned short nameHandle )
 extern void *__cdecl _alloca(unsigned int);
 void __cdecl DObjMeldModel_m( DObj *dobj )
 {
-    unsigned char *remap=(unsigned char*)_alloca(2*dobj->partCount+DOBJ_TRACE_REMAP_PREFIX+1);
-    unsigned int         remapOffset;
     int                  partBase;
+    XModel              *model;
+    int                  localPart;
+    int                  numParts;
+    const unsigned short *handles;
+    unsigned char       *remap;
+    unsigned int         remapOffset;
+    unsigned char        remappedRootPart;
     int                  childIndex;
     XModelPartNameTable *names;
+
+    remap = (unsigned char*)_alloca(2*dobj->partCount+DOBJ_TRACE_REMAP_PREFIX+1);
 
     Com_Memset( remap, 0, DOBJ_TRACE_REMAP_PREFIX );
 
@@ -410,19 +430,16 @@ void __cdecl DObjMeldModel_m( DObj *dobj )
 
     childIndex = 1;
     while ( childIndex < (int)dobj->childCount ) {
-        XModel *model = DOBJ_CHILD_MODEL( dobj, childIndex );
+        model = DOBJ_CHILD_MODEL( dobj, childIndex );
 
         if ( dobj->childParentPartIndices[childIndex] == DOBJ_CHILD_PARENT_NONE ) {
-            int localPart;
-            int numParts;
-            unsigned char remappedRootPart;
-
             names    = (*model->info)->data->partNameTableSlot->partNameTable;
+            handles  = names->handles;
             numParts = names->count;
             remappedRootPart = 0;
             for ( localPart = 0; localPart < numParts; ++localPart ) {
-                int target = DObjFindPartIndex( dobj, names->handles[localPart] );
-                int source = localPart + partBase;
+                int target = DObjFindPartIndex( dobj, handles[localPart] );
+                int source = partBase + localPart;
 
                 if ( target != source ) {
                     if ( localPart == 0 ) {
@@ -440,7 +457,7 @@ void __cdecl DObjMeldModel_m( DObj *dobj )
                 Com_Printf( "WARNING: Attempting to meld model, but root part "
                             "'%s' of model '%s' not found in model '%s' or any "
                             "of its descendants\n",
-                            SL_ConvertToString( names->handles[0] ),
+                            SL_ConvertToString( handles[0] ),
                             model->name,
                             DOBJ_CHILD_MODEL( dobj, 0 )->name );
             }
@@ -452,8 +469,9 @@ void __cdecl DObjMeldModel_m( DObj *dobj )
 
     if ( remapOffset > DOBJ_TRACE_REMAP_PREFIX ) {
         remap[remapOffset] = 0;
+        ++remapOffset;
         dobj->tracePartRemapHandle =
-            SL_GetStringOfLen( (const char *)remap, 0, remapOffset + 1,
+            SL_GetStringOfLen( (const char *)remap, 0, remapOffset,
                                DOBJ_TRACE_REMAP_STRING_TYPE );
     } else {
         dobj->tracePartRemapHandle = (unsigned short)dobj_defaultTracePartRemapHandle;
@@ -633,7 +651,7 @@ int DObjSkelAreBonesUpToDate( DObj *dobj, const int *partBits )
 
     for ( i = 0; i < 4; i++ )
     {
-        if ( partBits[i] & ~( (const int *)storage->blockedPartBits )[i] )
+        if ( partBits[i] & ~storage->blockedPartBits[i] )
             return 0;
     }
     return 1;
@@ -1049,9 +1067,9 @@ void __cdecl DObjBindEvalStorage(DObj *dobj, void *storage)
   dobj->evalStorage = storage;
   for ( i = 0; i < 4; i++ )
   {
-    ((unsigned int *)s->evaluatedPartBits)[i] = 0;
-    ((unsigned int *)s->controlPartBits)[i]   = 0;
-    ((unsigned int *)s->blockedPartBits)[i]   = 0;
+    s->evaluatedPartBits[i] = 0;
+    s->controlPartBits[i]   = 0;
+    s->blockedPartBits[i]   = 0;
   }
 }
 
@@ -1103,7 +1121,7 @@ int __cdecl DObjMarkRotTransIndex(DObj *dobj, const unsigned char *partBits, int
   storage = (XAnimEvalStorage *)dobj->evalStorage;
   if ( (((char *)storage->blockedPartBits)[byteI] & mask) != 0 )
     return 0;
-  storage->evaluatedPartBits[byteI] |= (unsigned char)mask;
+  ((unsigned char *)storage->evaluatedPartBits)[byteI] |= (unsigned char)mask;
   return 1;
 }
 
@@ -1119,7 +1137,7 @@ int __cdecl DObjMarkControlRotTransIndex(DObj *dobj, const unsigned char *partBi
   if ( (((char *)storage->blockedPartBits)[byteI] & mask) != 0 )
     return 0;
   ((char *)storage->controlPartBits)[byteI]   |= (char)mask;
-  storage->evaluatedPartBits[byteI] |= (unsigned char)mask;
+  ((unsigned char *)storage->evaluatedPartBits)[byteI] |= (unsigned char)mask;
   return 1;
 }
 
@@ -1132,8 +1150,7 @@ __declspec(noinline) int __cdecl DObjGetNumSurfaces( DObj *dobj, const int *lodI
         int lod = lodIndices[childIndex];
 
         if ( lod >= 0 ) {
-            const char *info  = (const char *)DOBJ_CHILD_MODEL( dobj, childIndex )->info;
-            int         surfs = ( (int *)( info + 20 ) )[5 * lod];
+            int         surfs = ( (const XModelInfo *)DOBJ_CHILD_MODEL( dobj, childIndex )->info )->lodRecords[lod].surfs;
 
             if ( surfs ) {
                 result += *(short *)( *(int *)( surfs + 4 ) + 4 );
@@ -1143,29 +1160,28 @@ __declspec(noinline) int __cdecl DObjGetNumSurfaces( DObj *dobj, const int *lodI
     return result;
 }
 
-int __cdecl DObjGetSurface( int childIndex, DObj *dobj, int surfaceIndex, const int *lodIndices )
+int __cdecl DObjGetSurface( DObj *dobj, int childIndex, int surfaceIndex, const int *lodIndices )
 {
     const char *info     = (const char *)DOBJ_CHILD_MODEL( dobj, childIndex )->info;
     int          lod       = lodIndices[childIndex];
-    int          lodRecord = *(int *)( info + 20 * ( lod + 1 ) );
+    int          lodRecord = ( (const XModelInfo *)info )->lodRecords[lod].surfs;
     int          surfsHdr  = *(int *)( lodRecord + 4 );
     int         *surfaces  = *(int **)( surfsHdr + 8 );
 
     return surfaces[surfaceIndex];
 }
 
-const char *__cdecl DObjGetBoneName_m( int childIndex, int dobj,
-                                       int surfaceIndex, int lodIndices )
+const char *__cdecl DObjGetBoneName_m( DObj *dobj, int childIndex,
+                                       int surfaceIndex, const int *lodIndices )
 {
+    const char    *info = (const char *)DOBJ_CHILD_MODEL( dobj, childIndex )->info;
+    int            lod  = lodIndices[childIndex];
     unsigned short handle;
 
-    handle = *(unsigned short *)
-        ( *(int *)( *(int *)( *(int *)( dobj + 4 * childIndex + 24 ) + 4 )
-                    + 20 * *(int *)( lodIndices + 4 * childIndex ) + 16 )
-          + 2 * surfaceIndex );
+    handle = ( (const XModelInfo *)info )->lodRecords[lod].surfaceNameTable[surfaceIndex];
 
     if ( handle ) {
-        return SL_REFSTRING( handle ) + 4;
+        return SL_ConvertToString( handle );
     }
     return "DEFAULT";
 }
@@ -1256,9 +1272,22 @@ void __cdecl DObjGetSurfaces( unsigned int *partBits, DObj *dobj, DObjSurfaceRef
 int __cdecl DObjGetBoneIndex( DObj *dobj, const char *tagName )
 {
     unsigned short handle = SL_FindLowercaseString( tagName );
+    int            childCount;
+    int            childIndex;
+    int            partBase;
 
-    if ( handle )
-        return DObjFindPartIndex( dobj, handle );
+    if ( handle ) {
+        childCount = dobj->childCount;
+        partBase   = 0;
+        for ( childIndex = 0; childIndex < childCount; ++childIndex ) {
+            XModel *model     = DOBJ_CHILD_MODEL( dobj, childIndex );
+            int     localPart = XModelGetBoneIndex( model, handle );
+
+            if ( localPart >= 0 )
+                return partBase + localPart;
+            partBase += (*model->info)->data->partNameTableSlot->partNameTable->count;
+        }
+    }
     return -1;
 }
 
@@ -1622,7 +1651,7 @@ void __cdecl DObjTraceParts( DObjTrace *trace, DObj *dobj, const float *start,
 
 /* The work record XModelTraceLine fills is a trace_t (q_shared.h). */
 
-void __cdecl DObjTraceModelParts( DObjTrace *trace, DObj *dobj, float *a3, float *a4, int a5 )
+void __cdecl DObjTraceModelParts( DObj *dobj, float *a3, float *a4, int a5, DObjTrace *trace )
 {
   trace_t        work;
   unsigned char *basePose;
@@ -1634,15 +1663,13 @@ void __cdecl DObjTraceModelParts( DObjTrace *trace, DObj *dobj, float *a3, float
   basePose = (unsigned char *)dobj->evalStorage + 48
              + ( dobj->childPartBaseIndices[0] << 6 );
 
-  initialFraction=trace->fraction;
   trace->partName    = 0;
   trace->partGroup   = 0;
   trace->startsolid  = 0;
   trace->allsolid    = 0;
+  work.fraction = trace->fraction;
   work.surfaceFlags = 0;
   VectorClear( work.normal );
-
-  work.fraction=initialFraction;
   for ( i = 0; i < (int)dobj->childCount; i++ )
   {
     partNames = (__int16 *)(*DOBJ_CHILD_MODEL( dobj, i )->info)->data->partNameTableSlot->partNameTable;
@@ -1670,9 +1697,7 @@ int __cdecl DObjHasContents( DObj *dobj, int contentsMask )
     int childIndex;
 
     for ( childIndex = 0; childIndex < (int)dobj->childCount; ++childIndex ) {
-        const char *info = (const char *)DOBJ_CHILD_MODEL( dobj, childIndex )->info;
-
-        if ( contentsMask & *(int *)( info + 72 ) )
+        if ( XModelGetContents( DOBJ_CHILD_MODEL( dobj, childIndex ) ) & contentsMask )
             return 1;
     }
     return 0;

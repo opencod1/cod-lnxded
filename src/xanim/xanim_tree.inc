@@ -907,7 +907,7 @@ int __cdecl XAnimIsLooped_m( const XAnim *sourceTree, int node )
   const XAnimEntry *entry = &sourceTree->entries[node];
 
   if ( entry->childCount )
-    return entry->u.parent.flags & 1;
+    return (unsigned char)( entry->u.parent.flags & 1 );
   return *(const unsigned char *)( ((const int *)entry->u.leafAsset)[1] + 2 );
 }
 
