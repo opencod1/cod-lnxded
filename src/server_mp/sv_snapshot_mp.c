@@ -32,6 +32,8 @@ void Netchan_Transmit( netchan_t *chan, int length, const byte *data );
 void Netchan_TransmitNextFragment( netchan_t *chan );
 
 void SV_Netchan_Encode( client_t *client, byte *data, int length );
+playerState_t *SV_GameClientNum( int clientNum );
+void SV_Netchan_Transmit( client_t *client, byte *data, int length );
 
 void SV_CloseDownload( client_t *cl );
 void SV_WriteDownloadToClient( client_t *cl, msg_t *msg );
@@ -44,11 +46,16 @@ qboolean CM_AreasConnected( int area1, int area2 );
 
 extern cvar_t   *cl_shownet;
 
-static void SV_AddEntToSnapshot( int *eNums, int gEntNum );
+#define MAX_SNAPSHOT_ENTITIES   1024
+typedef struct {
+	int numSnapshotEntities;
+	int snapshotEntities[MAX_SNAPSHOT_ENTITIES];
+} snapshotEntityNumbers_t;
+
+static void SV_AddEntToSnapshot( snapshotEntityNumbers_t *eNums, int gEntNum );
 svEntity_t *SV_SvEntityForGentity( gentity_t *gent );
 cachedSnapshot_t *SV_GetCachedSnapshotInternal( int frameNum );
 cachedSnapshot_t *SV_GetCachedSnapshot( int *frameTime );
-static void SV_UpdateAverageBPS( int numclients );
 void SV_Netchan_TransmitNextFragment( netchan_t *chan );
 
 #ifdef SV_ARCHIVE_SELFTEST
@@ -66,8 +73,6 @@ qboolean SV_GetArchivedClientInfo( int clientNum, int *frameTime, void *clientIn
 
 #define SNAPFLAG_RATE_DELAYED   1
 #define SNAPFLAG_NOT_ACTIVE     2
-
-#define MAX_SNAPSHOT_ENTITIES   1024
 
 #define SVF_NOCLIENT            0x00000001
 #define SVF_BROADCAST           0x00000008
@@ -305,19 +310,16 @@ void SV_UpdateServerCommandsToClient( client_t *client, msg_t *msg ) {
 void SV_UpdateServerCommandsToClient_PreventOverflow( client_t *client, msg_t *msg,
 													  int maxSize ) {
 	int i;
-	int index;
 
 	i = client->reliableAcknowledge;
 	while ( ++i <= client->reliableSequence ) {
-		index = i & ( MAX_RELIABLE_COMMANDS - 1 );
-
-		if ( msg->cursize + (int)strlen( client->reliableCommands[index].command ) + 6 >= maxSize ) {
+		if ( msg->cursize + 6 + (int)strlen( client->reliableCommands[i & ( MAX_RELIABLE_COMMANDS - 1 )].command ) >= maxSize ) {
 			break;
 		}
 
 		MSG_WriteByte( msg, svc_serverCommand );
 		MSG_WriteLong( msg, i );
-		MSG_WriteString( msg, client->reliableCommands[index].command );
+		MSG_WriteString( msg, client->reliableCommands[i & ( MAX_RELIABLE_COMMANDS - 1 )].command );
 	}
 
 	i--;
@@ -342,23 +344,23 @@ void SV_PrintServerCommandsForClient( client_t *client ) {
 	Com_Printf( "----------" );
 }
 
-static void SV_AddEntToSnapshot( int *eNums, int gEntNum ) {
-	if ( eNums[0] == MAX_SNAPSHOT_ENTITIES ) {
+static void SV_AddEntToSnapshot( snapshotEntityNumbers_t *eNums, int gEntNum ) {
+	if ( eNums->numSnapshotEntities == MAX_SNAPSHOT_ENTITIES ) {
 		return;
 	}
-	eNums[eNums[0] + 1] = gEntNum;
-	eNums[0]++;
+	eNums->snapshotEntities[eNums->numSnapshotEntities] = gEntNum;
+	eNums->numSnapshotEntities++;
 }
 
-static void SV_AddArchivedEntToSnapshot( int *eNums, int gEntNum ) {
-	if ( eNums[0] == MAX_SNAPSHOT_ENTITIES ) {
+static void SV_AddArchivedEntToSnapshot( snapshotEntityNumbers_t *eNums, int gEntNum ) {
+	if ( eNums->numSnapshotEntities == MAX_SNAPSHOT_ENTITIES ) {
 		return;
 	}
-	eNums[eNums[0] + 1] = gEntNum;
-	eNums[0]++;
+	eNums->snapshotEntities[eNums->numSnapshotEntities] = gEntNum;
+	eNums->numSnapshotEntities++;
 }
 
-static void SV_AddEntitiesVisibleFromPoint( int leafnum, int clientNum, int *eNums ) {
+static void SV_AddEntitiesVisibleFromPoint( int leafnum, int clientNum, snapshotEntityNumbers_t *eNums ) {
 	int e, i;
 	gentity_t   *ent;
 	svEntity_t     *svEnt;
@@ -454,15 +456,17 @@ int SV_GetClientArchiveTime( int clientNum ) {
 	return VM_Call( vm, GAME_GET_ARCHIVE_TIME, clientNum );
 }
 
-void SV_AddCachedEntitiesVisibleFromPoint( int leafnum, int count, int firstEnt,
-										   int clientNum, int *eNums,
+void SV_AddCachedEntitiesVisibleFromPoint( int count, int firstEnt, int leafnum,
+										   int clientNum, snapshotEntityNumbers_t *eNums,
 										   const playerState_t *ps ) {
 	const archivedEntity_t  *ae;
-	const byte  *bitvector;
 	int leafs[MAX_TOTAL_ENT_LEAFS];
 	int lastLeaf;
-	int area;
 	int i, j, num;
+	int area;
+	const byte  *bitvector;
+	int cluster;
+	int leafArea;
 	int svFlags;
 	int leafCluster;
 
@@ -470,7 +474,8 @@ void SV_AddCachedEntitiesVisibleFromPoint( int leafnum, int count, int firstEnt,
 	if ( area < 0 ) {
 		return;
 	}
-	bitvector = CM_ClusterPVS( CM_LeafCluster( leafnum ) );
+	cluster = CM_LeafCluster( leafnum );
+	bitvector = CM_ClusterPVS( cluster );
 
 	for ( i = 0 ; i < count ; i++ ) {
 		ae = &SVS_CACHED_ENTITIES[ ( firstEnt + i )
@@ -501,7 +506,8 @@ void SV_AddCachedEntitiesVisibleFromPoint( int leafnum, int count, int firstEnt,
 		}
 
 		for ( j = 0 ; j < num ; j++ ) {
-			if ( CM_AreasConnected( area, CM_LeafArea( leafs[j] ) ) ) {
+			leafArea = CM_LeafArea( leafs[j] );
+			if ( CM_AreasConnected( area, leafArea ) ) {
 				break;
 			}
 		}
@@ -541,9 +547,10 @@ cachedSnapshot_t *SV_GetCachedSnapshotInternal( int frameNum ) {
 	cachedSnapshot_t    *base;
 	const cachedClient_t    *oldcc;
 	cachedClient_t      *cc;
+	archivedEntity_t    *entity;
 	int oldestFrame, frameIndex;
 	int baseFrame;
-	int number, cachedNum, cachedIndex;
+	int number, cachedIndex, cachedNum;
 	int offset, room;
 	byte buf[SV_ARCHIVE_MSG_BYTES];
 
@@ -566,12 +573,14 @@ cachedSnapshot_t *SV_GetCachedSnapshotInternal( int frameNum ) {
 			continue;
 		}
 		if ( cache->first_entity
-			 >= svs.nextCachedSnapshotEntities - SV_NUM_CACHED_SNAPSHOT_ENTITIES
-			 && cache->first_client
-				>= svs.nextCachedSnapshotClients - SV_NUM_CACHED_SNAPSHOT_CLIENTS ) {
-			return cache;
+			 < svs.nextCachedSnapshotEntities - SV_NUM_CACHED_SNAPSHOT_ENTITIES ) {
+			break;
 		}
-		break;
+		if ( cache->first_client
+			 < svs.nextCachedSnapshotClients - SV_NUM_CACHED_SNAPSHOT_CLIENTS ) {
+			break;
+		}
+		return cache;
 	}
 
 	MSG_Init( &msg, buf, SV_ARCHIVE_MSG_BYTES );
@@ -685,10 +694,11 @@ cachedSnapshot_t *SV_GetCachedSnapshotInternal( int frameNum ) {
 				Com_Error( ERR_DROP, "\x15SV_GetCachedSnapshot: end of message" );
 			}
 
+			entity = &SVS_CACHED_ENTITIES[ svs.nextCachedSnapshotEntities
+										   % SV_NUM_CACHED_SNAPSHOT_ENTITIES ];
 			MSG_ReadDeltaArchivedEntity( &msg,
 				(const byte *)&SV_SvEntityNum( number )->baseline,
-				(byte *)&SVS_CACHED_ENTITIES[ svs.nextCachedSnapshotEntities
-											  % SV_NUM_CACHED_SNAPSHOT_ENTITIES ],
+				(byte *)entity,
 				number );
 
 			svs.nextCachedSnapshotEntities++;
@@ -696,6 +706,10 @@ cachedSnapshot_t *SV_GetCachedSnapshotInternal( int frameNum ) {
 				Com_Error( ERR_FATAL, "\x15svs.nextCachedSnapshotEntities wrapped" );
 			}
 			cache->num_entities++;
+		}
+		svs.nextCachedSnapshotFrames++;
+		if ( svs.nextCachedSnapshotFrames >= SV_SNAPSHOT_COUNTER_LIMIT ) {
+			Com_Error( ERR_FATAL, "\x15svs.nextCachedSnapshotFrames wrapped" );
 		}
 	} else {
 		cache = &SVS_CACHED_FRAMES[ svs.nextCachedSnapshotFrames
@@ -734,10 +748,11 @@ cachedSnapshot_t *SV_GetCachedSnapshotInternal( int frameNum ) {
 				Com_Error( ERR_DROP, "\x15SV_GetCachedSnapshot: end of message" );
 			}
 
+			entity = &SVS_CACHED_ENTITIES[ svs.nextCachedSnapshotEntities
+										   % SV_NUM_CACHED_SNAPSHOT_ENTITIES ];
 			MSG_ReadDeltaArchivedEntity( &msg,
 				(const byte *)&SV_SvEntityNum( number )->baseline,
-				(byte *)&SVS_CACHED_ENTITIES[ svs.nextCachedSnapshotEntities
-											  % SV_NUM_CACHED_SNAPSHOT_ENTITIES ],
+				(byte *)entity,
 				number );
 
 			svs.nextCachedSnapshotEntities++;
@@ -746,11 +761,10 @@ cachedSnapshot_t *SV_GetCachedSnapshotInternal( int frameNum ) {
 			}
 			cache->num_entities++;
 		}
-	}
-
-	svs.nextCachedSnapshotFrames++;
-	if ( svs.nextCachedSnapshotFrames >= SV_SNAPSHOT_COUNTER_LIMIT ) {
-		Com_Error( ERR_FATAL, "\x15svs.nextCachedSnapshotFrames wrapped" );
+		svs.nextCachedSnapshotFrames++;
+		if ( svs.nextCachedSnapshotFrames >= SV_SNAPSHOT_COUNTER_LIMIT ) {
+			Com_Error( ERR_FATAL, "\x15svs.nextCachedSnapshotFrames wrapped" );
+		}
 	}
 
 	return cache;
@@ -775,7 +789,7 @@ cachedSnapshot_t *SV_GetCachedSnapshot( int *frameTime ) {
 	}
 	if ( frameNum < 0 ) {
 		frameNum = 0;
-		*frameTime = ( svs.nextArchivedSnapshotFrames - frameNum ) * 1000 / sv_fps->integer;
+		*frameTime = svs.nextArchivedSnapshotFrames * 1000 / sv_fps->integer;
 	}
 
 	for ( ; frameNum < svs.nextArchivedSnapshotFrames ; frameNum++ ) {
@@ -794,7 +808,10 @@ static void *SV_GetFollowPlayerState( int clientNum, void *playerState ) {
 }
 
 static void *SV_GetCurrentClientInfo( int clientNum, void *clientInfo ) {
-	if ( svs.clients[clientNum].state != CS_ACTIVE ) {
+	client_t *cl;
+
+	cl = &svs.clients[clientNum];
+	if ( cl->state != CS_ACTIVE ) {
 		return NULL;
 	}
 	return (void *)VM_Call( vm, GAME_GET_CLIENT_INFO, clientNum, clientInfo );
@@ -813,16 +830,15 @@ qboolean SV_GetArchivedClientInfo( int clientNum, int *frameTime, void *clientIn
 	const cachedSnapshot_t  *cache;
 	const cachedClient_t    *cc;
 	playerState_t   *ps;
-	hudelem_t       *he;
 	int timeDelta;
 	int i;
 
 	cache = SV_GetCachedSnapshot( frameTime );
 	if ( !cache ) {
-		if ( *frameTime <= 0 && svs.clients[clientNum].state == CS_ACTIVE ) {
-			return (qboolean)VM_Call( vm, GAME_GET_CLIENT_INFO, clientNum, clientInfo );
+		if ( *frameTime > 0 ) {
+			return qfalse;
 		}
-		return qfalse;
+		return (qboolean)SV_GetCurrentClientInfo( clientNum, clientInfo );
 	}
 
 #ifdef SV_ARCHIVE_SELFTEST
@@ -830,7 +846,10 @@ qboolean SV_GetArchivedClientInfo( int clientNum, int *frameTime, void *clientIn
 #endif
 	timeDelta = svs.time - cache->time;
 
-	for ( i = 0 ; i < cache->num_clients ; i++ ) {
+	for ( i = 0 ; ; i++ ) {
+		if ( i >= cache->num_clients ) {
+			return qfalse;
+		}
 		cc = &SVS_CACHED_CLIENTS[ ( cache->first_client + i )
 								  % SV_NUM_CACHED_SNAPSHOT_CLIENTS ];
 		if ( *(const int *)cc->cs != clientNum ) {
@@ -839,53 +858,54 @@ qboolean SV_GetArchivedClientInfo( int clientNum, int *frameTime, void *clientIn
 		if ( !cc->havePlayerState ) {
 			return qfalse;
 		}
-		ps = (playerState_t *)clientInfo;
-		*ps = cc->ps;
-
-		if ( ps->commandTime ) {
-			ps->commandTime += timeDelta;
-		}
-		if ( ps->pm_time ) {
-			ps->pm_time += timeDelta;
-		}
-		if ( ps->iFoliageSoundTime ) {
-			ps->iFoliageSoundTime += timeDelta;
-		}
-		if ( ps->jumpTime ) {
-			ps->jumpTime += timeDelta;
-		}
-		if ( ps->viewHeightLerpTime ) {
-			ps->viewHeightLerpTime += timeDelta;
-		}
-		if ( ps->shellshockTime ) {
-			ps->shellshockTime += timeDelta;
-		}
-
-		/* Only the ARCHIVAL hud array is rebased, not the current one. */
-		for ( i = 0 ; i < SV_PS_HUD_ELEMS ; i++ ) {
-			he = &ps->hud.archival[i];
-			if ( he->timerValue ) {
-				he->timerValue += timeDelta;
-			}
-			if ( he->fadeStartTime ) {
-				he->fadeStartTime += timeDelta;
-			}
-			if ( he->scaleStartTime ) {
-				he->scaleStartTime += timeDelta;
-			}
-			if ( he->moveStartTime ) {
-				he->moveStartTime += timeDelta;
-			}
-		}
-
-		ps->deltaTime += timeDelta;
-		return qtrue;
+		break;
 	}
-	return qfalse;
+
+	ps = (playerState_t *)clientInfo;
+	*ps = cc->ps;
+
+	if ( ps->commandTime ) {
+		ps->commandTime += timeDelta;
+	}
+	if ( ps->pm_time ) {
+		ps->pm_time += timeDelta;
+	}
+	if ( ps->iFoliageSoundTime ) {
+		ps->iFoliageSoundTime += timeDelta;
+	}
+	if ( ps->jumpTime ) {
+		ps->jumpTime += timeDelta;
+	}
+	if ( ps->viewHeightLerpTime ) {
+		ps->viewHeightLerpTime += timeDelta;
+	}
+	if ( ps->shellshockTime ) {
+		ps->shellshockTime += timeDelta;
+	}
+
+	/* Only the ARCHIVAL hud array is rebased, not the current one. */
+	for ( i = 0 ; i < sizeof( ps->hud.archival ) / sizeof( ps->hud.archival[0] ) ; i++ ) {
+		if ( ps->hud.archival[i].timerValue ) {
+			ps->hud.archival[i].timerValue += timeDelta;
+		}
+		if ( ps->hud.archival[i].fadeStartTime ) {
+			ps->hud.archival[i].fadeStartTime += timeDelta;
+		}
+		if ( ps->hud.archival[i].scaleStartTime ) {
+			ps->hud.archival[i].scaleStartTime += timeDelta;
+		}
+		if ( ps->hud.archival[i].moveStartTime ) {
+			ps->hud.archival[i].moveStartTime += timeDelta;
+		}
+	}
+
+	ps->deltaTime += timeDelta;
+	return qtrue;
 }
 
 static void SV_BuildClientSnapshot( client_t *cl ) {
 	clientSnapshot_t    *frame;
+	int i;
 	const cachedSnapshot_t  *cache;
 	const cachedClient_t    *cc;
 	const archivedEntity_t  *ae;
@@ -893,13 +913,11 @@ static void SV_BuildClientSnapshot( client_t *cl ) {
 	playerState_t       *ps;
 	svSnapshotClient_t  *snapClient;
 	int clientNum;
-	int viewEnt;
 	int frameTime;
 	int timeDelta;
-	int i;
 	int leafnum;
 	vec3_t org;
-	int eNums[MAX_SNAPSHOT_ENTITIES + 1];
+	snapshotEntityNumbers_t eNums;
 
 	frame = &cl->frames[cl->netchan.outgoingSequence & PACKET_MASK];
 	frame->num_entities = 0;
@@ -919,8 +937,8 @@ static void SV_BuildClientSnapshot( client_t *cl ) {
 		return;
 	}
 
+	eNums.numSnapshotEntities = 0;
 	clientNum = (int)( cl - svs.clients );
-	eNums[0] = 0;
 
 	frameTime = SV_GetClientArchiveTime( clientNum );
 	cache = SV_GetCachedSnapshot( &frameTime );
@@ -932,11 +950,11 @@ static void SV_BuildClientSnapshot( client_t *cl ) {
 		timeDelta = 0;
 	}
 
-	ps = (playerState_t *)( (byte *)sv.gameClients + clientNum * sv.gameClientSize );
+	ps = SV_GameClientNum( clientNum );
 	frame->ps = *ps;
 
-	viewEnt = frame->ps.clientNum;
-	if ( viewEnt < 0 || viewEnt >= MAX_GENTITIES ) {
+	clientNum = frame->ps.clientNum;
+	if ( clientNum < 0 || clientNum >= MAX_GENTITIES ) {
 		Com_Error( ERR_DROP, "\x15SV_BuildClientSnapshot: bad gEnt" );
 	}
 
@@ -948,11 +966,11 @@ static void SV_BuildClientSnapshot( client_t *cl ) {
 	leafnum = CM_PointLeafnum( org );
 
 	if ( !cache ) {
-		SV_AddEntitiesVisibleFromPoint( leafnum, viewEnt, eNums );
+		SV_AddEntitiesVisibleFromPoint( leafnum, clientNum, &eNums );
 
-		for ( i = 0 ; i < eNums[0] ; i++ ) {
+		for ( i = 0 ; i < eNums.numSnapshotEntities ; i++ ) {
 			svs.snapshotEntities[svs.nextSnapshotEntities % svs.numSnapshotEntities] =
-				*(const entityState_t *)SV_GentityNum( eNums[i + 1] );
+				*(const entityState_t *)SV_GentityNum( eNums.snapshotEntities[i] );
 
 			svs.nextSnapshotEntities++;
 			if ( svs.nextSnapshotEntities >= SV_SNAPSHOT_COUNTER_LIMIT ) {
@@ -981,12 +999,12 @@ static void SV_BuildClientSnapshot( client_t *cl ) {
 #ifdef SV_ARCHIVE_SELFTEST
 	sv_archiveCachedBuilds++;
 #endif
-	SV_AddCachedEntitiesVisibleFromPoint( leafnum, cache->num_entities,
-										  cache->first_entity, viewEnt,
-										  eNums, &frame->ps );
+	SV_AddCachedEntitiesVisibleFromPoint( cache->num_entities, cache->first_entity,
+										  leafnum, clientNum,
+										  &eNums, &frame->ps );
 
-	for ( i = 0 ; i < eNums[0] ; i++ ) {
-		ae = &SVS_CACHED_ENTITIES[ ( eNums[i + 1] + cache->first_entity )
+	for ( i = 0 ; i < eNums.numSnapshotEntities ; i++ ) {
+		ae = &SVS_CACHED_ENTITIES[ ( cache->first_entity + eNums.snapshotEntities[i] )
 								   % SV_NUM_CACHED_SNAPSHOT_ENTITIES ];
 
 		es = &svs.snapshotEntities[ svs.nextSnapshotEntities
@@ -1055,8 +1073,7 @@ void SV_SendMessageToClient( msg_t *msg, client_t *client ) {
 	client->frames[client->netchan.outgoingSequence & PACKET_MASK].messageSent = svs.time;
 	client->frames[client->netchan.outgoingSequence & PACKET_MASK].messageAcked = -1;
 
-	SV_Netchan_Encode( client, outBuf + 4, len - 4 );
-	Netchan_Transmit( &client->netchan, len, outBuf );
+	SV_Netchan_Transmit( client, outBuf, len );
 
 	if ( client->netchan.remoteAddress.type == NA_LOOPBACK
 		 || Sys_IsLANAddress( client->netchan.remoteAddress ) ) {
@@ -1753,60 +1770,46 @@ void SV_SendClientMessages( void ) {
 	}
 
 	if ( sv_showAverageBPS->integer && numclients > 0 ) {
-		SV_UpdateAverageBPS( numclients );
-	}
-}
+		float ave = 0, uave = 0;
 
-/* ---- SV_UpdateAverageBPS  no-address ---- */
-static void SV_UpdateAverageBPS( int numclients ) {
-	int i;
-	double total;
-	float utotal;
-	double usum;
-	double ave, uave, comp;
+		for ( i = 0 ; i < MAX_BPS_WINDOW - 1 ; i++ ) {
+			sv.bpsWindow[i] = sv.bpsWindow[i + 1];
+			ave += sv.bpsWindow[i];
 
-	total = 0.0;
-	utotal = 0.0f;
-	usum = 0.0;
+			sv.ubpsWindow[i] = sv.ubpsWindow[i + 1];
+			uave += sv.ubpsWindow[i];
+		}
 
-	for ( i = 0 ; i < MAX_BPS_WINDOW - 1 ; i++ ) {
-		sv.bpsWindow[i] = sv.bpsWindow[i + 1];
-		total += sv.bpsWindow[i];
-		sv.ubpsWindow[i] = sv.ubpsWindow[i + 1];
-		usum += sv.ubpsWindow[i];
-		if ( ( i & 7 ) == 7 || i >= 16 ) {
-			utotal = (float)usum;
-			usum = utotal;
+		sv.bpsWindow[MAX_BPS_WINDOW - 1] = sv.bpsTotalBytes;
+		ave += sv.bpsTotalBytes;
+
+		sv.ubpsWindow[MAX_BPS_WINDOW - 1] = sv.ubpsTotalBytes;
+		uave += sv.ubpsTotalBytes;
+
+		if ( sv.bpsTotalBytes >= sv.bpsMaxBytes ) {
+			sv.bpsMaxBytes = sv.bpsTotalBytes;
+		}
+		if ( sv.ubpsTotalBytes >= sv.ubpsMaxBytes ) {
+			sv.ubpsMaxBytes = sv.ubpsTotalBytes;
+		}
+
+		sv.bpsWindowSteps++;
+
+		if ( sv.bpsWindowSteps >= MAX_BPS_WINDOW ) {
+			float comp_ratio;
+
+			sv.bpsWindowSteps = 0;
+
+			ave = ( ave / (float)MAX_BPS_WINDOW );
+			uave = ( uave / (float)MAX_BPS_WINDOW );
+
+			comp_ratio = ( 1 - ave / uave ) * 100.f;
+			sv.ucompAve += comp_ratio;
+			sv.ucompNum++;
+
+			Com_DPrintf( "bpspc(%2.0f) bps(%2.0f) pk(%i) ubps(%2.0f) upk(%i) cr(%2.2f) acr(%2.2f)\n",
+						 ave / (float)numclients, ave, sv.bpsMaxBytes, uave, sv.ubpsMaxBytes,
+						 comp_ratio, sv.ucompAve / sv.ucompNum );
 		}
 	}
-
-	sv.bpsWindow[MAX_BPS_WINDOW - 1] = sv.bpsTotalBytes;
-	total += sv.bpsTotalBytes;
-	sv.ubpsWindow[MAX_BPS_WINDOW - 1] = sv.ubpsTotalBytes;
-	utotal = (float)( (double)utotal + sv.ubpsTotalBytes );
-
-	if ( sv.bpsTotalBytes >= sv.bpsMaxBytes ) {
-		sv.bpsMaxBytes = sv.bpsTotalBytes;
-	}
-	if ( sv.ubpsTotalBytes >= sv.ubpsMaxBytes ) {
-		sv.ubpsMaxBytes = sv.ubpsTotalBytes;
-	}
-
-	sv.bpsWindowSteps++;
-	if ( sv.bpsWindowSteps < MAX_BPS_WINDOW ) {
-		return;
-	}
-	sv.bpsWindowSteps = 0;
-
-	ave = total * ( 1.0f / MAX_BPS_WINDOW );
-	uave = (double)utotal * ( 1.0f / MAX_BPS_WINDOW );
-	comp = ( 1.0 - ave / uave ) * 100.0;
-
-	sv.ucompNum++;
-	sv.ucompAve = (float)( sv.ucompAve + comp );
-
-	Com_DPrintf( "bpspc(%2.0f) bps(%2.0f) pk(%i) ubps(%2.0f) upk(%i) cr(%2.2f) acr(%2.2f)\n",
-				 ave / numclients, ave,
-				 sv.bpsMaxBytes, uave, sv.ubpsMaxBytes,
-				 comp, (double)sv.ucompAve / sv.ucompNum );
 }
