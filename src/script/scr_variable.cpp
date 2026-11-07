@@ -1719,14 +1719,14 @@ static void WriteStack( const VariableStackBuffer *buf ) {
 	WriteCodepos((int)buf->codePos);
 	WriteId(buf->objectId);
 	entry = (const char *)buf + SCR_STACKBUFFER_HEADER;
-	if (!count) return;
-	remaining = count;
-	do {
+	while ( count ) {
 		unsigned char type = (unsigned char)*entry++;
 		VariableUnion value = *(const VariableUnion *)entry;
+
+		count--;
 		entry += sizeof(VariableUnion);
 		DoSaveEntryInternal(type,value);
-	} while (--remaining);
+	}
 }
 
 VariableStackBuffer *ReadStack( void ) {
@@ -1809,6 +1809,8 @@ void DoSaveEntryInternal( unsigned char type, VariableUnion u ) {
 	WriteByte( (char)type );
 
 	switch ( type & VAR_STATUS_TYPE_MASK ) {
+	case VAR_UNDEFINED:
+		break;
 	case VAR_STRING:
 	case VAR_ISTRING:
 		WriteString( u.stringValue );
@@ -1843,23 +1845,20 @@ void DoSaveEntryInternal( unsigned char type, VariableUnion u ) {
 void DoSaveEntry( VariableValue *value, unsigned int name, bool bIntern ) {
 	DoSaveEntryInternal( (unsigned char)value->type, value->u );
 
-	if ( bIntern && name < VAR_NAME_OBJECT_LIMIT ) {
+	if ( !bIntern || name >= VAR_NAME_OBJECT_LIMIT ) {
 		if ( name < VAR_NAME_OBJECT_BASE ) {
-			WriteByte( 2 );
-			WriteString( (unsigned short)name );
+			WriteByte( 0 );
+			WriteShort( (unsigned short)name );
 		} else {
-			WriteByte( 3 );
-			WriteId( (unsigned short)name );
+			WriteByte( 1 );
+			WriteInt( (int)name );
 		}
-		return;
-	}
-
-	if ( name < VAR_NAME_OBJECT_BASE ) {
-		WriteByte( 0 );
-		WriteShort( (unsigned short)name );
+	} else if ( name < VAR_NAME_OBJECT_BASE ) {
+		WriteByte( 2 );
+		WriteString( (unsigned short)name );
 	} else {
-		WriteByte( 1 );
-		WriteInt( (int)name );
+		WriteByte( 3 );
+		WriteId( (unsigned short)name );
 	}
 }
 

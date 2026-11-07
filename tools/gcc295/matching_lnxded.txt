@@ -667,6 +667,8 @@ script/scr_variable.cpp:ClearVariableValue
 script/scr_variable.cpp:CopyArray
 script/scr_variable.cpp:CopyEntity
 script/scr_variable.cpp:DoLoadEntryInternal
+script/scr_variable.cpp:DoSaveEntry
+script/scr_variable.cpp:DoSaveEntryInternal
 script/scr_variable.cpp:DoSaveObjectInfo
 script/scr_variable.cpp:FindArrayVariable
 script/scr_variable.cpp:FindEntityId
