@@ -1,4 +1,4 @@
-"""Install glibc 2.1.3's headers for i686-pc-linux-gnu, as `make install-headers` would.
+"""Install glibc 2.1.1's headers for i686-pc-linux-gnu, as `make install-headers` would.
 
 Retail cod_lnxded needs GLIBC_2.1 and its crt files were built by Red Hat 6.x's egcs-1.1.2,
 so retail was compiled against glibc 2.1.x headers. Their inline functions and macros
@@ -13,7 +13,7 @@ This reproduces glibc's own rules without running its configure/make:
 - the two generated headers (bits/stdio_lim.h, gnu/stubs.h).
 Kernel headers (<linux/...>, <asm/...>) are not part of glibc: zig's are copied in.
 
-Source: glibc-2.1.3.tar.gz (ftp.gnu.org/gnu/glibc/) extracted into toolchain/src/.
+Source: glibc-2.1.1.tar.gz (ftp.gnu.org/gnu/glibc/) extracted into toolchain/src/.
 Output: toolchain/gcc295/i686-pc-linux-gnu/include (searched by default; no -I needed)
 usage: python tools/gcc295/glibc_headers.py
 """
@@ -22,7 +22,7 @@ import re
 import shutil
 
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-SRC = os.path.join(REPO, "toolchain", "src", "glibc-2.1.3")
+SRC = os.path.join(REPO, "toolchain", "src", "glibc-2.1.1")
 # the cross compiler's TOOL_INCLUDE_DIR, searched after gcc's own headers like /usr/include
 OUT = os.path.join(REPO, "toolchain", "gcc295", "i686-pc-linux-gnu", "include")
 
@@ -133,8 +133,9 @@ def main():
     # (Red Hat 6.0 shipped a glibc 2.1.1 snapshot from about then). Drop that mapping.
     s2 = os.path.join(OUT, "bits", "string2.h")
     t = open(s2, encoding="latin1").read()
-    old = """# if defined __GNUC__ \\
-     && (__GNUC__ > 2 || (__GNUC__ == 2 && __GNUC_MINOR__ > 90))
+    old = """/* GCC optimizes memset(s, 0, n) but not bzero(s, n).  */
+#if defined __GNUC__ \\
+    && (__GNUC__ > 2 || (__GNUC__ == 2 && __GNUC_MINOR__ > 90))
 #  define __bzero(s, n) __builtin_memset (s, '\\0', n)
 # endif
 """
@@ -146,48 +147,6 @@ def main():
     b = t.index("# else\n#  define memset(s, c, n)", a)
     c = t.index("# endif\n", b)
     t = t[:a] + "#ifndef _HAVE_STRING_ARCH_memset\n" + t[b + len("# else\n"):c] + t[c + len("# endif\n"):]
-    # The 1999-07-25 "Fix aliasing problems" change made __strcpy_small walk a union pointer. Retail
-    # stores straight through __dest (PS_ExpectTokenType's -0x3fc(%ebp)), but still has that pointer's
-    # pseudo (Scr_ParseGameTypeList's allocation). Reconstructed from the code: the real older
-    # header isn't in this tree, and what the extra pseudo really was is unknown.
-    i = t.index("__strcpy_small (char *__dest,\n\t\t__uint16_t __src0_2")
-    a = t.index("  union {", i)
-    b = t.index("  return __dest;", a)
-    t = t[:a] + """  union { __uint32_t __ui; __uint16_t __usi; unsigned char __uc; } *__u = (void *) __dest;
-  switch ((unsigned int) __srclen)
-    {
-    case 1:
-      *__dest = '\\0';
-      break;
-    case 2:
-      *((__uint16_t *) __dest) = __src0_2;
-      break;
-    case 3:
-      *((__uint16_t *) __dest) = __src0_2;
-      *(__dest + 2) = '\\0';
-      break;
-    case 4:
-      *((__uint32_t *) __dest) = __src0_4;
-      break;
-    case 5:
-      *((__uint32_t *) __dest) = __src0_4;
-      *(__dest + 4) = '\\0';
-      break;
-    case 6:
-      *((__uint32_t *) __dest) = __src0_4;
-      *((__uint16_t *) (__dest + 4)) = __src4_2;
-      break;
-    case 7:
-      *((__uint32_t *) __dest) = __src0_4;
-      *((__uint16_t *) (__dest + 4)) = __src4_2;
-      *(__dest + 6) = '\\0';
-      break;
-    case 8:
-      *((__uint32_t *) __dest) = __src0_4;
-      *((__uint32_t *) (__dest + 4)) = __src4_4;
-      break;
-    }
-""" + t[b:]
     # Retail's C++ files still get the tolower macro, which glibc turned off for C++ on 1999-05-24.
     h = os.path.join(OUT, "ctype.h")
     c = open(h, encoding="latin1").read()

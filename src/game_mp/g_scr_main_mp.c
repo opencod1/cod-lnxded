@@ -4707,7 +4707,7 @@ void Scr_ParseGameTypeList( void ) {
 
 		g_scr_data.gameTypes[count].name = trap_Hunk_AllocLowInternal( strlen( name ) );
 		strcpy( g_scr_data.gameTypes[count].name, name );
-		p = g_scr_data.gameTypes[count].name;
+		p = gameType->name;
 		if ( p ) {
 			while ( *p ) {
 				*p = tolower( *p );
