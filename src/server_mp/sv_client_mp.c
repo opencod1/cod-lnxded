@@ -161,13 +161,11 @@ void SV_AuthorizeIpPacket( netadr_t from ) {
 
 	challenge = atoi( Cmd_Argv( 1 ) );
 
-	i = 0;
-	do {
+	for ( i = 0 ; i < MAX_CHALLENGES ; i++ ) {
 		if ( svs.challenges[i].challenge == challenge ) {
 			break;
 		}
-		i++;
-	} while ( i < MAX_CHALLENGES );
+	}
 	if ( i == MAX_CHALLENGES ) {
 		Com_Printf( "SV_AuthorizeIpPacket: challenge not found\n" );
 		return;
@@ -203,7 +201,7 @@ void SV_AuthorizeIpPacket( netadr_t from ) {
 		if ( !r || !r[0] ) {
 			NET_OutOfBandPrint( NS_SERVER, svs.challenges[i].adr,
 								"error\nEXE_ERR_CDKEY_IN_USE" );
-		} else if ( !Q_stricmpn( r, "CLIENT_UNKNOWN_TO_AUTH", 99999 ) ) {
+		} else if ( !Q_stricmp( r, "CLIENT_UNKNOWN_TO_AUTH" ) ) {
 			NET_OutOfBandPrint( NS_SERVER, svs.challenges[i].adr, "needcdkey" );
 		} else if ( !Q_stricmp( r, "BAD_CDKEY" ) ) {
 			NET_OutOfBandPrint( NS_SERVER, svs.challenges[i].adr, "needcdkey" );
@@ -221,12 +219,12 @@ void SV_AuthorizeIpPacket( netadr_t from ) {
 		return;
 	}
 
-	if ( r && r[0] ) {
-		sprintf( ret, "error\n%s", r );
-		NET_OutOfBandPrint( NS_SERVER, svs.challenges[i].adr, ret );
-	} else {
+	if ( !r || !r[0] ) {
 		NET_OutOfBandPrint( NS_SERVER, svs.challenges[i].adr,
 							"error\nEXE_ERR_BAD_CDKEY" );
+	} else {
+		sprintf( ret, "error\n%s", r );
+		NET_OutOfBandPrint( NS_SERVER, svs.challenges[i].adr, ret );
 	}
 	memset( &svs.challenges[i], 0, sizeof( svs.challenges[i] ) );
 }

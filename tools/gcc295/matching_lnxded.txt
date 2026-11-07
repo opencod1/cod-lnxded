@@ -891,6 +891,7 @@ server_mp/sv_ccmds_mp.c:SV_Status_f
 server_mp/sv_ccmds_mp.c:SV_StringUsage_f
 server_mp/sv_ccmds_mp.c:SV_Systeminfo_f
 server_mp/sv_client_mp.c:SV_AddTestClient
+server_mp/sv_client_mp.c:SV_AuthorizeIpPacket
 server_mp/sv_client_mp.c:SV_BeginDownload_f
 server_mp/sv_client_mp.c:SV_ClientCommand
 server_mp/sv_client_mp.c:SV_ClientEnterWorld
