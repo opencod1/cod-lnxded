@@ -787,8 +787,7 @@ void Scr_FindAnim( const char *treeName, const char *animName, void *animRef )
 	unsigned short  animHandle;
 	int             treeIndex;
 
-	animHandle = SL_GetLowercaseStringOfLen( animName, 0, strlen( animName ) + 1,
-											 SCR_ANIMTREE_NAME_TYPE );
+	animHandle = SL_GetLowercaseString_( animName, 0, SCR_ANIMTREE_NAME_TYPE );
 	Scr_EmitAnimationInternal( (char *)animRef, animHandle,
 							   Scr_UsingTreeInternal( treeName, &treeIndex ), 0 );
 	SL_RemoveRefToString( animHandle );
