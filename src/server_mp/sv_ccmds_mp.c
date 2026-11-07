@@ -300,11 +300,7 @@ void SV_MapRotate_f( void ) {
 			}
 			Cvar_Set( "g_gametype", value );
 
-			token = SV_GetMapRotationToken();
-			continue;
-		}
-
-		if ( !_stricmp( token, "map" ) ) {
+		} else if ( !_stricmp( token, "map" ) ) {
 			value = SV_GetMapRotationToken();
 			if ( !value ) {
 				Com_Printf( "No map specified after 'map' keyword in "
@@ -316,9 +312,9 @@ void SV_MapRotate_f( void ) {
 			Com_Printf( "Setting map: %s.\n", value );
 			Cbuf_ExecuteText( EXEC_NOW, va( "map %s\n", value ) );
 			return;
+		} else {
+			Com_Printf( "Unknown keyword '%s' in sv_mapRotation.\n", token );
 		}
-
-		Com_Printf( "Unknown keyword '%s' in sv_mapRotation.\n", token );
 		token = SV_GetMapRotationToken();
 	}
 }

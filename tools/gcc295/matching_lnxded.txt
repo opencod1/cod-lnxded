@@ -678,6 +678,7 @@ script/scr_variable.cpp:Scr_IsThreadAlive
 script/scr_variable.cpp:Scr_LoadShutdown
 script/scr_variable.cpp:Scr_RemoveClassMap
 script/scr_variable.cpp:Scr_SaveShutdown
+script/scr_variable.cpp:Scr_SetClassMap
 script/scr_variable.cpp:SetEmptyArray
 script/scr_variable.cpp:SetNewVariableValue
 script/scr_variable.cpp:SetThreadNotifyName
@@ -754,6 +755,7 @@ script/scr_vm.cpp:Scr_Shutdown
 script/scr_vm.cpp:Scr_ShutdownSystem
 script/scr_vm.cpp:Scr_TerminalError
 script/scr_vm.cpp:SetEntityFieldValue__FUiiiP13VariableValue
+script/scr_vm.cpp:VM_ArchiveStack
 script/scr_vm.cpp:VM_CancelNotify
 script/scr_vm.cpp:VM_Execute
 script/scr_vm.cpp:VM_TerminateNotifyList
@@ -796,6 +798,7 @@ server_mp/sv_ccmds_mp.c:SV_KickNum_f
 server_mp/sv_ccmds_mp.c:SV_Kick_f
 server_mp/sv_ccmds_mp.c:SV_KillServer_f
 server_mp/sv_ccmds_mp.c:SV_MapRestart_f
+server_mp/sv_ccmds_mp.c:SV_MapRotate_f
 server_mp/sv_ccmds_mp.c:SV_RemoveOperatorCommands
 server_mp/sv_ccmds_mp.c:SV_ScriptUsage_f
 server_mp/sv_ccmds_mp.c:SV_Serverinfo_f
@@ -1135,6 +1138,7 @@ universal/com_sndalias.c:COM_WriteFinalStringEdFile
 universal/com_sndalias.c:Com_FinishBuildingSoundAlias
 universal/com_sndalias.c:Com_GetSubtitleStringEdReference
 universal/com_sndalias.c:Com_LoadSoundAliasField
+universal/com_sndalias.c:Com_PickSoundAlias
 universal/com_sndalias.c:Com_SoundAliasChannelForName
 universal/com_sndalias.c:Com_SoundAliasChecksum
 universal/com_sndalias.c:Com_SoundAliasIndex

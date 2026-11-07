@@ -1033,10 +1033,10 @@ snd_alias_t *Com_PickSoundAlias( const char *name, int source ) {
 	}
 
 	first           = alias;
-	totalWeight     = alias->probability;
 	selected        = alias;
-	maxPickSequence = alias->pickSequence;
+	totalWeight     = selected->probability;
 	count           = 1;
+	maxPickSequence = selected->pickSequence;
 
 	while ( alias != snd_aliasTable[source] ) {
 		alias--;

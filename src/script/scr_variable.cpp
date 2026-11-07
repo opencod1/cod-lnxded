@@ -1151,24 +1151,8 @@ void Scr_SetClassMap( scrClassMapEntry_t *classMap, unsigned int classCount ) {
 	scrVarPub_classNum = classCount;
 
 	for ( i = 0; i < classCount; i++ ) {
-		VariableValueInternal  *node;
-		unsigned short          child;
-
-		child = scrVarIndirections[ GetVariableIndexInternal( scrVarPub_entId, i ) ].id;
-		node  = &scrVarNodes[child];
-		if ( VAR_TYPE( node ) == VAR_UNDEFINED ) {
-			node->status |= VAR_OBJECT;
-			VAR_OBJECTID( node ) = Scr_AllocArray();
-		}
-
-		child = scrVarIndirections[ GetVariableIndexInternal( scrVarPub_classId, i ) ].id;
-		node  = &scrVarNodes[child];
-		if ( VAR_TYPE( node ) == VAR_UNDEFINED ) {
-			node->status |= VAR_OBJECT;
-			VAR_OBJECTID( node ) = Scr_AllocArray();
-		}
-
-		classMap[i].id = VAR_OBJECTID( node );
+		GetArray( GetVariable( scrVarPub_entId, i ) );
+		classMap[i].id = GetArray( GetVariable( scrVarPub_classId, i ) );
 	}
 }
 

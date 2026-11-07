@@ -2089,8 +2089,10 @@ void VM_ArchiveStack( int count, const char *codePos, unsigned short thread,
 	VariableStackBuffer    *buf;
 	unsigned char          *out;
 	VariableValue           value;
+	int size;
 
-	buf = (VariableStackBuffer *)MT_Alloc( SCR_STACK_BUFFER_SIZE( count ), SCR_STACK_MT_TYPE );
+	size = SCR_STACK_BUFFER_SIZE( count );
+	buf = (VariableStackBuffer *)MT_Alloc( size, SCR_STACK_MT_TYPE );
 	buf->thread = thread;
 	AddRefToObject( currentObject );
 	buf->valueCount = (unsigned short)count;
