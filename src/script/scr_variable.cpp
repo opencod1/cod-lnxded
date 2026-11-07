@@ -907,16 +907,19 @@ void SafeRemoveVariable( unsigned short parentId, unsigned int name ) {
 	FreeValueInternal( entry );
 }
 
-void CopyArray( unsigned short sourceId, unsigned short destId ) {
-	Variable *childSlot = &scrVarIndirections[scrVarNodes[sourceId].nextSibling];
-	unsigned short childId = childSlot->id;
+static __inline unsigned short Scr_GetVarId( unsigned int index ) {
+	return scrVarIndirections[index].id;
+}
 
-	while ( childId != sourceId ) {
+void CopyArray( unsigned short sourceId, unsigned short destId ) {
+	unsigned short childId;
+	unsigned short nextId;
+
+	for ( nextId = scrVarNodes[sourceId].nextSibling; ( childId = Scr_GetVarId( nextId ) ) != sourceId; nextId = scrVarNodes[childId].nextSibling ) {
 		VariableValueInternal  *childNode = &scrVarNodes[childId];
-		int                     childType = GetVarType( childId );
-		Variable *destSlot = &scrVarIndirections[GetVariableIndexInternal(destId, GetVariableName(childId))];
-		unsigned short          destChild = destSlot->id;
-		VariableValueInternal  *destNode = &scrVarNodes[destChild];
+		unsigned int            status = childNode->status;
+		int                     childType = status & VAR_STATUS_TYPE_MASK;
+		VariableValueInternal  *destNode = &scrVarNodes[scrVarIndirections[GetVariableIndexInternal( destId, status >> VAR_STATUS_NAME_SHIFT )].id];
 
 		destNode->status |= (unsigned int)childType;
 
@@ -924,17 +927,14 @@ void CopyArray( unsigned short sourceId, unsigned short destId ) {
 			destNode->u = childNode->u;
 			AddRefToValue( childType, childNode->u );
 		} else {
-			if ( GetVarType( VAR_OBJECTID(childNode) ) == VAR_ARRAY ) {
-				VAR_OBJECTID(destNode) = Scr_AllocArray();
-				CopyArray( VAR_OBJECTID(childNode), VAR_OBJECTID(destNode) );
+			if ( VAR_TYPE( &scrVarNodes[VAR_OBJECTID( childNode )] ) == VAR_ARRAY ) {
+				VAR_OBJECTID( destNode ) = Scr_AllocArray();
+				CopyArray( VAR_OBJECTID( childNode ), VAR_OBJECTID( destNode ) );
 			} else {
-				VAR_OBJECTID(destNode) = VAR_OBJECTID(childNode);
-				AddRefToObject( VAR_OBJECTID(childNode) );
+				VAR_OBJECTID( destNode ) = VAR_OBJECTID( childNode );
+				AddRefToObject( VAR_OBJECTID( childNode ) );
 			}
 		}
-
-		childSlot = &scrVarIndirections[childNode->nextSibling];
-		childId = childSlot->id;
 	}
 }
 
@@ -994,7 +994,7 @@ void GetVariableFieldValue( unsigned short id, VariableValue *value ) {
 	switch(type) {
 	case VAR_KEYVALUE:
 		GetEntityFieldValue__FUiiiP13VariableValue(VAR_NAME(node), VAR_KVENTNUM(node), VAR_KVOFFSET(node), value);
-		if (value->type == VAR_OBJECT && GetVarType(value->u.halfword.lo) == VAR_ARRAY) {
+		if (value->type == VAR_OBJECT && VAR_TYPE(&scrVarNodes[value->u.halfword.lo]) == VAR_ARRAY) {
 			unsigned short objectId = value->u.halfword.lo;
 
 			RemoveRefToObject(objectId);

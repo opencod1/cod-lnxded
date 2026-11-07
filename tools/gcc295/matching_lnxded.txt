@@ -656,6 +656,7 @@ script/scr_variable.cpp:ClearObject
 script/scr_variable.cpp:ClearThreadNotifyName
 script/scr_variable.cpp:ClearVariableField
 script/scr_variable.cpp:ClearVariableValue
+script/scr_variable.cpp:CopyArray
 script/scr_variable.cpp:CopyEntity
 script/scr_variable.cpp:DoLoadEntryInternal
 script/scr_variable.cpp:DoSaveObjectInfo
@@ -682,6 +683,7 @@ script/scr_variable.cpp:GetThreadNotifyName
 script/scr_variable.cpp:GetVarType
 script/scr_variable.cpp:GetVariable
 script/scr_variable.cpp:GetVariableField
+script/scr_variable.cpp:GetVariableFieldValue
 script/scr_variable.cpp:GetVariableKeyObject
 script/scr_variable.cpp:GetVariableName
 script/scr_variable.cpp:GetVariableValue
