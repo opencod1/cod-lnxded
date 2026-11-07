@@ -372,9 +372,9 @@ void SV_PointTraceToEntity( pointtrace_t *clip, svEntity_t *entity ) {
 	void *obj;
 	trace_t trace;
 	vec3_t mins, maxs;
+	svDObjTrace_t dobjTrace;
 	vec3_t localStart, localEnd;
 	svOrientation_t orient;
-	svDObjTrace_t dobjTrace;
 
 	entityNum = SV_EntityNumForSvEntity( entity );
 	touch = SV_GentityNum( entityNum );
@@ -394,24 +394,19 @@ void SV_PointTraceToEntity( pointtrace_t *clip, svEntity_t *entity ) {
 		}
 	}
 
-	obj = NULL;
-	if ( clip->useDObj ) {
-		obj = Com_GetServerDObj( touch->s.number );
-	}
-
-	if ( obj && ( touch->r.svFlags & SVF_DOBJ_BOUNDS_MASK ) ) {
+	if ( clip->useDObj && ( obj = Com_GetServerDObj( touch->s.number ) ) && ( touch->r.svFlags & SVF_DOBJ_BOUNDS_MASK ) ) {
 		if ( touch->r.svFlags & SVF_USE_MODEL_BOUNDS ) {
 			if ( !DObjHasContents( (int)obj, clip->contentmask ) ) {
 				return;
 			}
 			VectorCopy( touch->r.currentOrigin, orient.origin );
 			DObjGetBounds( (int)obj, mins, maxs );
-			VectorAdd( mins, orient.origin, mins );
-			VectorAdd( maxs, orient.origin, maxs );
+			VectorAdd( orient.origin, mins, mins );
+			VectorAdd( orient.origin, maxs, maxs );
 		} else {
 			VectorCopy( touch->r.currentOrigin, orient.origin );
-			VectorAdd( sv_defaultEntityClipMins, orient.origin, mins );
-			VectorAdd( sv_defaultEntityClipMaxs, orient.origin, maxs );
+			VectorAdd( orient.origin, sv_defaultEntityClipMins, mins );
+			VectorAdd( orient.origin, sv_defaultEntityClipMaxs, maxs );
 		}
 
 		if ( CM_TraceBox( clip->start, clip->end, mins, maxs,
@@ -445,16 +440,12 @@ void SV_PointTraceToEntity( pointtrace_t *clip, svEntity_t *entity ) {
 		trace.surfaceFlags = dobjTrace.surfaceFlags;
 		trace.partName = dobjTrace.partName;
 		trace.partGroup = dobjTrace.partGroup;
-		trace.allsolid = 0;
 
 		MatrixTransformVector( dobjTrace.normal, (float *)&orient, trace.normal );
 
-		trace.endpos[0] = clip->start[0]
-						  + ( clip->end[0] - clip->start[0] ) * trace.fraction;
-		trace.endpos[1] = clip->start[1]
-						  + ( clip->end[1] - clip->start[1] ) * trace.fraction;
-		trace.endpos[2] = clip->start[2]
-						  + ( clip->end[2] - clip->start[2] ) * trace.fraction;
+		trace.endpos[0] = clip->start[0] + trace.fraction * ( clip->end[0] - clip->start[0] );
+		trace.endpos[1] = clip->start[1] + trace.fraction * ( clip->end[1] - clip->start[1] );
+		trace.endpos[2] = clip->start[2] + trace.fraction * ( clip->end[2] - clip->start[2] );
 	} else {
 		clipHandle = SV_ClipHandleForEntity( touch );
 

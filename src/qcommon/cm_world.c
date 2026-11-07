@@ -576,9 +576,9 @@ static void CM_PointTraceStaticModels_r( pointStaticModelWork_t *work,
 	} else {
 		frac = d1 / ( d1 - d2 );
 		midf = p1f + ( p2f - p1f ) * frac;
-		mid[0] = p1[0] + ( p2[0] - p1[0] ) * frac;
-		mid[1] = p1[1] + ( p2[1] - p1[1] ) * frac;
-		mid[2] = p1[2] + ( p2[2] - p1[2] ) * frac;
+		mid[0] = p1[0] + frac * ( p2[0] - p1[0] );
+		mid[1] = p1[1] + frac * ( p2[1] - p1[1] );
+		mid[2] = p1[2] + frac * ( p2[2] - p1[2] );
 
 		side = ( d1 < 0.0f );
 		CM_PointTraceStaticModels_r( work, node->children[side], p1f, midf,
@@ -676,9 +676,9 @@ static void CM_ClipMoveToEntities_r( moveclip_t *clip, worldSector_t *node,
 			frac = 1.0f;
 		}
 		midf = p1f + ( float )( p2f - p1f ) * frac;
-		mid[0] = p1[0] + ( p2[0] - p1[0] ) * frac;
-		mid[1] = p1[1] + ( p2[1] - p1[1] ) * frac;
-		mid[2] = p1[2] + ( p2[2] - p1[2] ) * frac;
+		mid[0] = p1[0] + frac * ( p2[0] - p1[0] );
+		mid[1] = p1[1] + frac * ( p2[1] - p1[1] );
+		mid[2] = p1[2] + frac * ( p2[2] - p1[2] );
 
 		CM_ClipMoveToEntities_r( clip, node->children[side], p1f, midf,
 								 p1, mid );
@@ -687,9 +687,9 @@ static void CM_ClipMoveToEntities_r( moveclip_t *clip, worldSector_t *node,
 			frac2 = 0.0f;
 		}
 		midf = p1f + ( float )( p2f - p1f ) * frac2;
-		mid[0] = p1[0] + ( p2[0] - p1[0] ) * frac2;
-		mid[1] = p1[1] + ( p2[1] - p1[1] ) * frac2;
-		mid[2] = p1[2] + ( p2[2] - p1[2] ) * frac2;
+		mid[0] = p1[0] + frac2 * ( p2[0] - p1[0] );
+		mid[1] = p1[1] + frac2 * ( p2[1] - p1[1] );
+		mid[2] = p1[2] + frac2 * ( p2[2] - p1[2] );
 
 		CM_ClipMoveToEntities_r( clip, node->children[1 - side], midf, p2f,
 								 mid, p2 );
@@ -762,9 +762,9 @@ static qboolean CM_ClipSightTraceToEntities_r( sightclip_t *clip,
 			frac = 1.0f;
 		}
 		midf = p1f + ( float )( p2f - p1f ) * frac;
-		mid[0] = p1[0] + ( p2[0] - p1[0] ) * frac;
-		mid[1] = p1[1] + ( p2[1] - p1[1] ) * frac;
-		mid[2] = p1[2] + ( p2[2] - p1[2] ) * frac;
+		mid[0] = p1[0] + frac * ( p2[0] - p1[0] );
+		mid[1] = p1[1] + frac * ( p2[1] - p1[1] );
+		mid[2] = p1[2] + frac * ( p2[2] - p1[2] );
 
 		result = CM_ClipSightTraceToEntities_r( clip, node->children[side],
 											   p1f, midf, p1, mid );
@@ -776,9 +776,9 @@ static qboolean CM_ClipSightTraceToEntities_r( sightclip_t *clip,
 			frac2 = 0.0f;
 		}
 		midf = p1f + ( float )( p2f - p1f ) * frac2;
-		mid[0] = p1[0] + ( p2[0] - p1[0] ) * frac2;
-		mid[1] = p1[1] + ( p2[1] - p1[1] ) * frac2;
-		mid[2] = p1[2] + ( p2[2] - p1[2] ) * frac2;
+		mid[0] = p1[0] + frac2 * ( p2[0] - p1[0] );
+		mid[1] = p1[1] + frac2 * ( p2[1] - p1[1] );
+		mid[2] = p1[2] + frac2 * ( p2[2] - p1[2] );
 
 		result = CM_ClipSightTraceToEntities_r( clip, node->children[1 - side],
 											   midf, p2f, mid, p2 );
@@ -828,9 +828,9 @@ static void CM_PointTraceToEntities_r( pointtrace_t *clip, worldSector_t *node,
 	} else {
 		frac = d1 / ( d1 - d2 );
 		midf = p1f + ( p2f - p1f ) * frac;
-		mid[0] = p1[0] + ( p2[0] - p1[0] ) * frac;
-		mid[1] = p1[1] + ( p2[1] - p1[1] ) * frac;
-		mid[2] = p1[2] + ( p2[2] - p1[2] ) * frac;
+		mid[0] = p1[0] + frac * ( p2[0] - p1[0] );
+		mid[1] = p1[1] + frac * ( p2[1] - p1[1] );
+		mid[2] = p1[2] + frac * ( p2[2] - p1[2] );
 
 		side = ( d1 < 0.0f );
 		CM_PointTraceToEntities_r( clip, node->children[side], p1f, midf,
@@ -883,9 +883,9 @@ static qboolean CM_PointSightTraceToEntities_r( sightpointtrace_t *clip,
 	} else {
 		frac = d1 / ( d1 - d2 );
 		midf = p1f + ( p2f - p1f ) * frac;
-		mid[0] = p1[0] + ( p2[0] - p1[0] ) * frac;
-		mid[1] = p1[1] + ( p2[1] - p1[1] ) * frac;
-		mid[2] = p1[2] + ( p2[2] - p1[2] ) * frac;
+		mid[0] = p1[0] + frac * ( p2[0] - p1[0] );
+		mid[1] = p1[1] + frac * ( p2[1] - p1[1] );
+		mid[2] = p1[2] + frac * ( p2[2] - p1[2] );
 
 		side = ( d1 < 0.0f );
 		result = CM_PointSightTraceToEntities_r( clip, node->children[side],
@@ -954,9 +954,9 @@ static qboolean CM_SightTraceStaticModels_r( sightStaticModelWork_t *work,
 	} else {
 		frac = d1 / ( d1 - d2 );
 		midf = p1f + ( p2f - p1f ) * frac;
-		mid[0] = p1[0] + ( p2[0] - p1[0] ) * frac;
-		mid[1] = p1[1] + ( p2[1] - p1[1] ) * frac;
-		mid[2] = p1[2] + ( p2[2] - p1[2] ) * frac;
+		mid[0] = p1[0] + frac * ( p2[0] - p1[0] );
+		mid[1] = p1[1] + frac * ( p2[1] - p1[1] );
+		mid[2] = p1[2] + frac * ( p2[2] - p1[2] );
 
 		side = ( d1 < 0.0f );
 		if ( !CM_SightTraceStaticModels_r( work, node->children[side], p1f,

@@ -235,6 +235,7 @@ qcommon/cm_trace.c:CM_SightTraceThroughPatch
 qcommon/cm_trace.c:CM_TestBoundingBoxInCapsule
 qcommon/cm_trace.c:CM_TestInLeaf
 qcommon/cm_trace.c:CM_TraceBoundingBoxThroughCapsule
+qcommon/cm_trace.c:CM_TraceCapsuleThroughCapsule
 qcommon/cm_trace.c:CM_TraceThroughLeaf
 qcommon/cm_trace.c:CM_TraceThroughPatch
 qcommon/cm_trace.c:CM_TransformedBoxSightTrace
@@ -248,10 +249,15 @@ qcommon/cm_world.c:CM_AreaEntities
 qcommon/cm_world.c:CM_AreaEntities_r
 qcommon/cm_world.c:CM_ClearWorld
 qcommon/cm_world.c:CM_ClipMoveToEntities
+qcommon/cm_world.c:CM_ClipMoveToEntities_r
 qcommon/cm_world.c:CM_ClipSightTraceToEntities
+qcommon/cm_world.c:CM_ClipSightTraceToEntities_r
 qcommon/cm_world.c:CM_GetPlaneNum
 qcommon/cm_world.c:CM_PointSightTraceToEntities
+qcommon/cm_world.c:CM_PointSightTraceToEntities_r
+qcommon/cm_world.c:CM_PointTraceStaticModels_r
 qcommon/cm_world.c:CM_PointTraceToEntities
+qcommon/cm_world.c:CM_PointTraceToEntities_r
 qcommon/cm_world.c:CM_SightTraceStaticModels
 qcommon/cm_world.c:CM_SortNode
 qcommon/cm_world.c:CM_UnlinkEntity

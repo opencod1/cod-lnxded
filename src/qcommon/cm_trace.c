@@ -873,8 +873,8 @@ static qboolean CM_TraceCylinderThroughCylinder( traceWork_t *tw,
 }
 
 void CM_TraceCapsuleThroughCapsule( traceWork_t *tw ) {
-	vec3_t startTop, startBottom, endTop, endBottom;
-	vec3_t center, symetricSize[2], topOrigin, bottomOrigin;
+	vec3_t topOrigin, bottomOrigin, startTop, startBottom, endTop, endBottom;
+	vec3_t center, symetricSize[2];
 	float radius, halfwidth, halfheight, offs;
 	int i;
 
@@ -1040,9 +1040,9 @@ void CM_TraceThroughTree( traceWork_t *tw, int num, float p1f, float p2f,
 	}
 
 	midf = p1f + ( p2f - p1f ) * frac;
-	mid[0] = p1[0] + ( p2[0] - p1[0] ) * frac;
-	mid[1] = p1[1] + ( p2[1] - p1[1] ) * frac;
-	mid[2] = p1[2] + ( p2[2] - p1[2] ) * frac;
+	mid[0] = p1[0] + frac * ( p2[0] - p1[0] );
+	mid[1] = p1[1] + frac * ( p2[1] - p1[1] );
+	mid[2] = p1[2] + frac * ( p2[2] - p1[2] );
 
 	CM_TraceThroughTree( tw, node->children[side], p1f, midf, p1, mid );
 
@@ -1053,9 +1053,9 @@ void CM_TraceThroughTree( traceWork_t *tw, int num, float p1f, float p2f,
 	}
 
 	midf = p1f + ( p2f - p1f ) * frac2;
-	mid[0] = p1[0] + ( p2[0] - p1[0] ) * frac2;
-	mid[1] = p1[1] + ( p2[1] - p1[1] ) * frac2;
-	mid[2] = p1[2] + ( p2[2] - p1[2] ) * frac2;
+	mid[0] = p1[0] + frac2 * ( p2[0] - p1[0] );
+	mid[1] = p1[1] + frac2 * ( p2[1] - p1[1] );
+	mid[2] = p1[2] + frac2 * ( p2[2] - p1[2] );
 
 	CM_TraceThroughTree( tw, node->children[side ^ 1], midf, p2f, mid, p2 );
 }
@@ -1626,8 +1626,8 @@ static qboolean CM_SightTraceCylinderThroughCylinder( const traceWork_t *tw,
 }
 
 int CM_SightTraceCapsuleThroughCapsule( const traceWork_t *tw ) {
-	vec3_t startTop, startBottom, endTop, endBottom;
-	vec3_t center, symetricSize[2], topOrigin, bottomOrigin;
+	vec3_t topOrigin, bottomOrigin, startTop, startBottom, endTop, endBottom;
+	vec3_t center, symetricSize[2];
 	float radius, halfwidth, halfheight, offs;
 	int i;
 
@@ -1786,9 +1786,9 @@ int CM_SightTraceThroughTree( const traceWork_t *tw, int num, float p1f,
 	}
 
 	midf = p1f + ( p2f - p1f ) * frac2;
-	mid[0] = p1[0] + ( p2[0] - p1[0] ) * frac2;
-	mid[1] = p1[1] + ( p2[1] - p1[1] ) * frac2;
-	mid[2] = p1[2] + ( p2[2] - p1[2] ) * frac2;
+	mid[0] = p1[0] + frac2 * ( p2[0] - p1[0] );
+	mid[1] = p1[1] + frac2 * ( p2[1] - p1[1] );
+	mid[2] = p1[2] + frac2 * ( p2[2] - p1[2] );
 
 	hit = CM_SightTraceThroughTree( tw, node->children[side], p1f, midf, p1, mid );
 	if ( hit ) {
@@ -1802,9 +1802,9 @@ int CM_SightTraceThroughTree( const traceWork_t *tw, int num, float p1f,
 	}
 
 	midf = p1f + ( p2f - p1f ) * frac;
-	mid[0] = p1[0] + ( p2[0] - p1[0] ) * frac;
-	mid[1] = p1[1] + ( p2[1] - p1[1] ) * frac;
-	mid[2] = p1[2] + ( p2[2] - p1[2] ) * frac;
+	mid[0] = p1[0] + frac * ( p2[0] - p1[0] );
+	mid[1] = p1[1] + frac * ( p2[1] - p1[1] );
+	mid[2] = p1[2] + frac * ( p2[2] - p1[2] );
 
 	return CM_SightTraceThroughTree( tw, node->children[side ^ 1], midf, p2f, mid, p2 );
 }
