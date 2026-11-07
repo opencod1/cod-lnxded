@@ -1103,7 +1103,7 @@ unsigned short CastFieldObject( VariableValue *value ) {
 	int             type;
 
 	if ( value->type == VAR_OBJECT ) {
-		type = GetVarType( value->u.halfword.lo );
+		type = VAR_TYPE( &scrVarNodes[value->u.halfword.lo] );
 		if ( type < VAR_ARRAY ) {
 			objectValue.type = VAR_OBJECT;
 			objectValue.u.halfword.lo = value->u.halfword.lo;
@@ -1909,8 +1909,7 @@ unsigned int DoLoadEntry( VariableValue *value ) {
 
 	DoLoadEntryInternal( value );
 
-	tag = (unsigned char)*scrSave_readPos;
-	scrSave_readPos += 1;
+	tag = ReadByte();
 
 	switch ( tag ) {
 	case 0:

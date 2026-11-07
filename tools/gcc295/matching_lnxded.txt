@@ -657,6 +657,7 @@ script/scr_variable.cpp:AllocThread
 script/scr_variable.cpp:AllocValue
 script/scr_variable.cpp:AllocVector
 script/scr_variable.cpp:AllocVector__FPCf
+script/scr_variable.cpp:CastFieldObject
 script/scr_variable.cpp:ClearObject
 script/scr_variable.cpp:ClearThreadNotifyName
 script/scr_variable.cpp:ClearVariableField
@@ -819,6 +820,7 @@ script/scr_vm.cpp:VM_ArchiveStack
 script/scr_vm.cpp:VM_CancelNotify
 script/scr_vm.cpp:VM_ConcatenateStrings
 script/scr_vm.cpp:VM_Execute
+script/scr_vm.cpp:VM_Terminate
 script/scr_vm.cpp:VM_TerminateNotifyList
 script/scr_vm.cpp:VM_TerminateStack
 script/scr_vm.cpp:VM_execute
@@ -986,6 +988,7 @@ server_mp/sv_world_mp.c:SV_ClipMoveToEntity
 server_mp/sv_world_mp.c:SV_ClipSightToEntity
 server_mp/sv_world_mp.c:SV_PointContents
 server_mp/sv_world_mp.c:SV_PointSightTraceToEntity
+server_mp/sv_world_mp.c:SV_PointTraceToEntity
 server_mp/sv_world_mp.c:SV_SightTrace
 server_mp/sv_world_mp.c:SV_SightTraceToEntity
 server_mp/sv_world_mp.c:SV_UnlinkEntity

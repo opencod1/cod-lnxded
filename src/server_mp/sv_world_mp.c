@@ -73,12 +73,13 @@ extern float RadiusFromBounds( const vec3_t mins, const vec3_t maxs );
 
 extern void AnglesToAxis( const vec3_t angles, vec3_t axis[3] );
 extern float *MatrixTransformVector( float *in, float *matrix, float *out );
+extern void MatrixTransposeTransformVector43( const vec3_t in, const float m[12], vec3_t out );
 extern float *MatrixTransposeTransformVector( float *worldPoint, float *matrix,
 											  float *localOut );
 
 extern void DObjGetBounds( int dobj, float *mins, float *maxs );
-extern char DObjTraceParts( svDObjTrace_t *trace, int dobj, float *start,
-							float *end, const byte *partState );
+extern char DObjTraceParts( int dobj, float *start, float *end, const byte *partState,
+							svDObjTrace_t *trace );
 extern int  DObjTraceModelParts( int dobj, float *start, float *end, int contentmask,
 								 svDObjTrace_t *trace );
 extern int  DObjHasContents( int dobj, int contentmask );
@@ -417,16 +418,16 @@ void SV_PointTraceToEntity( pointtrace_t *clip, svEntity_t *entity ) {
 		VM_Call( vm, GAME_DOBJ_CALC_POSE, touch->s.number );
 
 		AnglesToAxis( touch->r.currentAngles, orient.axis );
-		MatrixTransposeTransformVector( clip->start, (float *)&orient, localStart );
-		MatrixTransposeTransformVector( clip->end, (float *)&orient, localEnd );
+		MatrixTransposeTransformVector43( clip->start, (float *)&orient, localStart );
+		MatrixTransposeTransformVector43( clip->end, (float *)&orient, localEnd );
 
 		dobjTrace.fraction = clip->trace.fraction;
 		if ( touch->r.svFlags & SVF_USE_MODEL_BOUNDS ) {
 			DObjTraceModelParts( (int)obj, localStart, localEnd, clip->contentmask,
 								 &dobjTrace );
 		} else {
-			DObjTraceParts( &dobjTrace, (int)obj, localStart, localEnd,
-							clip->dobjTracePartState );
+			DObjTraceParts( (int)obj, localStart, localEnd, clip->dobjTracePartState,
+							&dobjTrace );
 		}
 
 		if ( dobjTrace.fraction >= clip->trace.fraction ) {

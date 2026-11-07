@@ -1377,8 +1377,8 @@ typedef struct DObjTrace_s {
     unsigned char  pad1A[2];
 } DObjTrace;
 
-void __cdecl DObjTraceParts( DObjTrace *trace, DObj *dobj, const float *start,
-                         const float *end, const unsigned char *partState )
+void DObjTraceParts( DObj *dobj, const float *start, const float *end,
+                     const unsigned char *partState, DObjTrace *trace )
 {
     unsigned short       remappedPartStateIndices[128];
     float                delta[3];

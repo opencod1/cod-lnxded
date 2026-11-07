@@ -2220,13 +2220,11 @@ void VM_Terminate( unsigned short id ) {
 	}
 
 	{
-		unsigned short timeBucket;
-
 		time = buf->time;
-		timeBucket = FindObject( FindVariable( scr_timeArrayId, time ) );
+		entry = FindObject( FindVariable( scr_timeArrayId, time ) );
 		AddRefToObject( id );
-		RemoveObjectVariable( timeBucket, id );
-		if ( GetArraySize( timeBucket ) == 0 && time != scrVarPub_time ) {
+		RemoveObjectVariable( entry, id );
+		if ( GetArraySize( entry ) == 0 && time != scrVarPub_time ) {
 			RemoveVariable( scr_timeArrayId, time );
 		}
 		VM_TerminateStackInternal( id, buf );
