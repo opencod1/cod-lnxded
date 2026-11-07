@@ -2056,18 +2056,16 @@ void DoSaveObjectInfo( unsigned short id ) {
 void DoLoadObjectInfo( unsigned short id ) {
 	VariableValueInternal  *node = &scrVarNodes[id];
 	int                     status;
-	unsigned char           type;
-	unsigned char           bArray;
 	unsigned short          count;
+	unsigned char           bArray;
+	unsigned char           type;
 	int                     i;
 
-	type = *(unsigned char *)scrSave_readPos;
-	scrSave_readPos += 1;
+	type = ReadByte();
 
 	status = ( node->status & ~VAR_STATUS_TYPE_MASK ) | type;
 	node->status = status;
-	type &= VAR_STATUS_TYPE_MASK;
-	if ( type == VAR_THREAD ) {
+	if ( ( type & VAR_STATUS_TYPE_MASK ) == VAR_THREAD ) {
 		unsigned short saveId;
 		unsigned short self;
 
@@ -2079,18 +2077,19 @@ void DoLoadObjectInfo( unsigned short id ) {
 
 		node->status |= (unsigned int)(unsigned short)SafeReadString()
 						<< VAR_STATUS_NAME_SHIFT;
-	} else if ( type == VAR_ENTITY || type == VAR_DEADENTITY ) {
+	} else if ( ( type & VAR_STATUS_TYPE_MASK ) == VAR_ENTITY || ( type & VAR_STATUS_TYPE_MASK ) == VAR_DEADENTITY ) {
 		VAR_ENTNUM( node ) = ReadShort();
 		node->status = status | (unsigned int)(unsigned short)ReadShort() << VAR_STATUS_NAME_SHIFT;
-	} else if ( type == VAR_ARRAY ) {
+	} else if ( ( type & VAR_STATUS_TYPE_MASK ) == VAR_ARRAY ) {
 		VAR_ARRAYSIZE( node ) = 0;
 	}
 
+	type &= VAR_STATUS_TYPE_MASK;
 	bArray = type == VAR_ARRAY ? qtrue : qfalse;
 
 	count = (unsigned short)ReadShort();
 
-	for ( i = count; i > 0; i-- ) {
+	for ( i = 0; i < count; i++ ) {
 		VariableValue   value;
 		unsigned int    name;
 		VariableValueInternal *entry;

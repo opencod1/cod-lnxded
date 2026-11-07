@@ -16,6 +16,18 @@ static void *cm_lumpData;
 
 #define CM_LittleLong( x )  ( x )
 
+typedef struct {
+	int planeNum;
+	int children[2];
+	int mins[3];
+	int maxs[3];
+} dnode_t;
+
+typedef struct {
+	float normal[3];
+	float dist;
+} dplane_t;
+
 static void CMod_LoadShaders( lump_t *l ) {
 	dmaterial_t *in;
 	int count;
@@ -100,11 +112,11 @@ static void CMod_LoadSubmodels( lump_t *l ) {
 }
 
 static void CMod_LoadNodes( lump_t *l ) {
-	const int *in;
+	const dnode_t *in;
 	cNode_t *out;
 	int count, i, j, child;
 
-	in = (const int *)( cmod_base + l->fileofs );
+	in = (const dnode_t *)( cmod_base + l->fileofs );
 	if ( (unsigned int)l->filelen % 36 ) {
 		Com_Error( ERR_DROP, "\x15" "MOD_LoadBmodel: funny lump size" );
 	}
@@ -117,12 +129,12 @@ static void CMod_LoadNodes( lump_t *l ) {
 	cm_numNodes = count;
 
 	out = cm_nodes;
-	for ( i = 0; i < count; i++, out++, in += 9 ) {
-		out->plane = cm_planes + in[0];
+	for ( i = 0; i < count; i++, out++, in++ ) {
+		out->plane = cm_planes + in->planeNum;
 		for ( j = 0; j < 2; j++ ) {
-			child = in[1 + j];
+			child = in->children[j];
 			out->children[j] = (short)child;
-			if ( (short)child != child ) {
+			if ( out->children[j] != child ) {
 				Com_Error( ERR_DROP, "\x15" "CMod_LoadNodes: children exceeded" );
 			}
 		}
@@ -208,9 +220,10 @@ static void CMod_LoadBrushes( lump_t *brushLump, lump_t *sidesLump ) {
 }
 
 static void CMod_LoadLeafs( lump_t *l ) {
-	const int *in;
+	int i;
 	cLeaf_t *out;
-	int count, i;
+	const int *in;
+	int count;
 	int cellValue, clusterValue, areaValue, brushCountValue, firstSurfaceValue, surfaceCountValue;
 
 	in = (const int *)( cmod_base + l->fileofs );
@@ -229,33 +242,33 @@ static void CMod_LoadLeafs( lump_t *l ) {
 	for ( i = 0; i < count; i++, in += 9, out++ ) {
 		cellValue = in[6];
 		out->cellnum = (short)cellValue;
-		if ( (short)cellValue != cellValue ) {
+		if ( out->cellnum != cellValue ) {
 			Com_Error( ERR_DROP, "\x15" "CMod_LoadLeafs: cellnum exceeded" );
 		}
 		clusterValue = in[0];
 		out->cluster = (short)clusterValue;
-		if ( (short)clusterValue != clusterValue ) {
+		if ( out->cluster != clusterValue ) {
 			Com_Error( ERR_DROP, "\x15" "CMod_LoadLeafs: cluster exceeded" );
 		}
 		areaValue = in[1];
 		out->area = (short)areaValue;
-		if ( (short)areaValue != areaValue ) {
+		if ( out->area != areaValue ) {
 			Com_Error( ERR_DROP, "\x15" "CMod_LoadLeafs: area exceeded" );
 		}
 		out->firstLeafBrush = in[4];
 		brushCountValue = in[5];
 		out->numLeafBrushes = (unsigned short)brushCountValue;
-		if ( (unsigned short)brushCountValue != brushCountValue ) {
+		if ( out->numLeafBrushes != brushCountValue ) {
 			Com_Error( ERR_DROP, "\x15" "CMod_LoadLeafs: numLeafBrushes exceeded" );
 		}
 		firstSurfaceValue = in[2];
 		out->firstLeafSurface = (unsigned short)firstSurfaceValue;
-		if ( (unsigned short)firstSurfaceValue != firstSurfaceValue ) {
+		if ( out->firstLeafSurface != firstSurfaceValue ) {
 			Com_Error( ERR_DROP, "\x15" "CMod_LoadLeafs: firstLeafSurface exceeded" );
 		}
 		surfaceCountValue = in[3];
 		out->numLeafSurfaces = (unsigned short)surfaceCountValue;
-		if ( (unsigned short)surfaceCountValue != surfaceCountValue ) {
+		if ( out->numLeafSurfaces != surfaceCountValue ) {
 			Com_Error( ERR_DROP, "\x15" "CMod_LoadLeafs: numLeafSurfaces exceeded" );
 		}
 
@@ -274,14 +287,13 @@ static void CMod_LoadLeafs( lump_t *l ) {
 }
 
 static void CMod_LoadPlanes( lump_t *l ) {
-	const float *in;
+	int i, j;
 	cplane_t *out;
+	const dplane_t *in;
 	int count;
-	int i;
 	byte bits;
-	int j;
 
-	in = (const float *)( cmod_base + l->fileofs );
+	in = (const dplane_t *)( cmod_base + l->fileofs );
 	if ( l->filelen & 15 ) {
 		Com_Error( ERR_DROP, "\x15" "MOD_LoadBmodel: funny lump size" );
 	}
@@ -294,16 +306,16 @@ static void CMod_LoadPlanes( lump_t *l ) {
 	cm_numPlanes = count;
 
 	out = cm_planes;
-	for ( i = 0; i < count; i++, in += 4, out++ ) {
+	for ( i = 0; i < count; i++, in++, out++ ) {
 		bits = 0;
 		for ( j = 0; j < 3; j++ ) {
-			out->normal[j] = ( in[j] );
+			out->normal[j] = in->normal[j];
 			if ( out->normal[j] < 0 ) {
 				bits |= 1 << j;
 			}
 		}
 
-		out->dist = ( in[3] );
+		out->dist = in->dist;
 		out->type = ( out->normal[0] == 1.0 ? 0 : ( out->normal[1] == 1.0 ? 1 : ( out->normal[2] == 1.0 ? 2 : 3 ) ) );
 		out->signbits = bits;
 	}

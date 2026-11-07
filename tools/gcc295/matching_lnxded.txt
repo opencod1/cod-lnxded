@@ -179,6 +179,9 @@ qcommon/cm_load.c:CM_NumClusters
 qcommon/cm_load.c:CM_NumInlineModels
 qcommon/cm_load.c:CM_SetTempBoxModelContents
 qcommon/cm_load.c:CM_TempBoxModel
+qcommon/cm_load.c:CMod_LoadLeafs
+qcommon/cm_load.c:CMod_LoadNodes
+qcommon/cm_load.c:CMod_LoadPlanes
 qcommon/cm_patch.c:CM_EdgePlaneNum
 qcommon/cm_patch.c:CM_FindPlane2
 qcommon/cm_patch.c:CM_PatchCollideFromGrid
