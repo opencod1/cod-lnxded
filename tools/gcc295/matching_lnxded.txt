@@ -964,6 +964,7 @@ server_mp/sv_init_mp.c:SV_SetConfigstring
 server_mp/sv_init_mp.c:SV_SetExpectedHunkUsage
 server_mp/sv_init_mp.c:SV_SetUserinfo
 server_mp/sv_init_mp.c:SV_Shutdown
+server_mp/sv_init_mp.c:SV_SpawnServer
 server_mp/sv_init_mp.c:SV_Startup
 server_mp/sv_main_mp.c:SVC_GameCompleteStatus
 server_mp/sv_main_mp.c:SVC_Info

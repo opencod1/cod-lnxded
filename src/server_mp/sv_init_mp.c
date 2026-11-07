@@ -310,7 +310,7 @@ void SV_ClearServer( void ) {
 
 	for ( i = 0 ; i < MAX_CONFIGSTRINGS ; i++ ) {
 		if ( sv.configstrings[i] ) {
-			free( sv.configstrings[i] );
+			Z_FreeInternal( sv.configstrings[i] );
 		}
 	}
 
@@ -365,14 +365,17 @@ static void SV_FreeArchivedSnapshot( void ) {
 	}
 }
 
+void XModelEnforceExist( int enforce );
+
 void SV_SpawnServer( const char *server ) {
+	client_t    *client;
 	int i;
 	int checksum;
 	int matchState;
 	char systemInfo[MAX_STRING_CHARS];
-	client_t    *client;
+	const char  *p;
 
-	xmodel_enforceExist = Cvar_Get( "cl_xmodelcheck", "0", CVAR_ARCHIVE | CVAR_LATCH )->integer;
+	XModelEnforceExist( Cvar_Get( "cl_xmodelcheck", "0", CVAR_ARCHIVE | CVAR_LATCH )->integer );
 
 	if ( Cvar_VariableValue( "sv_running" ) ) {
 		matchState = VM_Call( vm, GAME_GET_MATCH_STATE );
@@ -394,11 +397,6 @@ void SV_SpawnServer( const char *server ) {
 #endif
 	CL_ShutdownCGame();
 	CL_ShutdownUI();
-	if ( re_ShutdownPtr ) {
-		re_ShutdownPtr( 0 );
-	}
-	cls_loadingPlaque = 0;
-	cls_rendererStarted = 0;
 	SV_ShutdownGameProgs();
 
 	Com_Printf( "------ Server Initialization ------\n" );
@@ -424,11 +422,7 @@ void SV_SpawnServer( const char *server ) {
 		Com_Restart();
 		SV_Startup();
 	} else {
-		Com_Memset( com_dobjAllocBits, 0, sizeof( com_dobjAllocBits ) );
-		Com_Memset( com_clientDObjHandles, 0, sizeof( com_clientDObjHandles ) );
-		Com_Memset( com_serverDObjHandles, 0, sizeof( com_serverDObjHandles ) );
-		com_dobjLastIndex = 1;
-		com_dobjInited = 1;
+		Com_InitDObj();
 		if ( sv_maxclients->modified ) {
 			SV_ChangeMaxClients();
 		}
@@ -468,16 +462,7 @@ void SV_SpawnServer( const char *server ) {
 
 	for ( i = 0 ; i < 3 ; i++ ) {
 		svs.time += 100;
-		VM_Call( vm, GAME_UPDATE_CVARS );
-		if ( !++com_skelTimeStamp ) {
-			com_skelTimeStamp = 1;
-		}
-		com_skelInvalidated = 1;
-		VM_Call( vm, GAME_RUN_FRAME, svs.time );
-		com_skelInvalidated = 0;
-		if ( s_hunkData ) {
-			SV_HUNK_LOW_TEMP = SV_HUNK_LOW_PERM;
-		}
+		SV_RunFrame();
 	}
 
 	SV_CreateBaseline();
@@ -496,20 +481,22 @@ void SV_SpawnServer( const char *server ) {
 	}
 
 	if ( sv_pure->integer ) {
-		const char  *sums = FS_LoadedPakChecksums();
-
-		Cvar_Set( "sv_paks", sums );
-		if ( strlen( sums ) == 0 ) {
+		p = FS_LoadedPakChecksums();
+		Cvar_Set( "sv_paks", p );
+		if ( strlen( p ) == 0 ) {
 			Com_Printf( "WARNING: sv_pure set but no PK3 files loaded\n" );
 		}
-		Cvar_Set( "sv_pakNames", FS_LoadedPakNames() );
+		p = FS_LoadedPakNames();
+		Cvar_Set( "sv_pakNames", p );
 	} else {
 		Cvar_Set( "sv_paks", sv_emptyString );
 		Cvar_Set( "sv_pakNames", sv_emptyString );
 	}
 
-	Cvar_Set( "sv_referencedPaks", FS_ReferencedPakChecksums() );
-	Cvar_Set( "sv_referencedPakNames", FS_ReferencedPakNames() );
+	p = FS_ReferencedPakChecksums();
+	Cvar_Set( "sv_referencedPaks", p );
+	p = FS_ReferencedPakNames();
+	Cvar_Set( "sv_referencedPakNames", p );
 
 	Q_strncpyz( systemInfo, Cvar_InfoString_Big( CVAR_SYSTEMINFO ), sizeof( systemInfo ) );
 	cvar_modifiedFlags &= ~CVAR_SYSTEMINFO;
@@ -522,7 +509,7 @@ void SV_SpawnServer( const char *server ) {
 	cvar_modifiedFlags &= ~CVAR_WOLFINFO;
 
 	sv.state = SS_GAME;
-	svs.nextHeartbeatTime = -9999999;
+	SV_Heartbeat_f();
 	Cvar_Set( "sv_serverRestarting", "0" );
 	Com_Printf( "-----------------------------------\n" );
 }
