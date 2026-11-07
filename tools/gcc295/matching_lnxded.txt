@@ -320,6 +320,7 @@ qcommon/common.c:Com_Printf
 qcommon/common.c:Com_PushEvent
 qcommon/common.c:Com_Quit_f
 qcommon/common.c:Com_ReadCDKey
+qcommon/common.c:Com_Restart
 qcommon/common.c:Com_RunAndTimeServerPacket
 qcommon/common.c:Com_SafeClientDObjFree
 qcommon/common.c:Com_SafeMode

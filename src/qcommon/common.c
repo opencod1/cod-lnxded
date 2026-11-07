@@ -786,15 +786,17 @@ static qboolean Com_ConfigureFileChanged( void ) {
 	int len;
 	int checksum;
 	int i;
+	const char *data;
 
 	len = FS_ReadFile( "configure_mp.csv", &buffer );
 	if ( len < 0 ) {
 		Com_Error( ERR_FATAL, "EXE_ERR_NOT_FOUND\x15" "configure_mp.csv" );
 	}
 
+	data = (const char *)buffer;
 	checksum = 0;
 	for ( i = 0 ; i < len ; i++ ) {
-		checksum = ( (const char *)buffer )[i] + 31337 * checksum;
+		checksum = 31337 * checksum + data[i];
 	}
 	checksum = ( checksum & 0x0FFFFFFF ) + 1;
 	FS_FreeFile( buffer );
@@ -1347,8 +1349,6 @@ void Com_InitDObj( void ) {
 }
 
 void Com_Restart( void ) {
-	int emptyString[5];
-
 	Com_ShutdownDObj();
 
 	Scr_FreeGameStringRef_m();
@@ -1357,11 +1357,13 @@ void Com_Restart( void ) {
 
 	Scr_Init( com_developer->integer, com_developer_script->integer );
 
-	XAnimInit();
+	{
+		extern int XAnimInit( void );
+		extern void XAnimInitSmallTreePool( void );
 
-	Com_Memset( emptyString, 0, sizeof( emptyString ) );
-	*(unsigned short *) &dobj_defaultTracePartRemapHandle =
-		(unsigned short) SL_GetStringOfLen( (const char *)emptyString, 0, 17, 12 );
+		XAnimInit();
+		XAnimInitSmallTreePool();
+	}
 
 	Com_InitDObj();
 }
