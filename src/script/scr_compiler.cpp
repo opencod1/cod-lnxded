@@ -2199,9 +2199,6 @@ static void EmitDefaultStatement( sval_u sourcePos ) {
 	EmitCaseStatementInfo( 0, sourcePos.sourcePosValue );
 }
 
-extern void         qsort_m( void *base, unsigned int count, unsigned int width,
-							 int ( __cdecl *compare )( const void *, const void * ) );
-
 static void EmitSwitchStatement( sval_u valueNode, sval_u bodyNode, sval_u sourcePos ) {
 	unsigned char           caseAllowed;
 	unsigned char           caseAllowedDev;

@@ -365,8 +365,6 @@ qcommon/common.c:Hunk_AllocXModelPrecacheMesh
 qcommon/common.c:Info_Print
 qcommon/common.c:MT_AllocAnimTree
 qcommon/common.c:PrintMatches
-qcommon/crt_thunks.c:crt_operator_new
-qcommon/crt_thunks.c:j__free
 qcommon/cvar_cmds.c:Com_CvarDump
 qcommon/cvar_cmds.c:Cvar_AddCommands
 qcommon/cvar_cmds.c:Cvar_Command
@@ -945,6 +943,8 @@ server_mp/sv_game_mp.c:SV_Hunk_AllocAlignInternal
 server_mp/sv_game_mp.c:SV_Hunk_AllocInternal
 server_mp/sv_game_mp.c:SV_Hunk_AllocLowAlignInternal
 server_mp/sv_game_mp.c:SV_Hunk_AllocLowInternal
+server_mp/sv_game_mp.c:SV_Hunk_AllocateTempMemoryInternal
+server_mp/sv_game_mp.c:SV_Hunk_FreeTempMemoryInternal
 server_mp/sv_game_mp.c:SV_InitGameProgs
 server_mp/sv_game_mp.c:SV_LocateGameData
 server_mp/sv_game_mp.c:SV_NumForGentity

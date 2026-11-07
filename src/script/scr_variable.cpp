@@ -22,8 +22,6 @@ extern int   Hunk_CommitTempMemory( void );
 extern void  Scr_PrintPrevCodePos( const char *codePos, int offset );
 extern void  VM_CancelNotify( unsigned short notifyListId, unsigned short startLocalId );
 extern void  VM_TerminateNotifyList( unsigned short id );
-extern void  qsort_m( void *base, unsigned int count, unsigned int width,
-					  int ( __cdecl *compare )( const void *, const void * ) );
 
 extern int Hunk_ReallocateTempMemory();
 
@@ -209,7 +207,7 @@ void Scr_DumpScriptThreads( void ) {
 		}
 	}
 
-	qsort_m( threadInfo, numThreads, sizeof( scrThreadInfo_t ), ThreadInfoCompare );
+	qsort( threadInfo, numThreads, sizeof( scrThreadInfo_t ), ThreadInfoCompare );
 
 	Com_Printf( "********************************\n" );
 	t = 0;

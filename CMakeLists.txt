@@ -118,6 +118,8 @@ file(GLOB SERVER_SOURCES CONFIGURE_DEPENDS
 )
 # retail cod_lnxded has no statmon (com_statmon is only ever Cvar_Set)
 list(FILTER SERVER_SOURCES EXCLUDE REGEX "/qcommon/statmonitor\.c$")
+# vanilla's copies of MSVC CRT functions; Linux has glibc's
+list(FILTER SERVER_SOURCES EXCLUDE REGEX "/qcommon/crt_thunks\.c$")
 # only zlib's deflate and checksums, which retail has from stock zlib
 list(FILTER SERVER_SOURCES EXCLUDE REGEX "/universal/memorytree\.cpp$")
 # com_math.c includes it (retail's q_math.c held both)
