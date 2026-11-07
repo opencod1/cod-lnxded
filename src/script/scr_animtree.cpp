@@ -231,9 +231,7 @@ unsigned char AnimTreeParseInternal( unsigned short parentHandle,
 				RemoveVariable( parentHandle, animName );
 			}
 
-			animName = SL_GetLowercaseStringOfLen( token, SCR_STRING_USER_CANONICAL,
-												   strlen( token ) + 1,
-												   SCR_ANIMTREE_NAME_TYPE );
+			animName = SL_GetLowercaseString_( token, SCR_STRING_USER_CANONICAL, SCR_ANIMTREE_NAME_TYPE );
 			if ( FindVariable( parentHandle, animName ) ) {
 				AnimTreeCompileError( "duplicate animation" );
 			}
@@ -321,8 +319,7 @@ unsigned char AnimTreeParseInternal( unsigned short parentHandle,
 		const char     *voidName = addLoopingVoid ? "void_loop" : "void";
 		unsigned short  handle;
 
-		handle = SL_GetStringOfLen( voidName, 0, strlen( voidName ) + 1,
-									SCR_ANIMTREE_NAME_TYPE );
+		handle = SL_GetString_( voidName, 0, SCR_ANIMTREE_NAME_TYPE );
 		GetVariable( parentHandle, handle );
 		SL_RemoveRefToString( handle );
 	}

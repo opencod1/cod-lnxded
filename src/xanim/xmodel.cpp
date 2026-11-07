@@ -17,6 +17,7 @@ float FloatNoSwap( float f );
 extern unsigned short SL_GetStringOfLen( const char *text, unsigned char user,
                                          unsigned int size, int type );
 extern void SL_FreeString( unsigned short handle, const char *text, unsigned int size );
+extern unsigned short SL_GetString_( const char *text, unsigned char user, int type );
 extern void WriteString( unsigned short id );
 extern void  __cdecl XAnimCalcRelDeltaParts( float *result, int parts, float weight,
                                  float time0, float time1 );
@@ -1199,7 +1200,7 @@ XModel *__cdecl XModelPrecache(const char *name, int loadSurfaces,
 
                     cursor += strlen(surfName) + 1;
                     info->lodRecords[lodIndex].surfaceNameTable[i] = (unsigned short)
-                        SL_GetStringOfLen(surfName, 0, strlen(surfName) + 1, 8);
+                        SL_GetString_(surfName, 0, 8);
                 }
             }
             else
