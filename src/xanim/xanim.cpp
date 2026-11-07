@@ -1169,30 +1169,32 @@ float __cdecl XAnimGetAverageRateFrequency( int nodeIndex )
     return 0.0f;
 }
 
-char __cdecl XAnimUpdateInfoNoWeightClient( int nodeIndex )
+bool __cdecl XAnimUpdateInfoNoWeightClient( int nodeIndex )
 {
+    bool           anyChildAlive;
     unsigned short handle;
     XAnimInfo     *node;
+    XAnimState    *state;
     int            childCount;
     XAnimEntry    *entry;
     int            i;
-    unsigned char  anyChildAlive;
 
     handle = ((XAnimTree *)xanim_currentTree)->poolNodeHandles[nodeIndex];
     if ( !handle )
         return 0;
 
     node = &xanim_pool[handle];
-    node->states[0].weightBlendTimeRemaining = 0.0f;
-    node->states[0].currentWeight = node->states[0].targetWeight;
+    state = &node->states[0];
+    state->currentWeight = state->targetWeight;
+    state->weightBlendTimeRemaining = 0.0f;
 
     entry = &((XAnimTree *)xanim_currentTree)->sourceTree->entries[nodeIndex];
     childCount = entry->childCount;
 
     if ( !childCount )
     {
-        if ( node->states[0].currentWeight == 0.0f
-          && node->states[0].targetWeight == 0.0f
+        if ( state->currentWeight == 0.0f
+          && state->targetWeight == 0.0f
           && node->states[1].currentWeight == 0.0f
           && node->states[1].targetWeight == 0.0f )
         {
@@ -1211,8 +1213,8 @@ char __cdecl XAnimUpdateInfoNoWeightClient( int nodeIndex )
     }
     if ( anyChildAlive )
         return 1;
-    if ( node->states[0].currentWeight == 0.0f
-      && node->states[0].targetWeight == 0.0f
+    if ( state->currentWeight == 0.0f
+      && state->targetWeight == 0.0f
       && node->states[1].currentWeight == 0.0f
       && node->states[1].targetWeight == 0.0f )
     {
@@ -1254,7 +1256,11 @@ static float __cdecl XAnimGetNotifyFracLeaf(float notifyTime)
   {
     if ( xanim_evalCurrentTime > notifyTime )
     {
-      cycles = ( (short)xanim_evalWindowFrame - (short)xanim_evalStartFrame + 1 );
+      {
+        int start = (short)xanim_evalStartFrame - 1;
+
+        cycles = (short)xanim_evalWindowFrame - start;
+      }
       return ( cycles + ( notifyTime - xanim_evalStartTime ) ) / xanim_evalTimeStep;
     }
     if ( xanim_evalWindowTime <= notifyTime )
@@ -1290,9 +1296,8 @@ rfloat __fastcall XAnimGetNotifyFracServer( XAnimInfo *node, XAnimEntry *entry )
         entry = &( (XAnimTree *)xanim_currentTree )->sourceTree->entries[ node->notifyChildIndex ];
     }
 
-    notifyIndex = node->notifyIndex;
-    if ( notifyIndex >= 0 )
-        frac = ( *(XAnimParts **)( (char *)entry->u.leafAsset + 4 ) )->notify[notifyIndex].frameFrac;
+    if ( node->notifyIndex >= 0 )
+        frac = ( *(XAnimParts **)( (char *)entry->u.leafAsset + 4 ) )->notify[node->notifyIndex].frameFrac;
     else
         frac = 1.0f;
     return XAnimGetNotifyFracLeaf( frac );
@@ -1652,30 +1657,32 @@ void __cdecl XAnimUpdateOldServerTime( int nodeIndex )
         XAnimUpdateOldServerTime( entry->u.parent.firstChildIndex + i );
 }
 
-char __cdecl XAnimUpdateOldServerTimeNoWeight( int nodeIndex )
+bool __cdecl XAnimUpdateOldServerTimeNoWeight( int nodeIndex )
 {
+    bool           anyChildAlive;
     unsigned short handle;
     XAnimInfo     *node;
+    XAnimState    *state;
     int            childCount;
     XAnimEntry    *entry;
     int            i;
-    unsigned char  anyChildAlive;
 
     handle = ((XAnimTree *)xanim_currentTree)->poolNodeHandles[nodeIndex];
     if ( !handle )
         return 0;
 
     node = &xanim_pool[handle];
-    node->states[1].weightBlendTimeRemaining = 0.0f;
-    node->states[1].currentWeight = node->states[1].targetWeight;
+    state = &node->states[1];
+    state->currentWeight = state->targetWeight;
+    state->weightBlendTimeRemaining = 0.0f;
 
     entry = &((XAnimTree *)xanim_currentTree)->sourceTree->entries[nodeIndex];
     childCount = entry->childCount;
 
     if ( !childCount )
     {
-        if ( node->states[1].currentWeight == 0.0f
-          && node->states[1].targetWeight == 0.0f
+        if ( state->currentWeight == 0.0f
+          && state->targetWeight == 0.0f
           && node->states[0].currentWeight == 0.0f
           && node->states[0].targetWeight == 0.0f )
         {
@@ -1694,8 +1701,8 @@ char __cdecl XAnimUpdateOldServerTimeNoWeight( int nodeIndex )
     }
     if ( anyChildAlive )
         return 1;
-    if ( node->states[1].currentWeight == 0.0f
-      && node->states[1].targetWeight == 0.0f
+    if ( state->currentWeight == 0.0f
+      && state->targetWeight == 0.0f
       && node->states[0].currentWeight == 0.0f
       && node->states[0].targetWeight == 0.0f )
     {

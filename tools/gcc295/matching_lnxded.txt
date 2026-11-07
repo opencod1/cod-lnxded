@@ -1401,6 +1401,8 @@ xanim/xanim.cpp:XAnimSetupSyncNodes
 xanim/xanim.cpp:XAnimShutdown
 xanim/xanim.cpp:XAnimStampSecondaryWindowStart_m
 xanim/xanim.cpp:XAnimSubtreeHasWeight_m
+xanim/xanim.cpp:XAnimUpdateInfoNoWeightClient
+xanim/xanim.cpp:XAnimUpdateOldServerTimeNoWeight
 xanim/xanim.cpp:cand_XAnimWriteInfo
 xanim/xmodel.cpp:XModelBad
 xanim/xmodel.cpp:XModelBoneNames
