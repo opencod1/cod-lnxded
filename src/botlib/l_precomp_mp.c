@@ -32,6 +32,7 @@ typedef struct define_s {
 #define BUILTIN_FILE    2
 #define BUILTIN_DATE    3
 #define BUILTIN_TIME    4
+#define BUILTIN_STDC    5
 
 typedef struct indent_s {
 	int type;
@@ -467,12 +468,12 @@ void __cdecl PC_AddBuiltinDefines(source_t *source)
 extern long   time( long *timer );
 extern char * ctime( const long *timer );
 
-int __cdecl PC_ExpandBuiltinDefine(source_t *source, token_t *deftoken, define_t *define,
-                                   token_t **firsttoken, token_t **lasttoken)
+int PC_ExpandBuiltinDefine(source_t *source, token_t *deftoken, define_t *define,
+                           token_t **firsttoken, token_t **lasttoken)
 {
   token_t *token;
+  unsigned long t;
   char    *curtime;
-  long     t;
 
   token = PC_CopyToken(deftoken);
   switch ( define->builtin )
@@ -480,12 +481,12 @@ int __cdecl PC_ExpandBuiltinDefine(source_t *source, token_t *deftoken, define_t
     case BUILTIN_LINE:
       sprintf(token->string, "%d", deftoken->line);
       token->intvalue   = deftoken->line;
-      token->floatvalue = (double)deftoken->line;
+      token->floatvalue = deftoken->line;
       token->type       = TT_NUMBER;
       token->subtype    = TT_DECIMAL | TT_INTEGER;
       *firsttoken = token;
       *lasttoken  = token;
-      return 1;
+      break;
 
     case BUILTIN_FILE:
       strcpy(token->string, source->scriptstack->filename);
@@ -493,7 +494,7 @@ int __cdecl PC_ExpandBuiltinDefine(source_t *source, token_t *deftoken, define_t
       token->subtype = strlen(token->string);
       *firsttoken = token;
       *lasttoken  = token;
-      return 1;
+      break;
 
     case BUILTIN_DATE:
       t = time(0);
@@ -507,7 +508,7 @@ int __cdecl PC_ExpandBuiltinDefine(source_t *source, token_t *deftoken, define_t
       token->subtype = strlen(token->string);
       *firsttoken = token;
       *lasttoken  = token;
-      return 1;
+      break;
 
     case BUILTIN_TIME:
       t = time(0);
@@ -520,13 +521,15 @@ int __cdecl PC_ExpandBuiltinDefine(source_t *source, token_t *deftoken, define_t
       token->subtype = strlen(token->string);
       *firsttoken = token;
       *lasttoken  = token;
-      return 1;
+      break;
 
-    default:                             /* BUILTIN_STDC and anything else */
+    case BUILTIN_STDC:
+    default:
       *firsttoken = 0;
       *lasttoken  = 0;
-      return 1;
+      break;
   }
+  return 1;
 }
 
 int __cdecl PC_ExpandDefine(source_t *source, token_t *deftoken, define_t *define,

@@ -58,10 +58,12 @@ botlib/l_precomp_mp.c:PC_DollarDirective_evalfloat
 botlib/l_precomp_mp.c:PC_DollarEvaluate
 botlib/l_precomp_mp.c:PC_Evaluate
 botlib/l_precomp_mp.c:PC_EvaluateTokens
+botlib/l_precomp_mp.c:PC_ExpandBuiltinDefine
 botlib/l_precomp_mp.c:PC_ExpandDefine
 botlib/l_precomp_mp.c:PC_ExpandDefineIntoSource
 botlib/l_precomp_mp.c:PC_ExpectAnyToken
 botlib/l_precomp_mp.c:PC_ExpectTokenString
+botlib/l_precomp_mp.c:PC_ExpectTokenType
 botlib/l_precomp_mp.c:PC_FindDefine
 botlib/l_precomp_mp.c:PC_FindDefineParm
 botlib/l_precomp_mp.c:PC_FindHashedDefine
@@ -93,6 +95,7 @@ botlib/l_precomp_mp.c:PC_SkipUntilString
 botlib/l_precomp_mp.c:PC_SourceFileAndLine
 botlib/l_precomp_mp.c:PC_StringizeTokens
 botlib/l_precomp_mp.c:PC_UnreadLastToken
+botlib/l_precomp_mp.c:PC_UnreadSignToken
 botlib/l_precomp_mp.c:PC_UnreadSourceToken
 botlib/l_precomp_mp.c:PC_UnreadToken
 botlib/l_precomp_mp.c:PC_WhiteSpaceBeforeToken
@@ -110,6 +113,7 @@ botlib/l_script_mp.c:PS_CheckTokenType
 botlib/l_script_mp.c:PS_CreatePunctuationTable
 botlib/l_script_mp.c:PS_ExpectAnyToken
 botlib/l_script_mp.c:PS_ExpectTokenString
+botlib/l_script_mp.c:PS_ExpectTokenType
 botlib/l_script_mp.c:PS_NextWhiteSpaceChar
 botlib/l_script_mp.c:PS_ReadEscapeCharacter
 botlib/l_script_mp.c:PS_ReadLiteral

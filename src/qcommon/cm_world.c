@@ -556,7 +556,7 @@ static void CM_PointTraceStaticModels_r( pointStaticModelWork_t *work,
 	if ( work->trace.fraction <= p1f ) {
 		return;
 	}
-	if ( ( work->contentmask & node->staticModelContents ) == 0 ) {
+	if ( ( node->staticModelContents & work->contentmask ) == 0 ) {
 		return;
 	}
 
@@ -930,7 +930,7 @@ static qboolean CM_SightTraceStaticModels_r( sightStaticModelWork_t *work,
 	cmStaticModelLink_t *link;
 	trace_t trace;
 
-	if ( ( work->contentmask & node->sightStaticModelContents ) == 0 ) {
+	if ( ( node->sightStaticModelContents & work->contentmask ) == 0 ) {
 		return qtrue;
 	}
 

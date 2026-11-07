@@ -146,6 +146,48 @@ def main():
     b = t.index("# else\n#  define memset(s, c, n)", a)
     c = t.index("# endif\n", b)
     t = t[:a] + "#ifndef _HAVE_STRING_ARCH_memset\n" + t[b + len("# else\n"):c] + t[c + len("# endif\n"):]
+    # The 1999-07-25 "Fix aliasing problems" change made __strcpy_small walk a union pointer. Retail
+    # stores straight through __dest (PS_ExpectTokenType's -0x3fc(%ebp)), but still has that pointer's
+    # pseudo (Scr_ParseGameTypeList's allocation). Reconstructed from the code: the real older
+    # header isn't in this tree, and what the extra pseudo really was is unknown.
+    i = t.index("__strcpy_small (char *__dest,\n\t\t__uint16_t __src0_2")
+    a = t.index("  union {", i)
+    b = t.index("  return __dest;", a)
+    t = t[:a] + """  union { __uint32_t __ui; __uint16_t __usi; unsigned char __uc; } *__u = (void *) __dest;
+  switch ((unsigned int) __srclen)
+    {
+    case 1:
+      *__dest = '\\0';
+      break;
+    case 2:
+      *((__uint16_t *) __dest) = __src0_2;
+      break;
+    case 3:
+      *((__uint16_t *) __dest) = __src0_2;
+      *(__dest + 2) = '\\0';
+      break;
+    case 4:
+      *((__uint32_t *) __dest) = __src0_4;
+      break;
+    case 5:
+      *((__uint32_t *) __dest) = __src0_4;
+      *(__dest + 4) = '\\0';
+      break;
+    case 6:
+      *((__uint32_t *) __dest) = __src0_4;
+      *((__uint16_t *) (__dest + 4)) = __src4_2;
+      break;
+    case 7:
+      *((__uint32_t *) __dest) = __src0_4;
+      *((__uint16_t *) (__dest + 4)) = __src4_2;
+      *(__dest + 6) = '\\0';
+      break;
+    case 8:
+      *((__uint32_t *) __dest) = __src0_4;
+      *((__uint32_t *) (__dest + 4)) = __src4_4;
+      break;
+    }
+""" + t[b:]
     open(s2, "w", encoding="latin1", newline="\n").write(t)
 
     # generated headers
