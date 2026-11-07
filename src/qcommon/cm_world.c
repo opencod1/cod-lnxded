@@ -95,8 +95,10 @@ static worldSector_t *CM_AllocWorldSector( const float mins[2],
 void CM_ClearWorld( void ) {
 
 	unsigned int i;
+	clipHandle_t h;
 
-	CM_ModelBounds( CM_InlineModel( 0 ), cm.worldMins, cm.worldMaxs );
+	h = CM_InlineModel( 0 );
+	CM_ModelBounds( h, cm.worldMins, cm.worldMaxs );
 
 	sv_freeWorldEntities = &sv_worldSectorPool[0];
 	for ( i = 0; i < CM_MAX_WORLD_SECTORS - 1; i++ ) {
@@ -105,12 +107,13 @@ void CM_ClearWorld( void ) {
 	sv_worldSectorPool[CM_MAX_WORLD_SECTORS - 1].parent = NULL;
 
 	{
-		vec3_t size;
+		float size[2];
 
-		VectorSubtract( cm.worldMaxs, cm.worldMins, size );
+		size[0] = cm.worldMaxs[0] - cm.worldMins[0];
+		size[1] = cm.worldMaxs[1] - cm.worldMins[1];
 		sv_worldSectors.axis = size[0] <= size[1];
 	}
-	sv_worldSectors.dist = ( cm.worldMins[sv_worldSectors.axis] + cm.worldMaxs[sv_worldSectors.axis] ) * 0.5f;
+	sv_worldSectors.dist = ( cm.worldMaxs[sv_worldSectors.axis] + cm.worldMins[sv_worldSectors.axis] ) * 0.5f;
 	sv_worldSectors.children[0] = &sv_listHeadNull;
 	sv_worldSectors.children[1] = &sv_listHeadNull;
 }
@@ -131,11 +134,12 @@ void CM_UnlinkEntity( cmEntityLink_t *ent ) {
 	if ( sector->entities == ent ) {
 		sector->entities = ent->next;
 	} else {
-		scan = sector->entities;
-		while ( scan->next != ent ) {
-			scan = scan->next;
+		for ( scan = sector->entities; ; scan = scan->next ) {
+			if ( scan->next == ent ) {
+				scan->next = ent->next;
+				break;
+			}
 		}
-		scan->next = ent->next;
 	}
 
 	while ( sector->entities == NULL &&

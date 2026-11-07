@@ -659,7 +659,8 @@ char *MSG_ReadBigString( msg_t *msg ) {
 	unsigned int i;
 	int c;
 
-	for ( i = 0; i < BIG_INFO_STRING - 1; i++ ) {
+	i = 0;
+	do {
 		c = MSG_ReadByte( msg );
 		if ( c == -1 || c == 0 ) {
 			break;
@@ -668,7 +669,8 @@ char *MSG_ReadBigString( msg_t *msg ) {
 			c = '.';
 		}
 		msg_bigStringBuf[i] = Q_CleanCharacter( (char)c );
-	}
+		i++;
+	} while ( i < BIG_INFO_STRING - 1 );
 	msg_bigStringBuf[i] = 0;
 	return msg_bigStringBuf;
 }
@@ -677,7 +679,8 @@ char *MSG_ReadStringLine( msg_t *msg ) {
 	unsigned int i;
 	int c;
 
-	for ( i = 0; i < MAX_STRING_CHARS - 1; i++ ) {
+	i = 0;
+	do {
 		c = MSG_ReadByte( msg );
 		if ( c == -1 || c == 0 || c == '\n' ) {
 			break;
@@ -686,7 +689,8 @@ char *MSG_ReadStringLine( msg_t *msg ) {
 			c = '.';
 		}
 		msg_stringLineBuf[i] = Q_CleanCharacter( (char)c );
-	}
+		i++;
+	} while ( i < MAX_STRING_CHARS - 1 );
 	msg_stringLineBuf[i] = 0;
 	return msg_stringLineBuf;
 }

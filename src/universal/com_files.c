@@ -853,25 +853,21 @@ int FS_Delete( const char *filename ) {
 qboolean FS_MakeReadOnly( const char *filename, qboolean readOnly ) {
 	char osPath[MAX_OSPATH];
 	struct stat st;
-	mode_t attr, newAttr;
 
 	FS_BuildOSPath( fs_homepath->string, fs_gamedir, filename, osPath );
 	/* POSIX: read-only is the absence of every write bit */
 	if ( stat( osPath, &st ) == -1 ) {
 		return qfalse;
 	}
-	attr = st.st_mode & 07777;
-
-	if ( !readOnly ) {
-		newAttr = attr | S_IWUSR;
+	if ( readOnly ) {
+		st.st_mode &= ~S_IRUSR;
 	} else {
-		newAttr = attr & ~( S_IWUSR | S_IWGRP | S_IWOTH );
+		st.st_mode |= S_IRUSR;
 	}
 
-	if ( newAttr == attr ) {
+	if ( chmod( osPath, st.st_mode ) == -1 ) {
 		return qfalse;
 	}
-	chmod( osPath, newAttr );
 	return qtrue;
 }
 
