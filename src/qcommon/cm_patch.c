@@ -1275,10 +1275,8 @@ static int CM_CheckFacetPlane(const float *plane, const vec3_t start, const vec3
 
   *hit = qfalse;
 
-  d1 = ( float )( ( ( (double)start[2] * plane[2] + (double)start[1] * plane[1] )
-                    + (double)plane[0] * start[0] ) - plane[3] );
-  d2 = ( float )( ( ( (double)end[2] * plane[2] + (double)end[1] * plane[1] )
-                    + (double)plane[0] * end[0] ) - plane[3] );
+  d1 = DotProduct( start, plane ) - plane[3];
+  d2 = DotProduct( end, plane ) - plane[3];
 
   if ( d1 > 0.0f && ( d2 >= SURFACE_CLIP_EPSILON || d2 >= d1 ) ) {
     return qfalse;
