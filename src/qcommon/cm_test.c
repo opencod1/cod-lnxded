@@ -276,7 +276,8 @@ void CM_ChangeAreaPortalState( int area1, int area2, qboolean open ) {
 		cm_areaPortals[area2 * cm_numAreas + area1]++;
 	} else if ( cm_areaPortals[area2 * cm_numAreas + area1] ) {
 		cm_areaPortals[area1 * cm_numAreas + area2]--;
-		if ( --cm_areaPortals[area2 * cm_numAreas + area1] < 0 ) {
+		cm_areaPortals[area2 * cm_numAreas + area1]--;
+		if ( cm_areaPortals[area2 * cm_numAreas + area1] < 0 ) {
 			Com_Error( ERR_DROP, "\x15" "CM_AdjustAreaPortalState: negative reference count" );
 		}
 	}

@@ -266,7 +266,7 @@ void Netchan_TransmitNextFragment( netchan_t *chan ) {
 	}
 
 	fragmentLength = FRAGMENT_SIZE;
-	if ( chan->unsentFragmentStart + FRAGMENT_SIZE > chan->unsentLength ) {
+	if ( fragmentLength + chan->unsentFragmentStart > chan->unsentLength ) {
 		fragmentLength = chan->unsentLength - chan->unsentFragmentStart;
 	}
 
@@ -456,11 +456,16 @@ qboolean NET_CompareBaseAdr( netadr_t a, netadr_t b ) {
 		return (qboolean)( a.port == b.port );
 	}
 	if ( a.type == NA_IP ) {
-		return (qboolean)( a.ip[0] == b.ip[0] && a.ip[1] == b.ip[1]
-						   && a.ip[2] == b.ip[2] && a.ip[3] == b.ip[3] );
+		if ( *(int *)a.ip == *(int *)b.ip ) {
+			return qtrue;
+		}
+		return qfalse;
 	}
 	if ( a.type == NA_IPX ) {
-		return (qboolean)( memcmp( a.ipx, b.ipx, 10 ) == 0 );
+		if ( memcmp( a.ipx, b.ipx, 10 ) == 0 ) {
+			return qtrue;
+		}
+		return qfalse;
 	}
 
 	Com_Printf( "NET_CompareBaseAdr: bad address type\n" );

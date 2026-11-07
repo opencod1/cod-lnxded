@@ -359,8 +359,8 @@ void CM_TestBoundingBoxInCapsule( traceWork_t *tw ) {
 }
 
 void CM_PositionTest( traceWork_t *tw ) {
-	leafList_t ll;
 	int leafs[1024];
+	leafList_t ll;
 
 	int i;
 
@@ -714,7 +714,7 @@ void CM_TraceThroughLeaf( traceWork_t *tw, const cLeaf_t *leaf ) {
 		}
 		b->checkcount = cm_checkcount;
 
-		if ( !( tw->contents & b->contents ) ) {
+		if ( !( b->contents & tw->contents ) ) {
 			continue;
 		}
 
@@ -729,15 +729,14 @@ void CM_TraceThroughLeaf( traceWork_t *tw, const cLeaf_t *leaf ) {
 	}
 
 	for ( i = 0; i < ( int )leaf->numLeafSurfaces; i++ ) {
-		patchnum = cm_leafsurfaces[leaf->firstLeafSurface + i];
-		patch = &cm_patches[patchnum];
+		patch = &cm_patches[cm_leafsurfaces[leaf->firstLeafSurface + i]];
 
 		if ( patch->checkcount == cm_checkcount ) {
 			continue;
 		}
 		patch->checkcount = cm_checkcount;
 
-		if ( !( tw->contents & patch->contents ) ) {
+		if ( !( patch->contents & tw->contents ) ) {
 			continue;
 		}
 
@@ -1493,7 +1492,7 @@ int CM_SightTraceThroughLeaf( const traceWork_t *tw, const cLeaf_t *leaf ) {
 		}
 		b->checkcount = cm_checkcount;
 
-		if ( !( tw->contents & b->contents ) ) {
+		if ( !( b->contents & tw->contents ) ) {
 			continue;
 		}
 
@@ -1505,20 +1504,19 @@ int CM_SightTraceThroughLeaf( const traceWork_t *tw, const cLeaf_t *leaf ) {
 
 	if ( !cm_noCurves->integer ) {
 		for ( i = 0; i < ( int )leaf->numLeafSurfaces; i++ ) {
-			patchnum = cm_leafsurfaces[leaf->firstLeafSurface + i];
-			patch = &cm_patches[patchnum];
+			patch = &cm_patches[cm_leafsurfaces[leaf->firstLeafSurface + i]];
 
 			if ( patch->checkcount == cm_checkcount ) {
 				continue;
 			}
 			patch->checkcount = cm_checkcount;
 
-			if ( !( tw->contents & patch->contents ) ) {
+			if ( !( patch->contents & tw->contents ) ) {
 				continue;
 			}
 
 			if ( !CM_SightTraceThroughPatch( tw, patch ) ) {
-				return cm_numBrushes + ( int )( patch - cm_patches ) + 1;
+				return cm_numBrushes + 1 + ( int )( patch - cm_patches );
 			}
 		}
 	}

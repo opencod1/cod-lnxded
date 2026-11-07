@@ -212,10 +212,10 @@ void SV_Startup( void ) {
 }
 
 void SV_ChangeMaxClients( void ) {
+	int oldMaxClients;
 	int i;
 	int count;
 	client_t *current;
-	int oldMaxClients;
 	client_t    *oldClients;
 
 	count = 0;

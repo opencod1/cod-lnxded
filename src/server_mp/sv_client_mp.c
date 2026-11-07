@@ -19,6 +19,7 @@ void SV_UpdateServerCommandsToClient( client_t *client, msg_t *msg );
 void SV_SendMessageToClient( msg_t *msg, client_t *client );
 
 void Netchan_TransmitNextFragment( netchan_t *chan );
+void SV_Netchan_TransmitNextFragment( netchan_t *chan );
 void Netchan_Setup( netsrc_t sock, netchan_t *chan, netadr_t adr, int qport );
 qboolean NET_CompareAdr( netadr_t a, netadr_t b );
 qboolean NET_IsLocalAddress( netadr_t adr );
@@ -490,7 +491,7 @@ void SV_SendClientGameState( client_t *client ) {
 	byte msgBuffer[MAX_MSGLEN];
 
 	while ( client->state != CS_FREE && client->netchan.unsentFragments ) {
-		Netchan_TransmitNextFragment( &client->netchan );
+		SV_Netchan_TransmitNextFragment( &client->netchan );
 	}
 
 	Com_DPrintf( "SV_SendClientGameState() for %s\n", client->name );
@@ -948,7 +949,7 @@ typedef struct {
 	void ( *func )( client_t *cl );
 } ucmd_t;
 
-qboolean SV_ExecuteClientCommand( client_t *cl, const char *cmd, qboolean clientOK ) {
+void SV_ExecuteClientCommand( client_t *cl, const char *cmd, qboolean clientOK ) {
 	ucmd_t  *u;
 	static ucmd_t ucmds[] = {
 		{ "userinfo",   SV_UpdateUserinfo_f },
@@ -975,10 +976,8 @@ qboolean SV_ExecuteClientCommand( client_t *cl, const char *cmd, qboolean client
 	}
 
 	if ( clientOK && !u->name && sv.state == SS_GAME ) {
-		return VM_Call( vm, GAME_CLIENT_COMMAND, (int)( cl - svs.clients ) );
+		VM_Call( vm, GAME_CLIENT_COMMAND, (int)( cl - svs.clients ) );
 	}
-
-	return clientOK;
 }
 
 static qboolean SV_ClientCommand( client_t *cl, msg_t *msg ) {
@@ -1047,6 +1046,8 @@ void SV_ClientThink( client_t *cl, usercmd_t *cmd ) {
 	VM_Call( vm, GAME_CLIENT_THINK, (int)( cl - svs.clients ) );
 }
 
+playerState_t *SV_GameClientNum( int clientNum );
+
 static void SV_UserMove( client_t *cl, msg_t *msg, qboolean delta ) {
 	int i;
 	int key;
@@ -1083,8 +1084,7 @@ static void SV_UserMove( client_t *cl, msg_t *msg, qboolean delta ) {
 		cl->reliableCommands[cl->reliableAcknowledge & ( MAX_RELIABLE_COMMANDS - 1 )].command,
 		32 );
 
-	ps = (const byte *)sv.gameClients
-		 + sv.gameClientSize * (int)( cl - svs.clients );
+	ps = (const byte *)SV_GameClientNum( (int)( cl - svs.clients ) );
 
 	MSG_SetDefaultUserCmd( ps, &nullcmd );
 	oldcmd = &nullcmd;

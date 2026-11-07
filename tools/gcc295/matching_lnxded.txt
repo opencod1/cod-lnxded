@@ -202,6 +202,7 @@ qcommon/cm_test.c:CM_AreasConnected
 qcommon/cm_test.c:CM_BoxBrushes
 qcommon/cm_test.c:CM_BoxLeafnums
 qcommon/cm_test.c:CM_BoxLeafnums_r
+qcommon/cm_test.c:CM_ChangeAreaPortalState
 qcommon/cm_test.c:CM_ClusterPVS
 qcommon/cm_test.c:CM_FloodAreaConnections
 qcommon/cm_test.c:CM_FloodArea_r
@@ -214,12 +215,15 @@ qcommon/cm_test.c:CM_TransformedPointContents
 qcommon/cm_trace.c:CM_BoxSightTrace
 qcommon/cm_trace.c:CM_BoxTrace
 qcommon/cm_trace.c:CM_DistanceFromLineSquared
+qcommon/cm_trace.c:CM_PositionTest
 qcommon/cm_trace.c:CM_ProjectPointOntoVector
 qcommon/cm_trace.c:CM_SightTraceBoundingBoxThroughCapsule
+qcommon/cm_trace.c:CM_SightTraceThroughLeaf
 qcommon/cm_trace.c:CM_SightTraceThroughPatch
 qcommon/cm_trace.c:CM_TestBoundingBoxInCapsule
 qcommon/cm_trace.c:CM_TestInLeaf
 qcommon/cm_trace.c:CM_TraceBoundingBoxThroughCapsule
+qcommon/cm_trace.c:CM_TraceThroughLeaf
 qcommon/cm_trace.c:CM_TraceThroughPatch
 qcommon/cm_trace.c:CM_TransformedBoxSightTrace
 qcommon/cm_trace.c:CM_TransformedBoxTraceExternal
@@ -430,6 +434,7 @@ qcommon/msg_mp.c:MSG_WriteString
 qcommon/msg_mp.c:MSG_initHuffman
 qcommon/net_chan_mp.c:NET_AdrToString
 qcommon/net_chan_mp.c:NET_CompareAdr
+qcommon/net_chan_mp.c:NET_CompareBaseAdr
 qcommon/net_chan_mp.c:NET_GetLoopPacket
 qcommon/net_chan_mp.c:NET_IsLocalAddress
 qcommon/net_chan_mp.c:NET_SendLoopPacket
@@ -444,6 +449,7 @@ qcommon/net_chan_mp.c:Netchan_Init
 qcommon/net_chan_mp.c:Netchan_Process
 qcommon/net_chan_mp.c:Netchan_Setup
 qcommon/net_chan_mp.c:Netchan_Transmit
+qcommon/net_chan_mp.c:Netchan_TransmitNextFragment
 qcommon/vm.c:VM_Call
 qcommon/vm.c:VM_Clear
 qcommon/vm.c:VM_Create
@@ -828,6 +834,7 @@ server_mp/sv_client_mp.c:SV_DelayDropClient
 server_mp/sv_client_mp.c:SV_Disconnect_f
 server_mp/sv_client_mp.c:SV_DoneDownload_f
 server_mp/sv_client_mp.c:SV_DropClient
+server_mp/sv_client_mp.c:SV_ExecuteClientCommand
 server_mp/sv_client_mp.c:SV_ExecuteClientMessage
 server_mp/sv_client_mp.c:SV_FreeClientScriptPers
 server_mp/sv_client_mp.c:SV_GetChallenge
@@ -837,6 +844,7 @@ server_mp/sv_client_mp.c:SV_RetransmitDownload_f
 server_mp/sv_client_mp.c:SV_SendClientGameState
 server_mp/sv_client_mp.c:SV_StopDownload_f
 server_mp/sv_client_mp.c:SV_UpdateUserinfo_f
+server_mp/sv_client_mp.c:SV_UserMove
 server_mp/sv_client_mp.c:SV_UserinfoChanged
 server_mp/sv_client_mp.c:SV_VerifyPaks_f
 server_mp/sv_client_mp.c:SV_WriteDownloadToClient
