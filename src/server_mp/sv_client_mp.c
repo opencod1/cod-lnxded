@@ -13,7 +13,7 @@ void MSG_WriteBigString( msg_t *sb, const char *s );
 void MSG_WriteDeltaEntity( msg_t *msg, const byte *from, const byte *to, qboolean force );
 char *MSG_ReadString( msg_t *msg );
 void MSG_ReadDeltaUsercmdKey( msg_t *msg, int key, const usercmd_t *from, usercmd_t *to );
-void MSG_SetDefaultUserCmd( const byte *ps, usercmd_t *ucmd );
+void MSG_SetDefaultUserCmd( const playerState_t *ps, usercmd_t *ucmd );
 
 void SV_UpdateServerCommandsToClient( client_t *client, msg_t *msg );
 void SV_SendMessageToClient( msg_t *msg, client_t *client );
@@ -1086,7 +1086,7 @@ static void SV_UserMove( client_t *cl, msg_t *msg, qboolean delta ) {
 
 	ps = (const byte *)SV_GameClientNum( (int)( cl - svs.clients ) );
 
-	MSG_SetDefaultUserCmd( ps, &nullcmd );
+	MSG_SetDefaultUserCmd( (const playerState_t *)ps, &nullcmd );
 	oldcmd = &nullcmd;
 
 	for ( i = 0 ; i < cmdCount ; i++ ) {

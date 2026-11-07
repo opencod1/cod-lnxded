@@ -264,9 +264,10 @@ void Scr_DumpScriptVariables( void ) {
 void InitVariables( void ) {
 	unsigned int    i;
 	unsigned short  prev = 0;
+	VariableValueInternal *node;
 
 	for ( i = 1; i < VARIABLELIST_SIZE; i++ ) {
-		VariableValueInternal *node = &scrVarNodes[i];
+		node = &scrVarNodes[i];
 
 		node->status = VAR_UNDEFINED;
 		scrVarIndirections[i].id = (unsigned short)i;
@@ -275,10 +276,11 @@ void InitVariables( void ) {
 		prev = (unsigned short)i;
 	}
 
-	scrVarNodes[0].status = VAR_UNDEFINED;
+	node = scrVarNodes;
+	node->status = VAR_UNDEFINED;
 	scrVarIndirections[0].id = 0;
 	scrVarNodes[prev].hashNext = 0;
-	VAR_PREVFREE( &scrVarNodes[0] ) = prev;
+	VAR_PREVFREE( node ) = prev;
 }
 
 void Var_Init( void ) {
@@ -2389,6 +2391,8 @@ restart:
 		case VAR_ANIMATION:
 			RemoveVariable( parentId, name );
 			goto restart;
+		case VAR_UNDEFINED:
+			break;
 		case VAR_OBJECT:
 			if ( !Scr_MakeValuePrimitive( entryValue->u.halfword.lo ) ) {
 				RemoveVariable( parentId, name );

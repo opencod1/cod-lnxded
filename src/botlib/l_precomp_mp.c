@@ -2074,7 +2074,7 @@ int __cdecl PC_DollarDirective_evalint(source_t *source)
   token.linescrossed = 0;
   sprintf( token.string, "%d", abs(value) );
   token.type = TT_NUMBER;
-  token.floatvalue = (double)value;
+  token.floatvalue = value;
   token.subtype = TT_INTEGER | TT_LONG | TT_DECIMAL;
   token.intvalue = (unsigned long)value;
   PC_UnreadSourceToken(source,&token);

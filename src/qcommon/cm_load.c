@@ -726,10 +726,10 @@ clipHandle_t CM_TempBoxModel( const vec3_t mins, const vec3_t maxs,
 	VectorCopy( maxs, box_brush->maxs );
 	box_brush->contents = contents;
 
-	if ( !capsule ) {
-		return BOX_MODEL_HANDLE;
+	if ( capsule ) {
+		return CAPSULE_MODEL_HANDLE;
 	}
-	return CAPSULE_MODEL_HANDLE;
+	return BOX_MODEL_HANDLE;
 }
 
 int CM_SetTempBoxModelContents( int contents ) {

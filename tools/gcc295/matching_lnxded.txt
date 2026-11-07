@@ -55,6 +55,7 @@ botlib/l_precomp_mp.c:PC_Directive_line
 botlib/l_precomp_mp.c:PC_Directive_pragma
 botlib/l_precomp_mp.c:PC_Directive_undef
 botlib/l_precomp_mp.c:PC_DollarDirective_evalfloat
+botlib/l_precomp_mp.c:PC_DollarDirective_evalint
 botlib/l_precomp_mp.c:PC_DollarEvaluate
 botlib/l_precomp_mp.c:PC_Evaluate
 botlib/l_precomp_mp.c:PC_EvaluateTokens
@@ -177,6 +178,7 @@ qcommon/cm_load.c:CM_ModelBounds
 qcommon/cm_load.c:CM_NumClusters
 qcommon/cm_load.c:CM_NumInlineModels
 qcommon/cm_load.c:CM_SetTempBoxModelContents
+qcommon/cm_load.c:CM_TempBoxModel
 qcommon/cm_patch.c:CM_EdgePlaneNum
 qcommon/cm_patch.c:CM_FindPlane2
 qcommon/cm_patch.c:CM_PatchCollideFromGrid
@@ -416,6 +418,7 @@ qcommon/msg_mp.c:MSG_ReadKey
 qcommon/msg_mp.c:MSG_ReadLong
 qcommon/msg_mp.c:MSG_ReadShort
 qcommon/msg_mp.c:MSG_ReadString
+qcommon/msg_mp.c:MSG_SetDefaultUserCmd
 qcommon/msg_mp.c:MSG_WriteAngle
 qcommon/msg_mp.c:MSG_WriteAngle16
 qcommon/msg_mp.c:MSG_WriteBigString
@@ -570,6 +573,7 @@ script/scr_memorytree.cpp:MT_GetSubTreeSize
 script/scr_memorytree.cpp:MT_Init
 script/scr_memorytree.cpp:MT_Realloc
 script/scr_memorytree.cpp:MT_RemoveHeadMemoryNode
+script/scr_memorytree.cpp:MT_RemoveMemoryNode
 script/scr_memorytree.cpp:Scr_GetStringUsage
 script/scr_parser.cpp:AddOpcodePos
 script/scr_parser.cpp:CompileError
@@ -663,6 +667,7 @@ script/scr_variable.cpp:GetVariableKeyObject
 script/scr_variable.cpp:GetVariableName
 script/scr_variable.cpp:GetVariableValue
 script/scr_variable.cpp:GetVariableValueAddress
+script/scr_variable.cpp:InitVariables
 script/scr_variable.cpp:IsFieldObject
 script/scr_variable.cpp:IsValidArrayIndex
 script/scr_variable.cpp:MakeVariableExternal
@@ -701,6 +706,7 @@ script/scr_variable.cpp:Scr_GetOffset
 script/scr_variable.cpp:Scr_GetThreadUsage
 script/scr_variable.cpp:Scr_IsThreadAlive
 script/scr_variable.cpp:Scr_LoadShutdown
+script/scr_variable.cpp:Scr_MakeValuePrimitive
 script/scr_variable.cpp:Scr_RemoveClassMap
 script/scr_variable.cpp:Scr_SavePost
 script/scr_variable.cpp:Scr_SaveShutdown

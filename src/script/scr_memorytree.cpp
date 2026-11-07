@@ -192,7 +192,6 @@ static void MT_AddMemoryNode( int blockIndex, int bucket ) {
 static bool MT_RemoveMemoryNode( int blockIndex, int bucket ) {
 	unsigned short *link;
 	int             current;
-	int             next;
 	int             centre;
 	int             span;
 	int             leftScore;
@@ -205,41 +204,38 @@ static bool MT_RemoveMemoryNode( int blockIndex, int bucket ) {
 	link = &scrMemTree_freeRoots[bucket];
 
 	current = *link;
-	if ( current == 0 ) {
-		return qfalse;
-	}
-	do {
+	while ( current != 0 ) {
 		if ( blockIndex == current ) {
 			replacement = scrMemTree_blocks[current].node;
 			for ( ;; ) {
 				if ( replacement.left == 0 ) {
-					next = replacement.right;
-					*link = (unsigned short)next;
-					if ( next == 0 ) {
+					blockIndex = replacement.right;
+					*link = (unsigned short)blockIndex;
+					if ( blockIndex == 0 ) {
 						return qtrue;
 					}
-					link = &scrMemTree_blocks[next].node.right;
+					link = &scrMemTree_blocks[blockIndex].node.right;
 				} else if ( replacement.right == 0 ) {
-					next = replacement.left;
-					*link = (unsigned short)next;
-					link = &scrMemTree_blocks[next].node.left;
+					blockIndex = replacement.left;
+					*link = (unsigned short)blockIndex;
+					link = &scrMemTree_blocks[blockIndex].node.left;
 				} else {
 					leftScore = MT_GetScore( replacement.left );
 					rightScore = MT_GetScore( replacement.right );
 					if ( leftScore < rightScore ) {
-						next = replacement.right;
-						*link = (unsigned short)next;
-						link = &scrMemTree_blocks[next].node.right;
+						blockIndex = replacement.right;
+						*link = (unsigned short)blockIndex;
+						link = &scrMemTree_blocks[blockIndex].node.right;
 					} else {
-						next = replacement.left;
-						*link = (unsigned short)next;
-						link = &scrMemTree_blocks[next].node.left;
+						blockIndex = replacement.left;
+						*link = (unsigned short)blockIndex;
+						link = &scrMemTree_blocks[blockIndex].node.left;
 					}
 				}
 
 				moved = replacement;
-				replacement = scrMemTree_blocks[next].node;
-				scrMemTree_blocks[next].node = moved;
+				replacement = scrMemTree_blocks[blockIndex].node;
+				scrMemTree_blocks[blockIndex].node = moved;
 			}
 		}
 		if ( blockIndex == centre ) {
@@ -255,7 +251,7 @@ static bool MT_RemoveMemoryNode( int blockIndex, int bucket ) {
 			centre += span;
 		}
 		current = *link;
-	} while ( current != 0 );
+	}
 
 	return qfalse;
 }

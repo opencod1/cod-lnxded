@@ -816,37 +816,35 @@ void MSG_WriteReliableCommandToBuffer( const char *pszCommand, char *pszBuffer, 
 #define UCMD_BUTTON_ADS         0x10
 #define UCMD_STANCE_UPMOVE      -127
 
-void MSG_SetDefaultUserCmd( const byte *ps, usercmd_t *ucmd ) {
-	const int *psi = (const int *)ps;
-	const float *psf = (const float *)ps;
+void MSG_SetDefaultUserCmd( const playerState_t *ps, usercmd_t *ucmd ) {
 	int i;
 
 	memset( ucmd, 0, sizeof( usercmd_t ) );
-	ucmd->weapon = (byte)psi[44];
+	ucmd->weapon = (byte)ps->weapon;
 
 	for ( i = 0; i < 2; i++ ) {
-		ucmd->angles[i] = (unsigned short)( (int)( psf[48 + i] * 182.04445f ) - psi[18 + i] );
+		ucmd->angles[i] = (unsigned short)( (int)( ps->viewangles[i] * 182.04445f ) - ps->delta_angles[i] );
 	}
 
-	if ( ( psi[3] & PMF_FOLLOW_ACTIVE ) == 0 ) {
+	if ( ( ps->pm_flags & PMF_FOLLOW_ACTIVE ) == 0 ) {
 		return;
 	}
 
-	if ( psi[32] & EF_PRONE ) {
+	if ( ps->eFlags & EF_PRONE ) {
 		ucmd->wbuttons |= UCMD_WBUTTON_PRONE;
 		ucmd->upmove = UCMD_STANCE_UPMOVE;
-	} else if ( psi[32] & EF_CROUCH ) {
+	} else if ( ps->eFlags & EF_CROUCH ) {
 		ucmd->wbuttons |= UCMD_WBUTTON_CROUCH;
 		ucmd->upmove = UCMD_STANCE_UPMOVE;
 	}
 
-	if ( psf[16] > 0.0f ) {
+	if ( ps->leanf > 0.0f ) {
 		ucmd->wbuttons |= UCMD_WBUTTON_LEAN_RIGHT;
-	} else if ( psf[16] < 0.0f ) {
+	} else if ( ps->leanf < 0.0f ) {
 		ucmd->wbuttons |= UCMD_WBUTTON_LEAN_LEFT;
 	}
 
-	if ( psf[46] != 0.0f ) {
+	if ( ps->fWeaponPosFrac != 0.0f ) {
 		ucmd->buttons |= UCMD_BUTTON_ADS;
 	}
 }
