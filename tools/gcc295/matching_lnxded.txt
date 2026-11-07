@@ -213,8 +213,11 @@ qcommon/cm_polylib.c:WindingCenter
 qcommon/cm_polylib.c:WindingOnPlaneSide
 qcommon/cm_polylib.c:WindingPlane
 qcommon/cm_polylib.c:pw
+qcommon/cm_staticmodel.c:CM_CreateStaticModel
 qcommon/cm_staticmodel.c:CM_Hunk_AllocXModel
 qcommon/cm_staticmodel.c:CM_Hunk_AllocXModelMesh
+qcommon/cm_staticmodel.c:CM_LoadStaticModels
+qcommon/cm_staticmodel.c:CM_TraceStaticModel
 qcommon/cm_terrain.c:CM_PositionTestInTerrainCollide
 qcommon/cm_terrain.c:CM_SightTraceThroughTerrainCollide
 qcommon/cm_terrain.c:CM_TraceSquareThroughTerrainCollide
@@ -362,6 +365,8 @@ qcommon/common.c:Hunk_AllocXModelPrecacheMesh
 qcommon/common.c:Info_Print
 qcommon/common.c:MT_AllocAnimTree
 qcommon/common.c:PrintMatches
+qcommon/crt_thunks.c:crt_operator_new
+qcommon/crt_thunks.c:j__free
 qcommon/cvar_cmds.c:Com_CvarDump
 qcommon/cvar_cmds.c:Cvar_AddCommands
 qcommon/cvar_cmds.c:Cvar_Command

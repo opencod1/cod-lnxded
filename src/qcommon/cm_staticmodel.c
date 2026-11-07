@@ -34,7 +34,7 @@ void *CM_Hunk_AllocXModelMesh( int size ) {
 
 int XModelGetContents( const void *model );
 
-void CM_CreateStaticModel( const char *name, cmStaticModel_t *sm,
+void CM_CreateStaticModel( cmStaticModel_t *sm, const char *name,
 						   const vec3_t origin, const vec3_t angles,
 						   const vec3_t scale ) {
 	vec3_t axis[3];
@@ -88,10 +88,9 @@ void CM_CreateStaticModel( const char *name, cmStaticModel_t *sm,
 void CM_LoadStaticModels( void ) {
 	char *data_p;
 	const char *token;
-	char kvBuf[3 * 64];
-	char *key = kvBuf;
-	char *value = kvBuf + 64;
-	char *modelName = kvBuf + 128;
+	char modelName[64];
+	char key[64];
+	char value[64];
 	vec3_t origin, angles, scale;
 	qboolean isStaticModel;
 	int modelIndex;
@@ -100,13 +99,8 @@ void CM_LoadStaticModels( void ) {
 	cm_numStaticModels = 0;
 	cm_staticModels = NULL;
 
-	Com_Memset( modelName, 0, 64 );
-
 	for ( ;; ) {
 		token = Com_Parse( &data_p );
-		if ( !token[0] ) {
-			break;
-		}
 		if ( token[0] != '{' ) {
 			break;
 		}
@@ -141,16 +135,13 @@ void CM_LoadStaticModels( void ) {
 	}
 
 	cm_staticModels = ( cmStaticModel_t * )
-		CM_Hunk_AllocXModel( 84 * cm_numStaticModels );
+		Hunk_AllocInternal( 84 * cm_numStaticModels );
 
 	data_p = cm_entityString;
 	modelIndex = 0;
 
 	for ( ;; ) {
 		token = Com_Parse( &data_p );
-		if ( !token[0] ) {
-			break;
-		}
 		if ( token[0] != '{' ) {
 			break;
 		}
@@ -196,7 +187,7 @@ void CM_LoadStaticModels( void ) {
 		}
 
 		if ( isStaticModel ) {
-			CM_CreateStaticModel( modelName + 7, &cm_staticModels[modelIndex],
+			CM_CreateStaticModel( &cm_staticModels[modelIndex], modelName + 7,
 								  origin, angles, scale );
 			modelIndex++;
 		}
@@ -216,55 +207,42 @@ vec_t VectorNormalize( vec3_t v );
 void _VectorSubtract( const vec3_t veca, const vec3_t vecb, vec3_t out );
 void MatrixTransformVector33_m( const vec3_t in, const float m[9], vec3_t out );
 
+void MatrixTransformVector( const vec3_t in, float m[9], vec3_t out );
+void MatrixTransposeTransformVector( const vec3_t in, const float m[9], vec3_t out );
+
 void CM_TraceStaticModel( cmStaticModel_t *sm, trace_t *results,
 						  const vec3_t start, const vec3_t end,
 						  int contentmask ) {
 	trace_t work;
-	vec3_t localStart, localEnd;
+	vec3_t localEnd;
+	vec3_t localStart;
 	vec3_t d;
+	vec3_t delta;
+	vec3_t normal;
 	void *basePose;
 
 	work.fraction = results->fraction;
 
-	basePose = _alloca( XModelNumBones( sm->model ) << 6 );
+	basePose = alloca( XModelNumBones( sm->model ) << 6 );
 	XModelGetBasePose( sm->model, basePose );
 
-	_VectorSubtract( start, sm->origin, d );
-	localStart[0] = d[2] * sm->inverseAxis[6] + d[1] * sm->inverseAxis[3]
-					+ d[0] * sm->inverseAxis[0];
-	localStart[1] = d[2] * sm->inverseAxis[7] + d[1] * sm->inverseAxis[4]
-					+ d[0] * sm->inverseAxis[1];
-	localStart[2] = d[2] * sm->inverseAxis[8] + d[1] * sm->inverseAxis[5]
-					+ d[0] * sm->inverseAxis[2];
-
-	_VectorSubtract( end, sm->origin, d );
-	localEnd[0] = d[2] * sm->inverseAxis[6] + d[1] * sm->inverseAxis[3]
-				  + d[0] * sm->inverseAxis[0];
-	localEnd[1] = d[2] * sm->inverseAxis[7] + d[1] * sm->inverseAxis[4]
-				  + d[0] * sm->inverseAxis[1];
-	localEnd[2] = d[2] * sm->inverseAxis[8] + d[1] * sm->inverseAxis[5]
-				  + d[0] * sm->inverseAxis[2];
+	VectorSubtract( start, sm->origin, d );
+	MatrixTransformVector( d, sm->inverseAxis, localStart );
+	VectorSubtract( end, sm->origin, d );
+	MatrixTransformVector( d, sm->inverseAxis, localEnd );
 
 	if ( XModelTraceLine( sm->model, &work, (const float *)basePose,
 						  localStart, localEnd, contentmask ) < 0 ) {
 		return;
 	}
 
-	work.entityNum = ENTITYNUM_WORLD;               /* WORD 0x3FE at work+0x28 */
+	work.entityNum = ENTITYNUM_WORLD;
+	VectorSubtract( end, start, delta );
+	VectorMA( start, work.fraction, delta, work.endpos );
 
-	_VectorSubtract( end, start, d );
-	work.endpos[0] = d[0] * work.fraction + start[0];
-	work.endpos[1] = d[1] * work.fraction + start[1];
-	work.endpos[2] = d[2] * work.fraction + start[2];
-
-	d[0] = work.normal[2] * sm->inverseAxis[2] + work.normal[1] * sm->inverseAxis[1]
-		   + work.normal[0] * sm->inverseAxis[0];
-	d[1] = work.normal[2] * sm->inverseAxis[5] + work.normal[1] * sm->inverseAxis[4]
-		   + work.normal[0] * sm->inverseAxis[3];
-	d[2] = work.normal[2] * sm->inverseAxis[8] + work.normal[1] * sm->inverseAxis[7]
-		   + work.normal[0] * sm->inverseAxis[6];
-	VectorNormalize( d );
-	VectorCopy( d, work.normal );
+	MatrixTransposeTransformVector( work.normal, sm->inverseAxis, normal );
+	VectorNormalize( normal );
+	VectorCopy( normal, work.normal );
 
 	*results = work;
 }

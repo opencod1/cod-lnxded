@@ -189,7 +189,9 @@ def closeness(body, r):
 # functions this small are too alike to place outside their home
 MIN_ELSEWHERE = 32
 # files of stubs alike enough for the vote to go wrong
-HOME = {"null/null_input.c": 30, "null/null_client.c": 29}
+HOME = {"null/null_input.c": 30, "null/null_client.c": 29,
+        # its two 22-byte Hunk wrappers also match sv_game_mp.c's getters, which outvote the misc_model strings
+        "qcommon/cm_staticmodel.c": 5}
 
 
 class Unit:
