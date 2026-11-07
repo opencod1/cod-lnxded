@@ -53,7 +53,6 @@ void             DoLoadEntryInternal( VariableValue *value );
 void             DoSaveEntryInternal( unsigned char type, VariableUnion u );
 static void AddSaveEntry( unsigned char type, VariableUnion u );
 
-void            AddSaveStack( const struct VariableStackBuffer_s *buf );
 float           Scr_GetObjectUsage( unsigned short id );
 float           Scr_GetEndonUsage( unsigned short id );
 float           Scr_GetThreadUsage( const struct VariableStackBuffer_s *buf, float *endonUsage );
@@ -1759,6 +1758,23 @@ VariableStackBuffer *ReadStack( void ) {
 	return buf;
 }
 
+static void AddSaveStack( const VariableStackBuffer *buf ) {
+	const char *entry;
+	unsigned short size;
+
+	AddSaveObject( buf->objectId );
+	size = buf->size;
+	entry = (const char *)buf + SCR_STACKBUFFER_HEADER;
+	while ( size ) {
+		unsigned char type = (unsigned char)*entry++;
+		VariableUnion value = *(const VariableUnion *)entry;
+
+		size--;
+		entry += sizeof( VariableUnion );
+		AddSaveEntry( type, value );
+	}
+}
+
 static void AddSaveEntry( unsigned char type, VariableUnion u ) {
 	switch ( type ) {
 	case VAR_OBJECT:
@@ -1768,23 +1784,6 @@ static void AddSaveEntry( unsigned char type, VariableUnion u ) {
 		AddSaveStack( (const VariableStackBuffer *)u.pointerValue );
 		break;
 	}
-}
-
-void AddSaveStack( const VariableStackBuffer *buf ) {
-	const char *entry = (const char *)buf;
-	unsigned short count;
-	int remaining;
-	AddSaveObject(((const VariableStackBuffer *)entry)->objectId);
-	count = ((const VariableStackBuffer *)entry)->size;
-	entry += SCR_STACKBUFFER_HEADER;
-	if (!count) return;
-	remaining = count;
-	do {
-		unsigned char type = (unsigned char)*entry++;
-		VariableUnion value = *(const VariableUnion *)entry;
-		entry += sizeof(VariableUnion);
-		AddSaveEntry(type,value);
-	} while (--remaining);
 }
 
 static void AddSaveEntry__FP21VariableValueInternal( VariableValueInternal *node ) {
@@ -1933,29 +1932,35 @@ unsigned int DoLoadEntry( VariableValue *value ) {
 }
 
 void AddSaveObject( unsigned short id ) {
-	unsigned short *saveMap = scrSave_idToSaveId;
-	while (!saveMap[id]) {
-		VariableValueInternal *node;
-		int parentType;
-		unsigned char isArray;
-		unsigned short child;
-		++scrSave_numSaveObjects;
-		saveMap[id] = scrSave_numSaveObjects;
-		scrSave_saveIdToId[scrSave_numSaveObjects] = id;
-		node = &scrVarNodes[id];
-		parentType = VAR_TYPE(node);
-		isArray = parentType == VAR_ARRAY;
-		for ( child = FindNextSibling( id ); child; child = FindNextSibling( child ) ) {
-			VariableValueInternal *entry = &scrVarNodes[child];
-			if (isArray) {
-				unsigned int name = VAR_NAME(entry);
-				if (name >= VAR_NAME_OBJECT_BASE && name < VAR_NAME_OBJECT_LIMIT) AddSaveObject((unsigned short)name);
+	VariableValueInternal *node;
+	unsigned char isArray;
+	int parentType;
+	unsigned short child;
+
+	if ( scrSave_idToSaveId[id] ) {
+		return;
+	}
+	++scrSave_numSaveObjects;
+	scrSave_idToSaveId[id] = scrSave_numSaveObjects;
+	scrSave_saveIdToId[scrSave_numSaveObjects] = id;
+	node = &scrVarNodes[id];
+	isArray = VAR_TYPE( node ) == VAR_ARRAY;
+	child = FindNextSibling( id );
+	parentType = VAR_TYPE( node );
+	for ( ; child; child = FindNextSibling( child ) ) {
+		VariableValueInternal *entry = &scrVarNodes[child];
+
+		if ( isArray ) {
+			unsigned int name = VAR_NAME( entry );
+
+			if ( name >= VAR_NAME_OBJECT_BASE && name < VAR_NAME_OBJECT_LIMIT ) {
+				AddSaveObject( (unsigned short)name );
 			}
-			AddSaveEntry((unsigned char)VAR_TYPE(entry),entry->u);
 		}
-		saveMap = scrSave_idToSaveId;
-		if (parentType != VAR_THREAD) return;
-		id = VAR_SELF(node);
+		AddSaveEntry( (unsigned char)VAR_TYPE( entry ), entry->u );
+	}
+	if ( parentType == VAR_THREAD ) {
+		AddSaveObject( VAR_SELF( node ) );
 	}
 }
 

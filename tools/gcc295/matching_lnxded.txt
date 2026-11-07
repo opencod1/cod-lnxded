@@ -652,6 +652,8 @@ script/scr_tempmemory.cpp:TempMemorySetPos
 script/scr_variable.cpp:AddRefToObject
 script/scr_variable.cpp:AddRefToValue
 script/scr_variable.cpp:AddRefToVector
+script/scr_variable.cpp:AddSaveEntry
+script/scr_variable.cpp:AddSaveObject
 script/scr_variable.cpp:AllocObject
 script/scr_variable.cpp:AllocThread
 script/scr_variable.cpp:AllocValue
@@ -737,6 +739,7 @@ script/scr_variable.cpp:Scr_LoadShutdown
 script/scr_variable.cpp:Scr_MakeValuePrimitive
 script/scr_variable.cpp:Scr_RemoveClassMap
 script/scr_variable.cpp:Scr_SavePost
+script/scr_variable.cpp:Scr_SavePre
 script/scr_variable.cpp:Scr_SaveShutdown
 script/scr_variable.cpp:Scr_SetClassMap
 script/scr_variable.cpp:SetEmptyArray
