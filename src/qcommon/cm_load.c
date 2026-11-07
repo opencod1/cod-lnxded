@@ -755,8 +755,7 @@ clipHandle_t CM_TempBoxModel( const vec3_t mins, const vec3_t maxs,
 	return BOX_MODEL_HANDLE;
 }
 
-int CM_SetTempBoxModelContents( int contents ) {
-	( void )contents;
+int CM_SetTempBoxModelContents( void ) {
 	return box_brush->contents;
 }
 

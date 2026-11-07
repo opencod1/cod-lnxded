@@ -324,7 +324,7 @@ int CM_LeafArea( int leafnum );
 void CM_InitBoxHull( void );
 clipHandle_t CM_TempBoxModel( const vec3_t mins, const vec3_t maxs,
 							  int contents, qboolean capsule );
-int CM_SetTempBoxModelContents( int contents );
+int CM_SetTempBoxModelContents( void );
 void CM_ModelBounds( clipHandle_t model, vec3_t mins, vec3_t maxs );
 
 /* cm_test.c */

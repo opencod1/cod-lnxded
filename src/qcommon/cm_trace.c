@@ -753,8 +753,8 @@ static qboolean CM_TraceSphereThroughSphere( traceWork_t *tw,
 											 const vec3_t sphereOrigin,
 											 float sphereRadius ) {
 	vec3_t delta, normal;
-	float radiusSquared, startDist;
-	float deltaDot, deltaLenSq, disc, dist;
+	float deltaLenSq, radiusSquared, startDist;
+	float deltaDot, disc, dist;
 	float baseFrac, enterFrac;
 
 	VectorSubtract( start, sphereOrigin, delta );
@@ -767,7 +767,7 @@ static qboolean CM_TraceSphereThroughSphere( traceWork_t *tw,
 		tw->trace.fraction = 0.0f;
 		tw->trace.startsolid = 1;
 		VectorNormalize2( delta, tw->trace.normal );
-		tw->trace.contents = box_brush->contents;
+		tw->trace.contents = CM_SetTempBoxModelContents();
 
 		VectorSubtract( end, sphereOrigin, delta );
 		if ( DotProduct( delta, delta ) <= radiusSquared ) {
@@ -788,13 +788,13 @@ static qboolean CM_TraceSphereThroughSphere( traceWork_t *tw,
 	}
 
 	dist = VectorNormalize2( delta, normal );
-	baseFrac = ( -deltaDot - ( float )sqrt( ( double )disc ) ) / deltaLenSq;
+	baseFrac = ( -deltaDot - sqrt( disc ) ) / deltaLenSq;
 	enterFrac = baseFrac + ( dist * SURFACE_CLIP_EPSILON ) / deltaDot;
 
 	if ( enterFrac < tw->trace.fraction ) {
 		tw->trace.fraction = enterFrac > 0.0f ? enterFrac : 0.0f;
 		VectorCopy( normal, tw->trace.normal );
-		tw->trace.contents = box_brush->contents;
+		tw->trace.contents = CM_SetTempBoxModelContents();
 		return qfalse;
 	}
 
@@ -828,7 +828,7 @@ static qboolean CM_TraceCylinderThroughCylinder( traceWork_t *tw,
 		tw->trace.startsolid = 1;
 		delta[2] = 0.0f;
 		VectorNormalize2( delta, tw->trace.normal );
-		tw->trace.contents = box_brush->contents;
+		tw->trace.contents = CM_SetTempBoxModelContents();
 
 		VectorSubtract( tw->end, cylinderOrigin, delta );
 		if ( delta[2] <= halfheight && delta[2] >= -halfheight ) {
@@ -851,7 +851,7 @@ static qboolean CM_TraceCylinderThroughCylinder( traceWork_t *tw,
 	delta[2] = 0.0f;
 	dist = VectorNormalize2( delta, normal );
 	epsFrac = ( dist * SURFACE_CLIP_EPSILON ) / deltaDot;
-	baseFrac = ( -deltaDot - ( float )sqrt( ( double )disc ) ) / lengthSquared;
+	baseFrac = ( -deltaDot - sqrt( disc ) ) / lengthSquared;
 	hitFrac = baseFrac + epsFrac;
 
 	if ( !( hitFrac < tw->trace.fraction ) ) {
@@ -868,7 +868,7 @@ static qboolean CM_TraceCylinderThroughCylinder( traceWork_t *tw,
 
 	tw->trace.fraction = hitFrac > 0.0f ? hitFrac : 0.0f;
 	VectorCopy( normal, tw->trace.normal );
-	tw->trace.contents = box_brush->contents;
+	tw->trace.contents = CM_SetTempBoxModelContents();
 	return qfalse;
 }
 

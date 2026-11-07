@@ -236,6 +236,7 @@ qcommon/cm_trace.c:CM_TestBoundingBoxInCapsule
 qcommon/cm_trace.c:CM_TestInLeaf
 qcommon/cm_trace.c:CM_TraceBoundingBoxThroughCapsule
 qcommon/cm_trace.c:CM_TraceCapsuleThroughCapsule
+qcommon/cm_trace.c:CM_TraceSphereThroughSphere
 qcommon/cm_trace.c:CM_TraceThroughLeaf
 qcommon/cm_trace.c:CM_TraceThroughPatch
 qcommon/cm_trace.c:CM_TransformedBoxSightTrace
@@ -259,6 +260,7 @@ qcommon/cm_world.c:CM_PointTraceStaticModels_r
 qcommon/cm_world.c:CM_PointTraceToEntities
 qcommon/cm_world.c:CM_PointTraceToEntities_r
 qcommon/cm_world.c:CM_SightTraceStaticModels
+qcommon/cm_world.c:CM_SightTraceStaticModels_r
 qcommon/cm_world.c:CM_SortNode
 qcommon/cm_world.c:CM_UnlinkEntity
 qcommon/cmd.c:Cbuf_AddText

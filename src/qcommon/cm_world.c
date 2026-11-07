@@ -974,8 +974,7 @@ static qboolean CM_SightTraceStaticModels_r( sightStaticModelWork_t *work,
 		if ( !link->isBig ) {
 			continue;
 		}
-		if ( ( work->contentmask &
-			   XModelGetContents( link->model ) ) == 0 ) {
+		if ( ( XModelGetContents( link->model ) & work->contentmask ) == 0 ) {
 			continue;
 		}
 		if ( CM_TraceBox( work->start, work->end, link->linkMins,
