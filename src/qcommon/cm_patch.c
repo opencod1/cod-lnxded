@@ -1317,7 +1317,7 @@ void CM_TraceThroughPatchCollide( cmPatchTrace_t *tw,
 	const patchPlane_t *planes;
 	const facet_t *facet;
 	float plane[4];
-	vec3_t startp, endp, bestplane;
+	vec3_t bestplane, startp, endp;
 
 	if ( tw->isPoint ) {
 		CM_TracePointThroughPatchCollide( tw, pc );

@@ -193,6 +193,7 @@ qcommon/cm_patch.c:CM_PositionTestInPatchCollide
 qcommon/cm_patch.c:CM_RemoveDegenerateColumns
 qcommon/cm_patch.c:CM_SetBorderInward
 qcommon/cm_patch.c:CM_SightTraceThroughPatchCollide
+qcommon/cm_patch.c:CM_TraceThroughPatchCollide
 qcommon/cm_patch.c:CM_TransposeGrid
 qcommon/cm_patch.c:CM_ValidateFacet
 qcommon/cm_polylib.c:AddWindingToConvexHull
