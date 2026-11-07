@@ -743,10 +743,8 @@ void Com_MakeSoundAliasesPermanent( int count, int source ) {
 	sharedBytes = 0;
 	currentName = NULL;
 
-	node = snd_aliasBuildHead;
-	if ( snd_aliasBuildHead ) do {
+	for ( node = snd_aliasBuildHead ; node ; node = node->next ) {
 		length = strlen( node->name ) + 1;
-		head = snd_aliasBuildHead;
 		if ( !currentName || Q_stricmp( currentName, node->name ) ) {
 			stringBytes += (int) length;
 			currentName = node->name;
@@ -759,7 +757,7 @@ void Com_MakeSoundAliasesPermanent( int count, int source ) {
 		}
 
 		length = strlen( node->file ) + 1;
-		for ( scan = head ; scan != node ; scan = scan->next ) {
+		for ( scan = snd_aliasBuildHead ; scan != node ; scan = scan->next ) {
 			if ( !Q_stricmp( scan->file, node->file ) ) {
 				sharedBytes += (int) length;
 				node->dupFileNode = scan;
@@ -769,8 +767,8 @@ void Com_MakeSoundAliasesPermanent( int count, int source ) {
 		node->dupFileNode = NULL;
 		stringBytes += (int) length;
 nextNode:
-		node = node->next;
-	} while ( node );
+		;
+	}
 
 	Com_DPrintf( "Sound alias strings use %.1f KB; %.1f KB saved by string sharing\n",
 				 stringBytes / 1024.0f, sharedBytes / 1024.0f );
