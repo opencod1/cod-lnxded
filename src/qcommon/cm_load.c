@@ -48,13 +48,20 @@ static void CMod_LoadShaders( lump_t *l ) {
 	Com_Memcpy( cm_materials, in, count * sizeof( dmaterial_t ) );
 }
 
+typedef struct {
+	float mins[3], maxs[3];
+	int unknown[2];
+	int firstSurface, numSurfaces;
+	int firstBrush, numBrushes;
+} dmodel_t;
+
 static void CMod_LoadSubmodels( lump_t *l ) {
-	const float *in;
+	const dmodel_t *in;
 	cmodel_t *out;
 	int *indexes;
 	int count, i, j, n;
 
-	in = (const float *)( cmod_base + l->fileofs );
+	in = (const dmodel_t *)( cmod_base + l->fileofs );
 	if ( (unsigned int)l->filelen % 48 ) {
 		Com_Error( ERR_DROP, "\x15" "CMod_LoadSubmodels: funny lump size" );
 	}
@@ -70,42 +77,38 @@ static void CMod_LoadSubmodels( lump_t *l ) {
 		Com_Error( ERR_DROP, "\x15" "MAX_SUBMODELS exceeded" );
 	}
 
-	for ( i = 0; i < count; i++, in += 12 ) {
-		const int *ini = (const int *)in;
-
+	for ( i = 0; i < count; i++, in++ ) {
 		out = &cm_cmodels[i];
 
-		out->mins[0] = in[0] - 1.0f;
-		out->maxs[0] = in[3] + 1.0f;
-		out->mins[1] = in[1] - 1.0f;
-		out->maxs[1] = in[4] + 1.0f;
-		out->mins[2] = in[2] - 1.0f;
-		out->maxs[2] = in[5] + 1.0f;
+		for ( j = 0; j < 3; j++ ) {
+			out->mins[j] = in->mins[j] - 1.0f;
+			out->maxs[j] = in->maxs[j] + 1.0f;
+		}
 
 		if ( i == 0 ) {
 			continue;
 		}
 
-		n = ini[11];
+		n = in->numBrushes;
 		out->leaf.numLeafBrushes = (unsigned short)n;
-		if ( (unsigned short)n != n ) {
+		if ( out->leaf.numLeafBrushes != n ) {
 			Com_Error( ERR_DROP, "\x15" "CMod_LoadSubmodels: numLeafBrushes exceeded" );
 		}
 
 		indexes = (int *)Hunk_AllocInternal( n * sizeof( int ) );
 		out->leaf.firstLeafBrush = indexes - cm_leafbrushes;
 		for ( j = 0; j < n; j++ ) {
-			indexes[j] = ini[10] + j;
+			indexes[j] = in->firstBrush + j;
 		}
 
-		n = ini[9];
-		out->leaf.numLeafSurfaces = (unsigned short)n;
-		if ( (unsigned short)n != n ) {
+		j = in->numSurfaces;
+		out->leaf.numLeafSurfaces = (unsigned short)j;
+		if ( out->leaf.numLeafSurfaces != j ) {
 			Com_Error( ERR_DROP, "\x15" "CMod_LoadSubmodels: numLeafSurfaces exceeded" );
 		}
-		n = ini[8];
-		out->leaf.firstLeafSurface = (unsigned short)n;
-		if ( (unsigned short)n != n ) {
+		j = in->firstSurface;
+		out->leaf.firstLeafSurface = (unsigned short)j;
+		if ( out->leaf.firstLeafSurface != j ) {
 			Com_Error( ERR_DROP, "\x15" "CMod_LoadSubmodels: firstLeafSurface exceeded" );
 		}
 	}
@@ -141,6 +144,15 @@ static void CMod_LoadNodes( lump_t *l ) {
 	}
 }
 
+typedef struct {
+	int contents;
+	float bounds[2][3];
+	int numSides;
+	cbrushside_t *sides;
+	int checkcount;
+	short axialMaterialNum[2][3];
+} cbrushBounds_t;
+
 static void CMod_LoadBrushes( lump_t *brushLump, lump_t *sidesLump ) {
 	const short *in;
 	const int *sideIn;
@@ -167,8 +179,8 @@ static void CMod_LoadBrushes( lump_t *brushLump, lump_t *sidesLump ) {
 
 	cm_brushsides = numSides ? (cbrushside_t *)Hunk_AllocInternal(
 		numSides * sizeof( cbrushside_t ) ) : NULL;
-	side = cm_brushsides;
 	cm_numBrushSides = numSides;
+	side = cm_brushsides;
 
 	cm_brushes = (cbrush_t *)Hunk_AllocInternal(
 		( numBrushes + 1 ) * sizeof( cbrush_t ) );
@@ -185,23 +197,22 @@ static void CMod_LoadBrushes( lump_t *brushLump, lump_t *sidesLump ) {
 
 		for ( axis = 0; axis < 3; axis++ ) {
 			for ( end = 0; end < 2; end++, sideIn += 2 ) {
-				( &out->mins[0] )[end * 3 + axis] = *(const float *)&sideIn[0];
+				( (cbrushBounds_t *)out )->bounds[end][axis] = *(const float *)&sideIn[0];
 
 				materialNum = sideIn[1];
 				if ( materialNum < 0 || materialNum >= cm_numMaterials ) {
 					Com_Error( ERR_DROP, "\x15" "CMod_LoadBrushes: bad shaderNum: %i",
 							   materialNum );
 				}
-				out->axialMaterialNum[end * 3 + axis] = (short)materialNum;
-				if ( (short)materialNum != materialNum ) {
+				( (cbrushBounds_t *)out )->axialMaterialNum[end][axis] = (short)materialNum;
+				if ( ( (cbrushBounds_t *)out )->axialMaterialNum[end][axis] != materialNum ) {
 					Com_Error( ERR_DROP, "\x15" "CMod_LoadBrushes: axialShaderNum exceeded" );
 				}
 			}
 		}
 
 		{
-			int n;
-			for ( n = 0; n < out->numSides; n++, side++, sideIn += 2 ) {
+			for ( axis = 0; axis < out->numSides; axis++, sideIn += 2, side++ ) {
 				side->plane = cm_planes + sideIn[0];
 				side->materialNum = sideIn[1];
 				if ( side->materialNum < 0 || side->materialNum >= cm_numMaterials ) {
