@@ -543,7 +543,7 @@ void __cdecl XAnimSetLeafNode(XAnim *tree, unsigned __int16 index, const char *a
 void __cdecl XAnimSetParentNode(
         XAnim *tree,
         unsigned short index,
-        int unused,
+        const char *name,
         unsigned short firstChildIndex,
         unsigned short childCount,
         unsigned short flags )
