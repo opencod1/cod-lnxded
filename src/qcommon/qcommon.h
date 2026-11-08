@@ -606,7 +606,9 @@ static __inline int LittleLong( int l ) {
 	return l;
 }
 float BigFloat( float l );
-float LittleFloat( float l );
+static __inline float LittleFloat( float l ) {
+	return l;
+}
 
 int Q_isprint( int c );
 int Q_islower( int c );

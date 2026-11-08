@@ -1566,9 +1566,11 @@ xanim/xmodel.cpp:XModelGetLodForDist
 xanim/xmodel.cpp:XModelGetModelFileCount
 xanim/xmodel.cpp:XModelGetName
 xanim/xmodel.cpp:XModelGetNumLods
+xanim/xmodel.cpp:XModelGetStaticBounds
 xanim/xmodel.cpp:XModelGetSurfaceName
 xanim/xmodel.cpp:XModelGetSurfaces
 xanim/xmodel.cpp:XModelLoadCollData
+xanim/xmodel.cpp:XModelLoadConfigFile
 xanim/xmodel.cpp:XModelNumBones
 xanim/xmodel.cpp:XModelPartsFree
 xanim/xmodel.cpp:XModelSetTestLodDist
@@ -1576,6 +1578,7 @@ xanim/xmodel.cpp:XModelSetTestLods
 xanim/xmodel.cpp:XModelSurfsFree
 xanim/xmodel.cpp:XModel_SetAnimCheck
 xanim/xmodel.cpp:XSurfaceCloneSurface
+xanim/xmodel.cpp:XSurfaceGetBlendInfoArray
 xanim/xmodel.cpp:XSurfaceGetBoneIndex
 xanim/xmodel.cpp:XSurfaceGetNumTris
 xanim/xmodel.cpp:XSurfaceGetNumVerts

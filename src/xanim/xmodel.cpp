@@ -968,9 +968,9 @@ XModelPartsEntry *__cdecl XModelPartsPrecache(const char *name, XModelAllocFn al
         *parentList = (unsigned char)(i - parentIndex);
         VectorCopy( (const float *)cursor, *translation );
         cursor += 12;
-        (*translation)[0] = FloatNoSwap( (*translation)[0] );
-        (*translation)[1] = FloatNoSwap( (*translation)[1] );
-        (*translation)[2] = FloatNoSwap( (*translation)[2] );
+        (*translation)[0] = LittleFloat( (*translation)[0] );
+        (*translation)[1] = LittleFloat( (*translation)[1] );
+        (*translation)[2] = LittleFloat( (*translation)[2] );
         ReadQuat((const short *)cursor, *rotation);
         cursor += 6;
         ++i;
@@ -991,14 +991,14 @@ XModelPartsEntry *__cdecl XModelPartsPrecache(const char *name, XModelAllocFn al
         cursor += nameLength;
 
         VectorCopy( (const float *)cursor, coll->mins );
-        coll->mins[0] = FloatNoSwap( coll->mins[0] );
-        coll->mins[1] = FloatNoSwap( coll->mins[1] );
-        coll->mins[2] = FloatNoSwap( coll->mins[2] );
+        coll->mins[0] = LittleFloat( coll->mins[0] );
+        coll->mins[1] = LittleFloat( coll->mins[1] );
+        coll->mins[2] = LittleFloat( coll->mins[2] );
         cursor += 12;
         VectorCopy( (const float *)cursor, maxs );
-        maxs[0] = FloatNoSwap( maxs[0] );
-        maxs[1] = FloatNoSwap( maxs[1] );
-        maxs[2] = FloatNoSwap( maxs[2] );
+        maxs[0] = LittleFloat( maxs[0] );
+        maxs[1] = LittleFloat( maxs[1] );
+        maxs[2] = LittleFloat( maxs[2] );
         cursor += 12;
 
         center[0] = maxs[0] + coll->mins[0];
@@ -1038,16 +1038,16 @@ static const unsigned char *XModelLoadConfigFile(const char *name,
         return 0;
     }
 
-    config->mins[0] = *(const float *)cursor; cursor += 4;
-    config->mins[1] = *(const float *)cursor; cursor += 4;
-    config->mins[2] = *(const float *)cursor; cursor += 4;
-    config->maxs[0] = *(const float *)cursor; cursor += 4;
-    config->maxs[1] = *(const float *)cursor; cursor += 4;
-    config->maxs[2] = *(const float *)cursor; cursor += 4;
+    config->mins[0] = LittleFloat( *(const float *)cursor ); cursor += 4;
+    config->mins[1] = LittleFloat( *(const float *)cursor ); cursor += 4;
+    config->mins[2] = LittleFloat( *(const float *)cursor ); cursor += 4;
+    config->maxs[0] = LittleFloat( *(const float *)cursor ); cursor += 4;
+    config->maxs[1] = LittleFloat( *(const float *)cursor ); cursor += 4;
+    config->maxs[2] = LittleFloat( *(const float *)cursor ); cursor += 4;
 
     for ( lodIndex = 0; lodIndex < XMODEL_LOD_COUNT; ++lodIndex )
     {
-        config->lods[lodIndex].distance = *(const float *)cursor;
+        config->lods[lodIndex].distance = LittleFloat( *(const float *)cursor );
         cursor += 4;
         strcpy(config->lods[lodIndex].name, (const char *)cursor);
         cursor += strlen((const char *)cursor) + 1;
@@ -1409,9 +1409,17 @@ void XSurfaceGetTris( XSurface *surface, unsigned int *out, unsigned short index
   }
 }
 
-void *__cdecl XSurfaceGetBlendInfoArray(const XSurface *surface)
+typedef struct XSurfaceBlendInfoArray_s
 {
-    return surface->vertexData;
+    void           *data;
+} XSurfaceBlendInfoArray;
+
+XSurfaceBlendInfoArray __cdecl XSurfaceGetBlendInfoArray(const XSurface *surface)
+{
+    XSurfaceBlendInfoArray array;
+
+    array.data = surface->vertexData;
+    return array;
 }
 
 float *__cdecl XSurfaceGetTexCoordArray(const XSurface *surface)
@@ -1469,7 +1477,7 @@ static void __cdecl XSurfaceTransformPoint43(const float *point,
            + matrix->axis[1][2] * point[1] + matrix->origin[2];
 }
 
-void __cdecl XSurfaceAccumulateWeightedPoint43(const float *point, float *out,
+static void __cdecl XSurfaceAccumulateWeightedPoint43(const float *point, float *out,
                                                const DObjSkelMat *matrix,
                                                float weight)
 {
@@ -1510,7 +1518,7 @@ void __cdecl XSurfaceGetVerts( const XSurface *surface, const char *matrixBase, 
     int         boneMatrixOffset;
     int         vertIndex;
 
-    vertexData       = (const char *)XSurfaceGetBlendInfoArray( surface );
+    vertexData       = (const char *)XSurfaceGetBlendInfoArray( surface ).data;
     boneMatrixOffset = XSurfaceGetBoneIndex( surface );
     if ( texCoordsOut )
         memcpy( texCoordsOut, XSurfaceGetTexCoordArray( surface ), 8 * XSurfaceGetNumVerts( surface ) );
@@ -1850,6 +1858,7 @@ int __cdecl XModelGetStaticBounds( int model, const float *axis, float *mins,
   const XModelInfo *info = ( (const XModel *)model )->info;
   int   surfIndex;
   int   i;
+  int   j;
   float corner[3];
   float transformed[3];
 
@@ -1875,18 +1884,13 @@ int __cdecl XModelGetStaticBounds( int model, const float *axis, float *mins,
       corner[2] = ( i & 4 ) ? surf->expandedMins[2] : surf->expandedMaxs[2];
       MatrixTransformVector( corner, (float *)axis, transformed );
 
-      if ( mins[0] > transformed[0] )
-        mins[0] = transformed[0];
-      if ( maxs[0] < transformed[0] )
-        maxs[0] = transformed[0];
-      if ( mins[1] > transformed[1] )
-        mins[1] = transformed[1];
-      if ( maxs[1] < transformed[1] )
-        maxs[1] = transformed[1];
-      if ( mins[2] > transformed[2] )
-        mins[2] = transformed[2];
-      if ( maxs[2] < transformed[2] )
-        maxs[2] = transformed[2];
+      for ( j = 0; j < 3; ++j )
+      {
+        if ( transformed[j] < mins[j] )
+          mins[j] = transformed[j];
+        if ( transformed[j] > maxs[j] )
+          maxs[j] = transformed[j];
+      }
     }
   }
   return 1;

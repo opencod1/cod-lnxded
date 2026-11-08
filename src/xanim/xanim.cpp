@@ -255,6 +255,8 @@ unsigned short __cdecl XAnimSetModel(int a1, int a2, int a3)
     const unsigned short *animPartNameTable;
     int                   animPartCount;
     int                   sourcePart;
+    int                   modelPart;
+    int                   animPart;
     int                   modelIndex;
     int                   i;
 
@@ -266,21 +268,17 @@ unsigned short __cdecl XAnimSetModel(int a1, int a2, int a3)
     remapSize     = (unsigned int)( animPartCount + XANIM_REMAP_PREFIX );
     remap = (XAnimToXModel *)_alloca( remapSize );
 
-    {
-        unsigned int *bits = remap->partBits + 3;
-
-        for ( i = 3; i >= 0; --i, --bits ) {
-            *bits = 0;
-        }
+    for ( i = 0; i < 4; ++i ) {
+        remap->partBits[i] = 0;
     }
-    for ( i = animPartCount - 1; i >= 0; --i ) {
+    i = animPartCount;
+    while ( --i >= 0 ) {
         remap->partIndex[i] = XANIM_REMAP_SENTINEL;
     }
 
     sourcePart = 0;
     for ( modelIndex = 0; modelIndex < a3; ++modelIndex ) {
         const XAnimModelPartNameTable *modelParts;
-        int                            modelPart;
 
         modelParts = ***(XAnimModelPartNameTable ****)
                         ( **(int **)( *(int *)( a2 + 4 * modelIndex ) + 4 ) + 4 );
@@ -290,7 +288,6 @@ unsigned short __cdecl XAnimSetModel(int a1, int a2, int a3)
         for ( modelPart = 0; modelPart < modelPartCount;
               ++modelPart, ++sourcePart ) {
             unsigned short modelPartName = handles[modelPart];
-            int            animPart;
 
             for ( animPart = animPartCount - 1; animPart >= 0; --animPart ) {
                 if ( modelPartName != animPartNames[animPart] ) {

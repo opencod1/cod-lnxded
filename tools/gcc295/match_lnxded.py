@@ -16,6 +16,7 @@ usage:
 matching_lnxded.txt lists what matched at the last --save; losing one is reported as REGRESSED.
 """
 import argparse
+import bisect
 import itertools
 import difflib
 import glob
@@ -399,6 +400,23 @@ def disambiguate(units, picked, retail):
             changed += 1
     return changed
 
+def longest_increasing(xs):
+    """The longest run of XS, [(our index, pc)] in our order, whose pcs increase."""
+    best, prev = [], []
+    for k, (i, pc) in enumerate(xs):
+        j = bisect.bisect_left([xs[b][1] for b in best], pc)
+        prev.append(best[j - 1] if j else -1)
+        if j == len(best):
+            best.append(k)
+        else:
+            best[j] = k
+    out, k = [], best[-1] if best else -1
+    while k >= 0:
+        out.append(xs[k])
+        k = prev[k]
+    return out[::-1]
+
+
 def analyse(srcs, flags, retail, report=None):
     """[Unit], with each function paired: unit.rows is [(name, body, mask, pc or None, state)], where state is
     match, differs, size or extra. Each retail function is claimed once."""
@@ -459,8 +477,21 @@ def analyse(srcs, flags, retail, report=None):
         left = [(pc, size) for pc, size in (retail.groups[u.home] if u.home is not None else []) if pc not in used]
         rest = [n for n in u.order if (u.rel, n) not in picked]
         out = {}
-        pairs = sorted((abs(len(u.funcs[0][n][0]) - size), i, j) for i, n in enumerate(rest) for j, (pc, size) in enumerate(left))
         took_n, took_r = set(), set()
+        # first by position: between two matched functions that keep retail's order, the unmatched ones on each
+        # side pair in order when there are as many of each (sizes alone pair look-alikes from across the file)
+        anchors = longest_increasing([(i, picked[(u.rel, n)][0]) for i, n in enumerate(u.order) if (u.rel, n) in picked])
+        bounds = [(-1, 0)] + anchors + [(len(u.order), 1 << 32)]
+        at = {n: i for i, n in enumerate(u.order)}
+        for (i0, pc0), (i1, pc1) in zip(bounds, bounds[1:]):
+            ours = [k for k, n in enumerate(rest) if i0 < at[n] < i1]
+            theirs = [j for j, (pc, size) in enumerate(left) if pc0 < pc < pc1]
+            if ours and len(ours) == len(theirs):
+                for k, j in zip(ours, theirs):
+                    took_n.add(k)
+                    took_r.add(j)
+                    out[rest[k]] = left[j][0]
+        pairs = sorted((abs(len(u.funcs[0][n][0]) - size), i, j) for i, n in enumerate(rest) for j, (pc, size) in enumerate(left))
         for d, i, j in pairs:
             if i not in took_n and j not in took_r:
                 took_n.add(i)
@@ -473,8 +504,9 @@ def analyse(srcs, flags, retail, report=None):
                 b, m = u.funcs[k][n]
                 u.rows.append((n, b, m, pc, "match"))
             else:
-                b, m = u.funcs[0][n]
                 pc = out.get(n)
+                # assembled where retail's copy starts, so its padding is retail's
+                b, m = u.funcs[pc % 16 if pc is not None and pc % 16 in u.funcs else 0][n]
                 st = "extra" if pc is None else ("differs" if dict(left)[pc] == len(b) else "size")
                 u.rows.append((n, b, m, pc, st))
     return units
