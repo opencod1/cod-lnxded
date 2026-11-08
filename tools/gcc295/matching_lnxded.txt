@@ -438,6 +438,7 @@ qcommon/md4.c:MD4Init
 qcommon/md4.c:MD4Transform
 qcommon/md4.c:MD4Update
 qcommon/msg_mp.c:MSG_BeginReading
+qcommon/msg_mp.c:MSG_Init
 qcommon/msg_mp.c:MSG_ReadAngle16
 qcommon/msg_mp.c:MSG_ReadBigString
 qcommon/msg_mp.c:MSG_ReadBit

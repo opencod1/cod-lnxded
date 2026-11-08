@@ -369,19 +369,6 @@ int msg_hData[256] = {
 	  1013,    805,   1008,    796,    996,   1057,  11457,  13504
 };
 
-void MSG_initHuffman( void ) {
-	int i, j;
-
-	msgInit = qtrue;
-	Huff_Init( &msgHuff );
-	for ( i = 0; i < 256; i++ ) {
-		for ( j = 0; j < msg_hData[i]; j++ ) {
-			Huff_addRef( &msgHuff.compressor, (byte)i );
-			Huff_addRef( &msgHuff.decompressor, (byte)i );
-		}
-	}
-}
-
 void MSG_Init( msg_t *buf, byte *data, int length ) {
 	if ( msgInit == qfalse ) {
 		MSG_initHuffman();
@@ -1688,5 +1675,18 @@ void MSG_ReadDeltaPlayerstate( msg_t *msg, const playerState_t *from, playerStat
 	if ( MSG_ReadBit( msg ) ) {
 		MSG_ReadDeltaHudElems( msg, from->hud.archival, to->hud.archival, PS_HUD_ELEMS );
 		MSG_ReadDeltaHudElems( msg, from->hud.current, to->hud.current, PS_HUD_ELEMS );
+	}
+}
+
+void MSG_initHuffman( void ) {
+	int i, j;
+
+	msgInit = qtrue;
+	Huff_Init( &msgHuff );
+	for ( i = 0; i < 256; i++ ) {
+		for ( j = 0; j < msg_hData[i]; j++ ) {
+			Huff_addRef( &msgHuff.compressor, (byte)i );
+			Huff_addRef( &msgHuff.decompressor, (byte)i );
+		}
 	}
 }
