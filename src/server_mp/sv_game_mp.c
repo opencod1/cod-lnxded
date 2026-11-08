@@ -27,7 +27,7 @@ typedef struct DObj_s
 
 extern int s_hunkTotal;
 extern int xanim_currentTree;
-extern int xanim_currentTime;
+extern float xanim_currentTime;
 #define HUNK_TOTAL          ( *(int *) hunk_totalSize )
 #define HUNK_HIGH_PERM      ( *(int *) hunk_highUsed )
 #define HUNK_LOW_MARK       SV_HUNK_GAME_BASE

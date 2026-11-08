@@ -1525,6 +1525,7 @@ xanim/xanim.cpp:XAnimGetTime
 xanim/xanim.cpp:XAnimGetWeight
 xanim/xanim.cpp:XAnimHasTime
 xanim/xanim.cpp:XAnimInit
+xanim/xanim.cpp:XAnimInitServerTime_m
 xanim/xanim.cpp:XAnimIsLeafNode_m
 xanim/xanim.cpp:XAnimIsLooped_m
 xanim/xanim.cpp:XAnimIsPrimitive
@@ -1552,10 +1553,13 @@ xanim/xanim.cpp:XAnimSetupSyncNodes_r
 xanim/xanim.cpp:XAnimShutdown
 xanim/xanim.cpp:XAnimStampSecondaryWindowStart_m
 xanim/xanim.cpp:XAnimSubtreeHasWeight_m
+xanim/xanim.cpp:XAnimUpdateClientInfoInternal
+xanim/xanim.cpp:XAnimUpdateClientInfoSyncInternal
 xanim/xanim.cpp:XAnimUpdateInfoNoWeightClient
 xanim/xanim.cpp:XAnimUpdateNotifyIndex_m
 xanim/xanim.cpp:XAnimUpdateOldServerTime
 xanim/xanim.cpp:XAnimUpdateOldServerTimeNoWeight
+xanim/xanim.cpp:XAnimUpdateServerInfoInternal
 xanim/xanim.cpp:cand_XAnimFindHeaviestLeaf
 xanim/xanim.cpp:cand_XAnimRestoreTree
 xanim/xanim.cpp:cand_XAnimSaveTree

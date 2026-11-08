@@ -26,7 +26,7 @@ unsigned char xanim_evalLeafOutputMode;
 int xanim_currentTree;
 int xanim_numDeferredNotifies;
 int xanim_activePoolSlot;
-int xanim_currentTime;
+float xanim_currentTime;
 
 float xanim_evalCurrentTime;
 float xanim_evalStartTime;
@@ -1334,7 +1334,7 @@ static void __cdecl XAnimAddClientNotify_m( unsigned short name, int a2, int a3,
   ++xanim_numDeferredNotifies;
 }
 
-void __cdecl XAnimSetClientTime( XAnimInfo *node, XAnimEntry *entry, __int16 notify )
+void __cdecl XAnimSetClientTime( XAnimInfo *node, XAnimEntry *entry, unsigned short notify )
 {
     XAnimParts      *parts;
     XAnimNotifyInfo *cursor;
@@ -1419,36 +1419,38 @@ void __cdecl XAnimSetClientTime( XAnimInfo *node, XAnimEntry *entry, __int16 not
 
 void __cdecl XAnimUpdateClientInfoSyncInternal( int nodeIndex, bool syncFlag )
 {
+    bool           anyChildAlive;
     unsigned short handle;
     XAnimInfo     *node;
+    XAnimState    *state;
     XAnimEntry    *entry;
     int            childCount;
-    float          newWeight;
-    unsigned char  anyChildAlive;
     int            i;
+    float          newWeight;
 
     handle = ((XAnimTree *)xanim_currentTree)->poolNodeHandles[nodeIndex];
     if ( !handle )
         return;
 
-    node = &xanim_pool[handle];
-    if ( node->states[0].targetWeight == 0.0f )
+    node  = &xanim_pool[handle];
+    state = &node->states[0];
+    if ( state->targetWeight == 0.0f )
         syncFlag = 0;
 
-    if ( *(float *)&xanim_currentTime + 0.001f > node->states[0].weightBlendTimeRemaining )
+    if ( xanim_currentTime + 0.001f > state->weightBlendTimeRemaining )
     {
-        node->states[0].currentWeight            = node->states[0].targetWeight;
-        node->states[0].weightBlendTimeRemaining = 0.0f;
+        state->currentWeight            = state->targetWeight;
+        state->weightBlendTimeRemaining = 0.0f;
     }
     else
     {
-        newWeight = ( node->states[0].targetWeight - node->states[0].currentWeight )
-                  / node->states[0].weightBlendTimeRemaining * *(float *)&xanim_currentTime
-                  + node->states[0].currentWeight;
-        node->states[0].currentWeight = newWeight;
+        newWeight = state->currentWeight
+                  + ( state->targetWeight - state->currentWeight ) * xanim_currentTime
+                  / state->weightBlendTimeRemaining;
+        state->currentWeight = newWeight;
         if ( newWeight < 1.0000001e-6f )
-            node->states[0].currentWeight = node->states[0].targetWeight * 0.001f;
-        node->states[0].weightBlendTimeRemaining -= *(float *)&xanim_currentTime;
+            state->currentWeight = state->targetWeight * 0.001f;
+        state->weightBlendTimeRemaining -= xanim_currentTime;
     }
 
     entry = &((XAnimTree *)xanim_currentTree)->sourceTree->entries[nodeIndex];
@@ -1457,18 +1459,18 @@ void __cdecl XAnimUpdateClientInfoSyncInternal( int nodeIndex, bool syncFlag )
 
     if ( !childCount )
     {
-        if ( node->states[0].currentWeight == 0.0f
-          && node->states[0].targetWeight == 0.0f
+        if ( state->currentWeight == 0.0f
+          && state->targetWeight == 0.0f
           && node->states[1].currentWeight == 0.0f
           && node->states[1].targetWeight == 0.0f )
         {
             XAnimFreeInfo( handle );
-            ((XAnimTree *)xanim_currentTree)->poolNodeHandles[nodeIndex] = childCount;
+            ((XAnimTree *)xanim_currentTree)->poolNodeHandles[nodeIndex] = 0;
         }
         return;
     }
 
-    if ( node->states[0].currentWeight == 0.0f && node->states[0].targetWeight == 0.0f )
+    if ( state->currentWeight == 0.0f && state->targetWeight == 0.0f )
     {
         anyChildAlive = 0;
         for ( i = 0; i < childCount; ++i )
@@ -1493,39 +1495,41 @@ void __cdecl XAnimUpdateClientInfoSyncInternal( int nodeIndex, bool syncFlag )
 
 void __cdecl XAnimUpdateClientInfoInternal( int nodeIndex, float dtime, bool notify )
 {
+    bool           anyChildAlive;
     unsigned short handle;
     XAnimInfo     *node;
+    XAnimState    *state;
     XAnimEntry    *entry;
     XAnimParts    *parts;
     int            childCount;
     float          newWeight;
     float          newTime;
     unsigned short cycle;
-    unsigned char  anyChildAlive;
     int            i;
 
     handle = ((XAnimTree *)xanim_currentTree)->poolNodeHandles[nodeIndex];
     if ( !handle )
         return;
 
-    node = &xanim_pool[handle];
-    if ( node->states[0].targetWeight == 0.0f )
+    node  = &xanim_pool[handle];
+    state = &node->states[0];
+    if ( state->targetWeight == 0.0f )
         notify = 0;
 
-    if ( *(float *)&xanim_currentTime + 0.001f > node->states[0].weightBlendTimeRemaining )
+    if ( xanim_currentTime + 0.001f > state->weightBlendTimeRemaining )
     {
-        node->states[0].currentWeight            = node->states[0].targetWeight;
-        node->states[0].weightBlendTimeRemaining = 0.0f;
+        state->currentWeight            = state->targetWeight;
+        state->weightBlendTimeRemaining = 0.0f;
     }
     else
     {
-        newWeight = ( node->states[0].targetWeight - node->states[0].currentWeight )
-                  / node->states[0].weightBlendTimeRemaining * *(float *)&xanim_currentTime
-                  + node->states[0].currentWeight;
-        node->states[0].currentWeight = newWeight;
+        newWeight = state->currentWeight
+                  + ( state->targetWeight - state->currentWeight ) * xanim_currentTime
+                  / state->weightBlendTimeRemaining;
+        state->currentWeight = newWeight;
         if ( newWeight < 1.0000001e-6f )
-            node->states[0].currentWeight = node->states[0].targetWeight * 0.001f;
-        node->states[0].weightBlendTimeRemaining -= *(float *)&xanim_currentTime;
+            state->currentWeight = state->targetWeight * 0.001f;
+        state->weightBlendTimeRemaining -= xanim_currentTime;
     }
 
     entry      = &((XAnimTree *)xanim_currentTree)->sourceTree->entries[nodeIndex];
@@ -1533,20 +1537,20 @@ void __cdecl XAnimUpdateClientInfoInternal( int nodeIndex, float dtime, bool not
 
     if ( !childCount )
     {
-        if ( node->states[0].currentWeight == 0.0f && node->states[0].targetWeight == 0.0f )
+        if ( state->currentWeight == 0.0f && state->targetWeight == 0.0f )
         {
             if ( node->states[1].currentWeight == 0.0f && node->states[1].targetWeight == 0.0f )
             {
                 XAnimFreeInfo( handle );
-                ((XAnimTree *)xanim_currentTree)->poolNodeHandles[nodeIndex] = childCount;
+                ((XAnimTree *)xanim_currentTree)->poolNodeHandles[nodeIndex] = 0;
             }
             return;
         }
 
         parts   = *(XAnimParts **)( (char *)entry->u.leafAsset + 4 );
-        dtime   = parts->frequency * node->states[0].rateScale * dtime;
-        newTime = dtime + node->states[0].time;
-        cycle   = node->states[0].cycleCount;
+        dtime   = state->rateScale * parts->frequency * dtime;
+        newTime = state->time + dtime;
+        cycle   = state->cycleCount;
         if ( newTime >= 1.0f )
         {
             if ( !parts->looped )
@@ -1565,15 +1569,15 @@ void __cdecl XAnimUpdateClientInfoInternal( int nodeIndex, float dtime, bool not
         }
 
         xanim_evalTimeStep     = dtime;
-        xanim_evalStartTime    = node->states[0].time;
-        xanim_evalStartFrame   = node->states[0].cycleCount;
+        xanim_evalStartTime    = state->time;
+        xanim_evalStartFrame   = state->cycleCount;
         xanim_evalCurrentTime  = newTime;
         xanim_evalCurrentFrame = cycle;
         XAnimSetClientTime( node, entry, notify ? node->notifyType : (unsigned short)0 );
         return;
     }
 
-    if ( node->states[0].currentWeight == 0.0f && node->states[0].targetWeight == 0.0f )
+    if ( state->currentWeight == 0.0f && state->targetWeight == 0.0f )
     {
         anyChildAlive = 0;
         for ( i = 0; i < childCount; ++i )
@@ -1591,9 +1595,9 @@ void __cdecl XAnimUpdateClientInfoInternal( int nodeIndex, float dtime, bool not
     }
     else if ( entry->u.parent.flags & 3 )
     {
-        dtime   = XAnimGetAverageRateFrequency( nodeIndex ) * node->states[0].rateScale * dtime;
-        newTime = dtime + node->states[0].time;
-        cycle   = node->states[0].cycleCount;
+        dtime   = XAnimGetAverageRateFrequency( nodeIndex ) * state->rateScale * dtime;
+        newTime = state->time + dtime;
+        cycle   = state->cycleCount;
         if ( newTime >= 1.0f )
         {
             if ( entry->u.parent.flags & 2 )
@@ -1612,23 +1616,23 @@ void __cdecl XAnimUpdateClientInfoInternal( int nodeIndex, float dtime, bool not
         }
 
         xanim_evalTimeStep     = dtime;
-        xanim_evalStartTime    = node->states[0].time;
-        xanim_evalStartFrame   = node->states[0].cycleCount;
+        xanim_evalStartTime    = state->time;
+        xanim_evalStartFrame   = state->cycleCount;
         xanim_evalCurrentTime  = newTime;
         xanim_evalCurrentFrame = cycle;
         XAnimSetClientTime( node, entry, notify ? node->notifyType : (unsigned short)0 );
 
-        xanim_evalStartTime    = node->states[0].oldTime;
-        xanim_evalStartFrame   = node->states[0].oldCycleCount;
-        xanim_evalCurrentTime  = node->states[0].time;
-        xanim_evalCurrentFrame = node->states[0].cycleCount;
+        xanim_evalStartTime    = state->oldTime;
+        xanim_evalStartFrame   = state->oldCycleCount;
+        xanim_evalCurrentTime  = state->time;
+        xanim_evalCurrentFrame = state->cycleCount;
 
         for ( i = 0; i < childCount; ++i )
             XAnimUpdateClientInfoSyncInternal( i + entry->u.parent.firstChildIndex, notify );
     }
     else
     {
-        dtime = dtime * node->states[0].rateScale;
+        dtime = dtime * state->rateScale;
         for ( i = 0; i < childCount; ++i )
             XAnimUpdateClientInfoInternal( i + entry->u.parent.firstChildIndex, dtime, notify );
     }
@@ -1741,20 +1745,20 @@ void __cdecl XAnimInitServerTime_m( int nodeIndex )
     state->oldTime       = state->time;
     state->oldCycleCount = state->cycleCount;
 
-    if ( *(float *)&xanim_currentTime + 0.001f > state->weightBlendTimeRemaining )
+    if ( xanim_currentTime + 0.001f > state->weightBlendTimeRemaining )
     {
         state->currentWeight            = state->targetWeight;
         state->weightBlendTimeRemaining = 0.0f;
     }
     else
     {
-        newWeight = ( state->targetWeight - state->currentWeight )
-                  / state->weightBlendTimeRemaining * *(float *)&xanim_currentTime
-                  + state->currentWeight;
+        newWeight = state->currentWeight
+                  + ( state->targetWeight - state->currentWeight ) * xanim_currentTime
+                  / state->weightBlendTimeRemaining;
         state->currentWeight = newWeight;
         if ( newWeight < 1.0000001e-6f )
             state->currentWeight = state->targetWeight * 0.001f;
-        state->weightBlendTimeRemaining -= *(float *)&xanim_currentTime;
+        state->weightBlendTimeRemaining -= xanim_currentTime;
     }
 
     entry      = &((XAnimTree *)xanim_currentTree)->sourceTree->entries[nodeIndex];
@@ -2149,7 +2153,7 @@ void __cdecl XAnimUpdateServerInfoInternal( int nodeIndex, float dtime, bool not
 
     if ( entry->u.parent.flags & 3 )
     {
-        newTime = state->oldTime + dtime * state->rateScale * XAnimGetAverageRateFrequency( nodeIndex );
+        newTime = state->oldTime + XAnimGetAverageRateFrequency( nodeIndex ) * state->rateScale * dtime;
         cycle   = state->oldCycleCount;
         if ( entry->u.parent.flags & 2 )
         {
