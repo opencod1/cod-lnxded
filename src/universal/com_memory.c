@@ -502,8 +502,11 @@ void Hunk_ClearToHighTempMark( void ) {
 	FS_ClearDataForFiles( low, high );
 }
 
-static qboolean Hunk_HighMarkIsSet( void ) {
-	return (qboolean) ( HUNK_HIGH_MARK != 0 );
+qboolean Hunk_HighMarkIsSet( void ) {
+	if ( HUNK_HIGH_MARK ) {
+		return qtrue;
+	}
+	return qfalse;
 }
 
 int Hunk_SetLowMark( void ) {
@@ -728,14 +731,6 @@ int __cdecl Hunk_SetLowUsedInternal( int lowUsed ) {
 }
 
 static void Hunk_Trash( void ) {
-}
-
-void memset32( unsigned int *dest, unsigned int constant, unsigned int count ) {
-	unsigned int i;
-
-	for ( i = 0 ; i < count ; i++ ) {
-		dest[i] = constant;
-	}
 }
 
 static int __cdecl Com_Memcmp_m( const void *src0, const void *src1, const unsigned int count ) {

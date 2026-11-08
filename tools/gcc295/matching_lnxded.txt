@@ -1266,6 +1266,7 @@ universal/com_memory.c:Hunk_ClearToStart
 universal/com_memory.c:Hunk_CommitTempMemory
 universal/com_memory.c:Hunk_ConvertTempToPermLowInternal
 universal/com_memory.c:Hunk_FreeTempMemory
+universal/com_memory.c:Hunk_HighMarkIsSet
 universal/com_memory.c:Hunk_Log
 universal/com_memory.c:Hunk_MemoryRemaining
 universal/com_memory.c:Hunk_ReallocateTempMemory
