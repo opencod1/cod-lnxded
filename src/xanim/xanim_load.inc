@@ -182,7 +182,6 @@ void __cdecl XAnimPrecacheAnimTree_m( const char *animName, int (__cdecl *alloc)
         unsigned short       transCount;
         int                  partIndex;
         int                  i;
-        int                  w;
         short                quat[4];
         float                trans[3];
 
@@ -354,15 +353,7 @@ void __cdecl XAnimPrecacheAnimTree_m( const char *animName, int (__cdecl *alloc)
                 stream->rot = 0;
             } else if ( rotCount == 1 ) {
                 if ( smallRotation ) {
-                    quat[0] = *(short *)pos;
-                    {
-                        int dist = 1073676289 - quat[0] * quat[0];
-                        if ( dist > 0 )
-                            w = (int)(unsigned int)floor( sqrt( (double)dist ) + 0.5 );
-                        else
-                            w = 0;
-                    }
-                    quat[1] = (short)w;
+                    ReadQuat2( (const short *)pos, quat );
                     pos    += 2;
                     if ( negateFirst ) {
                         quat[0] = -quat[0];
@@ -403,15 +394,7 @@ void __cdecl XAnimPrecacheAnimTree_m( const char *animName, int (__cdecl *alloc)
                 }
                 if ( smallRotation ) {
                     ( (XAnimTrackHeader *)stream->rot )->data = (void *)alloc( 4 * rotCount );
-                    quat[0] = *(short *)pos;
-                    {
-                        int dist = 1073676289 - quat[0] * quat[0];
-                        if ( dist > 0 )
-                            w = (int)(unsigned int)floor( sqrt( (double)dist ) + 0.5 );
-                        else
-                            w = 0;
-                    }
-                    quat[1] = (short)w;
+                    ReadQuat2( (const short *)pos, quat );
                     pos    += 2;
                     if ( negateFirst ) {
                         quat[0] = -quat[0];
@@ -420,15 +403,7 @@ void __cdecl XAnimPrecacheAnimTree_m( const char *animName, int (__cdecl *alloc)
                     ( (short (*)[2])( (XAnimTrackHeader *)stream->rot )->data )[0][0] = quat[0];
                     ( (short (*)[2])( (XAnimTrackHeader *)stream->rot )->data )[0][1] = quat[1];
                     for ( i = 1; i < rotCount; ++i ) {
-                        quat[0] = *(short *)pos;
-                        {
-                            int dist = 1073676289 - quat[0] * quat[0];
-                            if ( dist > 0 )
-                                w = (int)(unsigned int)floor( sqrt( (double)dist ) + 0.5 );
-                            else
-                                w = 0;
-                        }
-                        quat[1] = (short)w;
+                        ReadQuat2( (const short *)pos, quat );
                         ( (short (*)[2])( (XAnimTrackHeader *)stream->rot )->data )[i][0] = quat[0];
                         pos += 2;
                         ( (short (*)[2])( (XAnimTrackHeader *)stream->rot )->data )[i][1] = quat[1];
