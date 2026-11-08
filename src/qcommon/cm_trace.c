@@ -35,11 +35,19 @@ typedef struct cmSphereRecord_t
 	  ( c )[1] = ( rfloat )( a )[1] + ( b )[1], \
 	  ( c )[2] = ( rfloat )( a )[2] + ( b )[2] )
 
+#ifdef COD1_X87_LOCALS
 #define CM_BRUSH_DOT( x, y, a, b, c )   DotProduct( x, y )
 #define CM_BRUSH_SUBTRACT( a, b, c )    VectorSubtract( a, b, c )
 #define CM_BRUSH_ADD( a, b, c )         VectorAdd( a, b, c )
 #define CM_SIGHT_ENTER_FRAC             enterFrac
 #define CM_TRACE_ENTER_FRAC             enterFrac
+#else
+#define CM_BRUSH_DOT( x, y, a, b, c )   CM_DotProductR( x, y, a, b, c )
+#define CM_BRUSH_SUBTRACT( a, b, c )    CM_VectorSubtractR( a, b, c )
+#define CM_BRUSH_ADD( a, b, c )         CM_VectorAddR( a, b, c )
+#define CM_SIGHT_ENTER_FRAC             ( ( rfloat )d1 / f )
+#define CM_TRACE_ENTER_FRAC             ( ( ( rfloat )d1 - SURFACE_CLIP_EPSILON ) / f )
+#endif
 
 static void CM_TraceThroughBrush( traceWork_t *tw, const cbrush_t *brush );
 static qboolean CM_TraceSphereThroughSphere( traceWork_t *tw,
