@@ -1295,7 +1295,7 @@ qboolean MSG_ReadDeltaClient( msg_t *msg, const byte *from, byte *to, int number
 #define MSG_HUD_LASTFIELD_BITS  5
 
 void MSG_WriteDeltaHudElems( msg_t *msg, const hudelem_t *from, const hudelem_t *to, int count ) {
-	int used, elem, i, lastChanged;
+	int elem, used, i, lastChanged;
 	const netField_t *field;
 
 	for ( used = 0; used < count && *(const int *)&to[used] != 0; used++ ) {
