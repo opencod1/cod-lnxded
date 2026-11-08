@@ -230,7 +230,7 @@ void Com_ErrorCleanup( void ) {
 	Com_Restart();
 }
 
-void Com_CleanupSkeletons( void ) {
+static void Com_CleanupSkeletons( void ) {
 	if ( !++com_skelTimeStamp ) {
 		++com_skelTimeStamp;
 	}

@@ -334,7 +334,6 @@ void Com_Quit_f( void );
 extern const char *com_quitReason;
 void Com_ErrorCleanup( void );
 void Com_SetErrorMessage( const char *errorMessage );
-void Com_CleanupSkeletons( void );
 
 void Com_ParseCommandLine( char *commandLine );
 qboolean Com_SafeMode( void );
