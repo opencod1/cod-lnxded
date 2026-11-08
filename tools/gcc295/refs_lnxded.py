@@ -29,14 +29,16 @@ def cstring(d, at):
 def references(u, n, pc, k, re_, t, ro):
     """(kind, name, addend, retail target, ours string) for each relocation in matched function N."""
     e = M.Elf(u.objs[k])
-    if ".rel.text" not in e.names:
-        return []
-    text = e.names.index(".text")
-    sec = e.secs[text]
     syms = e.symbols(".symtab")
-    start = next(val for name, val, size, info, shndx in syms if name == n and shndx == text)
+    # the function's own section: .text, or a .gnu.linkonce.t one
+    start, text = next((val, shndx) for name, val, size, info, shndx in syms
+                       if name == n and (info & 15) == 2 and size
+                       and (e.names[shndx] == ".text" or e.names[shndx].startswith(".gnu.linkonce.t.")))
+    if ".rel" + e.names[text] not in e.names:
+        return []
+    sec = e.secs[text]
     size = len(u.funcs[k][n][0])
-    rel = e.sec(".rel.text")
+    rel = e.sec(".rel" + e.names[text])
     rd = e.sec(".rodata") if ".rodata" in e.names else None
     rodata = e.names.index(".rodata") if rd else -1
     out = []

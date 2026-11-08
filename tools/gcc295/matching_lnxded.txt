@@ -855,6 +855,7 @@ script/scr_vm.cpp:VM_Terminate
 script/scr_vm.cpp:VM_TerminateNotifyList
 script/scr_vm.cpp:VM_TerminateStack
 script/scr_vm.cpp:VM_execute
+script/scr_vm.cpp:__tf16ScriptErrorClass
 script/scr_yacc.c:ScriptParse
 script/scr_yacc.c:StringValue
 script/scr_yacc.c:input

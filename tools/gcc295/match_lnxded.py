@@ -145,25 +145,27 @@ def strings_agree(retail, pc, strs):
 
 
 def object_functions(path):
-    """[(name, bytes, masked offsets)] for every function in the object's .text, in order."""
+    """[(name, bytes, masked offsets)] for every function in the object's .text, in order, then those g++ put in
+    .gnu.linkonce.t sections (type info functions, inline members), which ld places at the end of retail's .text."""
     e = M.Elf(path)
-    if ".text" not in e.names:
-        return []
-    text = e.names.index(".text")
-    sec = e.secs[text]
-    code = e.d[sec[4]:sec[4] + sec[5]]
-    relocs = set()
-    if ".rel.text" in e.names:
-        s = e.sec(".rel.text")
-        for i in range(0, s[5], 8):
-            off = struct.unpack_from("<I", e.d, s[4] + i)[0]
-            relocs.update(range(off, off + 4))
     out = []
-    for name, val, size, info, shndx in sorted(e.symbols(".symtab"), key=lambda s: s[1]):
-        if (info & 15) == 2 and shndx == text and size:
-            body = code[val:val + size]
-            mask = {i - val for i in relocs if val <= i < val + size} | M.local_call_fields(body)
-            out.append((name, body, mask))
+    for secname in [".text"] + [n for n in e.names if n.startswith(".gnu.linkonce.t.")]:
+        if secname not in e.names:
+            continue
+        text = e.names.index(secname)
+        sec = e.secs[text]
+        code = e.d[sec[4]:sec[4] + sec[5]]
+        relocs = set()
+        if ".rel" + secname in e.names:
+            s = e.sec(".rel" + secname)
+            for i in range(0, s[5], 8):
+                off = struct.unpack_from("<I", e.d, s[4] + i)[0]
+                relocs.update(range(off, off + 4))
+        for name, val, size, info, shndx in sorted(e.symbols(".symtab"), key=lambda s: s[1]):
+            if (info & 15) == 2 and shndx == text and size:
+                body = code[val:val + size]
+                mask = {i - val for i in relocs if val <= i < val + size} | M.local_call_fields(body)
+                out.append((name, body, mask))
     return out
 
 
