@@ -452,8 +452,8 @@ int FS_GetModList( char *listbuf, int bufsize ) {
 	char **pFiles = NULL;
 	char **pPaks = NULL;
 	char *name;
-	char descPath[MAX_OSPATH];
 	char fs_path[MAX_OSPATH];
+	char descPath[MAX_OSPATH];
 	fileHandle_t descHandle;
 	int dummy;
 	char **pFiles0 = NULL;
@@ -525,7 +525,8 @@ int FS_GetModList( char *listbuf, int bufsize ) {
 
 		nDescLen = FS_SV_FOpenFileRead( descPath, &descHandle );
 		if ( nDescLen > 0 && descHandle ) {
-			FILE *file = (FILE *) fsh[descHandle].handleFiles.file.o;
+			FILE *file;
+			file = FS_FileForHandle( descHandle );
 
 			Com_Memset( descPath, 0, sizeof( descPath ) );
 			nDescLen = fread( descPath, 1, 48, file );

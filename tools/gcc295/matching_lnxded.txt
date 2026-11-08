@@ -395,6 +395,7 @@ qcommon/files.c:FS_AddCommands
 qcommon/files.c:FS_ComparePaks
 qcommon/files.c:FS_Dir_f
 qcommon/files.c:FS_FileIsInPAK
+qcommon/files.c:FS_GetModList
 qcommon/files.c:FS_LoadedPakChecksums
 qcommon/files.c:FS_LoadedPakNames
 qcommon/files.c:FS_LoadedPakPureChecksums
@@ -1048,6 +1049,7 @@ universal/com_files.c:FS_FOpenTextFileWrite
 universal/com_files.c:FS_FTell
 universal/com_files.c:FS_FileCompare
 universal/com_files.c:FS_FileExists
+universal/com_files.c:FS_FileForHandle
 universal/com_files.c:FS_FilenameCompare
 universal/com_files.c:FS_Flush
 universal/com_files.c:FS_ForceFlush

@@ -174,7 +174,7 @@ fileHandle_t FS_HandleForFile( int streamed ) {
 	return -1;
 }
 
-static FILE *FS_FileForHandle( fileHandle_t f ) {
+FILE *FS_FileForHandle( fileHandle_t f ) {
 	return fsh[f].handleFiles.file.o;
 }
 
