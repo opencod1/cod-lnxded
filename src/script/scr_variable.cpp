@@ -1270,7 +1270,7 @@ void EvalArray( VariableValue *index, VariableValue *container ) {
 		switch ( index->type ) {
 		case VAR_INTEGER:
 			if ( IsValidArrayIndex( index->u.uintValue ) ) {
-				childId = FindArrayVariable( container->u.halfword.lo, index->u.intValue );
+				childId = FindVariable( container->u.halfword.lo, GetInternalVariableIndex( index->u.uintValue ) );
 				break;
 			}
 			Scr_Error( va( "array index %d out of range", index->u.intValue ) );
@@ -1779,7 +1779,9 @@ static float Scr_GetEntryUsage( unsigned char type, VariableUnion u ) {
 }
 
 static float Scr_GetEntryUsage__FP21VariableValueInternal( VariableValueInternal *node ) {
-	return Scr_GetEntryUsage( (unsigned char)VAR_TYPE( node ), node->u ) + 1.0f;
+	VariableUnion u = node->u;
+
+	return Scr_GetEntryUsage( (unsigned char)VAR_TYPE( node ), u ) + 1.0f;
 }
 
 void DoSaveEntryInternal( unsigned char type, VariableUnion u ) {

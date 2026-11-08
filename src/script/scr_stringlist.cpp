@@ -133,6 +133,8 @@ unsigned short SL_FindLowercaseString( const char *text ) {
 	return SL_FindStringOfLen( lowercase, size );
 }
 
+void Scr_DumpScriptVariables( void );
+
 unsigned short SL_GetStringOfLen( const char *text, unsigned char user,
 								  unsigned int size, int type ) {
 	unsigned short          hash;
@@ -197,6 +199,7 @@ unsigned short SL_GetStringOfLen( const char *text, unsigned char user,
 		freeSlot = scrStringHashSlots[0].linkAndFlags;
 		if ( freeSlot == 0 ) {
 			Scr_DumpScriptThreads();
+			Scr_DumpScriptVariables();
 			Com_Error( ERR_DROP, "\x15" "exceeded maximum number of script strings\n" );
 		}
 		freeEntry = &scrStringHashSlots[freeSlot];
@@ -232,6 +235,7 @@ unsigned short SL_GetStringOfLen( const char *text, unsigned char user,
 			freeSlot = scrStringHashSlots[0].linkAndFlags;
 			if ( freeSlot == 0 ) {
 				Scr_DumpScriptThreads();
+				Scr_DumpScriptVariables();
 				Com_Error( ERR_DROP, "\x15" "exceeded maximum number of script strings\n" );
 			}
 			freeEntry = &scrStringHashSlots[freeSlot];
