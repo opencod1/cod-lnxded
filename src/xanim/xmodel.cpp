@@ -889,8 +889,8 @@ XModelPartsEntry *__cdecl XModelPartsPrecache(const char *name, XModelAllocFn al
     short rootPartCount;
     short totalPartCount;
     int i;
-    vec3_t diff;
     char path[1024];
+    vec3_t diff;
 
     entry = (XModelPartsEntry *)FS_GetDataForFile("xmodelparts", name, "");
     if ( !entry )
@@ -1132,10 +1132,10 @@ XModel *__cdecl XModelPrecache(const char *name, int loadSurfaces,
     const unsigned char *cursor;
     char *namePool;
     int nameBytes;
+    XModelConfig config;
     int nameLengths[XMODEL_LOD_COUNT];
     int lodIndex;
     int i;
-    XModelConfig config;
     char path[1024];
 
     entry = (XModel *)FS_GetDataForFile("xmodel", name, "");
@@ -1180,8 +1180,8 @@ XModel *__cdecl XModelPrecache(const char *name, int loadSurfaces,
         info = (XModelInfo *)alloc(nameBytes + 104);
         cursor = XModelLoadCollData(cursor, info, alloc);
 
-        info->lodCount = 0;
         namePool = (char *)info + 104;
+        info->lodCount = 0;
         for ( lodIndex = 0; lodIndex < XMODEL_LOD_COUNT; ++lodIndex )
         {
             strcpy(namePool, config.lods[lodIndex].name);
@@ -1234,38 +1234,26 @@ XModel *__cdecl XModelPrecache(const char *name, int loadSurfaces,
     }
 
     info->parts = XModelPartsPrecache(info->lodRecords[0].name, alloc);
-    if ( info->parts )
-    {
-        if ( loadSurfaces )
-        {
-            for ( lodIndex = 0; lodIndex < XMODEL_LOD_COUNT; ++lodIndex )
-            {
-                XModelLodInfo *lod = &info->lodRecords[lodIndex];
-                XModelSurfs *surfs;
-
-                if ( !*lod->name )
-                    break;
-                surfs = XModelSurfsPrecache(lod->name, alloc);
-                lod->surfs = surfs;
-                if ( !surfs )
-                {
-                    XModelFree(entry);
-                    XModelCreateDefault(entry);
-                    return entry;
-                }
-#ifndef DEDICATED
-                if ( xmodel_animCheck && loadSurfaces == 2 )
-                    XModelOptimize( (struct XModelSurfsData_s *)surfs->surfs, allocMesh );
-#endif
-            }
-        }
-    }
-    else
+    if ( !info->parts )
     {
         XModelFree(entry);
         XModelCreateDefault(entry);
+        return entry;
     }
-
+    if ( !loadSurfaces )
+        return entry;
+    for ( lodIndex = 0; lodIndex < XMODEL_LOD_COUNT; ++lodIndex )
+    {
+        if ( !*info->lodRecords[lodIndex].name )
+            break;
+        info->lodRecords[lodIndex].surfs = XModelSurfsPrecache(info->lodRecords[lodIndex].name, alloc);
+        if ( !info->lodRecords[lodIndex].surfs )
+        {
+            XModelFree(entry);
+            XModelCreateDefault(entry);
+            return entry;
+        }
+    }
     return entry;
 }
 
