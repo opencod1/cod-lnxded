@@ -486,6 +486,7 @@ qcommon/net_chan_mp.c:NET_CompareAdr
 qcommon/net_chan_mp.c:NET_CompareBaseAdr
 qcommon/net_chan_mp.c:NET_GetLoopPacket
 qcommon/net_chan_mp.c:NET_IsLocalAddress
+qcommon/net_chan_mp.c:NET_OutOfBandData
 qcommon/net_chan_mp.c:NET_OutOfBandPrint
 qcommon/net_chan_mp.c:NET_SendLoopPacket
 qcommon/net_chan_mp.c:NET_SendPacket
@@ -1482,6 +1483,7 @@ xanim/xanim.cpp:XAnimCopyRuntimeTree
 xanim/xanim.cpp:XAnimCopyTree
 xanim/xanim.cpp:XAnimDisplay
 xanim/xanim.cpp:XAnimFindServerNoteTrack
+xanim/xanim.cpp:XAnimFreeMemory
 xanim/xanim.cpp:XAnimGetAbsDeltaForTime_m
 xanim/xanim.cpp:XAnimGetAbsDelta_m
 xanim/xanim.cpp:XAnimGetAnimName

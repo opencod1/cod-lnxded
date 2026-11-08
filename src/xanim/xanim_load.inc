@@ -98,9 +98,8 @@ void __cdecl XAnimFreeMemory( XAnimFileEntry *entry )
 
     notify = parts->notify;
     if ( notify != 0 ) {
-        while ( notify->name != 0 ) {
+        for ( ; notify->name != 0 ; ++notify ) {
             SL_RemoveRefToString( notify->name );
-            ++notify;
         }
     }
 }

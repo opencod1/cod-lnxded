@@ -601,7 +601,7 @@ void NET_OutOfBandPrint( netsrc_t sock, netadr_t adr, const char *format, ... ) 
 	}
 }
 
-void NET_OutOfBandData( netsrc_t sock, netadr_t adr, int len, const void *data ) {
+void NET_OutOfBandData( netsrc_t sock, netadr_t adr, const void *data, int len ) {
 	byte string[MAX_MSGLEN * 2];
 	msg_t mbuf;
 	int i;
