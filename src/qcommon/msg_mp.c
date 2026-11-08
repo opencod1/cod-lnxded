@@ -1547,16 +1547,16 @@ void MSG_WriteDeltaPlayerstate( msg_t *msg, const playerState_t *from, const pla
 }
 
 void MSG_ReadDeltaPlayerstate( msg_t *msg, const playerState_t *from, playerState_t *to ) {
-	playerState_t nullState;
 	int i, j, lc;
 	int bits, lowBits;
-	int statsbits;
 	const netField_t *field;
+	int numFields;
+	qboolean print;
 	const int *fromF;
 	int *toF;
-	qboolean print;
 	int trunc, v;
-	int numFields;
+	int statsbits;
+	playerState_t nullState;
 
 	if ( !from ) {
 		from = &nullState;
