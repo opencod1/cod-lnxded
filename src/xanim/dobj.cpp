@@ -226,7 +226,7 @@ void Scr_FreeGameStringRef_m( void )
     }
 }
 
-static int QuatToMatrix_m( const float *quat, float *mat )
+static inline int QuatToMatrix_m( const float *quat, float *mat )
 {
   float  xx;
   float  yy;
