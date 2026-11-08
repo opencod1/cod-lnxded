@@ -306,6 +306,7 @@ void __cdecl DObjDumpInfo( DObj *dobj )
     int boneBase;
     int numModels;
     int numBones;
+    int j;
 
     if ( !dobj ) {
         Com_Printf( "No Dobj\n" );
@@ -324,8 +325,8 @@ void __cdecl DObjDumpInfo( DObj *dobj )
 
     Com_Printf( "\nBones:\n" );
     numBones = dobj->partCount;
-    for ( i = 0; i < numBones; ++i ) {
-        Com_Printf( "Bone %d: '%s'\n", i, DObjGetBoneName( dobj, i ) );
+    for ( j = 0; j < numBones; ++j ) {
+        Com_Printf( "Bone %d: '%s'\n", j, DObjGetBoneName( dobj, j ) );
     }
 
     if ( dobj->tracePartRemapHandle ) {

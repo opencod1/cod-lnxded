@@ -1461,6 +1461,7 @@ xanim/dobj.cpp:DObjBasePoseForChild
 xanim/dobj.cpp:DObjBindEvalStorage
 xanim/dobj.cpp:DObjBuildPartCollisionTable
 xanim/dobj.cpp:DObjCreate
+xanim/dobj.cpp:DObjDumpInfo
 xanim/dobj.cpp:DObjEvalStorageIsCurrent
 xanim/dobj.cpp:DObjEvalStorageSeedOutput
 xanim/dobj.cpp:DObjEvalStorageSize
