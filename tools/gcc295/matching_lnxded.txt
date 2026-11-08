@@ -1427,6 +1427,7 @@ unix/unix_net.c:NET_BaseAdrToString
 unix/unix_net.c:NET_ErrorString
 unix/unix_net.c:NET_GetLocalAddress
 unix/unix_net.c:NET_IPSocket
+unix/unix_net.c:NET_Init
 unix/unix_net.c:NET_OpenIP
 unix/unix_net.c:NET_Shutdown
 unix/unix_net.c:NET_Sleep

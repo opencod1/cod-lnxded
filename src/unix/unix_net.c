@@ -29,7 +29,8 @@ int ipx_socket;     /* never opened */
 static int numIP;
 static byte localIP[MAX_IPS][4];
 
-static void NET_OpenIP( void );
+int NET_IPSocket( char *net_interface, int port );
+void NET_GetLocalAddress( void );
 
 //=============================================================================
 
@@ -302,6 +303,26 @@ void NET_GetLocalAddress( void ) {
 	}
 }
 
+void NET_OpenIP( void ) {
+	cvar_t  *ip;
+	int port;
+	int i;
+
+	ip = Cvar_Get( "net_ip", "localhost", 0 );
+
+	port = Cvar_Get( "net_port", va( "%i", PORT_SERVER ), 0 )->value;
+
+	for ( i = 0 ; i < 10 ; i++ ) {
+		ip_socket = NET_IPSocket( ip->string, port + i );
+		if ( ip_socket ) {
+			Cvar_SetValue( "net_port", port + i );
+			NET_GetLocalAddress();
+			return;
+		}
+	}
+	Com_Error( ERR_FATAL, "Couldn't allocate IP port" );
+}
+
 void NET_Init( void ) {
 	noudp = Cvar_Get( "net_noudp", "0", 0 );
 	// open sockets
@@ -360,26 +381,6 @@ int NET_IPSocket( char *net_interface, int port ) {
 	}
 
 	return newsocket;
-}
-
-static void NET_OpenIP( void ) {
-	cvar_t  *ip;
-	int port;
-	int i;
-
-	ip = Cvar_Get( "net_ip", "localhost", 0 );
-
-	port = Cvar_Get( "net_port", va( "%i", PORT_SERVER ), 0 )->value;
-
-	for ( i = 0 ; i < 10 ; i++ ) {
-		ip_socket = NET_IPSocket( ip->string, port + i );
-		if ( ip_socket ) {
-			Cvar_SetValue( "net_port", port + i );
-			NET_GetLocalAddress();
-			return;
-		}
-	}
-	Com_Error( ERR_FATAL, "Couldn't allocate IP port" );
 }
 
 void NET_Shutdown( void ) {
