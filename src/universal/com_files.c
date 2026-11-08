@@ -1343,7 +1343,7 @@ char **FS_ListFilteredFiles( const char *path, const char *extension, char *filt
 	pack_t      *pak;
 	fileInPack_t *buildBuffer;
 	char zpath[MAX_ZPATH];
-	char dirName[MAX_ZPATH];
+	char dirName[64];
 
 	if ( !path ) {
 		*numfiles = 0;
