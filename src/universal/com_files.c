@@ -1842,12 +1842,9 @@ static void FS_AddGameDirectory( const char *path, const char *gameName, qboolea
 	FS_AddPakFilesForGameDirectory( path, folder );
 }
 
-void FS_AddLocalizedGameDirectory( const char *path, const char *gameName ) {
-	int i;
+static void FS_AddLocalizedGameDirectory( const char *path, const char *gameName ) {
 
-	for ( i = NUM_LANGUAGES - 1 ; i >= 0 ; i-- ) {
-		FS_AddGameDirectory( path, gameName, qtrue, i );
-	}
+	FS_AddGameDirectory( path, gameName, qtrue, 0 );
 	FS_AddGameDirectory( path, gameName, qfalse, 0 );
 }
 
@@ -2126,11 +2123,12 @@ void FS_Shutdown( qboolean closemfp ) {
 
 void FS_Startup( const char *gameName ) {
 	Com_Printf( "----- FS_Startup -----\n" );
+	fs_packFiles = 0;
 
 	fs_debug = Cvar_Get( "fs_debug", "0", 0 );
 	fs_copyfiles = Cvar_Get( "fs_copyfiles", "0", CVAR_INIT );
 	fs_cdpath = Cvar_Get( "fs_cdpath", Sys_DefaultCDPath(), CVAR_INIT );
-	fs_basepath = Cvar_Get( "fs_basepath", Sys_DefaultBasePath(), CVAR_INIT );
+	fs_basepath = Cvar_Get( "fs_basepath", Sys_DefaultInstallPath(), CVAR_INIT );
 	fs_basegame = Cvar_Get( "fs_basegame", "", CVAR_INIT );
 	{
 		const char *homePath = Sys_DefaultHomePath();
@@ -2197,7 +2195,7 @@ void FS_Startup( const char *gameName ) {
 
 	FS_AddCommands();
 
-	FS_DisplayPath( qtrue );
+	FS_Path_f();
 
 	fs_gamedirvar->modified = qfalse;
 

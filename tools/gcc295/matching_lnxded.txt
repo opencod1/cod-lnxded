@@ -1078,6 +1078,7 @@ universal/com_files.c:FS_ShiftedStrStr
 universal/com_files.c:FS_Shutdown
 universal/com_files.c:FS_ShutdownServerPakNames
 universal/com_files.c:FS_ShutdownServerReferencedPaks
+universal/com_files.c:FS_Startup
 universal/com_files.c:FS_TouchFile
 universal/com_files.c:FS_UseSearchPath
 universal/com_files.c:FS_Write
