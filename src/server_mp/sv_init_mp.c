@@ -214,9 +214,8 @@ void SV_Startup( void ) {
 void SV_ChangeMaxClients( void ) {
 	int oldMaxClients;
 	int i;
-	int count;
-	client_t *current;
 	client_t    *oldClients;
+	int count;
 
 	count = 0;
 	for ( i = 0 ; i < sv_maxclients->integer ; i++ ) {
