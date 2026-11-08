@@ -198,6 +198,7 @@ qcommon/cm_patch.c:CM_RemoveDegenerateColumns
 qcommon/cm_patch.c:CM_SetBorderInward
 qcommon/cm_patch.c:CM_SightTraceThroughPatchCollide
 qcommon/cm_patch.c:CM_SnapVector
+qcommon/cm_patch.c:CM_SubdivideGridColumns
 qcommon/cm_patch.c:CM_TraceThroughPatchCollide
 qcommon/cm_patch.c:CM_TransposeGrid
 qcommon/cm_patch.c:CM_ValidateFacet

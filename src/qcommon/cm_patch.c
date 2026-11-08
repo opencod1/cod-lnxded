@@ -252,7 +252,6 @@ static void CM_SetGridWrapWidth( cGrid_t *grid )
 static void CM_SubdivideGridColumns( cGrid_t *grid, int maxError )
 {
 	int i, j, k;
-	vec3_t prev, mid, next;
 
 	for ( i = 0; i < grid->width - 2; ) {
 		for ( j = 0; j < grid->height; j++ ) {
@@ -268,6 +267,8 @@ static void CM_SubdivideGridColumns( cGrid_t *grid, int maxError )
 		}
 
 		for ( j = 0; j < grid->height; j++ ) {
+			vec3_t prev, mid, next;
+
 			VectorCopy( grid->points[i][j], prev );
 			VectorCopy( grid->points[i + 1][j], mid );
 			VectorCopy( grid->points[i + 2][j], next );
