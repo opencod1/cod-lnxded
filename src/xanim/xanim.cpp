@@ -2184,7 +2184,7 @@ void __cdecl XAnimUpdateServerInfoInternal( int nodeIndex, float dtime, bool not
                                 & ( 1 << ( (i) & 7 ) ) ) != 0 )
 
 void __cdecl XAnimCalc( int nodeIndex, float weight, DObjAnimMat *part,
-                         unsigned char clear, unsigned char normalize )
+                         bool clear, bool normalize )
 {
     XAnim          *source = ((XAnimTree *)xanim_currentTree)->sourceTree;
     XAnimEntry     *entry;
@@ -2765,14 +2765,11 @@ void __cdecl DObjCalcAnim( DObj *dobj, unsigned int *requestBits )
         int i;
         DObjAnimMat *out;
 
-                *(unsigned int *)&storage->evaluatedPartBits[0] |= requestBits[0];
-        xanim_evalSkipBits[0] = xanim_evalPosedBits[0];
-        *(unsigned int *)&storage->evaluatedPartBits[4] |= requestBits[1];
-        xanim_evalSkipBits[1] = xanim_evalPosedBits[1];
-        *(unsigned int *)&storage->evaluatedPartBits[8] |= requestBits[2];
-        xanim_evalSkipBits[2] = xanim_evalPosedBits[2];
-        *(unsigned int *)&storage->evaluatedPartBits[12] |= requestBits[3];
-        xanim_evalSkipBits[3] = xanim_evalPosedBits[3];
+        for ( k = 0; k < 4; ++k )
+        {
+            ((unsigned int *)storage->evaluatedPartBits)[k] |= requestBits[k];
+            xanim_evalSkipBits[k] = xanim_evalPosedBits[k];
+        }
 
         xanim_evalDObj = (int)dobj;
         xanim_currentTree = (int)dobj->tree;
@@ -2785,7 +2782,7 @@ void __cdecl DObjCalcAnim( DObj *dobj, unsigned int *requestBits )
         if ( dobj->tree )
         {
             xanim_evalPartBytes = 32 * dobj->partCount;
-            ((byte *)&xanim_evalSkipBits[3])[3] = ((byte *)&xanim_evalPosedBits[3])[3] | 0x80;
+            ((byte *)xanim_evalSkipBits)[15] |= 0x80;
             XAnimCalc( 0, 1.0f, out, 1, 0 );
         }
 
