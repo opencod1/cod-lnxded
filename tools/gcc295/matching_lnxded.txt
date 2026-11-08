@@ -1541,6 +1541,7 @@ xanim/xanim.cpp:XAnimSetAnimKnobInternal_m
 xanim/xanim.cpp:XAnimSetAnimKnob_m
 xanim/xanim.cpp:XAnimSetAnimLimited_m
 xanim/xanim.cpp:XAnimSetAnimRate_m
+xanim/xanim.cpp:XAnimSetGoalWeight_m
 xanim/xanim.cpp:XAnimSetLeafNode
 xanim/xanim.cpp:XAnimSetParentNode
 xanim/xanim.cpp:XAnimSetTime_m

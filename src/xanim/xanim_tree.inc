@@ -314,13 +314,16 @@ void __cdecl XAnimSetGoalWeight_m( XAnimTree *tree, int nodeIndex, float goalWei
     for ( i = 0; i < siblingCount; ++i ) {
         unsigned short handle = tree->poolNodeHandles[parentEntry->u.parent.firstChildIndex + i];
         float          weight = handle ? XANIM_LANE( handle ).currentWeight : 0.0f;
+        float          candidate;
 
         if ( parentEntry->u.parent.firstChildIndex + i == nodeIndex ) {
-            weight = (float)fabs( weight - goalWeight );
+            candidate = (float)fabs( goalWeight - weight );
+        } else {
+            candidate = weight;
         }
 
-        if ( weight > maxWeight ) {
-            maxWeight = weight;
+        if ( candidate > maxWeight ) {
+            maxWeight = candidate;
         }
     }
 

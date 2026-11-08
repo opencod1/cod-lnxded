@@ -1146,8 +1146,8 @@ float __cdecl XAnimGetAverageRateFrequency( int nodeIndex )
     if ( !childCount )
         return ( *(XAnimParts **)( (char *)entry->u.leafAsset + 4 ) )->frequency;
 
-    weightSum = 0.0f;
     freqSum   = 0.0f;
+    weightSum = 0.0f;
     for ( i = 0; i < childCount; ++i )
     {
         childHandle = ((XAnimTree *)xanim_currentTree)->poolNodeHandles[entry->u.parent.firstChildIndex + i];
@@ -1161,7 +1161,7 @@ float __cdecl XAnimGetAverageRateFrequency( int nodeIndex )
                 if ( childFreq != 0.0f )
                 {
                     weightSum += weight;
-                    freqSum   += childFreq * child->states[xanim_activePoolSlot].rateScale * weight;
+                    freqSum   += childFreq * weight * child->states[xanim_activePoolSlot].rateScale;
                 }
             }
         }
