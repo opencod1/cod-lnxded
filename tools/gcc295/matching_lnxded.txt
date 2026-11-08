@@ -1264,6 +1264,7 @@ universal/com_sndalias.c:COM_WriteFinalStringEdFile
 universal/com_sndalias.c:Com_FinishBuildingSoundAlias
 universal/com_sndalias.c:Com_GetSoundAlias
 universal/com_sndalias.c:Com_GetSubtitleStringEdReference
+universal/com_sndalias.c:Com_LoadSoundAliasDefaults
 universal/com_sndalias.c:Com_LoadSoundAliasField
 universal/com_sndalias.c:Com_PickSoundAlias
 universal/com_sndalias.c:Com_SoundAliasChannelForName

@@ -205,28 +205,25 @@ static snd_alias_t *Com_FindSoundAlias( const char *name, int source ) {
 }
 
 static void Com_LoadSoundAliasDefaults( snd_aliasBuild_t *node, qboolean defaultLoadspec ) {
-	const char *source = snd_currentFile;
-	char *destination = node->sourceFile;
-	char c;
-	do { c = *source; ++source; *destination = c; ++destination; } while (c);
-	node->name[0] = '\0';
-	node->sequence = 0;
-	node->file[0] = '\0';
-	node->subtitle[0] = '\0';
+	strcpy( node->sourceFile, snd_currentFile );
 	node->volMin = 1.0f;
 	node->volMax = 1.0f;
 	node->pitchMin = 1.0f;
 	node->pitchMax = 1.0f;
 	node->distMin = 120.0f;
 	node->distMax = 0.0f;
+	node->probability = 1.0f;
+	node->slavePercent = 1.0f;
+	node->name[0] = '\0';
+	node->sequence = 0;
+	node->file[0] = '\0';
+	node->subtitle[0] = '\0';
 	node->channel = SND_CHANNEL_AUTO;
 	node->type = SND_TYPE_LOADED;
 	node->loop = 0;
-	node->probability = 1.0f;
 	node->loadspec = (defaultLoadspec != qfalse);
 	node->isMaster = 0;
 	node->isSlave = 0;
-	node->slavePercent = 1.0f;
 	node->next = NULL;
 }
 
@@ -549,11 +546,11 @@ int Com_LoadSoundAliasFile( const char *sourceName, const char *csvPath,
 	char                *data_p;
 	char                *token;
 	int                 columnMap[SND_ALIAS_MAX_COLUMNS];
-	byte                seen[SND_COL_COUNT];
 	snd_aliasBuild_t    node;
+	byte                seen[SND_COL_COUNT];
+	int                 i;
 	int                 columnCount;
 	int                 column;
-	int                 i;
 	qboolean            hasName, hasFile;
 
 	if ( FS_ReadFile( csvPath, &buffer ) < 0 ) {
