@@ -279,14 +279,28 @@ def disambiguate(units, picked, retail):
     def target(pc, off, kind, add):
         w = word(pc, off)
         return ((pc + off + 4 + w) & 0xffffffff) if kind == 2 else (w - add) & 0xffffffff
-    # groups: our matched functions whose retail bytes are identical to another's
-    bykey = {}
-    for (rel, n), (pc, k) in picked.items():
-        u = unit_of[rel]
-        b, m = u.funcs[k][n]
-        code = bytes(0 if i in m else c for i, c in enumerate(retail.code(pc, len(b))))
-        bykey.setdefault((rel, code), []).append((rel, n))
-    groups = [g for g in bykey.values() if 1 < len(g)]
+    # groups: matched functions that could each take another's retail address (identical masked bytes, at
+    # whichever of our offsets that address needs)
+    owner = {pc: x for x, (pc, k) in picked.items()}
+    cands = {}
+    for x, (pc, k) in picked.items():
+        u = unit_of[x[0]]
+        cands[x] = {cp: ck for cp, ck in u.candidates.get(x[1], []) if cp in owner}
+    parent = {x: x for x in picked}
+    def find(x):
+        while parent[x] != x:
+            parent[x] = parent[parent[x]]
+            x = parent[x]
+        return x
+    for x in picked:
+        for cp in cands[x]:
+            y = owner[cp]
+            if y != x and y[0] == x[0] and picked[x][0] in cands[y]:
+                parent[find(x)] = find(y)
+    comp = {}
+    for x in picked:
+        comp.setdefault(find(x), []).append(x)
+    groups = [g for g in comp.values() if 1 < len(g)]
     # a vote of data symbol addresses from everything else
     votes = {}
     ingroup = {x for g in groups for x in g}
@@ -309,9 +323,16 @@ def disambiguate(units, picked, retail):
                 tg = target(pc, off, kind, add)
                 incoming.setdefault(sn, {}).setdefault(tg, 0)
                 incoming[sn][tg] += 1
+    relocs_at = {}
+    def relocs_for(key, pc):
+        # offsets move with padding, so read them from the variant compiled at this address's offset
+        k = cands.get(key, {}).get(pc, picked[key][1])
+        if (key, k) not in relocs_at:
+            relocs_at[(key, k)] = function_relocs(unit_of[key[0]].objs[k], key[1])
+        return relocs_at[(key, k)]
     def score(key, pc):
         s = incoming.get(key[1], {}).get(pc, 0)
-        for off, sn, kind, add, isf in relocs[key]:
+        for off, sn, kind, add, isf in relocs_for(key, pc):
             tg = target(pc, off, kind, add)
             if isf:
                 s += where.get(sn) == tg
@@ -324,8 +345,8 @@ def disambiguate(units, picked, retail):
         if len(g) > 7:
             # too many to try every order (the null client's stubs): best-scoring pairs first, keeping the
             # current pairing where nothing says otherwise
-            pairs = sorted(((score(g[i], pcs[j][0]), i == j, i, j) for i in range(len(g)) for j in range(len(g))),
-                           reverse=True)
+            pairs = sorted(((score(g[i], pcs[j][0]), i == j, i, j) for i in range(len(g)) for j in range(len(g))
+                            if pcs[j][0] in cands[g[i]]), reverse=True)
             took_i, took_j, perm = set(), set(), [None] * len(g)
             for sc, same_, i, j in pairs:
                 if i not in took_i and j not in took_j:
@@ -334,14 +355,23 @@ def disambiguate(units, picked, retail):
                     perm[i] = j
             bestperm = tuple(perm)
         else:
+            # ties go to the assignment that keeps the file's order (functions in a group are byte-identical,
+            # so where nothing refers to them, their place among the object's functions is all that tells them apart)
+            pos = [unit_of[x[0]].order.index(x[1]) for x in g]
             best, bestperm = None, None
             for perm in itertools.permutations(range(len(g))):
+                if any(pcs[perm[i]][0] not in cands[g[i]] for i in range(len(g))):
+                    continue
                 sc = sum(score(g[i], pcs[perm[i]][0]) for i in range(len(g)))
-                if best is None or sc > best:
-                    best, bestperm = sc, perm
+                inv = sum(1 for i in range(len(g)) for j in range(len(g))
+                          if pos[i] < pos[j] and pcs[perm[i]][0] > pcs[perm[j]][0])
+                key = ( sc, -inv )
+                if best is None or key > best:
+                    best, bestperm = key, perm
         if bestperm != tuple(range(len(g))):
             for i, x in enumerate(g):
-                picked[x] = pcs[bestperm[i]]
+                pc = pcs[bestperm[i]][0]
+                picked[x] = (pc, cands[x][pc])
             changed += 1
     return changed
 
