@@ -174,10 +174,12 @@ static XAnimInfo *__cdecl XAnimAllocInfo( XAnimTree *tree, int nodeIndex )
 
 static bool __cdecl XAnimParentChainHasWeight_m( int nodeIndex, XAnimTree *tree )
 {
+    unsigned short handle;
+
     while ( nodeIndex ) {
         nodeIndex = tree->sourceTree->entries[nodeIndex].parentIndex;
-
-        if ( XANIM_LANE( tree->poolNodeHandles[nodeIndex] ).currentWeight == 0.0f ) {
+        handle = tree->poolNodeHandles[nodeIndex];
+        if ( XANIM_LANE( handle ).currentWeight == 0.0f ) {
             return 0;
         }
     }
@@ -603,13 +605,11 @@ void __cdecl XAnimSetupSyncNodes_r( XAnim *source, int node, unsigned char isFir
   int i;
   char result;
   if ( !childCount ) {
-    const int *leafAsset=(const int *)entry->u.leafAsset;
-    if ( *(const unsigned char *)(leafAsset[1]+2) != (unsigned char)isFirst ) {
-      if ( (unsigned char)isFirst ) {
-        Com_Error(ERR_DROP,"\x15" "animation '%s' in '%s' cannot be sync looping and nonlooping",leafAsset[0],source->name);
-        return;
-      }
-      Com_Error(ERR_DROP,"\x15" "animation '%s' in '%s' cannot be sync nonlooping and looping",leafAsset[0],source->name);
+    if ( *(const unsigned char *)(((const int *)entry->u.leafAsset)[1]+2) != isFirst ) {
+      if ( isFirst )
+        Com_Error(ERR_DROP,"\x15" "animation '%s' in '%s' cannot be sync looping and nonlooping",((const int *)entry->u.leafAsset)[0],source->name);
+      else
+        Com_Error(ERR_DROP,"\x15" "animation '%s' in '%s' cannot be sync nonlooping and looping",((const int *)entry->u.leafAsset)[0],source->name);
     }
     return;
   }
@@ -617,8 +617,8 @@ void __cdecl XAnimSetupSyncNodes_r( XAnim *source, int node, unsigned char isFir
 
     int depth=0;
     do {
-      entry=&source->entries[entry->u.parent.firstChildIndex];
       ++depth;
+      entry=&source->entries[entry->u.parent.firstChildIndex];
     } while ( entry->childCount );
     Com_Error(ERR_DROP,"\x15" "duplicate specification of animation sync in '%s', %d nodes above '%s'",source->name,depth,*(const int *)entry->u.leafAsset);
   }

@@ -1495,6 +1495,7 @@ xanim/xanim.cpp:DObjUpdateServerInfo
 xanim/xanim.cpp:XAnimAllocRuntimeTree
 xanim/xanim.cpp:XAnimAllocTree
 xanim/xanim.cpp:XAnimBeginLoadFiles
+xanim/xanim.cpp:XAnimCheckSyncNodes_r
 xanim/xanim.cpp:XAnimClearAnimChildSubtrees_m
 xanim/xanim.cpp:XAnimClearAnimChildren_m
 xanim/xanim.cpp:XAnimClearAnimNode_m
@@ -1526,6 +1527,7 @@ xanim/xanim.cpp:XAnimIsLeafNode_m
 xanim/xanim.cpp:XAnimIsLooped_m
 xanim/xanim.cpp:XAnimIsPrimitive
 xanim/xanim.cpp:XAnimLoadPendingFiles
+xanim/xanim.cpp:XAnimNodeIsActive_m
 xanim/xanim.cpp:XAnimNotetrackExists_m
 xanim/xanim.cpp:XAnimProcessServerNotify
 xanim/xanim.cpp:XAnimReseedTiming_m
@@ -1541,6 +1543,7 @@ xanim/xanim.cpp:XAnimSetParentNode
 xanim/xanim.cpp:XAnimSetTime_m
 xanim/xanim.cpp:XAnimSetUser
 xanim/xanim.cpp:XAnimSetupSyncNodes
+xanim/xanim.cpp:XAnimSetupSyncNodes_r
 xanim/xanim.cpp:XAnimShutdown
 xanim/xanim.cpp:XAnimStampSecondaryWindowStart_m
 xanim/xanim.cpp:XAnimSubtreeHasWeight_m
