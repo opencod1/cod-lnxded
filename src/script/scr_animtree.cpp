@@ -203,9 +203,9 @@ static const unsigned int animTreeHighByteAlnum[4] = {
 
 unsigned char AnimTreeParseInternal( unsigned short parentHandle,
 									 unsigned short treeHandle,
-									 unsigned char addEmptyVoid,
-									 unsigned char addLoopingVoid,
-									 unsigned char forceLoadedChildren )
+									 bool addEmptyVoid,
+									 bool addLoopingVoid,
+									 bool forceLoadedChildren )
 {
 	unsigned short  animName;
 	unsigned short  animNode;

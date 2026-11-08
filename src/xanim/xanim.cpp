@@ -1247,11 +1247,7 @@ static float __cdecl XAnimGetNotifyFracLeaf(float notifyTime)
   {
     if ( xanim_evalCurrentTime > notifyTime )
     {
-      {
-        int start = (short)xanim_evalStartFrame - 1;
-
-        cycles = (short)xanim_evalWindowFrame - start;
-      }
+      cycles = (short)xanim_evalWindowFrame + 1 - (short)xanim_evalStartFrame;
       return ( cycles + ( notifyTime - xanim_evalStartTime ) ) / xanim_evalTimeStep;
     }
     if ( xanim_evalWindowTime <= notifyTime )
@@ -1276,6 +1272,7 @@ rfloat __fastcall XAnimGetNotifyFracServer( XAnimInfo *node, XAnimEntry *entry )
 {
     __int16 notifyIndex;
     float   frac;
+    XAnimParts *parts;
 
     if ( !xanim_notifyEntId || !node->notifyName )
         return 1.0f;
@@ -1287,8 +1284,9 @@ rfloat __fastcall XAnimGetNotifyFracServer( XAnimInfo *node, XAnimEntry *entry )
         entry = &( (XAnimTree *)xanim_currentTree )->sourceTree->entries[ node->notifyChildIndex ];
     }
 
+    parts = *(XAnimParts **)( (char *)entry->u.leafAsset + 4 );
     if ( node->notifyIndex >= 0 )
-        frac = ( *(XAnimParts **)( (char *)entry->u.leafAsset + 4 ) )->notify[node->notifyIndex].frameFrac;
+        frac = parts->notify[node->notifyIndex].frameFrac;
     else
         frac = 1.0f;
     return XAnimGetNotifyFracLeaf( frac );
@@ -1315,7 +1313,7 @@ static void __cdecl XAnimAddClientNotify_m( unsigned short name, int a2, int a3,
   }
   slot = &xanim_deferredNotifies[i + 1];
 
-  slot->name         = SL_STRING( name );
+  slot->name         = SL_ConvertToString( name );
   slot->timeFrac     = timeFrac;
   slot->notifyHandle = notify;
 
