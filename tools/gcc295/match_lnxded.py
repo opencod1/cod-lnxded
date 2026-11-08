@@ -286,7 +286,7 @@ def disambiguate(units, picked, retail):
         b, m = u.funcs[k][n]
         code = bytes(0 if i in m else c for i, c in enumerate(retail.code(pc, len(b))))
         bykey.setdefault((rel, code), []).append((rel, n))
-    groups = [g for g in bykey.values() if 1 < len(g) <= 7]
+    groups = [g for g in bykey.values() if 1 < len(g)]
     # a vote of data symbol addresses from everything else
     votes = {}
     ingroup = {x for g in groups for x in g}
@@ -321,11 +321,24 @@ def disambiguate(units, picked, retail):
     changed = 0
     for g in groups:
         pcs = [picked[x] for x in g]
-        best, bestperm = None, None
-        for perm in itertools.permutations(range(len(g))):
-            sc = sum(score(g[i], pcs[perm[i]][0]) for i in range(len(g)))
-            if best is None or sc > best:
-                best, bestperm = sc, perm
+        if len(g) > 7:
+            # too many to try every order (the null client's stubs): best-scoring pairs first, keeping the
+            # current pairing where nothing says otherwise
+            pairs = sorted(((score(g[i], pcs[j][0]), i == j, i, j) for i in range(len(g)) for j in range(len(g))),
+                           reverse=True)
+            took_i, took_j, perm = set(), set(), [None] * len(g)
+            for sc, same_, i, j in pairs:
+                if i not in took_i and j not in took_j:
+                    took_i.add(i)
+                    took_j.add(j)
+                    perm[i] = j
+            bestperm = tuple(perm)
+        else:
+            best, bestperm = None, None
+            for perm in itertools.permutations(range(len(g))):
+                sc = sum(score(g[i], pcs[perm[i]][0]) for i in range(len(g)))
+                if best is None or sc > best:
+                    best, bestperm = sc, perm
         if bestperm != tuple(range(len(g))):
             for i, x in enumerate(g):
                 picked[x] = pcs[bestperm[i]]
