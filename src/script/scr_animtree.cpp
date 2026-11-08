@@ -32,6 +32,8 @@ extern void XAnimPrecacheAnimTree_m( const char *animName,
 #define XAnimLoadFile XAnimPrecacheAnimTree_m
 
 extern void __cdecl XAnimCheckSyncNodes_r( void *tree, int nodeIndex );
+extern void *__cdecl XAnimAllocTree( const char *name, int nodeCount, void *(__cdecl *alloc)( int ) );
+extern void __cdecl XAnimSetupSyncNodes( unsigned int *tree );
 
 extern void QDECL CompileError( unsigned int sourcePos, const char *format, ... );
 extern void QDECL CompileError2( const char *codePos, const char *format, ... );
@@ -713,9 +715,7 @@ void Scr_LoadAnimTreeAtIndex( int treeIndex, void *(__cdecl *allocFn)( int ) )
 	asset = FS_GetDataForFile( "animtrees", SL_ConvertToString( treeName ), ".atr" );
 	name  = asset ? *(const char **)asset : "(savegame)";
 
-	tree = (scrXAnim_t *)allocFn( 8 * nodeCount + 8 );
-	tree->name      = name;
-	tree->nodeCount = nodeCount;
+	tree = (scrXAnim_t *)XAnimAllocTree( name, nodeCount, allocFn );
 
 	rootName = SL_GetString_( "root", 0, SCR_ANIMTREE_NAME_TYPE );
 	ConnectScriptToAnim( unresolvedRoot, SCR_ANIMTREE_CHILD_ANIMS, treeName, rootName,
@@ -736,7 +736,7 @@ void Scr_LoadAnimTreeAtIndex( int treeIndex, void *(__cdecl *allocFn)( int ) )
 	value.u.pointerValue = tree;
 	SetVariableValue( GetVariable( treeData, SCR_ANIMTREE_CHILD_TREE ), &value );
 
-	XAnimCheckSyncNodes_r( tree, 0 );
+	XAnimSetupSyncNodes( (unsigned int *)tree );
 
 	SCR_ANIMTREE_AT( treeIndex ) = (int)tree;
 }

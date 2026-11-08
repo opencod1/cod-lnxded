@@ -243,7 +243,7 @@ void Scr_DumpScriptThreads( void ) {
 		for ( child = FindNextSibling( FindObject( FindVariable( scrVarPub_entId, i ) ) ); child;
 		      child = FindNextSibling( child ) ) {
 			count++;
-			info.varUsage += Scr_GetObjectUsage( FindObject( child ) );
+			info.varUsage += Scr_GetObjectUsage( VAR_OBJECTID( &scrVarNodes[child] ) );
 		}
 		Com_Printf( "ent type '%s'... count: %d, var usage: %d\n",
 					scrVarPub_classMap[i].name, count, (int)info.varUsage );

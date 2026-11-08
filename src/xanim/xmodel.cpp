@@ -761,7 +761,7 @@ void __cdecl XModelCreateDefault(XModel *entry)
         xmodel_defaultCollision.lodRecords[lodIndex].distance = 0.0f;
         xmodel_defaultCollision.lodRecords[lodIndex].surfaceCount = 1;
         xmodel_defaultCollision.lodRecords[lodIndex].surfaceNameTable = xmodel_defaultSurfaceNames;
-        memset( xmodel_defaultSurfaceNames, 0, sizeof( xmodel_defaultSurfaceNames ) );
+        xmodel_defaultSurfaceNames[0] = 0;
     }
 
     xmodel_defaultCollision.lodRecords[0].surfs = XModelCreateDefaultSurfs();
