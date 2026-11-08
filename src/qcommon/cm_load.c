@@ -580,7 +580,6 @@ void CM_SaveLump( int lump, const void *data, int length, unsigned int *checksum
 	void *buf;
 	byte *out;
 	qboolean wasReadOnly;
-	size_t total;
 	int ofs, i;
 
 	FS_ReadFile( cm_mapName, &buf );
@@ -591,27 +590,21 @@ void CM_SaveLump( int lump, const void *data, int length, unsigned int *checksum
 	header = *(dheader_t *)buf;
 	for(i=0;i<sizeof(dheader_t)/4;i++){ ((int *)&header)[i]=CM_LittleLong(((int *)&header)[i]); }
 
-	total = CM_HEADER_SIZE;
+	ofs = CM_HEADER_SIZE;
 	for ( i = 0; i < CM_LUMPS; i++ ) {
 		if ( i == lump ) {
 			header.lumps[i].filelen = length;
 		}
-		total += ( header.lumps[i].filelen + 3 ) & ~3;
+		ofs += ( header.lumps[i].filelen + 3 ) & ~3;
 	}
 
-	out = (byte *)Z_MallocInternal( total );
+	out = (byte *)Z_MallocInternal( ofs );
 
 	ofs = CM_HEADER_SIZE;
 	for ( i = 0; i < CM_LUMPS; i++ ) {
 		if ( header.lumps[i].filelen ) {
-			const void *src;
-
-			if ( i != lump ) {
-				src = (const byte *)buf + header.lumps[i].fileofs;
-			} else {
-				src = data;
-			}
-			Com_Memcpy( out + ofs, src, header.lumps[i].filelen );
+			Com_Memcpy( out + ofs, i != lump ? (const byte *)buf + header.lumps[i].fileofs : data,
+						header.lumps[i].filelen );
 		}
 		header.lumps[i].fileofs = ofs;
 		ofs += ( header.lumps[i].filelen + 3 ) & ~3;

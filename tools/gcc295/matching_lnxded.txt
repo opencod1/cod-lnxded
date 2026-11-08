@@ -178,6 +178,7 @@ qcommon/cm_load.c:CM_LoadLump_m
 qcommon/cm_load.c:CM_ModelBounds
 qcommon/cm_load.c:CM_NumClusters
 qcommon/cm_load.c:CM_NumInlineModels
+qcommon/cm_load.c:CM_SaveLump
 qcommon/cm_load.c:CM_SetTempBoxModelContents
 qcommon/cm_load.c:CM_TempBoxModel
 qcommon/cm_load.c:CMod_LoadLeafs
