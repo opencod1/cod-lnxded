@@ -1548,6 +1548,7 @@ xanim/xanim.cpp:XAnimUpdateNotifyIndex_m
 xanim/xanim.cpp:XAnimUpdateOldServerTime
 xanim/xanim.cpp:XAnimUpdateOldServerTimeNoWeight
 xanim/xanim.cpp:cand_XAnimFindHeaviestLeaf
+xanim/xanim.cpp:cand_XAnimRestoreTree
 xanim/xanim.cpp:cand_XAnimSaveTree
 xanim/xanim.cpp:cand_XAnimSeedParentChain
 xanim/xanim.cpp:cand_XAnimWriteInfo

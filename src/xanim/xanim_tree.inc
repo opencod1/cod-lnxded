@@ -963,7 +963,7 @@ static void __cdecl cand_XAnimWriteState( const XAnimState *state )
   WriteFloat( state->currentWeight );
 }
 
-static void __cdecl cand_XAnimReadString( int infoPtr )
+static __inline void __cdecl cand_XAnimReadString( int infoPtr )
 {
   extern __int16 ReadShort(void);
   extern __int16 SafeReadString(void);
@@ -993,32 +993,24 @@ void __cdecl cand_XAnimWriteInfo( int *infoPtr )
   cand_XAnimWriteState(&info->states[1]);
 }
 
-unsigned int __cdecl cand_XAnimRestoreTree( int treePtr )
+extern void ReadBuffer( char *buf, int len );
+
+void __cdecl cand_XAnimRestoreTree( XAnimTree *tree )
 {
-  XAnimTree     *tree = (XAnimTree *)treePtr;
   unsigned int   bitmapBytes;
   char          *bitmap;
-  int            savedReadPos;
-  unsigned int   nodeCount;
   int            i;
 
-  bitmapBytes  = ( ( (unsigned int)tree->sourceTree->nodeCount - 1 ) >> 3 ) + 1;
-  bitmap       = (char *)alloca( bitmapBytes );
-  savedReadPos = (int)scrSave_readPos;
-  Com_Memcpy( bitmap, (const void *)scrSave_readPos, bitmapBytes );
-  nodeCount    = tree->sourceTree->nodeCount;
-  scrSave_readPos = (char *)( savedReadPos + bitmapBytes );
+  bitmapBytes = ( ( (unsigned int)tree->sourceTree->nodeCount - 1 ) >> 3 ) + 1;
+  bitmap      = (char *)alloca( bitmapBytes );
+  ReadBuffer( bitmap, bitmapBytes );
 
-  for ( i = 0; i < nodeCount; ++i )
+  for ( i = 0; i < (unsigned int)tree->sourceTree->nodeCount; ++i )
   {
-    if ( ( bitmap[i >> 3] & (1 << (i & 7)) ) != 0 )
-    {
-      XAnimInfo *info = XAnimAllocInfo( tree, i );
-      cand_XAnimReadString( (int)info );
-    }
-    nodeCount = tree->sourceTree->nodeCount;
+    if ( !( ( bitmap[i >> 3] >> ( i & 7 ) ) & 1 ) )
+      continue;
+    cand_XAnimReadString( (int)XAnimAllocInfo( tree, i ) );
   }
-  return nodeCount;
 }
 
 extern void WriteBuffer( const void *buf, int len );

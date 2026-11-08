@@ -163,7 +163,7 @@ extern int         XAnimNotetrackExists_m( const void *tree, unsigned int index,
                                            unsigned short name );
 extern const char *SV_GetConfigstringConstPtr_m( int index );
 extern const char *XAnimGetAnimName( const void *sourceTree, int nodeIndex );
-extern int cand_XAnimRestoreTree( int tree );
+extern void cand_XAnimRestoreTree( void *tree );
 extern int cand_XAnimSaveTree( void *tree );
 extern void XAnimCopyTree( const void *from, void *to );
 
@@ -1292,7 +1292,7 @@ int SV_GameSystemCalls( int *args ) {
 		return 0;
 
 	case G_XANIM_RESTORE_TREE:
-		cand_XAnimRestoreTree( args[1] );
+		cand_XAnimRestoreTree( (void *)args[1] );
 		return 0;
 
 	case G_XANIM_SAVE_TREE:
