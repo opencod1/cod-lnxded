@@ -1848,13 +1848,12 @@ static void FS_AddLocalizedGameDirectory( const char *path, const char *gameName
 	FS_AddGameDirectory( path, gameName, qfalse, 0 );
 }
 
+void Sys_LoadingKeepAlive( void );
 void FS_AddNonPackFileDirectory_Internal( const char *path, const char *gamedir,
 										  const char *dir, const char *ext ) {
-	char              gamePath[MAX_OSPATH];
 	char              fs_path[MAX_OSPATH];
+	char              gamePath[MAX_OSPATH];
 	char            **files;
-	char             *names;
-	char             *p;
 	char             *name;
 	int               numFiles;
 	int               namesLen;
@@ -1863,6 +1862,7 @@ void FS_AddNonPackFileDirectory_Internal( const char *path, const char *gamedir,
 	long              hash;
 	fs_dirFileList_t *list;
 	fs_dirFile_t     *buf;
+	char             *names;
 	fs_dirFile_t     *e;
 
 	sprintf( gamePath, "%s/%s", gamedir, dir );
@@ -1883,8 +1883,8 @@ void FS_AddNonPackFileDirectory_Internal( const char *path, const char *gamedir,
 	}
 
 	list = Z_MallocInternal( sizeof( fs_dirFileList_t ) + i * sizeof( fs_dirFile_t * ) );
-	list->hashTable = (fs_dirFile_t **)( list + 1 );
 	list->hashSize = i;
+	list->hashTable = (fs_dirFile_t **)( list + 1 );
 	for ( i = 0 ; i < list->hashSize ; i++ ) {
 		list->hashTable[i] = NULL;
 	}
@@ -1897,26 +1897,24 @@ void FS_AddNonPackFileDirectory_Internal( const char *path, const char *gamedir,
 	buf = Z_MallocInternal( numFiles * sizeof( fs_dirFile_t ) + namesLen );
 
 	names = (char *)( buf + numFiles );
-	e = buf;
-	for ( i = 0 ; i < numFiles ; i++, e++ ) {
+	for ( i = 0 ; i < numFiles ; i++ ) {
 		name = files[i];
-		for ( p = name ; *p ; p++ ) {
-			*p = tolower( *p );
-		}
+		Q_strlwr( name );
 
 		hash = FS_HashFileName( name, list->hashSize );
-		e->name = names;
-		strcpy( names, name );
+		buf[i].name = names;
+		strcpy( buf[i].name, name );
 		names += strlen( name ) + 1;
-		e->next = list->hashTable[hash];
-		e->data = NULL;
-		e->clearCallback = NULL;
-		list->hashTable[hash] = e;
+		buf[i].next = list->hashTable[hash];
+		buf[i].data = NULL;
+		buf[i].clearCallback = NULL;
+		list->hashTable[hash] = &buf[i];
 	}
 	list->buildBuffer = buf;
 
 	Sys_FreeFileList( files );
 
+	Sys_LoadingKeepAlive();
 }
 
 void FS_AddNonPackFileDirectory( const char *dir, const char *ext ) {
