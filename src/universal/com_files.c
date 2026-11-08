@@ -1735,9 +1735,7 @@ void FS_AddPakFilesForGameDirectory( const char *path, const char *dir ) {
 			continue;
 		}
 		if ( !Q_strncmp( sorted[i], "zz_", 3 ) ) {
-			char *s = sorted[i];
-			strncpy( s, "mp_", 1 );
-			s[1] = 0;
+			Q_strncpyz( sorted[i], "mp_", 2 );
 			sorted[i][2] = '_';
 		}
 
@@ -1752,22 +1750,10 @@ void FS_AddPakFilesForGameDirectory( const char *path, const char *dir ) {
 							"localized_[language]_pak#.pk3\n", path, dir, sorted[i] );
 				continue;
 			}
-			if ( !SEH_GetLanguageIndexForName( lang, &language ) ) {
-				continue;
-				/* unknown language: the pak is not loaded; the first time,
-				 * the supported names are listed too */
-				Com_Printf( "WARNING: Localized assets pak file %s/%s/%s has invalid name "
-							"(bad language name specified). Proper naming convention is: "
-							"localized_[language]_pak#.pk3\n", path, dir, sorted[i] );
-				if ( !fs_listedLanguages ) {
-					Com_Printf( "Supported languages are:\n" );
-					for ( j = 0 ; j < NUM_LANGUAGES ; j++ ) {
-						Com_Printf( "    %s\n", SEH_GetLanguageName( j ) );
-					}
-					fs_listedLanguages = 1;
-				}
+			if ( Q_stricmp( lang, "english" ) ) {
 				continue;
 			}
+			language = 0;
 		} else {
 			localized = 0;
 			language = 0;
