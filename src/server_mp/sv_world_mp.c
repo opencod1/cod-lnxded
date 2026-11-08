@@ -108,12 +108,7 @@ void SV_UnlinkEntity( gentity_t *gent ) {
 
 #ifdef DEDICATED
 static __inline int SV_FastRound( float f ) {
-	double bias = 9.313225746154785e-10;
-	int i;
-
-	i = Q_FISTP( (double)f + bias );
-
-	return i;
+	return (int)( f + 0.5f );
 }
 #else
 int FastRound( float f );
@@ -141,65 +136,68 @@ void SV_LinkEntity( gentity_t *gent ) {
 	svEntity_t *svEnt;
 	void *dobj;
 	int leafs[MAX_TOTAL_ENT_LEAFS];
+	vec3_t linkMins, linkMaxs;
 	int lastLeaf;
 	int num;
 	int i, j, k;
 	int area;
 	int cluster;
 	float radius;
-	int packed;
-	float *angles;
+	float *origin;
 
 	svEnt = SV_SvEntityForGentity( gent );
 
 	if ( gent->r.bmodel ) {
 		gent->s.solid = 0x00FFFFFF;
 	} else if ( gent->r.contents & 0x02000001 ) {
-		i = (int)gent->r.maxs[0];
+		// assume that x/y are equal and symetric
+		i = gent->r.maxs[0];
 		if ( i < 1 ) {
 			i = 1;
-		} else if ( i > 255 ) {
+		}
+		if ( i > 255 ) {
 			i = 255;
 		}
 
-		j = (int)( -gent->r.mins[2] );
+		// z is not symetric
+		j = ( -gent->r.mins[2] );
 		if ( j < 1 ) {
 			j = 1;
-		} else if ( j > 255 ) {
+		}
+		if ( j > 255 ) {
 			j = 255;
 		}
 
-		k = (int)( gent->r.maxs[2] + 32.0f );
+		// and z maxs can be negative...
+		k = ( gent->r.maxs[2] + 32 );
 		if ( k < 1 ) {
 			k = 1;
-		} else if ( k > 255 ) {
+		}
+		if ( k > 255 ) {
 			k = 255;
 		}
 
-		packed = ( ( ( k << 8 ) | j ) << 8 ) | i;
-		gent->s.solid = packed;
+		gent->s.solid = ( k << 16 ) | ( j << 8 ) | i;
 	} else {
 		gent->s.solid = 0;
 	}
 
-	angles = gent->r.currentAngles;
-	SnapAngles( angles );
+	SnapAngles( gent->r.currentAngles );
+	origin = gent->r.currentOrigin;
 
 	if ( gent->r.bmodel
-		 && ( angles[0] != 0.0f || angles[1] != 0.0f || angles[2] != 0.0f ) ) {
+		 && ( gent->r.currentAngles[0] != 0.0f || gent->r.currentAngles[1] != 0.0f
+			  || gent->r.currentAngles[2] != 0.0f ) ) {
 		radius = RadiusFromBounds( gent->r.mins, gent->r.maxs );
 
 		for ( i = 0 ; i < 3 ; i++ ) {
-			gent->r.absmin[i] = gent->r.currentOrigin[i] - radius;
-			gent->r.absmax[i] = gent->r.currentOrigin[i] + radius;
+			gent->r.absmin[i] = origin[i] - radius;
+			gent->r.absmax[i] = origin[i] + radius;
 		}
 	} else {
-		gent->r.absmin[0] = gent->r.mins[0] + gent->r.currentOrigin[0];
-		gent->r.absmin[1] = gent->r.mins[1] + gent->r.currentOrigin[1];
-		gent->r.absmin[2] = gent->r.mins[2] + gent->r.currentOrigin[2];
-		gent->r.absmax[0] = gent->r.maxs[0] + gent->r.currentOrigin[0];
-		gent->r.absmax[1] = gent->r.maxs[1] + gent->r.currentOrigin[1];
-		gent->r.absmax[2] = gent->r.maxs[2] + gent->r.currentOrigin[2];
+		// normal
+		VectorAdd( origin, gent->r.mins, gent->r.absmin );
+		VectorAdd( origin, gent->r.maxs, gent->r.absmax );
 	}
 
 	gent->r.absmin[0] -= 1.0f;
@@ -221,34 +219,30 @@ void SV_LinkEntity( gentity_t *gent ) {
 	} else {
 		for ( i = 0 ; i < num ; i++ ) {
 			area = CM_LeafArea( leafs[i] );
-			if ( area == -1 ) {
-				continue;
+			if ( area != -1 ) {
+				// doors may legally straggle two areas,
+				// but nothing should evern need more than that
+				if ( svEnt->areanum != -1 && svEnt->areanum != area ) {
+					if ( svEnt->areanum2 != -1 && svEnt->areanum2 != area && sv.state == SS_LOADING ) {
+						Com_DPrintf( "Object %i touching 3 areas at %f %f %f\n",
+									 gent->s.number,
+									 gent->r.absmin[0], gent->r.absmin[1], gent->r.absmin[2] );
+					}
+					svEnt->areanum2 = area;
+				} else {
+					svEnt->areanum = area;
+				}
 			}
-
-			if ( svEnt->areanum == -1 || svEnt->areanum == area ) {
-				svEnt->areanum = area;
-				continue;
-			}
-
-			if ( svEnt->areanum2 != -1 && svEnt->areanum2 != area
-				 && sv.state == SS_LOADING ) {
-				Com_DPrintf( "Object %i touching 3 areas at %f %f %f\n",
-							 gent->s.number, gent->r.absmin[0],
-							 gent->r.absmin[1], gent->r.absmin[2] );
-			}
-			svEnt->areanum2 = area;
 		}
 
 		svEnt->numClusters = 0;
 		for ( i = 0 ; i < num ; i++ ) {
 			cluster = CM_LeafCluster( leafs[i] );
-			if ( cluster == -1 ) {
-				continue;
-			}
-			svEnt->clusternums[svEnt->numClusters] = cluster;
-			svEnt->numClusters++;
-			if ( svEnt->numClusters == MAX_ENT_CLUSTERS ) {
-				break;
+			if ( cluster != -1 ) {
+				svEnt->clusternums[svEnt->numClusters++] = cluster;
+				if ( svEnt->numClusters == MAX_ENT_CLUSTERS ) {
+					break;
+				}
 			}
 		}
 
@@ -264,7 +258,6 @@ void SV_LinkEntity( gentity_t *gent ) {
 		}
 		dobj = Com_GetServerDObj( gent->s.number );
 		if ( dobj && ( gent->r.svFlags & SVF_DOBJ_BOUNDS_MASK ) ) {
-			vec3_t linkMins, linkMaxs;
 
 			if ( gent->r.svFlags & SVF_USE_CLIP_BOUNDS ) {
 				linkMins[0] = sv_defaultEntityClipMins[0] + gent->r.currentOrigin[0];
