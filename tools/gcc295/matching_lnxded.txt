@@ -140,10 +140,10 @@ botlib/l_script_mp.c:SetScriptFlags
 botlib/l_script_mp.c:SetScriptPunctuations
 botlib/l_script_mp.c:StripDoubleQuotes
 botlib/l_script_mp.c:StripSingleQuotes
+null/null_client.c:CL_AddDebugString
 null/null_client.c:CL_CDDialog
 null/null_client.c:CL_CDKeyValidate
 null/null_client.c:CL_CharEvent
-null/null_client.c:CL_ConsoleFixPosition
 null/null_client.c:CL_ConsolePrint
 null/null_client.c:CL_Disconnect
 null/null_client.c:CL_FlushDebugData
@@ -327,6 +327,7 @@ qcommon/common.c:Com_GetEvent
 qcommon/common.c:Com_GetRealEvent
 qcommon/common.c:Com_GetServerDObj
 qcommon/common.c:Com_GetWeaponInfoMemory
+qcommon/common.c:Com_Init
 qcommon/common.c:Com_InitDObj
 qcommon/common.c:Com_InitJournaling
 qcommon/common.c:Com_InitPushEvent

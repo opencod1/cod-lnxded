@@ -908,7 +908,8 @@ void Com_Init( char *commandLine ) {
 
 	com_frameTime = Com_Milliseconds();
 
-	Com_AddStartupCommands();
+	if ( !Com_AddStartupCommands() ) {
+	}
 
 	Cvar_Set( "r_uiFullScreen", "1" );
 
