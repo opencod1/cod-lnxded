@@ -103,11 +103,11 @@ static void CM_SetBorderInward( facet_t *facet, const cGrid_t *grid,
 static qboolean CM_ValidateFacet( const facet_t *facet );
 void CM_AddFacetBevels( facet_t *facet );
 static void CM_PatchCollideFromGrid( const cGrid_t *grid, patchCollide_t *pf );
-static qboolean CM_PlaneEqual( float *p, float *plane, int *flipped );
+qboolean CM_PlaneEqual( float *p, float *plane, int *flipped );
 static int CM_SignbitsForNormal( const vec3_t normal );
 static qboolean CM_PlaneFromPoints( vec4_t plane, const vec3_t a, const vec3_t b,
 							 const vec3_t c );
-static void CM_SnapVector( vec3_t normal );
+void CM_SnapVector( vec3_t normal );
 static qboolean CM_NeedsSubdivision( const vec3_t a, const vec3_t b, const vec3_t c,
 							  int maxError );
 static void CM_Subdivide( const vec3_t a, const vec3_t b, const vec3_t c,
@@ -120,7 +120,7 @@ void CM_TracePointThroughPatchCollide( cmPatchTrace_t *tw,
 									   const patchCollide_t *pc );
 qboolean CM_SightTracePointThroughPatchCollide( cmPatchTrace_t *tw,
 												const patchCollide_t *pc );
-static int CM_CheckFacetPlane( const float *plane, const vec3_t start,
+int CM_CheckFacetPlane( const float *plane, const vec3_t start,
 						const vec3_t end, float *enterFrac, float *leaveFrac,
 						int *hit );
 
@@ -331,7 +331,7 @@ static void CM_RemoveDegenerateColumns( cGrid_t *grid )
 	}
 }
 
-static qboolean __cdecl CM_PlaneEqual( float *p, float *plane, int *flipped )
+qboolean __cdecl CM_PlaneEqual( float *p, float *plane, int *flipped )
 {
 	vec4_t invplane;
 
@@ -357,20 +357,19 @@ static qboolean __cdecl CM_PlaneEqual( float *p, float *plane, int *flipped )
 	return qfalse;
 }
 
-static void __cdecl CM_SnapVector( vec3_t normal )
-{
+void CM_SnapVector( vec3_t normal ) {
 	int i;
 
-	for ( i = 0; i < 3; i++ ) {
-		if ( fabs( (rfloat)normal[i] - 1.0f ) < NORMAL_EPSILON ) {
+	for ( i = 0 ; i < 3 ; i++ ) {
+		if ( fabs( normal[i] - 1 ) < NORMAL_EPSILON ) {
 			VectorClear( normal );
-			normal[i] = 1.0f;
-			return;
+			normal[i] = 1;
+			break;
 		}
-		if ( fabs( (rfloat)normal[i] - -1.0f ) < NORMAL_EPSILON ) {
+		if ( fabs( normal[i] - -1 ) < NORMAL_EPSILON ) {
 			VectorClear( normal );
-			normal[i] = -1.0f;
-			return;
+			normal[i] = -1;
+			break;
 		}
 	}
 }
@@ -1267,7 +1266,7 @@ qboolean CM_SightTracePointThroughPatchCollide( cmPatchTrace_t *tw,
 	return qtrue;
 }
 
-static int CM_CheckFacetPlane(const float *plane, const vec3_t start, const vec3_t end,
+int CM_CheckFacetPlane(const float *plane, const vec3_t start, const vec3_t end,
                        float *enterFrac, float *leaveFrac, int *hit)
 {
   float d1, d2;

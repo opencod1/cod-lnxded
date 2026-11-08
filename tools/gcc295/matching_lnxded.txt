@@ -184,6 +184,7 @@ qcommon/cm_load.c:CMod_LoadLeafs
 qcommon/cm_load.c:CMod_LoadNodes
 qcommon/cm_load.c:CMod_LoadPlanes
 qcommon/cm_load.c:CMod_LoadSubmodels
+qcommon/cm_patch.c:CM_CheckFacetPlane
 qcommon/cm_patch.c:CM_EdgePlaneNum
 qcommon/cm_patch.c:CM_FindPlane
 qcommon/cm_patch.c:CM_FindPlane2
@@ -194,6 +195,7 @@ qcommon/cm_patch.c:CM_PositionTestInPatchCollide
 qcommon/cm_patch.c:CM_RemoveDegenerateColumns
 qcommon/cm_patch.c:CM_SetBorderInward
 qcommon/cm_patch.c:CM_SightTraceThroughPatchCollide
+qcommon/cm_patch.c:CM_SnapVector
 qcommon/cm_patch.c:CM_TraceThroughPatchCollide
 qcommon/cm_patch.c:CM_TransposeGrid
 qcommon/cm_patch.c:CM_ValidateFacet
