@@ -664,6 +664,7 @@ script/scr_parsetree.cpp:node5
 script/scr_parsetree.cpp:node6
 script/scr_parsetree.cpp:node_pos
 script/scr_parsetree.cpp:prepend_node
+script/scr_stringlist.cpp:CreateCanonicalFilename__FPcPCci
 script/scr_stringlist.cpp:SL_AddRefToString__FUs
 script/scr_stringlist.cpp:SL_ConvertFromString__FPCc
 script/scr_stringlist.cpp:SL_ConvertToString__FUs

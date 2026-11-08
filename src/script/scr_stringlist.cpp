@@ -442,17 +442,14 @@ void SL_ShutdownSystem( unsigned char usage ) {
 void CreateCanonicalFilename( char *dest, const char *source, int maxLength ) {
 	char ch;
 
-	do {
+	for ( ;; ) {
 		do {
 			do {
 				ch = *source++;
 			} while ( ch == '\\' );
 		} while ( ch == '/' );
 
-		for ( ;; ) {
-			if ( (unsigned char)ch < ' ' ) {
-				goto next;
-			}
+		while ( (unsigned char)ch >= ' ' ) {
 			*dest++ = (char)tolower( ch );
 			maxLength--;
 			if ( maxLength == 0 ) {
@@ -461,7 +458,7 @@ void CreateCanonicalFilename( char *dest, const char *source, int maxLength ) {
 						   source, maxLength );
 			}
 			if ( ch == '\\' ) {
-				goto next;
+				break;
 			}
 
 			ch = *source++;
@@ -469,11 +466,12 @@ void CreateCanonicalFilename( char *dest, const char *source, int maxLength ) {
 				ch = '\\';
 			}
 		}
-next:
-		;
-	} while ( ch );
 
-	*dest = '\0';
+		if ( ch == '\0' ) {
+			*dest = '\0';
+			return;
+		}
+	}
 }
 
 unsigned short Scr_CreateCanonicalFilename( const char *filename ) {
