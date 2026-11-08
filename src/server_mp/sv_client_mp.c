@@ -401,7 +401,7 @@ gotnewcl:
 		}
 	}
 	if ( count == 1 || count == sv_maxclients->integer ) {
-		svs.nextHeartbeatTime = -9999999;
+		SV_Heartbeat_f();
 	}
 }
 
