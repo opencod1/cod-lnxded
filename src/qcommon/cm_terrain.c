@@ -1,5 +1,8 @@
 #include "../qcommon/cm_local.h"
 
+void ClearBounds( vec3_t mins, vec3_t maxs );
+void AddPointToBounds( const vec3_t v, vec3_t mins, vec3_t maxs );
+
 int cm_boxOnTerrainWarned;
 
 extern void *Hunk_AllocAlignInternal( int size, int align );
@@ -262,18 +265,12 @@ void *__cdecl CM_GenerateTerrainCollide( int numIndexes, const short *indexes,
 	tc->capsuleOffsetSign = ( hasDownFacing && !hasUpFacing ) ? 1 : 0;
 
 	/* ---- Fold every vertex into the patch bounds and seed its sphere. ---- */
-	bounds[0][0] = bounds[0][1] = bounds[0][2] = 262144.0f;
-	bounds[1][0] = bounds[1][1] = bounds[1][2] = -262144.0f;
+	ClearBounds( bounds[0], bounds[1] );
 	for ( j = 0; j < numVerts; j++ ) {
 		const float *p = points[j];
 		short s;
 
-		if ( p[0] < bounds[0][0] ) { bounds[0][0] = p[0]; }
-		if ( p[0] > bounds[1][0] ) { bounds[1][0] = p[0]; }
-		if ( p[1] < bounds[0][1] ) { bounds[0][1] = p[1]; }
-		if ( p[1] > bounds[1][1] ) { bounds[1][1] = p[1]; }
-		if ( p[2] < bounds[0][2] ) { bounds[0][2] = p[2]; }
-		if ( p[2] > bounds[1][2] ) { bounds[1][2] = p[2]; }
+		AddPointToBounds( p, bounds[0], bounds[1] );
 
 		s = ( short ) vertMap[j];
 		if ( s >= 0 ) {
