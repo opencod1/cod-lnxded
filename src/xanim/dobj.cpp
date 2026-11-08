@@ -494,8 +494,8 @@ void __cdecl DObjGetHierarchyBits( DObj *dobj, int boneIndex, unsigned int *part
     int                      parentLocal;
     const unsigned char     *pair;
 
-    parentLocal = 0;
-    memset( partBits, 0, 16 );
+    for ( childIndex = 0; childIndex < 4; ++childIndex )
+        partBits[childIndex] = 0;
     numModels = dobj->childCount;
 
     if ( !dobj->tracePartRemapHandle ) {

@@ -974,6 +974,7 @@ server_mp/sv_game_mp.c:SV_SvEntityForGentity
 server_mp/sv_game_mp.c:SV_XModelGet
 server_mp/sv_game_mp.c:SV_inPVS
 server_mp/sv_game_mp.c:SV_inPVSIgnorePortals
+server_mp/sv_game_mp.c:SV_inSnapshot
 server_mp/sv_init_mp.c:SV_BoundMaxClients
 server_mp/sv_init_mp.c:SV_ChangeMaxClients
 server_mp/sv_init_mp.c:SV_ClearServer

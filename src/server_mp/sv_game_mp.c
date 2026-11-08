@@ -306,8 +306,7 @@ qboolean SV_inSnapshot( const vec3_t origin, int entityNum ) {
 
 	svEnt = SV_SvEntityForGentity( gent );
 
-	numClusters = svEnt->numClusters;
-	if ( !numClusters ) {
+	if ( !svEnt->numClusters ) {
 		return qtrue;
 	}
 
@@ -322,22 +321,22 @@ qboolean SV_inSnapshot( const vec3_t origin, int entityNum ) {
 	}
 
 	testCluster = 0;
-	for ( i = 0 ; i < numClusters ; i++ ) {
+	for ( i = 0 ; i < svEnt->numClusters ; i++ ) {
 		testCluster = svEnt->clusternums[i];
 		if ( mask[testCluster >> 3] & ( 1 << ( testCluster & 7 ) ) ) {
 			break;
 		}
 	}
 
-	if ( i == numClusters ) {
+	if ( i == svEnt->numClusters ) {
 		lastCluster = svEnt->lastCluster;
 		if ( lastCluster ) {
-			for ( ; testCluster <= lastCluster ; testCluster++ ) {
+			for ( ; testCluster <= svEnt->lastCluster ; testCluster++ ) {
 				if ( mask[testCluster >> 3] & ( 1 << ( testCluster & 7 ) ) ) {
 					break;
 				}
 			}
-			if ( testCluster == lastCluster ) {
+			if ( testCluster == svEnt->lastCluster ) {
 				return qfalse;
 			}
 		} else {
