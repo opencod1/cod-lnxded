@@ -42,7 +42,7 @@ void CMod_LoadShaders( lump_t *l ) {
 	}
 
 	cm_materials = (dmaterial_t *)Hunk_AllocInternal(
-		sizeof( dmaterial_t ) * count + sizeof( dmaterial_t ) ) + 1;
+		( count + 1 ) * sizeof( dmaterial_t ) ) + 1;
 	cm_numMaterials = count;
 
 	Com_Memcpy( cm_materials, in, count * sizeof( dmaterial_t ) );

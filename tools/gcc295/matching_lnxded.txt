@@ -183,6 +183,7 @@ qcommon/cm_load.c:CM_TempBoxModel
 qcommon/cm_load.c:CMod_LoadLeafs
 qcommon/cm_load.c:CMod_LoadNodes
 qcommon/cm_load.c:CMod_LoadPlanes
+qcommon/cm_load.c:CMod_LoadShaders
 qcommon/cm_load.c:CMod_LoadSubmodels
 qcommon/cm_patch.c:CM_CheckFacetPlane
 qcommon/cm_patch.c:CM_EdgePlaneNum
@@ -978,6 +979,7 @@ server_mp/sv_init_mp.c:SV_EnableArchivedSnapshot
 server_mp/sv_init_mp.c:SV_FinalMessage
 server_mp/sv_init_mp.c:SV_FreeClients
 server_mp/sv_init_mp.c:SV_GetConfigstring
+server_mp/sv_init_mp.c:SV_GetConfigstringConst
 server_mp/sv_init_mp.c:SV_GetConfigstringConstPtr_m
 server_mp/sv_init_mp.c:SV_GetUserinfo
 server_mp/sv_init_mp.c:SV_Init

@@ -94,13 +94,12 @@ const char *SV_GetConfigstringConstPtr_m( int index ) {
 
 const char *SV_GetConfigstringConst( int start, int max, const char *key ) {
 	int i;
-	char **cs;
 
-	for ( i = 0, cs = &sv.configstrings[start] ; i < max ; i++, cs++ ) {
-		if ( !( *cs )[0] ) {
-			break;
+	for ( i = 0 ; i < max ; i++ ) {
+		if ( !sv.configstrings[start + i][0] ) {
+			return sv_emptyString;
 		}
-		if ( !_stricmp( key, *cs ) ) {
+		if ( !_stricmp( key, sv.configstrings[start + i] ) ) {
 			return sv.configstrings[start + max + i];
 		}
 	}
