@@ -281,10 +281,10 @@ void CM_LinkEntity( cmEntityLink_t *ent, const vec3_t absmin,
 					const vec3_t absmax ) {
 	int contents;
 	worldSector_t *sector;
+	worldSector_t *next;
 	int axis;
 	float dist;
 	float sectorMins[2], sectorMaxs[2];
-	qboolean stoppedAtNull;
 
 	contents = *( int * )( SV_GEntityForSvEntity( ent ) + CM_GENTITY_CONTENTS );
 
@@ -294,7 +294,6 @@ void CM_LinkEntity( cmEntityLink_t *ent, const vec3_t absmin,
 		sectorMaxs[0] = sv_worldMaxsX;
 		sectorMaxs[1] = sv_worldMaxsY;
 		sector = &sv_worldSectors;
-		stoppedAtNull = qfalse;
 
 		for ( ;; ) {
 			sector->entityContents |= contents;
@@ -303,39 +302,30 @@ void CM_LinkEntity( cmEntityLink_t *ent, const vec3_t absmin,
 
 			if ( absmin[axis] > dist ) {
 				sectorMins[axis] = dist;
-				if ( sector->children[0] == &sv_listHeadNull ) {
-					stoppedAtNull = qtrue;
-					break;
+				next = sector->children[0];
+			} else if ( dist > absmax[axis] ) {
+				sectorMaxs[axis] = dist;
+				next = sector->children[1];
+			} else {
+				/* the box straddles this node: still linked here with no new contents */
+				if ( sector == ent->worldSector && !( ~contents & ent->linkContents ) ) {
+					ent->linkContents = contents;
+					ent->linkMins[0] = absmin[0];
+					ent->linkMins[1] = absmin[1];
+					ent->linkMaxs[0] = absmax[0];
+					ent->linkMaxs[1] = absmax[1];
+					return;
 				}
-				sector = sector->children[0];
-				continue;
-			}
-
-			if ( !( dist > absmax[axis] ) ) {
 				break;
 			}
-
-			sectorMaxs[axis] = dist;
-			if ( sector->children[1] == &sv_listHeadNull ) {
-				stoppedAtNull = qtrue;
+			if ( next == &sv_listHeadNull ) {
 				break;
 			}
-			sector = sector->children[1];
-		}
-
-		if ( !stoppedAtNull && sector == ent->worldSector &&
-			 ( ~contents & ent->linkContents ) == 0 ) {
-			ent->linkContents = contents;
-			ent->linkMins[0] = absmin[0];
-			ent->linkMins[1] = absmin[1];
-			ent->linkMaxs[0] = absmax[0];
-			ent->linkMaxs[1] = absmax[1];
-			return;
+			sector = next;
 		}
 
 		if ( ent->worldSector ) {
-			if ( sector == ent->worldSector &&
-				 ( ~contents & ent->linkContents ) == 0 ) {
+			if ( sector == ent->worldSector && !( ~contents & ent->linkContents ) ) {
 				break;
 			}
 			CM_UnlinkEntity( ent );
@@ -353,6 +343,7 @@ void CM_LinkEntity( cmEntityLink_t *ent, const vec3_t absmin,
 	ent->linkMins[1] = absmin[1];
 	ent->linkMaxs[0] = absmax[0];
 	ent->linkMaxs[1] = absmax[1];
+
 	CM_SortNode( sector, sectorMins, sectorMaxs );
 }
 
