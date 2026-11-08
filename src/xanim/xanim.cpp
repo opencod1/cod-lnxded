@@ -690,82 +690,70 @@ void __cdecl XAnimCalcPartsLargeIndices( const XAnimParts *parts, const unsigned
 
 void __cdecl XAnimCalcNonLoopEnd( XAnimParts *parts, const unsigned char *remap, float weight, DObjAnimMat *matArray )
 {
-    float rotScale    = weight * 0.000030518509f;
-    int   animPartCount = *(const short *)parts->partNameHandles;
-    const char *rot2Bits=(const char*)parts->compressedRotationBits;
-
-    int   i;
+    const char *rot2Bits      = (const char *)parts->compressedRotationBits;
+    float       rotScale      = weight * 0.000030518509f;
+    int         animPartCount = *(const short *)parts->partNameHandles;
+    int         i;
 
     for ( i = 0; i < animPartCount; ++i )
     {
         int bone = remap[i];
 
-        if ( ( (1 << (bone & 7)) & *((const char *)xanim_evalSkipBits + (bone >> 3)) ) != 0 )
+        if ( ((const char *)xanim_evalSkipBits)[bone >> 3] & ( 1 << ( bone & 7 ) ) )
             continue;
 
         {
             const XAnimPartStream *stream = &((const XAnimPartStream*)parts->partStreams)[i];
             const __int16         *rot    = stream->rotStream;
             DObjAnimMat            *mat   = (DObjAnimMat *)( (char *)matArray + 32 * bone );
-            rfloat                  wRaw;
-            rfloat                  wDelta;
+            const __int16         *data;
 
             if ( rot2Bits[i >> 3] & (1 << (i & 7)) )
             {
                 if ( rot )
                 {
-                    unsigned short keyCount = (unsigned short)rot[2];
-
-                    if ( !keyCount )
+                    if ( !rot[2] )
                     {
-                        mat->quat[2] += (double)rot[0] * rotScale;
-                        wRaw = rot[1];
+                        mat->quat[2] += rot[0] * rotScale;
+                        mat->quat[3] += rot[1] * rotScale;
                     }
                     else
                     {
-                        const __int16 *data = (const __int16 *)( *(const int *)rot + 4 * keyCount );
-                        mat->quat[2] += (double)data[0] * rotScale;
-                        wRaw = data[1];
+                        data = (const __int16 *)( *(const int *)rot + 4 * (unsigned short)rot[2] );
+                        mat->quat[2] += data[0] * rotScale;
+                        mat->quat[3] += data[1] * rotScale;
                     }
-                    wDelta = wRaw * rotScale;
                 }
                 else
                 {
-                    wDelta = weight;
+                    mat->quat[3] += weight;
                 }
             }
             else
             {
-                unsigned short keyCount = (unsigned short)rot[2];
-
-                if ( !keyCount )
+                if ( !rot[2] )
                 {
-                    mat->quat[0] += (double)rot[0] * rotScale;
-                    mat->quat[1] += (double)rot[1] * rotScale;
-                    mat->quat[2] += (double)rot[3] * rotScale;
-                    wRaw = rot[4];
+                    mat->quat[0] += rot[0] * rotScale;
+                    mat->quat[1] += rot[1] * rotScale;
+                    mat->quat[2] += rot[3] * rotScale;
+                    mat->quat[3] += rot[4] * rotScale;
                 }
                 else
                 {
-                    const __int16 *data = (const __int16 *)( *(const int *)rot + 8 * keyCount );
-                    mat->quat[0] += (double)data[0] * rotScale;
-                    mat->quat[1] += (double)data[1] * rotScale;
-                    mat->quat[2] += (double)data[2] * rotScale;
-                    wRaw = data[3];
+                    data = (const __int16 *)( *(const int *)rot + 8 * (unsigned short)rot[2] );
+                    mat->quat[0] += data[0] * rotScale;
+                    mat->quat[1] += data[1] * rotScale;
+                    mat->quat[2] += data[2] * rotScale;
+                    mat->quat[3] += data[3] * rotScale;
                 }
-                wDelta = wRaw * rotScale;
             }
-
-            mat->quat[3] += wDelta;
 
             {
                 void *trans = stream->transStream;
 
                 if ( trans )
                 {
-                    unsigned short keyCount = *(const unsigned short *)( (char *)trans + 4 );
-
-                    if ( !keyCount )
+                    if ( !*(const unsigned short *)( (char *)trans + 4 ) )
                     {
                         mat->trans[0] += weight * *(const float *)( (char *)trans + 0 );
                         mat->trans[1] += weight * *(const float *)( (char *)trans + 8 );
@@ -773,7 +761,7 @@ void __cdecl XAnimCalcNonLoopEnd( XAnimParts *parts, const unsigned char *remap,
                     }
                     else
                     {
-                        const float *data = (const float *)( *(const int *)trans + 12 * keyCount );
+                        const float *data = (const float *)( *(const int *)trans + 12 * *(const unsigned short *)( (char *)trans + 4 ) );
                         mat->trans[0] += weight * data[0];
                         mat->trans[1] += weight * data[1];
                         mat->trans[2] += weight * data[2];
