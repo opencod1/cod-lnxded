@@ -1438,8 +1438,13 @@ unix/unix_shared.c:Sys_Cwd
 unix/unix_shared.c:Sys_DefaultBasePath
 unix/unix_shared.c:Sys_DefaultCDPath
 unix/unix_shared.c:Sys_DefaultInstallPath
+unix/unix_shared.c:Sys_EnterCriticalSection
 unix/unix_shared.c:Sys_FreeFileList
 unix/unix_shared.c:Sys_GetCurrentUser
+unix/unix_shared.c:Sys_GetHighQualityCPU
+unix/unix_shared.c:Sys_GetProcessorId
+unix/unix_shared.c:Sys_InitializeCriticalSection
+unix/unix_shared.c:Sys_LeaveCriticalSection
 unix/unix_shared.c:Sys_ListFiles
 unix/unix_shared.c:Sys_ListFilteredFiles
 unix/unix_shared.c:Sys_Milliseconds

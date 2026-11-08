@@ -290,6 +290,24 @@ char *Sys_DefaultHomePath( void ) {
 	return ""; // assume current dir
 }
 
+//============================================
+
+int Sys_GetProcessorId( void ) {
+	// TODO TTimo add better CPU identification?
+	// see Sys_GetHighQualityCPU
+	return 0;	/* CPUID_GENERIC */
+}
+
+int Sys_GetHighQualityCPU() {
+	// TODO TTimo see win_shared.c IsP3 || IsAthlon
+	return 0;
+}
+
+/*
+==================
+Sys_ShowConsole
+==================
+*/
 void Sys_ShowConsole( int visLevel, qboolean quitOnClose ) {
 }
 
@@ -300,4 +318,14 @@ char *Sys_GetCurrentUser( void ) {
 		return "player";
 	}
 	return p->pw_name;
+}
+
+void *Sys_InitializeCriticalSection() {
+	return (void *)-1;
+}
+
+void Sys_EnterCriticalSection( void *ptr ) {
+}
+
+void Sys_LeaveCriticalSection( void *ptr ) {
 }
