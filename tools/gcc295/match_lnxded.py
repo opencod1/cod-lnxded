@@ -16,6 +16,7 @@ usage:
 matching_lnxded.txt lists what matched at the last --save; losing one is reported as REGRESSED.
 """
 import argparse
+import itertools
 import difflib
 import glob
 import os
@@ -232,6 +233,105 @@ def assemble_variants(src, flags):
     return objs, []
 
 
+
+def function_relocs(path, name):
+    """[(offset in the function, symbol, kind, addend, symbol is a function)] for one function's relocations."""
+    e = M.Elf(path)
+    syms = e.symbols(".symtab")
+    hit = [(val, shndx) for n, val, size, info, shndx in syms
+           if n == name and (info & 15) == 2 and size and
+           (e.names[shndx] == ".text" or e.names[shndx].startswith(".gnu.linkonce.t."))]
+    if not hit:
+        return []
+    start, sh = hit[0]
+    size = next(size for n, val, size, info, shndx in syms if n == name and shndx == sh and val == start)
+    rn = ".rel" + e.names[sh]
+    if rn not in e.names:
+        return []
+    sec = e.secs[sh]
+    rel = e.sec(rn)
+    out = []
+    for i in range(0, rel[5], 8):
+        off, info = struct.unpack_from("<II", e.d, rel[4] + i)
+        if not start <= off < start + size:
+            continue
+        sn, sv, ssz, sinfo, sshndx = syms[info >> 8]
+        add = struct.unpack_from("<i", e.d, sec[4] + off)[0]
+        if not sn:
+            continue
+        # an extern's type is unknown here: a pc-relative field is a call, an absolute one data
+        out.append((off - start, sn, info & 255, add, (info & 255) == 2))
+    return out
+
+
+def disambiguate(units, picked, retail):
+    """Functions with identical masked bytes can take each other's retail address. Among each such group, choose
+    the assignment whose relocations agree best with what the rest of the pairing says: a call goes to the
+    function that name is paired with, and a global has one address."""
+    T = retail.t
+    def word(pc, off):
+        return struct.unpack_from("<I", retail.e.d, T[4] + pc + off - T[3])[0]
+    where = {n: pc for (rel, n), (pc, k) in picked.items()}
+    relocs = {}
+    unit_of = {u.rel: u for u in units}
+    for (rel, n), (pc, k) in picked.items():
+        relocs[(rel, n)] = function_relocs(unit_of[rel].objs[k], n)
+    def target(pc, off, kind, add):
+        w = word(pc, off)
+        return ((pc + off + 4 + w) & 0xffffffff) if kind == 2 else (w - add) & 0xffffffff
+    # groups: our matched functions whose retail bytes are identical to another's
+    bykey = {}
+    for (rel, n), (pc, k) in picked.items():
+        u = unit_of[rel]
+        b, m = u.funcs[k][n]
+        code = bytes(0 if i in m else c for i, c in enumerate(retail.code(pc, len(b))))
+        bykey.setdefault((rel, code), []).append((rel, n))
+    groups = [g for g in bykey.values() if 1 < len(g) <= 7]
+    # a vote of data symbol addresses from everything else
+    votes = {}
+    ingroup = {x for g in groups for x in g}
+    for key, rl in relocs.items():
+        if key in ingroup:
+            continue
+        pc = picked[key][0]
+        for off, sn, kind, add, isf in rl:
+            if not isf:
+                votes.setdefault(sn, {}).setdefault(target(pc, off, kind, add), 0)
+                votes[sn][target(pc, off, kind, add)] += 1
+    symaddr = {s: max(v, key=v.get) for s, v in votes.items()}
+    # and calls into a group's members from everything else say where each one is
+    members = {x[1] for x in ingroup}
+    incoming = {}
+    for key, rl in relocs.items():
+        pc = picked[key][0]
+        for off, sn, kind, add, isf in rl:
+            if isf and sn in members and key[1] != sn:
+                tg = target(pc, off, kind, add)
+                incoming.setdefault(sn, {}).setdefault(tg, 0)
+                incoming[sn][tg] += 1
+    def score(key, pc):
+        s = incoming.get(key[1], {}).get(pc, 0)
+        for off, sn, kind, add, isf in relocs[key]:
+            tg = target(pc, off, kind, add)
+            if isf:
+                s += where.get(sn) == tg
+            else:
+                s += symaddr.get(sn) == tg
+        return s
+    changed = 0
+    for g in groups:
+        pcs = [picked[x] for x in g]
+        best, bestperm = None, None
+        for perm in itertools.permutations(range(len(g))):
+            sc = sum(score(g[i], pcs[perm[i]][0]) for i in range(len(g)))
+            if best is None or sc > best:
+                best, bestperm = sc, perm
+        if bestperm != tuple(range(len(g))):
+            for i, x in enumerate(g):
+                picked[x] = pcs[bestperm[i]]
+            changed += 1
+    return changed
+
 def analyse(srcs, flags, retail, report=None):
     """[Unit], with each function paired: unit.rows is [(name, body, mask, pc or None, state)], where state is
     match, differs, size or extra. Each retail function is claimed once."""
@@ -287,6 +387,7 @@ def analyse(srcs, flags, retail, report=None):
                     c = [x for x in c if len(u.funcs[x[1]][n][0]) >= MIN_ELSEWHERE]
                 if c:
                     claim(u, n, c[0][0], c[0][1])
+    disambiguate(units, picked, retail)
     for u in units:
         left = [(pc, size) for pc, size in (retail.groups[u.home] if u.home is not None else []) if pc not in used]
         rest = [n for n in u.order if (u.rel, n) not in picked]

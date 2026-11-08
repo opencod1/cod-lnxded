@@ -84,9 +84,15 @@ def main():
                 refs[(u.rel, n)] = references(u, n, pc, pc % 16, re_, t, ro)
     at = {v: k for k, v in where.items()}
     # callees' bytes can be identical to another function's, in which case the call doesn't say the
-    # pairing is wrong, only which of the two this name is
+    # pairing is wrong, only which of the two this name is. Masked bytes alone aren't enough: wrappers
+    # that differ only in what they call (Hunk_AllocInternal, Hunk_AllocLowInternal) mask to the same
+    # bytes, so twins must also refer to the same things.
+    sig = {}
+    for (rel_, n_), rows_ in refs.items():
+        sig[n_] = tuple((k_, nm_, ad_, tx_) for k_, nm_, ad_, tg_, tx_, f_ in rows_)
     def same_bytes(x, y):
-        return x in body and y in body and len(body[x][1]) == len(body[y][1]) and X.same(body[x][1], body[x][2] | body[y][2], body[y][1])
+        return (x in body and y in body and len(body[x][1]) == len(body[y][1])
+                and X.same(body[x][1], body[x][2] | body[y][2], body[y][1]) and sig.get(x) == sig.get(y))
     def identical_to(name):
         return {y for y in body if y != name and same_bytes(name, y)}
     bad = {}

@@ -481,7 +481,7 @@ static void SV_KickNum_f( void ) {
 	cl->lastPacketTime = svs.time;
 }
 
-gentity_t *SV_GentityNum( int num );
+playerState_t *SV_GameClientNum( int clientNum );
 
 static void SV_Status_f( void ) {
 	int i;
@@ -508,7 +508,7 @@ static void SV_Status_f( void ) {
 
 		Com_Printf( "%3i ", i );
 
-		SV_GentityNum( i );
+		SV_GameClientNum( i );
 		Com_Printf( "%5i ", SV_GetClientScore( cl ) );
 
 		if ( cl->state == CS_CONNECTED ) {

@@ -809,6 +809,7 @@ int MSG_ReadBits( msg_t *msg, int bits );
 
 void MSG_BeginReading( msg_t *msg );
 void *Hunk_AllocInternal( int size );
+void *Hunk_AllocLowInternal( int size );
 void Com_InitZoneMemory( void );
 void CL_InitKeyCommands( void );
 void FS_CheckFileSystemStarted( void );

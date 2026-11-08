@@ -1286,8 +1286,6 @@ universal/cvar.c:Cvar_Shutdown
 universal/cvar.c:Cvar_Update
 universal/cvar.c:Cvar_VMSet
 universal/cvar.c:Cvar_ValidateString
-universal/language_lnxded.c:SEH_GetCurrentLanguage
-universal/language_lnxded.c:SEH_GetLanguageName
 universal/q_parse.c:Com_BeginParseSession
 universal/q_parse.c:Com_Compress
 universal/q_parse.c:Com_EndParseSession

@@ -1451,7 +1451,7 @@ void *__cdecl Hunk_AllocXAnimCreateTree(int size)
 
 void *__cdecl Hunk_AllocXModelPrecache(unsigned int size)
 {
-  return Hunk_AllocInternal(size );
+  return Hunk_AllocLowInternal(size );
 }
 
 void *__cdecl Hunk_AllocXModelPrecacheMesh(unsigned int size)
@@ -1507,7 +1507,7 @@ void *__cdecl Com_GetWeaponInfoMemory( int size, int *pPrevOwner, int owner )
   }
   else
   {
-    com_weaponInfoBlockPtr = (int)Hunk_AllocInternal(size);
+    com_weaponInfoBlockPtr = (int)Hunk_AllocLowInternal(size);
     com_weaponInfoBlockOwner = owner;
     *pPrevOwner = 0;
   }
