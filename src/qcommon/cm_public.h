@@ -33,8 +33,6 @@ typedef struct pointtrace_t
 	int contentmask;
 	qboolean useDObj;
 	const byte      *dobjTracePartState;
-	int reserved_0x5C;
-	int reserved_0x60;
 } pointtrace_t;
 
 typedef struct sightclip_t

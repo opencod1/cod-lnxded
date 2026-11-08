@@ -85,9 +85,9 @@ void *__cdecl CM_GenerateTerrainCollide( int numIndexes, const short *indexes,
 										 int numVerts, const vec3_t *points,
 										 vec3_t *bounds )
 {
-	short vertMap[0x10000];         /* per-edge opposite vertex, then reused as
-									 * a vertex -> sphere-index map */
 	short edgeVerts[0x10000][2];    /* the two endpoint vertices of each edge */
+	short vertMap[0x10000];         /* per-edge opposite vertex */
+	short sphereIndex[0x10000];
 	terrainCollide_t *tc;
 	terrainFacet_t *facets;
 	terrainVertexSphere_t *vertSpheres;
@@ -165,16 +165,16 @@ void *__cdecl CM_GenerateTerrainCollide( int numIndexes, const short *indexes,
 
 	/* ---- vertMap now becomes a vertex -> sphere-index map: every vertex that
 	 * survives as an edge endpoint is assigned one sphere. ---- */
-	memset( vertMap, 0xFF, sizeof( vertMap ) );
+	memset( sphereIndex, 0xFF, sizeof( sphereIndex ) );
 	numSpheres = 0;
 	for ( i = 0; i < numEdges; i++ ) {
 		short *sp;
 
-		sp = &vertMap[edgeVerts[i][0]];
+		sp = &sphereIndex[edgeVerts[i][0]];
 		if ( *sp < 0 ) {
 			*sp = numSpheres++;
 		}
-		sp = &vertMap[edgeVerts[i][1]];
+		sp = &sphereIndex[edgeVerts[i][1]];
 		if ( *sp < 0 ) {
 			*sp = numSpheres++;
 		}
@@ -250,9 +250,9 @@ void *__cdecl CM_GenerateTerrainCollide( int numIndexes, const short *indexes,
 			+ facet->edgePlanes[1].normal[0] * a[0];
 
 		/* Vertex spheres for i0, i1, i2. */
-		facet->vertexSpheres[0] = ( vertMap[i0] >= 0 ) ? &vertSpheres[vertMap[i0]] : NULL;
-		facet->vertexSpheres[1] = ( vertMap[i1] >= 0 ) ? &vertSpheres[vertMap[i1]] : NULL;
-		facet->vertexSpheres[2] = ( vertMap[i2] >= 0 ) ? &vertSpheres[vertMap[i2]] : NULL;
+		facet->vertexSpheres[0] = ( sphereIndex[i0] >= 0 ) ? &vertSpheres[sphereIndex[i0]] : NULL;
+		facet->vertexSpheres[1] = ( sphereIndex[i1] >= 0 ) ? &vertSpheres[sphereIndex[i1]] : NULL;
+		facet->vertexSpheres[2] = ( sphereIndex[i2] >= 0 ) ? &vertSpheres[sphereIndex[i2]] : NULL;
 
 		edge = FindEdge( ( short ( * )[2] ) edgeVerts, numEdges, i1, i2 );
 		facet->edgeCylinders[0] = ( edge >= 0 ) ? &edgeCylinders[edge] : NULL;
@@ -272,7 +272,7 @@ void *__cdecl CM_GenerateTerrainCollide( int numIndexes, const short *indexes,
 
 		AddPointToBounds( p, bounds[0], bounds[1] );
 
-		s = ( short ) vertMap[j];
+		s = ( short ) sphereIndex[j];
 		if ( s >= 0 ) {
 			vertSpheres[s].checkcount = 0;
 			VectorCopy( p, vertSpheres[s].origin );

@@ -591,10 +591,7 @@ void SV_Trace( trace_t *results, const vec3_t start, const vec3_t mins,
 	memset( &trace, 0, sizeof( trace ) );
 	CM_BoxTrace( &trace, start, end, mins, maxs, 0, contentmask, capsule );
 
-	trace.entityNum = ENTITYNUM_WORLD;
-	if ( trace.fraction == 1.0f ) {
-		trace.entityNum = ENTITYNUM_NONE;
-	}
+	trace.entityNum = trace.fraction != 1.0f ? ENTITYNUM_WORLD : ENTITYNUM_NONE;
 
 	if ( trace.fraction == 0.0f ) {
 		*results = trace;
