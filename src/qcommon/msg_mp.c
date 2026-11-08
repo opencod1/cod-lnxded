@@ -727,13 +727,13 @@ int MSG_ReadDeltaKeyFloat( msg_t *msg, int oldV, int bits ) {
 	return oldV;
 }
 
-void MSG_WriteDeltaKey( msg_t *msg, int key, int oldV, int newV, int bits ) {
+__inline void MSG_WriteDeltaKey( msg_t *msg, int key, int oldV, int newV, int bits ) {
 	if ( oldV == newV ) {
 		MSG_WriteBit0( msg );
 		return;
 	}
 	MSG_WriteBit1( msg );
-	MSG_WriteBits( msg, key ^ newV, bits );
+	MSG_WriteBits( msg, newV ^ key, bits );
 }
 
 int MSG_ReadDeltaKey( msg_t *msg, int key, int oldV, int bits ) {
@@ -930,7 +930,7 @@ void MSG_WriteDeltaUsercmdKey( msg_t *msg, int key, const usercmd_t *from, const
 	newVert = MSG_VertMoveTo( to->upmove );
 	oldVert = MSG_VertMoveTo( from->upmove );
 
-	if ( ( to->buttons & 0xFE ) == ( from->buttons & 0xFE )
+	if ( ( from->buttons >> 1 ) == ( to->buttons >> 1 )
 		 && from->wbuttons == to->wbuttons
 		 && from->weapon == to->weapon
 		 && from->angles[2] == to->angles[2]
@@ -938,7 +938,7 @@ void MSG_WriteDeltaUsercmdKey( msg_t *msg, int key, const usercmd_t *from, const
 
 		if ( from->angles[0] == to->angles[0]
 			 && from->angles[1] == to->angles[1]
-			 && ( to->buttons & 1 ) == ( from->buttons & 1 )
+			 && ( from->buttons & 1 ) == ( to->buttons & 1 )
 			 && oldHor == newHor ) {
 			MSG_WriteKey( msg, key, 0, 1 );
 			return;
