@@ -527,6 +527,7 @@ script/scr_animtree.cpp:Scr_GetAnims
 script/scr_animtree.cpp:Scr_GetAnimsIndex
 script/scr_animtree.cpp:Scr_PrecacheAnimationTree
 script/scr_animtree.cpp:Scr_UsingTree
+script/scr_animtree.cpp:Scr_UsingTreeInternal
 script/scr_animtree.cpp:SetAnimCheck
 script/scr_compiler.cpp:AdjustFunctionAddresses
 script/scr_compiler.cpp:CompareCaseInfo

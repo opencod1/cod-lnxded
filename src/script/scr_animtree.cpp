@@ -591,6 +591,7 @@ unsigned short __cdecl Scr_UsingTreeInternal( const char *name, int *slot )
 	unsigned short *names;
 	int             count;
 	int             i;
+	unsigned short  array;
 
 	canonical = Scr_CreateCanonicalFilename( name );
 
@@ -599,8 +600,7 @@ unsigned short __cdecl Scr_UsingTreeInternal( const char *name, int *slot )
 		entryNode = GetVariable( scrAnimPub_treeRoot, canonical );
 		object    = GetObject( entryNode );
 
-		count = scrAnimPub_treeCount[ scrAnimPub_pool ]++;
-		count++;
+		count = ++scrAnimPub_treeCount[ scrAnimPub_pool ];
 		SCR_ANIMTREE_NAME_AT( count ) = entryNode;
 		*slot = count;
 	} else {
@@ -615,9 +615,9 @@ unsigned short __cdecl Scr_UsingTreeInternal( const char *name, int *slot )
 		}
 	}
 
-	object = GetArray( GetVariable( object, 0 ) );
+	array = GetArray( GetVariable( object, 0 ) );
 	SL_RemoveRefToString( canonical );
-	return object;
+	return array;
 }
 
 void Scr_UsingTree( const char *name, unsigned int sourcePos )
