@@ -787,6 +787,9 @@ static qboolean Com_ConfigureFileChanged( void ) {
 void Com_SetCSV( qboolean enabled );
 char *Com_ParseOnLine( char **data_p );
 
+void Com_SetRecommended( int restart ) {
+}
+
 extern unsigned short SL_GetStringOfLen( const char *text, unsigned char user,
                                          unsigned int size, int type );
 
@@ -834,9 +837,12 @@ void Com_Init( char *commandLine ) {
 
 	com_recommendedSet = Cvar_Get( "com_recommendedSet", "0", CVAR_ARCHIVE );
 	if ( !com_recommendedSet->integer || Com_ConfigureFileChanged() ) {
+		Com_SetRecommended( 0 );
 		Cvar_Set( "com_recommendedSet", "1" );
 	}
-	Sys_ShouldReconfigure();
+	if ( Sys_ShouldReconfigure() ) {
+		Com_SetRecommended( 0 );
+	}
 
 	Com_StartupVariable( NULL );
 

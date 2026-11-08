@@ -356,6 +356,7 @@ qcommon/common.c:Com_SafeServerDObjFree
 qcommon/common.c:Com_SaveCvarsToBuffer
 qcommon/common.c:Com_ServerDObjCreate
 qcommon/common.c:Com_SetErrorMessage
+qcommon/common.c:Com_SetRecommended
 qcommon/common.c:Com_Shutdown
 qcommon/common.c:Com_ShutdownDObj
 qcommon/common.c:Com_StartupVariable
@@ -943,6 +944,7 @@ server_mp/sv_game_mp.c:SV_AdjustAreaPortalState
 server_mp/sv_game_mp.c:SV_DObjCalcAnim
 server_mp/sv_game_mp.c:SV_DObjCalcSkel
 server_mp/sv_game_mp.c:SV_DObjCreateSkelForBone
+server_mp/sv_game_mp.c:SV_DObjDebugDrawBounds_m
 server_mp/sv_game_mp.c:SV_DObjDisplayAnim
 server_mp/sv_game_mp.c:SV_DObjDumpInfo
 server_mp/sv_game_mp.c:SV_DObjGetHierarchyBits_m

@@ -457,7 +457,7 @@ void SV_GetUsercmd( int clientNum, usercmd_t *cmd ) {
 	*cmd = svs.clients[clientNum].lastUsercmd;
 }
 
-int FloatAsInt_1( float f ) {
+static int FloatAsInt_1( float f ) {
 	int temp;
 
 	*(float *)&temp = f;
@@ -635,6 +635,9 @@ void SV_MatrixTransformVector43( const vec3_t in, const float m[], vec3_t out ) 
 	out[0] = in[0] * m[0] + in[1] * m[4] + in[2] * m[8] + m[12];
 	out[1] = in[0] * m[1] + in[1] * m[5] + in[2] * m[9] + m[13];
 	out[2] = in[0] * m[2] + in[1] * m[6] + in[2] * m[10] + m[14];
+}
+
+void SV_DObjDebugDrawBounds_m( int entityNum ) {
 }
 
 static void SV_ResetEntityParsePoint_m( void ) {
@@ -1349,6 +1352,7 @@ int SV_GameSystemCalls( int *args ) {
 		return XAnimGetAnimTreeSize( (const void *)args[1] );
 
 	case G_DOBJ_DEBUG_DRAW_BOUNDS:
+		SV_DObjDebugDrawBounds_m( args[1] );
 		return 0;
 
 	case G_GET_WEAPON_INFO_MEMORY:
