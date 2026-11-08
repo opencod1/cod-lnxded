@@ -142,22 +142,6 @@ void CIN_CloseAllVideos( void ) {
 }
 #endif
 
-/* the server's debug-draw requests are drawn by the client; nobody here */
-void CL_AddDebugLine( const float *start, const float *end, const float *color,
-					  int depthTest, int duration, int fromServer ) {
-	(void)start; (void)end; (void)color;
-	(void)depthTest; (void)duration; (void)fromServer;
-}
-
-void CL_AddDebugString( const float *origin, const float *color, float scale,
-						const char *text, int fromServer ) {
-	(void)origin; (void)color; (void)scale; (void)text; (void)fromServer;
-}
-
-void CL_FlushDebugData( int fromServer ) {
-	(void)fromServer;
-}
-
 qboolean CL_GameCommand( void ) {
 	return qfalse;
 }

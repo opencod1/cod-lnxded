@@ -348,6 +348,17 @@ char *Sys_ConsoleInput( void ) {
 	}
 }
 
+qboolean Sys_CheckCD( void ) {
+	return qtrue;
+}
+
+void Sys_AppActivate( void ) {
+}
+
+char *Sys_GetClipboardData( void ) {
+	return NULL;
+}
+
 /*
 ==================
 Everything the engine prints reaches stderr through here, with the tty
@@ -562,6 +573,13 @@ int Sys_FileTime( char *path ) {
 	return buf.st_mtime;
 }
 
+qboolean Sys_LowPhysicalMemory( void ) {
+	return qfalse;
+}
+
+void Sys_BeginProfiling( void ) {
+}
+
 /*
 =================
 Restart the input subsystem
@@ -692,6 +710,15 @@ No streaming thread: reads go straight to the filesystem (id's "#if 1" path).
 
 ========================================================================
 */
+
+void Sys_InitStreamThread( void ) {
+}
+
+void Sys_ShutdownStreamThread( void ) {
+}
+
+void Sys_BeginStreamedFile( fileHandle_t f, int readAhead ) {
+}
 
 void Sys_EndStreamedFile( fileHandle_t f ) {
 }
@@ -912,15 +939,6 @@ int main( int argc, char *argv[] ) {
 	return 0;
 }
 
-void Sys_DestroyConsole( void ) {
-}
-
-void Sys_DestroySplashWindow( void ) {
-}
-
-void Sys_HideSplashWindow( void ) {
-}
-
 /* No marker file: a dedicated server may always run alongside anything. */
 qboolean Sys_CheckCrashOrRerun( void ) {
 	return qtrue;
@@ -932,16 +950,8 @@ void Sys_DeleteInstanceMarker( void ) {
 void Sys_LoadingKeepAlive( void ) {
 }
 
-void Sys_GetInfo( sysInfo_t *info ) {
-	*info = sys_info;
-}
-
 qboolean Sys_ShouldReconfigure( void ) {
 	return qfalse;
-}
-
-void Sys_SetConfigCvars( int configSum ) {
-	(void)configSum;
 }
 
 qboolean Sys_ConfigureChecksumChanged( int checksum ) {
