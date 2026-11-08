@@ -1503,6 +1503,9 @@ static qboolean CM_SightTraceSphereThroughSphere( const traceWork_t *tw,
 	vec3_t delta, normal;
 	float radiusSquared, startDist;
 	float deltaDot, deltaLenSq, disc, dist, epsNum;
+#ifdef COD1_X87_LOCALS
+	float frac;
+#endif
 
 	( void )end;
 
@@ -1527,6 +1530,22 @@ static qboolean CM_SightTraceSphereThroughSphere( const traceWork_t *tw,
 		return qtrue;
 	}
 
+#ifdef COD1_X87_LOCALS
+	/* GCC rounds the quotient to a float and adds the epsilon term after it */
+	dist = VectorNormalize2( delta, normal );
+	frac = ( -deltaDot - sqrt( disc ) ) / deltaLenSq;
+	if ( frac + deltaDot * SURFACE_CLIP_EPSILON / dist < tw->trace.fraction ) {
+		return qfalse;
+	}
+#elif defined( COD1_X87_LOCALS )
+	epsNum = deltaDot * SURFACE_CLIP_EPSILON;
+	dist = VectorNormalize2( delta, normal );
+
+	deltaDot = FCAST( ( -deltaDot - sqrt( disc ) ) / deltaLenSq );
+	if ( deltaDot + epsNum / dist < tw->trace.fraction ) {
+		return qfalse;
+	}
+#else
 	epsNum = deltaDot * SURFACE_CLIP_EPSILON;
 	dist = VectorNormalize2( delta, normal );
 
@@ -1534,6 +1553,7 @@ static qboolean CM_SightTraceSphereThroughSphere( const traceWork_t *tw,
 		 ( double )epsNum / dist < tw->trace.fraction ) {
 		return qfalse;
 	}
+#endif
 	return qtrue;
 }
 
