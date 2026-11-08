@@ -249,6 +249,7 @@ qcommon/cm_trace.c:CM_PositionTest
 qcommon/cm_trace.c:CM_ProjectPointOntoVector
 qcommon/cm_trace.c:CM_SightTraceBoundingBoxThroughCapsule
 qcommon/cm_trace.c:CM_SightTraceCapsuleThroughCapsule
+qcommon/cm_trace.c:CM_SightTraceSphereThroughSphere
 qcommon/cm_trace.c:CM_SightTraceThroughBrush
 qcommon/cm_trace.c:CM_SightTraceThroughLeaf
 qcommon/cm_trace.c:CM_SightTraceThroughPatch

@@ -61,7 +61,7 @@ static qboolean CM_TraceCylinderThroughCylinder( traceWork_t *tw,
 												 float cylinderRadius );
 static int CM_SightTraceThroughBrush( const traceWork_t *tw,
 									  const cbrush_t *brush );
-static qboolean CM_SightTraceSphereThroughSphere( const traceWork_t *tw,
+qboolean CM_SightTraceSphereThroughSphere( const traceWork_t *tw,
 												  const vec3_t start,
 												  const vec3_t end,
 												  const vec3_t sphereOrigin,
@@ -71,7 +71,7 @@ static qboolean CM_SightTraceCylinderThroughCylinder( const traceWork_t *tw,
 													  float halfheight,
 													  float radius );
 
-float CM_Q_fabs( float v ) {
+static float CM_Q_fabs( float v ) {
 	int i = *( int * )&v & 0x7FFFFFFF;
 
 	return *( float * )&i;
@@ -1495,7 +1495,7 @@ int CM_SightTraceThroughLeaf( const traceWork_t *tw, const cLeaf_t *leaf ) {
 	return 0;
 }
 
-static qboolean CM_SightTraceSphereThroughSphere( const traceWork_t *tw,
+qboolean CM_SightTraceSphereThroughSphere( const traceWork_t *tw,
 												  const vec3_t start,
 												  const vec3_t end,
 												  const vec3_t sphereOrigin,
