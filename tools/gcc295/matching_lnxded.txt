@@ -1495,6 +1495,7 @@ xanim/xanim.cpp:DObjUpdateServerInfo
 xanim/xanim.cpp:XAnimAllocRuntimeTree
 xanim/xanim.cpp:XAnimAllocTree
 xanim/xanim.cpp:XAnimBeginLoadFiles
+xanim/xanim.cpp:XAnimCalcAbsDeltaParts
 xanim/xanim.cpp:XAnimCheckSyncNodes_r
 xanim/xanim.cpp:XAnimClearAnimChildSubtrees_m
 xanim/xanim.cpp:XAnimClearAnimChildren_m

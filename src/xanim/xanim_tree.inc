@@ -124,7 +124,7 @@ void __cdecl XAnimGetAbsDeltaForTime_m( const XAnim *sourceTree, int node, float
       delta[3] = 0.0f;
       delta[4] = 0.0f;
       delta[5] = 0.0f;
-      XAnimCalcAbsDeltaParts( delta, (unsigned short *)parts, 1.0f, time );
+      XAnimCalcAbsDeltaParts( (unsigned short *)parts, 1.0f, delta, time );
       if ( delta[0] != 0.0f || delta[1] != 0.0f )
       {
         dirDelta[0] = delta[0];

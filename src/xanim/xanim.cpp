@@ -785,7 +785,7 @@ void __cdecl XAnimCalcNonLoopEnd( XAnimParts *parts, const unsigned char *remap,
     }
 }
 
-DObjAnimMat *__cdecl XAnimClearData( DObjAnimMat *mats )
+static DObjAnimMat *__cdecl XAnimClearData( DObjAnimMat *mats )
 {
     int partCount = xanim_evalPartCount;
     int i;
@@ -1090,7 +1090,7 @@ void __cdecl XAnimCalcRelDeltaParts(int parts, float weight, float *result, floa
   result[5] += delta[2] * weight;
 }
 
-static void __cdecl XAnimCalcAbsDeltaParts(float *result_acc, unsigned __int16 *parts, float weight, float time)
+void __cdecl XAnimCalcAbsDeltaParts(unsigned __int16 *parts, float weight, float *result_acc, float time)
 {
   rfloat scale;
   float rot[2];
@@ -1098,12 +1098,12 @@ static void __cdecl XAnimCalcAbsDeltaParts(float *result_acc, unsigned __int16 *
 
   XAnimCalcDeltaParts((const XAnimParts *)parts, rot, trans, time);
   scale = (rfloat)weight * 0.000030518509f;
-  result_acc[0] += rot[0] * scale;
-  result_acc[1] += rot[1] * scale;
+  result_acc[0] += scale * rot[0];
+  result_acc[1] += scale * rot[1];
   result_acc[2] += weight;
-  result_acc[3] += trans[0] * weight;
-  result_acc[4] += trans[1] * weight;
-  result_acc[5] += trans[2] * weight;
+  result_acc[3] += weight * trans[0];
+  result_acc[4] += weight * trans[1];
+  result_acc[5] += weight * trans[2];
 }
 
 static void __cdecl XAnimClearServerInfo_m( XAnimInfo *node )
@@ -2498,7 +2498,7 @@ void __cdecl XAnimCalcTreeDelta_m( XAnimTree *tree, int nodeIndex, float weight,
         state = &XANIM_LANE( handle );
 
         if ( xanim_evalLeafOutputMode ) {
-            XAnimCalcAbsDeltaParts( delta, (unsigned short *)parts, weight, state->time );
+            XAnimCalcAbsDeltaParts( (unsigned short *)parts, weight, delta, state->time );
         } else {
             XAnimCalcRelDeltaParts( (int)parts, weight, delta, state->oldTime, state->time );
         }
