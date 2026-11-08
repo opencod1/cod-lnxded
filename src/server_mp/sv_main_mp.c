@@ -444,35 +444,6 @@ void QDECL SV_SendServerCommand( client_t *client, int isReliable, const char *f
 	}
 }
 
-/* ---- SV_ResolveMaster  no-address ---- */
-static qboolean SV_ResolveMaster( cvar_t *master, netadr_t *adr ) {
-	if ( !master->string[0] ) {
-		return qfalse;
-	}
-
-	if ( !master->modified ) {
-		return qtrue;
-	}
-	master->modified = qfalse;
-
-	Com_Printf( "Resolving %s\n", master->string );
-	if ( !NET_StringToAdr( master->string, adr ) ) {
-		Com_Printf( "Couldn't resolve address: %s\n", master->string );
-		Cvar_Set( master->name, "" );
-		master->modified = qfalse;
-		return qfalse;
-	}
-
-	if ( !strstr( ":", master->string ) ) {
-		adr->port = BigShort( PORT_MASTER );
-	}
-
-	Com_Printf( "%s resolved to %i.%i.%i.%i:%i\n", master->string,
-				adr->ip[0], adr->ip[1], adr->ip[2], adr->ip[3],
-				BigShort( adr->port ) );
-	return qtrue;
-}
-
 void SV_MasterHeartbeat( const char *hbname ) {
 	int i;
 

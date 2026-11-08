@@ -286,64 +286,6 @@ char *FS_ShiftStr( const char *string, int shift ) {
 	return buf;
 }
 
-static int FS_ExtractFromPakFile_m( char *ospath, int game, char *qpath ) {
-	void *fsData;
-	int fsLen;
-	FILE *f;
-	int diskLen;
-	byte *diskData;
-	int i;
-	qboolean different;
-	fileHandle_t out;
-
-	(void) game;
-
-	different = qtrue;
-
-	fsLen = FS_ReadFile( qpath, &fsData );
-	if ( fsLen == -1 ) {
-		return 0;
-	}
-
-	f = fopen( ospath, "rb" );
-	if ( f ) {
-		fseek( f, 0, SEEK_END );
-		diskLen = ftell( f );
-		fseek( f, 0, SEEK_SET );
-
-		if ( diskLen > 0 ) {
-			diskData = Z_MallocInternal( diskLen );
-			fread( diskData, 1, diskLen, f );
-
-			if ( diskLen == fsLen ) {
-				for ( i = 0 ; i < diskLen ; i++ ) {
-					if ( diskData[i] != ( (byte *) fsData )[i] ) {
-						break;
-					}
-				}
-				if ( i == diskLen ) {
-					different = qfalse;
-				}
-			}
-			Z_Free( diskData );
-		}
-		fclose( f );
-	}
-
-	if ( different ) {
-		out = FS_FOpenFileWrite( qpath );
-		if ( !out ) {
-			Com_Printf( "Failed to open %s\n", qpath );
-			return 0;
-		}
-		FS_Write( fsData, fsLen, out );
-		FS_FCloseFile( out );
-	}
-
-	FS_FreeFile( fsData );
-	return 1;
-}
-
 int FS_FileIsInPAK( const char *filename, int *pChecksum ) {
 	searchpath_t *search;
 	pack_t *pak;

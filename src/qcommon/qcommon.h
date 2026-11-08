@@ -386,7 +386,6 @@ unsigned Com_BlockChecksumKey( void *buffer, int length, int key );
 
 void *Com_GetClientDObj( int handle );
 void *Com_GetServerDObj( int handle );
-int Com_GetFreeDObjIndex( void );
 void Com_InitDObj( void );
 
 /* TWO DIFFERENT LIMITS.

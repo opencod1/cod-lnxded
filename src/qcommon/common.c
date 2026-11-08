@@ -1295,7 +1295,7 @@ void *Com_GetServerDObj( int handle ) {
 		   ? &com_dobjPool[(short)com_serverDObjHandles[handle] * DOBJ_SIZE] : NULL;
 }
 
-int Com_GetFreeDObjIndex( void ) {
+static int Com_GetFreeDObjIndex( void ) {
 	int index;
 
 	for ( index = com_dobjLastIndex + 1; index < MAX_DOBJS; index++ ) {

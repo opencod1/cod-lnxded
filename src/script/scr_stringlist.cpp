@@ -8,11 +8,11 @@ scrStringHashSlot_t    *scrString_freedHashSlot;
 unsigned short         *scrString_canonicalMap;
 unsigned short          scrString_canonicalCount = 0;
 
-scrStringEntry_t *GetRefString( unsigned short handle ) {
+static scrStringEntry_t *GetRefString( unsigned short handle ) {
 	return (scrStringEntry_t *)( (scrMemBlock_t *)GetRefString_var + handle );
 }
 
-scrStringEntry_t *GetRefString__FPCc( const char *text ) {
+static scrStringEntry_t *GetRefString__FPCc( const char *text ) {
 	return (scrStringEntry_t *)( text - SCR_STRING_ENTRY_HEADER_SIZE );
 }
 

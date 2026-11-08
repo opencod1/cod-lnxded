@@ -104,8 +104,6 @@ extern scrStringHashSlot_t *scrString_freedHashSlot;
 extern unsigned short      *scrString_canonicalMap;
 extern unsigned short       scrString_canonicalCount;
 
-scrStringEntry_t *GetRefString( unsigned short handle );
-
 void            SL_Init( void );
 const char     *SL_ConvertToString( unsigned short handle );
 unsigned short  SL_ConvertFromString( const char *text );

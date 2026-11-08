@@ -1351,7 +1351,7 @@ static float *__cdecl DObjMatrixTransformVector43( const float *vec, float *mat,
   return mat;
 }
 
-float *__cdecl DObjMatrixInverseTransformVector43( float *mat, float *point, float *out )
+static float *__cdecl DObjMatrixInverseTransformVector43( float *mat, float *point, float *out )
 {
   rfloat dx;
   rfloat dy;

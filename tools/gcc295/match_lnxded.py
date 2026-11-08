@@ -43,7 +43,8 @@ NASM = os.path.join(M.REPO, "toolchain", "gcc295", "bin", "nasm.exe")
 # retail built these the same for both binaries, so they get the game's define here too
 AS_IN_GAME = ("universal/com_math.c", "universal/q_shared.c", "universal/q_parse.c")
 # not part of retail, or included by another file
-EXCLUDE = ("qcommon/statmonitor.c", "universal/com_math_lnxded.c", "universal/memorytree.cpp", "qcommon/crt_thunks.c")
+EXCLUDE = ("qcommon/statmonitor.c", "universal/com_math_lnxded.c", "universal/memorytree.cpp", "qcommon/crt_thunks.c",
+           "universal/q_noise.c")
 
 
 def sources():
