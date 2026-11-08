@@ -204,8 +204,8 @@ static void CMod_LoadBrushes( lump_t *brushLump, lump_t *sidesLump ) {
 					Com_Error( ERR_DROP, "\x15" "CMod_LoadBrushes: bad shaderNum: %i",
 							   materialNum );
 				}
-				( (cbrushBounds_t *)out )->axialMaterialNum[end][axis] = (short)materialNum;
-				if ( ( (cbrushBounds_t *)out )->axialMaterialNum[end][axis] != materialNum ) {
+				out->axialMaterialNum[end][axis] = (short)materialNum;
+				if ( out->axialMaterialNum[end][axis] != materialNum ) {
 					Com_Error( ERR_DROP, "\x15" "CMod_LoadBrushes: axialShaderNum exceeded" );
 				}
 			}
@@ -719,12 +719,12 @@ void CM_InitBoxHull( void ) {
 	box_brush->numSides = 0;
 	box_brush->sides = NULL;
 	box_brush->contents = -1;
-	box_brush->axialMaterialNum[0] = -1;
-box_brush->axialMaterialNum[1] = -1;
-box_brush->axialMaterialNum[2] = -1;
-box_brush->axialMaterialNum[3] = -1;
-box_brush->axialMaterialNum[4] = -1;
-box_brush->axialMaterialNum[5] = -1;
+	box_brush->axialMaterialNum[0][0] = -1;
+	box_brush->axialMaterialNum[0][1] = -1;
+	box_brush->axialMaterialNum[0][2] = -1;
+	box_brush->axialMaterialNum[1][0] = -1;
+	box_brush->axialMaterialNum[1][1] = -1;
+	box_brush->axialMaterialNum[1][2] = -1;
 
 	cm_boxModel.leaf.numLeafBrushes = 1;
 	cm_boxModel.leaf.firstLeafBrush = cm_numLeafBrushes;

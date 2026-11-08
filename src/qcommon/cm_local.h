@@ -103,7 +103,7 @@ typedef struct cbrush_t
 	int numSides;
 	cbrushside_t    *sides;
 	int checkcount;
-	short axialMaterialNum[6];
+	short axialMaterialNum[2][3];
 } cbrush_t;
 
 typedef struct cLeaf_t

@@ -35,11 +35,11 @@ typedef struct cmSphereRecord_t
 	  ( c )[1] = ( rfloat )( a )[1] + ( b )[1], \
 	  ( c )[2] = ( rfloat )( a )[2] + ( b )[2] )
 
-#define CM_BRUSH_DOT( x, y, a, b, c )   CM_DotProductR( x, y, a, b, c )
-#define CM_BRUSH_SUBTRACT( a, b, c )    CM_VectorSubtractR( a, b, c )
-#define CM_BRUSH_ADD( a, b, c )         CM_VectorAddR( a, b, c )
-#define CM_SIGHT_ENTER_FRAC             ( ( rfloat )d1 / f )
-#define CM_TRACE_ENTER_FRAC             ( ( ( rfloat )d1 - SURFACE_CLIP_EPSILON ) / f )
+#define CM_BRUSH_DOT( x, y, a, b, c )   DotProduct( x, y )
+#define CM_BRUSH_SUBTRACT( a, b, c )    VectorSubtract( a, b, c )
+#define CM_BRUSH_ADD( a, b, c )         VectorAdd( a, b, c )
+#define CM_SIGHT_ENTER_FRAC             enterFrac
+#define CM_TRACE_ENTER_FRAC             enterFrac
 
 static void CM_TraceThroughBrush( traceWork_t *tw, const cbrush_t *brush );
 static qboolean CM_TraceSphereThroughSphere( traceWork_t *tw,
@@ -151,11 +151,13 @@ float SquareRootFloat( float number ) {
 }
 
 void CM_TestBoxInBrush( traceWork_t *tw, const cbrush_t *brush ) {
-	const cbrushside_t *side;
-	const cplane_t *plane;
-	rfloat dist, t, d1;
-	rfloat startp[3];
-	int i;
+	int			i;
+	const cplane_t	*plane;
+	float		dist;
+	float		d1;
+	const cbrushside_t	*side;
+	float		t;
+	vec3_t		startp;
 
 	if ( tw->bounds[0][0] > brush->maxs[0] ||
 		 tw->bounds[0][1] > brush->maxs[1] ||
@@ -173,15 +175,15 @@ void CM_TestBoxInBrush( traceWork_t *tw, const cbrush_t *brush ) {
 		for ( ; i != 0; i--, side++ ) {
 			plane = side->plane;
 
-			dist = ( rfloat )plane->dist + tw->sphere.radius;
-			t = CM_DotProductR( plane->normal, tw->sphere.offset, 1, 0, 2 );
-			if ( t > 0.0f ) {
-				CM_VectorSubtractR( tw->start, tw->sphere.offset, startp );
+			dist = plane->dist + tw->sphere.radius;
+			t = DotProduct( plane->normal, tw->sphere.offset );
+			if ( t > 0 ) {
+				VectorSubtract( tw->start, tw->sphere.offset, startp );
 			} else {
-				CM_VectorAddR( tw->start, tw->sphere.offset, startp );
+				VectorAdd( tw->start, tw->sphere.offset, startp );
 			}
-			d1 = CM_DotProductR( startp, plane->normal, 0, 2, 1 ) - dist;
-			if ( d1 > 0.0f ) {
+			d1 = DotProduct( startp, plane->normal ) - dist;
+			if ( d1 > 0 ) {
 				return;
 			}
 		}
@@ -189,18 +191,16 @@ void CM_TestBoxInBrush( traceWork_t *tw, const cbrush_t *brush ) {
 		for ( ; i != 0; i--, side++ ) {
 			plane = side->plane;
 
-			dist = plane->dist -
-				   CM_DotProductR( tw->offsets[plane->signbits], plane->normal,
-								   2, 0, 1 );
-			d1 = CM_DotProductR( tw->start, plane->normal, 1, 0, 2 ) - dist;
-			if ( d1 > 0.0f ) {
+			dist = plane->dist - DotProduct( tw->offsets[ plane->signbits ], plane->normal );
+			d1 = DotProduct( tw->start, plane->normal ) - dist;
+			if ( d1 > 0 ) {
 				return;
 			}
 		}
 	}
 
 	tw->trace.startsolid = tw->trace.allsolid = qtrue;
-	tw->trace.fraction = 0.0f;
+	tw->trace.fraction = 0;
 	tw->trace.contents = brush->contents;
 }
 
@@ -481,7 +481,7 @@ static void CM_TraceThroughBrush( traceWork_t *tw, const cbrush_t *brush ) {
 						}
 						startout = qfalse;
 					}
-					if ( ( rfloat )d1 - SURFACE_CLIP_EPSILON > ( rfloat )f * enterFrac ) {
+					if ( ( rfloat )d1 - SURFACE_CLIP_EPSILON > enterFrac * f ) {
 						enterFrac = FCAST( ( ( rfloat )d1 - SURFACE_CLIP_EPSILON ) / f );
 						if ( CM_TRACE_ENTER_FRAC >= leaveFrac ) {
 							return;
@@ -489,7 +489,7 @@ static void CM_TraceThroughBrush( traceWork_t *tw, const cbrush_t *brush ) {
 					} else if ( leadside != NULL ) {
 						continue;
 					}
-					axialSide.materialNum = brush->axialMaterialNum[pass * 3 + j];
+					axialSide.materialNum = brush->axialMaterialNum[pass][j];
 					VectorClear( axialPlane.normal );
 					axialPlane.normal[j] = sign;
 					axialSide.plane = &axialPlane;
@@ -541,7 +541,7 @@ static void CM_TraceThroughBrush( traceWork_t *tw, const cbrush_t *brush ) {
 					}
 					startout = qfalse;
 				}
-				if ( ( rfloat )d1 - SURFACE_CLIP_EPSILON > ( rfloat )f * enterFrac ) {
+				if ( ( rfloat )d1 - SURFACE_CLIP_EPSILON > enterFrac * f ) {
 					enterFrac = FCAST( ( ( rfloat )d1 - SURFACE_CLIP_EPSILON ) / f );
 					if ( CM_TRACE_ENTER_FRAC >= leaveFrac ) {
 						return;
@@ -578,7 +578,7 @@ static void CM_TraceThroughBrush( traceWork_t *tw, const cbrush_t *brush ) {
 						}
 						startout = qfalse;
 					}
-					if ( ( rfloat )d1 - SURFACE_CLIP_EPSILON > ( rfloat )f * enterFrac ) {
+					if ( ( rfloat )d1 - SURFACE_CLIP_EPSILON > enterFrac * f ) {
 						enterFrac = FCAST( ( ( rfloat )d1 - SURFACE_CLIP_EPSILON ) / f );
 						if ( CM_TRACE_ENTER_FRAC >= leaveFrac ) {
 							return;
@@ -586,7 +586,7 @@ static void CM_TraceThroughBrush( traceWork_t *tw, const cbrush_t *brush ) {
 					} else if ( leadside != NULL ) {
 						continue;
 					}
-					axialSide.materialNum = brush->axialMaterialNum[pass * 3 + j];
+					axialSide.materialNum = brush->axialMaterialNum[pass][j];
 					VectorClear( axialPlane.normal );
 					axialPlane.normal[j] = sign;
 					axialSide.plane = &axialPlane;
@@ -614,14 +614,9 @@ static void CM_TraceThroughBrush( traceWork_t *tw, const cbrush_t *brush ) {
 		for ( i = brush->numSides; i != 0; i--, side++ ) {
 			plane = side->plane;
 
-			dist = plane->dist -
-				   ( ( ( rfloat )tw->offsets[plane->signbits][2] * plane->normal[2] +
-					   ( rfloat )tw->offsets[plane->signbits][0] * plane->normal[0] ) +
-					 ( rfloat )tw->offsets[plane->signbits][1] * plane->normal[1] );
-			d1 = FCAST( CM_BRUSH_DOT( tw->start, plane->normal, 1, 0, 2 ) - dist );
-			d2 = ( ( ( rfloat )tw->end[1] * plane->normal[1] +
-					 ( rfloat )tw->end[2] * plane->normal[2] ) +
-				   ( rfloat )tw->end[0] * plane->normal[0] ) - dist;
+			dist = plane->dist - DotProduct( tw->offsets[plane->signbits], plane->normal );
+			d1 = DotProduct( tw->start, plane->normal ) - dist;
+			d2 = DotProduct( tw->end, plane->normal ) - dist;
 
 			if ( d1 > 0.0f ) {
 				f = FCAST( d1 - d2 );
@@ -634,7 +629,7 @@ static void CM_TraceThroughBrush( traceWork_t *tw, const cbrush_t *brush ) {
 					}
 					startout = qfalse;
 				}
-				if ( ( rfloat )d1 - SURFACE_CLIP_EPSILON > ( rfloat )f * enterFrac ) {
+				if ( ( rfloat )d1 - SURFACE_CLIP_EPSILON > enterFrac * f ) {
 					enterFrac = FCAST( ( ( rfloat )d1 - SURFACE_CLIP_EPSILON ) / f );
 					if ( CM_TRACE_ENTER_FRAC >= leaveFrac ) {
 						return;
@@ -1287,10 +1282,10 @@ qboolean CM_SightTraceThroughPatch( const traceWork_t *tw,
 
 static int CM_SightTraceThroughBrush( const traceWork_t *tw,
 									  const cbrush_t *brush ) {
+	float enterFrac, leaveFrac;
 	int i, j, pass;
 	const cplane_t *plane;
 	rfloat dist;
-	float enterFrac, leaveFrac;
 	float d1;
 	rfloat d2;
 	float f;
@@ -1318,7 +1313,7 @@ static int CM_SightTraceThroughBrush( const traceWork_t *tw,
 					if ( d2 > 0.0f ) {
 						return 0;
 					}
-					if ( ( rfloat )f * enterFrac < d1 ) {
+					if ( enterFrac * f < d1 ) {
 						enterFrac = FCAST( ( rfloat )d1 / f );
 						if ( CM_SIGHT_ENTER_FRAC >= leaveFrac ) {
 							return 0;
@@ -1363,7 +1358,7 @@ static int CM_SightTraceThroughBrush( const traceWork_t *tw,
 				if ( d2 > 0.0f ) {
 					return 0;
 				}
-				if ( ( rfloat )f * enterFrac < d1 ) {
+				if ( enterFrac * f < d1 ) {
 					enterFrac = FCAST( ( rfloat )d1 / f );
 					if ( CM_SIGHT_ENTER_FRAC >= leaveFrac ) {
 						return 0;
@@ -1389,7 +1384,7 @@ static int CM_SightTraceThroughBrush( const traceWork_t *tw,
 					if ( d2 > 0.0f ) {
 						return 0;
 					}
-					if ( ( rfloat )f * enterFrac < d1 ) {
+					if ( enterFrac * f < d1 ) {
 						enterFrac = FCAST( ( rfloat )d1 / f );
 						if ( CM_SIGHT_ENTER_FRAC >= leaveFrac ) {
 							return 0;
@@ -1425,7 +1420,7 @@ static int CM_SightTraceThroughBrush( const traceWork_t *tw,
 				if ( d2 > 0.0f ) {
 					return 0;
 				}
-				if ( ( rfloat )f * enterFrac < d1 ) {
+				if ( enterFrac * f < d1 ) {
 					enterFrac = FCAST( ( rfloat )d1 / f );
 					if ( CM_SIGHT_ENTER_FRAC >= leaveFrac ) {
 						return 0;
