@@ -735,33 +735,24 @@ void __cdecl XAnimUpdateNotifyIndex_m( int node )
 
 void __cdecl XAnimPushTimingToSubtree_m( int node, int srcInfo )
 {
-  XAnimTree  *tree       = (XAnimTree *)xanim_currentTree;
-  XAnimEntry *entry      = &tree->sourceTree->entries[node];
-  int         childCount = entry->childCount;
-  int         i;
+  int            child;
+  XAnimEntry    *entry;
+  int            i;
+  unsigned short handle;
 
+  entry = &((XAnimTree *)xanim_currentTree)->sourceTree->entries[node];
   for ( i = 0; i < entry->childCount; ++i )
   {
-    int            child  = entry->u.parent.firstChildIndex + i;
-    unsigned short handle = ((XAnimTree *)xanim_currentTree)->poolNodeHandles[child];
-
+    child  = entry->u.parent.firstChildIndex + i;
+    handle = ((XAnimTree *)xanim_currentTree)->poolNodeHandles[child];
     if ( handle )
     {
-      int         slot = xanim_activePoolSlot;
-      XAnimInfo *dst=&xanim_pool[handle];
-      XAnimInfo *src=(XAnimInfo *)srcInfo;
-
-      dst->states[slot].time          = src->states[slot].time;
-      dst->states[slot].cycleCount    = src->states[slot].cycleCount;
-      dst->states[slot].oldTime       = src->states[slot].oldTime;
-      dst->states[slot].oldCycleCount = src->states[slot].oldCycleCount;
-
-      if ( slot )
+      cand_XAnimCopyTiming( srcInfo, (int)&xanim_pool[handle] );
+      if ( xanim_activePoolSlot )
         XAnimUpdateNotifyIndex_m( child );
       XAnimPushTimingToSubtree_m( child, srcInfo );
     }
   }
-
 }
 
 void __cdecl XAnimReseedTiming_m( int nodeIndex, int forceClear )
