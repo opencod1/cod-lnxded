@@ -471,8 +471,8 @@ static int __cdecl cand_XAnimClearSecondaryTiming( int info )
   XAnimState *state = &( (XAnimInfo *)info )->states[1];
 
   state->time          = 0.0f;
-  state->cycleCount    = 0;
   state->oldTime       = 0.0f;
+  state->cycleCount    = 0;
   state->oldCycleCount = 0;
   return info;
 }
@@ -482,8 +482,8 @@ static int __cdecl cand_XAnimClearPrimaryTiming( int info )
   XAnimState *state = &( (XAnimInfo *)info )->states[0];
 
   state->time          = 0.0f;
-  state->cycleCount    = 0;
   state->oldTime       = 0.0f;
+  state->cycleCount    = 0;
   state->oldCycleCount = 0;
   return info;
 }
@@ -766,72 +766,55 @@ void __cdecl XAnimPushTimingToSubtree_m( int node, int srcInfo )
 
 void __cdecl XAnimReseedTiming_m( int nodeIndex, int forceClear )
 {
-    XAnimTree  *tree = (XAnimTree *)xanim_currentTree;
-    int         walk = nodeIndex;
+    int         walk;
     XAnimInfo  *info;
     XAnimEntry *entry;
 
-    while ( walk ) {
-        entry = &tree->sourceTree->entries[walk];
-        info  = &xanim_pool[tree->poolNodeHandles[walk]];
+    for ( walk = nodeIndex; walk; walk = ((XAnimTree *)xanim_currentTree)->sourceTree->entries[walk].parentIndex ) {
+        info  = &xanim_pool[((XAnimTree *)xanim_currentTree)->poolNodeHandles[walk]];
+        entry = &((XAnimTree *)xanim_currentTree)->sourceTree->entries[walk];
         if ( entry->childCount && ( entry->u.parent.flags & 4 ) ) {
-            goto found;
-        }
-        walk = entry->parentIndex;
-    }
-
-    if ( !tree->sourceTree->entries[nodeIndex].childCount ) {
-        if ( forceClear
-          || !XAnimParentChainHasWeight_m( nodeIndex, tree )
-          || !XAnimSubtreeHasWeight_m( tree, nodeIndex ) ) {
-            if ( !xanim_activePoolSlot ) {
-                cand_XAnimClearPrimaryTiming( (int)&xanim_pool[tree->poolNodeHandles[nodeIndex]] );
-            } else {
-                cand_XAnimClearSecondaryTiming( (int)&xanim_pool[tree->poolNodeHandles[nodeIndex]] );
-            }
-        }
-    }
-    return;
-
-found:
-    if ( forceClear
-      || !XAnimParentChainHasWeight_m( walk, tree )
-      || !XAnimSubtreeHasWeight_m( tree, walk ) ) {
-        if ( !xanim_activePoolSlot ) {
-            cand_XAnimClearPrimaryTiming( (int)info );
-        } else {
-            cand_XAnimClearSecondaryTiming( (int)info );
-        }
-    }
-
-    XAnimPushTimingToSubtree_m( nodeIndex, (int)info );
-
-    if ( nodeIndex == walk ) {
-        return;
-    }
-    do {
-        XAnimInfo *dst;
-
-        cand_XAnimCopyTiming( (int)info, (int)&xanim_pool[tree->poolNodeHandles[nodeIndex]] );
-        if ( xanim_activePoolSlot ) {
-            dst = &xanim_pool[tree->poolNodeHandles[nodeIndex]];
-            if ( dst->notifyName ) {
-                if ( *(const int *)&dst->states[1].time == 1065353216 ) {
-                    dst->notifyIndex = -1;
+            if ( forceClear || !XAnimNodeIsActive_m( (unsigned int *)xanim_currentTree, walk ) ) {
+                if ( !xanim_activePoolSlot ) {
+                    cand_XAnimClearPrimaryTiming( (int)info );
                 } else {
-                    entry = &tree->sourceTree->entries[nodeIndex];
-                    if ( entry->childCount == 0 || dst->notifyChildIndex ) {
-                        if ( entry->childCount != 0 ) {
-                            entry = &tree->sourceTree->entries[dst->notifyChildIndex];
+                    cand_XAnimClearSecondaryTiming( (int)info );
+                }
+            }
+            XAnimPushTimingToSubtree_m( nodeIndex, (int)info );
+            for ( ; nodeIndex != walk; nodeIndex = ((XAnimTree *)xanim_currentTree)->sourceTree->entries[nodeIndex].parentIndex ) {
+                cand_XAnimCopyTiming( (int)info, (int)&xanim_pool[((XAnimTree *)xanim_currentTree)->poolNodeHandles[nodeIndex]] );
+                if ( xanim_activePoolSlot ) {
+                    XAnimInfo *dst = &xanim_pool[((XAnimTree *)xanim_currentTree)->poolNodeHandles[nodeIndex]];
+                    if ( dst->notifyName ) {
+                        if ( dst->states[1].time == 1.0f ) {
+                            dst->notifyIndex = -1;
+                        } else {
+                            entry = &((XAnimTree *)xanim_currentTree)->sourceTree->entries[nodeIndex];
+                            if ( entry->childCount == 0 || dst->notifyChildIndex ) {
+                                if ( entry->childCount != 0 ) {
+                                    entry = &((XAnimTree *)xanim_currentTree)->sourceTree->entries[dst->notifyChildIndex];
+                                }
+                                dst->notifyIndex = (short)XAnimGetNextNotifyTime(
+                                    XANIM_NOTIFY_ARG( entry ), (int)dst, dst->states[1].time );
+                            }
                         }
-                        dst->notifyIndex = (short)XAnimGetNextNotifyTime(
-                            XANIM_NOTIFY_ARG( entry ), (int)dst, dst->states[1].time );
                     }
                 }
             }
+            return;
         }
-        nodeIndex = tree->sourceTree->entries[nodeIndex].parentIndex;
-    } while ( nodeIndex != walk );
+    }
+
+    if ( !((XAnimTree *)xanim_currentTree)->sourceTree->entries[nodeIndex].childCount ) {
+        if ( forceClear || !XAnimNodeIsActive_m( (unsigned int *)xanim_currentTree, nodeIndex ) ) {
+            if ( !xanim_activePoolSlot ) {
+                cand_XAnimClearPrimaryTiming( (int)&xanim_pool[((XAnimTree *)xanim_currentTree)->poolNodeHandles[nodeIndex]] );
+            } else {
+                cand_XAnimClearSecondaryTiming( (int)&xanim_pool[((XAnimTree *)xanim_currentTree)->poolNodeHandles[nodeIndex]] );
+            }
+        }
+    }
 }
 
 void __cdecl cand_XAnimSeedParentChain( int node, float blendTime )
