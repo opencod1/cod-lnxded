@@ -1827,11 +1827,11 @@ static float __cdecl XAnimGetServerNotifyFracSyncTotal( XAnimInfo *node, XAnimEn
         childHandle = ((XAnimTree *)xanim_currentTree)->poolNodeHandles[entry->u.parent.firstChildIndex + i];
         if ( childHandle )
         {
-            childNode = &xanim_pool[childHandle];
-            if ( childNode->states[1].currentWeight != 0.0f
-              && childNode->states[1].targetWeight != 0.0f )
+            node = &xanim_pool[childHandle];
+            if ( node->states[1].currentWeight != 0.0f
+              && node->states[1].targetWeight != 0.0f )
             {
-                childFrac = XAnimGetServerNotifyFracSyncTotal( childNode, &((XAnimTree *)xanim_currentTree)->sourceTree->entries[entry->u.parent.firstChildIndex + i] );
+                childFrac = XAnimGetServerNotifyFracSyncTotal( node, &((XAnimTree *)xanim_currentTree)->sourceTree->entries[entry->u.parent.firstChildIndex + i] );
                 if ( childFrac < frac )
                     frac = childFrac;
             }
@@ -2036,7 +2036,6 @@ void __cdecl XAnimProcessServerNotify_r( XAnimInfo *node, XAnimEntry *entry )
     int            i;
     int            childIndex;
     unsigned short childHandle;
-    XAnimInfo     *childNode;
 
     XAnimProcessServerNotify( node, entry );
 
@@ -2046,11 +2045,11 @@ void __cdecl XAnimProcessServerNotify_r( XAnimInfo *node, XAnimEntry *entry )
         childHandle = ((XAnimTree *)xanim_currentTree)->poolNodeHandles[childIndex];
         if ( childHandle )
         {
-            childNode = &xanim_pool[childHandle];
-            if ( childNode->states[1].currentWeight != 0.0f
-              && childNode->states[1].targetWeight != 0.0f )
+            node = &xanim_pool[childHandle];
+            if ( node->states[1].currentWeight != 0.0f
+              && node->states[1].targetWeight != 0.0f )
             {
-                XAnimProcessServerNotify_r( childNode,
+                XAnimProcessServerNotify_r( node,
                     &((XAnimTree *)xanim_currentTree)->sourceTree->entries[childIndex] );
             }
         }

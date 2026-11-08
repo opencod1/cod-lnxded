@@ -1519,6 +1519,7 @@ xanim/xanim.cpp:XAnimGetPoolHighWaterBytes
 xanim/xanim.cpp:XAnimGetPoolUsedBytes
 xanim/xanim.cpp:XAnimGetRelDeltaForTime_m
 xanim/xanim.cpp:XAnimGetRelDelta_m
+xanim/xanim.cpp:XAnimGetServerNotifyFracSyncTotal
 xanim/xanim.cpp:XAnimGetTime
 xanim/xanim.cpp:XAnimGetWeight
 xanim/xanim.cpp:XAnimHasTime
@@ -1530,6 +1531,7 @@ xanim/xanim.cpp:XAnimLoadPendingFiles
 xanim/xanim.cpp:XAnimNodeIsActive_m
 xanim/xanim.cpp:XAnimNotetrackExists_m
 xanim/xanim.cpp:XAnimProcessServerNotify
+xanim/xanim.cpp:XAnimProcessServerNotify_r
 xanim/xanim.cpp:XAnimReseedTiming_m
 xanim/xanim.cpp:XAnimRuntimeTreeSourceTree
 xanim/xanim.cpp:XAnimSetAnimInternal_m
