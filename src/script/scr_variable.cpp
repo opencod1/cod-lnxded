@@ -539,65 +539,47 @@ void ClearThreadNotifyName( unsigned short id ) {
 }
 
 void KillThread( unsigned short id ) {
-	unsigned short endonId;
-	unsigned short self;
-	unsigned short pauseSlot;
-	unsigned short bucket;
+	VariableValueInternal  *entryValue;
+	unsigned short          selfId;
+	unsigned short          notifyListOwnerId;
+	unsigned short          notifyListId;
+	unsigned short          stringValue;
+	unsigned short          threadId;
+
+	entryValue = &scrVarNodes[id];
 
 	AddRefToObject( id );
 	ClearObjectInternal( id );
+	RemoveRefToObject( VAR_SELF( entryValue ) );
 
-	endonId = VAR_SELF( &scrVarNodes[id] );
-	RemoveRefToObject( endonId );
+	selfId = GetSelf( id );
 
-	self = VAR_SELF( &scrVarNodes[id] );
-
-	pauseSlot = FindObjectVariable( scrVarPub_pauseArrayId, id );
-	if ( pauseSlot ) {
-		bucket = VAR_OBJECTID( &scrVarNodes[pauseSlot] );
-
-		for ( ;; ) {
-			unsigned short          entry;
-			unsigned short          waiter;
-			unsigned short          handle;
-
-			entry = FindNextSibling( bucket );
-			if ( !entry ) {
-				break;
-			}
-			waiter = (unsigned short)VAR_NAME( &scrVarNodes[entry] );
-
-			handle = FindVariableIndexInternal( bucket,
-					(unsigned int)waiter + VAR_NAME_OBJECT_BASE );
-			VM_CancelNotify( VAR_OBJECTID( &scrVarNodes[ scrVarIndirections[handle].id ] ), waiter );
-
-			scrVarNodes[waiter].status =
-				( scrVarNodes[waiter].status & ~VAR_STATUS_TYPE_MASK ) | VAR_DEADTHREAD;
-
-			RemoveVariable( bucket, (unsigned int)waiter + VAR_NAME_OBJECT_BASE );
-
+	notifyListOwnerId = FindObjectVariable( scrVarPub_pauseArrayId, id );
+	if ( notifyListOwnerId ) {
+		notifyListId = FindObject( notifyListOwnerId );
+		while ( ( stringValue = FindNextSibling( notifyListId ) ) != 0 ) {
+			threadId = (unsigned short)VAR_NAME( &scrVarNodes[stringValue] );
+			VM_CancelNotify( GetVariableValueAddress( FindObjectVariable( notifyListId, threadId ) )->u.halfword.lo,
+							 threadId );
+			scrVarNodes[threadId].status =
+				( scrVarNodes[threadId].status & ~VAR_STATUS_TYPE_MASK ) | VAR_DEADTHREAD;
+			RemoveObjectVariable( notifyListId, threadId );
 			RemoveRefToObject( id );
 		}
-
 		RemoveObjectVariable( scrVarPub_pauseArrayId, id );
 	}
 
 	if ( GetThreadNotifyName( id ) ) {
-		pauseSlot = FindObjectVariable( scrVarPub_pauseArrayId, self );
-		bucket    = VAR_OBJECTID( &scrVarNodes[pauseSlot] );
-
-		VM_CancelNotify( VAR_OBJECTID( &scrVarNodes[ FindObjectVariable( bucket, id ) ] ), id );
-
-		bucket = VAR_OBJECTID( &scrVarNodes[
-			FindObjectVariable( scrVarPub_pauseArrayId, self ) ] );
-		RemoveObjectVariable( bucket, id );
-
-		if ( VAR_ARRAYSIZE( &scrVarNodes[bucket] ) == 0 ) {
-			RemoveObjectVariable( scrVarPub_pauseArrayId, self );
+		notifyListId = FindObject( FindObjectVariable( scrVarPub_pauseArrayId, selfId ) );
+		VM_CancelNotify( GetVariableValueAddress( FindObjectVariable( notifyListId, id ) )->u.halfword.lo, id );
+		notifyListId = FindObject( FindObjectVariable( scrVarPub_pauseArrayId, selfId ) );
+		RemoveObjectVariable( notifyListId, id );
+		if ( !GetArraySize( notifyListId ) ) {
+			RemoveObjectVariable( scrVarPub_pauseArrayId, selfId );
 		}
 	}
 
-	scrVarNodes[id].status = ( scrVarNodes[id].status & ~VAR_STATUS_TYPE_MASK ) | VAR_DEADTHREAD;
+	entryValue->status = ( entryValue->status & ~VAR_STATUS_TYPE_MASK ) | VAR_DEADTHREAD;
 	RemoveRefToObject( id );
 }
 
