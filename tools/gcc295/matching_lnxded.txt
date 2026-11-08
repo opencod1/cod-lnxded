@@ -174,6 +174,7 @@ qcommon/cm_load.c:CM_InitBoxHull
 qcommon/cm_load.c:CM_InlineModel
 qcommon/cm_load.c:CM_LeafArea
 qcommon/cm_load.c:CM_LeafCluster
+qcommon/cm_load.c:CM_LoadLump_m
 qcommon/cm_load.c:CM_ModelBounds
 qcommon/cm_load.c:CM_NumClusters
 qcommon/cm_load.c:CM_NumInlineModels
@@ -1061,6 +1062,7 @@ universal/com_files.c:FS_Initialized
 universal/com_files.c:FS_LanguageHasAssets
 universal/com_files.c:FS_ListFiles
 universal/com_files.c:FS_LoadStack
+universal/com_files.c:FS_LoadZipFile
 universal/com_files.c:FS_MakeReadOnly
 universal/com_files.c:FS_PakIsPure
 universal/com_files.c:FS_PathCmp
@@ -1078,6 +1080,7 @@ universal/com_files.c:FS_ShiftedStrStr
 universal/com_files.c:FS_Shutdown
 universal/com_files.c:FS_ShutdownServerPakNames
 universal/com_files.c:FS_ShutdownServerReferencedPaks
+universal/com_files.c:FS_SortFileList
 universal/com_files.c:FS_Startup
 universal/com_files.c:FS_TouchFile
 universal/com_files.c:FS_UseSearchPath

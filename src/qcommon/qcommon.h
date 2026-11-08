@@ -603,7 +603,9 @@ void Swap_Init( void );
 short BigShort( short l );
 short LittleShort( short l );
 int BigLong( int l );
-int LittleLong( int l );
+static __inline int LittleLong( int l ) {
+	return l;
+}
 float BigFloat( float l );
 float LittleFloat( float l );
 

@@ -14,7 +14,7 @@ static unsigned int cm_lastChecksum;
 
 static void *cm_lumpData;
 
-#define CM_LittleLong( x )  ( x )
+#define CM_LittleLong( x )  LittleLong( x )
 
 typedef struct {
 	int planeNum;

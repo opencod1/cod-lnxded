@@ -1180,10 +1180,6 @@ int      unzGoToFirstFile( unzFile file );
 int      unzGoToNextFile( unzFile file );
 int      unzGetCurrentFileInfoPosition( unzFile file, unsigned long *pos );
 
-static __inline int FS_LittleLong( int l ) {
-	return l;
-}
-
 static pack_t *FS_LoadZipFile( char *zipfile, const char *basename ) {
 	fileInPack_t    *buildBuffer;
 	pack_t          *pack;
@@ -1283,7 +1279,9 @@ static pack_t *FS_LoadZipFile( char *zipfile, const char *basename ) {
 	}
 
 	pack->checksum = Com_BlockChecksum( fs_headerLongs, 4 * fs_numHeaderLongs );
-	pack->pure_checksum = FS_LittleLong( Com_BlockChecksumKey( fs_headerLongs, 4 * fs_numHeaderLongs, FS_LittleLong( fs_checksumFeed ) ) );
+	pack->pure_checksum = Com_BlockChecksumKey( fs_headerLongs, 4 * fs_numHeaderLongs, LittleLong( fs_checksumFeed ) );
+	pack->checksum = LittleLong( pack->checksum );
+	pack->pure_checksum = LittleLong( pack->pure_checksum );
 
 	Z_Free( fs_headerLongs );
 
@@ -1555,27 +1553,24 @@ int FS_PathCmp( const char *s1, const char *s2 ) {
 }
 
 void FS_SortFileList( char **filelist, int numfiles ) {
+	int i, j, k, numsortedfiles;
 	char **sortedlist;
-	int i, j;
 
 	sortedlist = Z_MallocInternal( ( numfiles + 1 ) * sizeof( *sortedlist ) );
 	sortedlist[0] = NULL;
-
-	for ( i = 0 ; i < numfiles ; i++ ) {
-		for ( j = 0 ; j < i ; j++ ) {
+	numsortedfiles = 0;
+	for ( i = 0; i < numfiles; i++ ) {
+		for ( j = 0; j < numsortedfiles; j++ ) {
 			if ( FS_PathCmp( filelist[i], sortedlist[j] ) < 0 ) {
 				break;
 			}
 		}
-		{
-			int k;
-			for ( k = i ; k > j ; k-- ) {
-				sortedlist[k] = sortedlist[k - 1];
-			}
+		for ( k = numsortedfiles; k > j; k-- ) {
+			sortedlist[k] = sortedlist[k - 1];
 		}
 		sortedlist[j] = filelist[i];
+		numsortedfiles++;
 	}
-
 	Com_Memcpy( filelist, sortedlist, numfiles * sizeof( *filelist ) );
 	Z_Free( sortedlist );
 }
