@@ -102,7 +102,7 @@ extern void FS_ClearDataForFiles( void *lowEnd, void *highEnd );
 extern void Hunk_ClearToLowMark( void );
 extern int Hunk_SetLowMark( void );
 
-extern const char *Com_FindSoundAliasName( const char *name, int source );
+extern const char *Com_SoundAliasString( const char *name, int source );
 extern int Com_PickSoundAlias( const char *name, int source );
 extern int Com_SoundAliasIndex( void *alias, int source );
 extern void Com_ServerDObjCreate( void *models, unsigned short modelCount,
@@ -1053,7 +1053,7 @@ int SV_GameSystemCalls( int *args ) {
 		return 0;
 
 	case G_FIND_SOUND_ALIAS:
-		return (int)Com_FindSoundAliasName( (const char *)args[1], 2 );
+		return (int)Com_SoundAliasString( (const char *)args[1], 2 );
 
 	case G_PICK_SOUND_ALIAS:
 		return Com_PickSoundAlias( (const char *)args[1], 2 );

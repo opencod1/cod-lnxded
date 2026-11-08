@@ -364,13 +364,6 @@ void Sys_Print( const char *msg ) {
 	}
 }
 
-void Conbuf_AppendText( const char *msg ) {
-	if ( !msg ) {
-		return;
-	}
-	Sys_Print( msg );
-}
-
 /*
 =============================================================
 

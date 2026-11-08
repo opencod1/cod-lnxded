@@ -270,7 +270,7 @@ void FS_SV_Rename( const char *from, const char *to ) {
 
 	if ( rename( from_ospath, to_ospath ) ) {
 		FS_CopyFile( from_ospath, to_ospath );
-		remove( from_ospath );
+		FS_Remove( from_ospath );
 	}
 }
 

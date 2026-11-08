@@ -141,7 +141,7 @@ void Com_PrintMessage( int channel, const char *msg ) {
 		if ( com_dedicated && !com_dedicated->integer ) {
 			CL_ConsolePrint( channel, msg, 0, 0 );
 		}
-		Conbuf_AppendText( msg );
+		Sys_Print( msg );
 	}
 
 	if ( com_logfile && com_logfile->integer ) {

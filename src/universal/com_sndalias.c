@@ -204,12 +204,6 @@ static snd_alias_t *Com_FindSoundAlias( const char *name, int source ) {
 	return NULL;
 }
 
-const char *Com_FindSoundAliasName( const char *name, int source ) {
-	snd_alias_t *alias = Com_FindSoundAlias( name, source );
-
-	return alias ? alias->name : NULL;
-}
-
 static void Com_LoadSoundAliasDefaults( snd_aliasBuild_t *node, qboolean defaultLoadspec ) {
 	const char *source = snd_currentFile;
 	char *destination = node->sourceFile;
@@ -1008,7 +1002,7 @@ void Com_UnloadSoundAliases( int source ) {
 
 }
 
-static const char *Com_SoundAliasString( const char *name, int source ) {
+const char *Com_SoundAliasString( const char *name, int source ) {
 	snd_alias_t *alias;
 
 	alias = Com_FindSoundAlias( name, source );

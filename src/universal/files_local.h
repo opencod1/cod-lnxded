@@ -174,6 +174,7 @@ qboolean FS_PakIsPure( pack_t *pack );
 qboolean FS_FilenameCompare( const char *s1, const char *s2 );
 
 void FS_BuildOSPath( const char *base, const char *game, const char *qpath, char *fs_path );
+void FS_Remove( const char *osPath );
 qboolean FS_CreatePath( char *OSPath );
 void FS_CopyFile( char *fromOSPath, char *toOSPath );
 int FS_filelength( fileHandle_t f );

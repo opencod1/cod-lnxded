@@ -13,6 +13,7 @@ usage:
 """
 import argparse
 import os
+import re
 import struct
 import sys
 
@@ -113,7 +114,17 @@ def main():
             if not name:
                 continue
             if kind == 2:
-                if ambiguous_owner or name not in where or where[name] == target:
+                if ambiguous_owner:
+                    continue
+                if name not in where:
+                    # an unmatched callee can't be checked against its own address, but retail's call
+                    # mustn't land on a function that is paired with something else
+                    other = at.get(target)
+                    if (other is not None and re.sub(r"__F\w*$", "", other) != re.sub(r"__F\w*$", "", name)
+                            and not same_bytes(name, other)):
+                        bad.setdefault(rel + ":" + n, []).append("calls %s (unpaired), retail's goes to %#x %s" % (name, target, other))
+                    continue
+                if where[name] == target:
                     continue
                 if target in at and same_bytes(name, at[target]):
                     continue

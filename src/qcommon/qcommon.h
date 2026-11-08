@@ -740,7 +740,7 @@ void Sys_FreeFileList( char **list );
 void *Sys_LoadDll( const char *name, char *fqpath, int ( **entryPoint )( int, ... ), int ( *systemcalls )( int, ... ) );
 char *SEH_LocalizeTextMessage( const char *text, const char *type, int flag );
 void SEH_UpdateLanguageInfo( void );
-void Conbuf_AppendText( const char *msg );
+void Sys_Print( const char *msg );
 void IN_Shutdown( void );
 void IN_Init( void );
 
