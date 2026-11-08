@@ -513,7 +513,7 @@ qboolean SV_DObjCreateSkelForBone( int entityNum, int boneIndex ) {
 extern int DObjSkelAreBonesUpToDate( void *dobj, const int *partBits );
 
 /* The same body as CL_DObjCreateSkelForBones, on the server DObj (no NULL test). */
-static qboolean SV_DObjIsSkelUpToDate( int entityNum, const int *partBits ) {
+qboolean SV_DObjIsSkelUpToDate( int entityNum, const int *partBits ) {
 	DObj_t  *obj;
 	byte    *storage;
 	int size;
@@ -531,7 +531,7 @@ static qboolean SV_DObjIsSkelUpToDate( int entityNum, const int *partBits ) {
 	return qfalse;
 }
 
-int SV_DObjUpdateServerTime( int entityNum, float serverTime, int stopOnNotetrack ) {
+static int SV_DObjUpdateServerTime( int entityNum, float serverTime, int stopOnNotetrack ) {
 	DObj_t  *obj;
 
 	obj = (DObj_t *)Com_GetServerDObj( entityNum );
@@ -541,7 +541,7 @@ int SV_DObjUpdateServerTime( int entityNum, float serverTime, int stopOnNotetrac
 	return DObjUpdateServerInfo( obj, serverTime, stopOnNotetrack );
 }
 
-void SV_DObjInitServerTime( int entityNum, float serverTime ) {
+static void SV_DObjInitServerTime( int entityNum, float serverTime ) {
 	DObj_t  *obj;
 
 	obj = (DObj_t *)Com_GetServerDObj( entityNum );
@@ -571,14 +571,14 @@ void SV_DObjCalcSkel( int entityNum, void *partBits ) {
 	DObjCalcSkel( (int)obj, partBits );
 }
 
-static int SV_DObjNumParts( int entityNum ) {
+int SV_DObjNumParts( int entityNum ) {
 	DObj_t  *obj;
 
 	obj = (DObj_t *)Com_GetServerDObj( entityNum );
 	return DObjNumBones( obj );
 }
 
-static int SV_DObjGetPartIndex( int entityNum, const char *partName ) {
+int SV_DObjGetPartIndex( int entityNum, const char *partName ) {
 	DObj_t  *obj;
 
 	obj = (DObj_t *)Com_GetServerDObj( entityNum );
@@ -589,13 +589,13 @@ static int SV_DObjGetPartIndex( int entityNum, const char *partName ) {
 	return DObjGetBoneIndex( obj, partName );
 }
 
-static void *SV_DObjGetSkelBase( int entityNum ) {
+void *SV_DObjGetSkelBase( int entityNum ) {
 	DObj_t  *obj = (DObj_t *)Com_GetServerDObj( entityNum );
 
 	return DObjBasePoseForChild( obj, 0 );
 }
 
-static void *SV_DObjGetSkelEnd( int entityNum ) {
+void *SV_DObjGetSkelEnd( int entityNum ) {
 	DObj_t  *obj = (DObj_t *)Com_GetServerDObj( entityNum );
 
 	return DObjEvalStorageSeedOutput( obj );
@@ -632,7 +632,13 @@ static int SV_DObjGetTree( int entityNum ) {
 	return (int)DObjGetTree( obj );
 }
 
-void SV_ResetEntityParsePoint_m( void ) {
+void SV_MatrixTransformVector43( const vec3_t in, const float m[], vec3_t out ) {
+	out[0] = in[0] * m[0] + in[1] * m[4] + in[2] * m[8] + m[12];
+	out[1] = in[0] * m[1] + in[1] * m[5] + in[2] * m[9] + m[13];
+	out[2] = in[0] * m[2] + in[1] * m[6] + in[2] * m[10] + m[14];
+}
+
+static void SV_ResetEntityParsePoint_m( void ) {
 	sv.entityParsePoint = CM_EntityString();
 }
 

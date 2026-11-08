@@ -932,6 +932,11 @@ server_mp/sv_game_mp.c:SV_DObjCreateSkelForBone
 server_mp/sv_game_mp.c:SV_DObjDisplayAnim
 server_mp/sv_game_mp.c:SV_DObjDumpInfo
 server_mp/sv_game_mp.c:SV_DObjGetHierarchyBits_m
+server_mp/sv_game_mp.c:SV_DObjGetPartIndex
+server_mp/sv_game_mp.c:SV_DObjGetSkelBase
+server_mp/sv_game_mp.c:SV_DObjGetSkelEnd
+server_mp/sv_game_mp.c:SV_DObjIsSkelUpToDate
+server_mp/sv_game_mp.c:SV_DObjNumParts
 server_mp/sv_game_mp.c:SV_DObjSetControlRotTransIndex
 server_mp/sv_game_mp.c:SV_DObjSetRotTransIndex
 server_mp/sv_game_mp.c:SV_EntityContact
@@ -952,6 +957,7 @@ server_mp/sv_game_mp.c:SV_Hunk_AllocateTempMemoryInternal
 server_mp/sv_game_mp.c:SV_Hunk_FreeTempMemoryInternal
 server_mp/sv_game_mp.c:SV_InitGameProgs
 server_mp/sv_game_mp.c:SV_LocateGameData
+server_mp/sv_game_mp.c:SV_MatrixTransformVector43
 server_mp/sv_game_mp.c:SV_NumForGentity
 server_mp/sv_game_mp.c:SV_RestartGameProgs
 server_mp/sv_game_mp.c:SV_SetBrushModel
