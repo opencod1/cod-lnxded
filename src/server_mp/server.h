@@ -623,7 +623,6 @@ void SV_Shutdown( const char *finalmsg );
 
 char *SV_ExpandNewlines( const char *string );
 int SV_CanReplaceServerCommand( client_t *client, const char *cmd );
-void SV_CullIgnorableServerCommands( client_t *client );
 void SV_AddServerCommand( client_t *client, int isReliable, const char *cmd );
 void QDECL SV_SendServerCommand( client_t *client, int isReliable, const char *fmt, ... );
 void SV_MasterHeartbeat( const char *hbname );

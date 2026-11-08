@@ -344,7 +344,7 @@ int SV_CanReplaceServerCommand( client_t *client, const char *cmd ) {
 	return -1;
 }
 
-void SV_CullIgnorableServerCommands( client_t *client ) {
+static void SV_CullIgnorableServerCommands( client_t *client ) {
 	int i;
 	int keep;
 	int from;
@@ -787,7 +787,7 @@ void SV_BotUserMove( client_t *client ) {
 	SV_ClientThink( client, &cmd );
 }
 
-static void SV_UpdateBots( void ) {
+void SV_UpdateBots( void ) {
 	int i;
 	client_t    *cl;
 

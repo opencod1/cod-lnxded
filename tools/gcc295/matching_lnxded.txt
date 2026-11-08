@@ -1019,6 +1019,7 @@ server_mp/sv_main_mp.c:SV_MasterShutdown
 server_mp/sv_main_mp.c:SV_PacketEvent
 server_mp/sv_main_mp.c:SV_RunFrame
 server_mp/sv_main_mp.c:SV_SendServerCommand
+server_mp/sv_main_mp.c:SV_UpdateBots
 server_mp/sv_net_chan_mp.c:SV_Netchan_AddOOBProfilePacket
 server_mp/sv_net_chan_mp.c:SV_Netchan_Decode
 server_mp/sv_net_chan_mp.c:SV_Netchan_SendOOBPacket
