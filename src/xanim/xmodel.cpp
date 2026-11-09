@@ -341,7 +341,7 @@ static XModelPartsEntry         xmodel_defaultPartsEntry;
 static XModelSurfs              xmodel_defaultSurfsEntry;
 static XSurfaceRigidVert        xmodel_defaultRigidVerts[3];
 static float                    xmodel_defaultTexCoords[3][2];
-static unsigned short           xmodel_defaultTriangle[3];
+static unsigned short           xmodel_defaultTriangle[1][3];
 static unsigned char            xmodel_defaultPartStateIndices[1];
 static unsigned short           xmodel_defaultSurfaceNames[1];
 
@@ -681,14 +681,14 @@ static void __cdecl XModelCreateDefaultSurface(XSurface *surface)
     surface->triangleCount = 1;
     surface->vertexCount = 3;
     Com_Memset(surface->boneUsage, 0, 16);
+    surface->boneMatrixOffset = 0;
     surface->vertexData = xmodel_defaultRigidVerts;
     surface->texCoords = xmodel_defaultTexCoords;
-    surface->boneMatrixOffset = 0;
     surface->weightedPoints = 0;
-    surface->triangles = (unsigned short (*)[3])xmodel_defaultTriangle;
-    xmodel_defaultTriangle[0] = 0;
-    xmodel_defaultTriangle[1] = 1;
-    xmodel_defaultTriangle[2] = 2;
+    surface->triangles = xmodel_defaultTriangle;
+    surface->triangles[0][0] = 0;
+    surface->triangles[0][1] = 1;
+    surface->triangles[0][2] = 2;
 
     verts = (XSurfaceRigidVert *)surface->vertexData;
     texCoords = surface->texCoords;
@@ -709,17 +709,15 @@ static void __cdecl XModelCreateDefaultSurface(XSurface *surface)
 
 static XModelPartsEntry *XModelCreateDefaultParts(void)
 {
-    xmodel_defaultParts.baseRotations = 0;
-    xmodel_defaultParts.baseTranslations = 0;
-    xmodel_defaultPartStateIndices[0] = 0;
-    xmodel_defaultPartNameTable.handles[0] = 0;
     xmodel_defaultPartNameTable.count = 1;
-    xmodel_defaultPartsEntry.freeData = 0;
     xmodel_defaultPartNameTableSlot.partNameTable = &xmodel_defaultPartNameTable;
     xmodel_defaultParts.partNameTableSlot = &xmodel_defaultPartNameTableSlot;
+    xmodel_defaultParts.baseRotations = 0;
+    xmodel_defaultParts.baseTranslations = 0;
     xmodel_defaultParts.rootPartCount = 1;
     xmodel_defaultParts.partStateIndices = xmodel_defaultPartStateIndices;
-
+    xmodel_defaultPartStateIndices[0] = 0;
+    xmodel_defaultPartNameTable.handles[0] = 0;
     xmodel_defaultPartColl.mins[0] = -16.0f;
     xmodel_defaultPartColl.mins[1] = -16.0f;
     xmodel_defaultPartColl.mins[2] = -16.0f;
@@ -727,8 +725,8 @@ static XModelPartsEntry *XModelCreateDefaultParts(void)
     xmodel_defaultPartColl.maxs[1] =  16.0f;
     xmodel_defaultPartColl.maxs[2] =  16.0f;
     xmodel_defaultParts.partCollisions = &xmodel_defaultPartColl;
-
     xmodel_defaultPartsEntry.data = &xmodel_defaultParts;
+    xmodel_defaultPartsEntry.freeData = 0;
     xmodel_defaultPartsEntry.name = "DEFAULT";
     return &xmodel_defaultPartsEntry;
 }
@@ -765,8 +763,8 @@ void __cdecl XModelCreateDefault(XModel *entry)
     }
 
     info->lodRecords[0].surfs = XModelCreateDefaultSurfs();
-    entry->freeData = 0;
     entry->info = info;
+    entry->freeData = 0;
     info->lodCount = 1;
     info->modelFileCount = 0;
 }
