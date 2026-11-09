@@ -146,6 +146,12 @@ def strings_agree(retail, pc, strs):
     return True
 
 
+def function_offsets(path):
+    """{name: offset in its section} for the object's functions."""
+    e = M.Elf(path)
+    return {name: val for name, val, size, info, shndx in e.symbols(".symtab") if (info & 15) == 2 and size}
+
+
 def object_functions(path):
     """[(name, bytes, masked offsets)] for every function in the object's .text, in order, then those g++ put in
     .gnu.linkonce.t sections (type info functions, inline members), which ld places at the end of retail's .text."""
@@ -207,6 +213,7 @@ class Unit:
         self.funcs = {k: {n: (b, m) for n, b, m in object_functions(o)} for k, o in objs.items()}
         self.order = [n for n, b, m in object_functions(objs[0])]
         self.strs = {k: function_strings(o) for k, o in objs.items()}
+        self.natural = {name: val % 16 for name, val in function_offsets(objs["nat"]).items()}
         self.candidates = {}
         self.home = None
         self.rows = []
@@ -231,6 +238,9 @@ def assemble_variants(src, flags):
         if M.gas.assemble(one, out):
             return None, ["assembler failed: " + one]
         objs[k] = out
+    # the plain object too: gas relaxes a jump past an aligned label by where the label falls, so a function the
+    # plain compile already puts at retail's offset mod 16 can come out as retail's only there
+    objs["nat"] = obj
     return objs, []
 
 
@@ -437,7 +447,7 @@ def analyse(srcs, flags, retail, report=None):
         u = Unit(rel, objs)
         for k, funcs in u.funcs.items():
             for n, (body, mask) in funcs.items():
-                for pc in index.get((len(body), k), []):
+                for pc in index.get((len(body), u.natural.get(n) if k == "nat" else k), []):
                     if same(body, mask, retail.code(pc, len(body))):
                         u.candidates.setdefault(n, []).append((pc, k))
         votes = {}

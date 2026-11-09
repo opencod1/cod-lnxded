@@ -34,12 +34,14 @@ botlib/l_precomp_mp.c:PC_AddDefineToSourceFromString
 botlib/l_precomp_mp.c:PC_AddGlobalDefine
 botlib/l_precomp_mp.c:PC_AddGlobalDefinesToSource
 botlib/l_precomp_mp.c:PC_CheckOpenSourceHandles
+botlib/l_precomp_mp.c:PC_CheckTokenString
 botlib/l_precomp_mp.c:PC_CheckTokenType
 botlib/l_precomp_mp.c:PC_ClearTokenWhiteSpace
 botlib/l_precomp_mp.c:PC_ConvertPath
 botlib/l_precomp_mp.c:PC_CopyDefine
 botlib/l_precomp_mp.c:PC_CopyToken
 botlib/l_precomp_mp.c:PC_DefineFromString
+botlib/l_precomp_mp.c:PC_Directive_define
 botlib/l_precomp_mp.c:PC_Directive_elif
 botlib/l_precomp_mp.c:PC_Directive_else
 botlib/l_precomp_mp.c:PC_Directive_endif
@@ -1465,6 +1467,7 @@ unix/unix_net.c:Sys_StringToSockaddr
 unix/unix_shared.c:Sys_Cwd
 unix/unix_shared.c:Sys_DefaultBasePath
 unix/unix_shared.c:Sys_DefaultCDPath
+unix/unix_shared.c:Sys_DefaultHomePath
 unix/unix_shared.c:Sys_DefaultInstallPath
 unix/unix_shared.c:Sys_EnterCriticalSection
 unix/unix_shared.c:Sys_FreeFileList

@@ -82,7 +82,9 @@ def main():
     for u in units:
         for n, b, m, pc, st in u.rows:
             if st == "match":
-                refs[(u.rel, n)] = references(u, n, pc, pc % 16, re_, t, ro)
+                # the variant that was paired: the one at retail's offset, or the plain object (match_lnxded)
+                k = pc % 16 if u.funcs[pc % 16][n][0] == b else "nat"
+                refs[(u.rel, n)] = references(u, n, pc, k, re_, t, ro)
     at = {v: k for k, v in where.items()}
     # callees' bytes can be identical to another function's, in which case the call doesn't say the
     # pairing is wrong, only which of the two this name is. Masked bytes alone aren't enough: wrappers
