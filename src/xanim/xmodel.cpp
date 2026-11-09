@@ -328,24 +328,22 @@ typedef struct XModelDefaultData_s
     unsigned short              surfaceNames[1];
 } XModelDefaultData;
 
-XModelDefaultData               xmodel_default;
-
-#define xmodel_defaultPartNameTable     xmodel_default.partNameTable
-#define xmodel_defaultPartNameTableSlot xmodel_default.partNameTableSlot
-#define xmodel_defaultSurfaces          xmodel_default.surfaces
-#define xmodel_defaultSurfacePtrs       xmodel_default.surfacePtrs
-#define xmodel_defaultCollision         xmodel_default.collision
-#define xmodel_defaultParts             xmodel_default.parts
-#define xmodel_defaultSurfs             xmodel_default.surfs
-#define xmodel_defaultPartColl          xmodel_default.partColl
-#define xmodel_defaultModelEntry        xmodel_default.modelEntry
-#define xmodel_defaultPartsEntry        xmodel_default.partsEntry
-#define xmodel_defaultSurfsEntry        xmodel_default.surfsEntry
-#define xmodel_defaultRigidVerts        xmodel_default.rigidVerts
-#define xmodel_defaultTexCoords         xmodel_default.texCoords
-#define xmodel_defaultTriangle          xmodel_default.triangle
-#define xmodel_defaultPartStateIndices  xmodel_default.partStateIndices
-#define xmodel_defaultSurfaceNames      xmodel_default.surfaceNames
+static XModelPartNameTable      xmodel_defaultPartNameTable;
+static XModelPartNameTableSlot  xmodel_defaultPartNameTableSlot;
+static XSurface                 xmodel_defaultSurfaces[1];
+static XSurface                *xmodel_defaultSurfacePtrs[1];
+static XModelInfo               xmodel_defaultCollision;
+static XModelPartsData          xmodel_defaultParts;
+static XModelSurfsData          xmodel_defaultSurfs;
+static XModelPartColl           xmodel_defaultPartColl;
+static XModel                   xmodel_defaultModelEntry;
+static XModelPartsEntry         xmodel_defaultPartsEntry;
+static XModelSurfs              xmodel_defaultSurfsEntry;
+static XSurfaceRigidVert        xmodel_defaultRigidVerts[3];
+static float                    xmodel_defaultTexCoords[3][2];
+static unsigned short           xmodel_defaultTriangle[3];
+static unsigned char            xmodel_defaultPartStateIndices[1];
+static unsigned short           xmodel_defaultSurfaceNames[1];
 
 float                           xmodel_testLodDist;
 unsigned char                   xmodel_testLodsEnabled;
@@ -740,7 +738,7 @@ static XModelSurfs *XModelCreateDefaultSurfs(void)
     xmodel_defaultSurfs.surfaceCount = 1;
     xmodel_defaultSurfacePtrs[0] = &xmodel_defaultSurfaces[0];
     xmodel_defaultSurfs.surfaces = xmodel_defaultSurfacePtrs;
-    XModelCreateDefaultSurface(&xmodel_defaultSurfaces[0]);
+    XModelCreateDefaultSurface(xmodel_defaultSurfs.surfaces[0]);
 
     xmodel_defaultSurfsEntry.surfs = &xmodel_defaultSurfs;
     xmodel_defaultSurfsEntry.freeData = 0;
@@ -750,25 +748,27 @@ static XModelSurfs *XModelCreateDefaultSurfs(void)
 
 void __cdecl XModelCreateDefault(XModel *entry)
 {
+    XModelInfo *info;
     int lodIndex;
 
-    xmodel_defaultCollision.parts = XModelCreateDefaultParts();
+    info = &xmodel_defaultCollision;
+    info->parts = XModelCreateDefaultParts();
 
     for ( lodIndex = 0; lodIndex < XMODEL_LOD_COUNT; ++lodIndex )
     {
-        xmodel_defaultCollision.lodRecords[lodIndex].surfs = 0;
-        xmodel_defaultCollision.lodRecords[lodIndex].name = "";
-        xmodel_defaultCollision.lodRecords[lodIndex].distance = 0.0f;
-        xmodel_defaultCollision.lodRecords[lodIndex].surfaceCount = 1;
-        xmodel_defaultCollision.lodRecords[lodIndex].surfaceNameTable = xmodel_defaultSurfaceNames;
+        info->lodRecords[lodIndex].distance = 0.0f;
+        info->lodRecords[lodIndex].surfs = 0;
+        info->lodRecords[lodIndex].name = "";
+        info->lodRecords[lodIndex].surfaceCount = 1;
+        info->lodRecords[lodIndex].surfaceNameTable = xmodel_defaultSurfaceNames;
         xmodel_defaultSurfaceNames[0] = 0;
     }
 
-    xmodel_defaultCollision.lodRecords[0].surfs = XModelCreateDefaultSurfs();
+    info->lodRecords[0].surfs = XModelCreateDefaultSurfs();
     entry->freeData = 0;
-    entry->info = &xmodel_defaultCollision;
-    xmodel_defaultCollision.lodCount = 1;
-    xmodel_defaultCollision.modelFileCount = 0;
+    entry->info = info;
+    info->lodCount = 1;
+    info->modelFileCount = 0;
 }
 
 static XModel *XModelCreateDefault_(void)
