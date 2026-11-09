@@ -451,17 +451,15 @@ void __cdecl XAnimClearTree( XAnimTree *tree )
     table     = (unsigned short *)( (char *)tree + 8 + 2 * nodeCount );
     size      = 3 * nodeCount + 1;
 
-    for ( tableIndex = 0; tableIndex < 2; ++tableIndex ) {
+    for ( tableIndex = 2; tableIndex != 0; --tableIndex ) {
         for ( i = tree->sourceTree->nodeCount - 1; i >= 0; --i ) {
-            unsigned short handle = table[i];
-
-            if ( handle ) {
+            if ( table[i] ) {
+                XAnimEntry *entry = &tree->sourceTree->entries[i];
                 XAnimParts_min *parts =
-                    (XAnimParts_min *)
-                        ( (void **)tree->sourceTree->entries[i].u.leafAsset )[1];
+                    (XAnimParts_min *)( (void **)entry->u.leafAsset )[1];
 
                 SL_RemoveRefToStringOfLen(
-                    handle,
+                    table[i],
                     (unsigned int)( (int)*(const short *)parts->partNameHandles
                                     + 16 ) );
                 table[i] = 0;
