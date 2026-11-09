@@ -1646,7 +1646,7 @@ static char *PakFileLanguage( const char *pakName ) {
 }
 
 static int paksort( const void *a, const void *b ) {
-	char        *aa, *bb;
+	char        *bb, *aa;
 	char        *langA, *langB;
 
 	aa = *(char **)a;
