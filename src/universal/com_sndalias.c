@@ -1283,17 +1283,17 @@ static void Com_ProcessSoundAliasFileLocalization( const char *filename, const c
 	char                *lineStart;
 	char                *token;
 	fileHandle_t        f;
-	int                 columnMap[SND_ALIAS_MAX_COLUMNS];
-	byte                seen[SND_COL_COUNT];
-	snd_aliasBuild_t    node;
+	char                osPath[MAX_OSPATH];
 	char                cells[SND_COL_COUNT][1024];
 	char                tag[1024];
+	char                tempPath[MAX_OSPATH];
+	char                realPath[MAX_OSPATH];
+	byte                seen[SND_COL_COUNT];
+	int                 columnMap[SND_ALIAS_MAX_COLUMNS];
+	snd_aliasBuild_t    node;
 	const char          *existing;
 	const char          *cell;
 	char                *formatted;
-	char                osPath[MAX_OSPATH];
-	char                tempPath[MAX_OSPATH];
-	char                realPath[MAX_OSPATH];
 	int                 columnCount;
 	int                 column;
 	int                 i;
@@ -1350,9 +1350,15 @@ static void Com_ProcessSoundAliasFileLocalization( const char *filename, const c
 			}
 			Q_stricmp( token, "#Chateau" );
 
-			if ( token[0] && token[0] != '#' ) {
-				hasName = qfalse;
+			if ( !token[0] || token[0] == '#' ) {
+				Com_SkipRestOfLine( &data_p );
+				if ( *lineStart == '\n' ) {
+					FS_Write( "\r", 1, f );
+				}
+				FS_Write( lineStart, (int) ( data_p - lineStart ), f );
+			} else {
 				if ( columnCount == 0 ) {
+					hasName = qfalse;
 					hasFile = qfalse;
 
 					for ( ;; ) {
@@ -1480,12 +1486,6 @@ static void Com_ProcessSoundAliasFileLocalization( const char *filename, const c
 						FS_Write( lineStart, (int) ( data_p - lineStart ), f );
 					}
 				}
-			} else {
-				Com_SkipRestOfLine( &data_p );
-				if ( *lineStart == '\n' ) {
-					FS_Write( "\r", 1, f );
-				}
-				FS_Write( lineStart, (int) ( data_p - lineStart ), f );
 			}
 		} while ( data_p );
 	}
