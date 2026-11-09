@@ -207,13 +207,13 @@ unsigned char AnimTreeParseInternal( unsigned short parentHandle,
 									 bool addLoopingVoid,
 									 bool forceLoadedChildren )
 {
-	unsigned short  animName;
-	unsigned short  animNode;
-	unsigned int    properties;
-	unsigned char   missingFromTree;
-	unsigned char   hitEndOfFile;
-	const char     *token;
-	VariableValue   value;
+	unsigned short animNode;
+	unsigned short animName;
+	unsigned int properties;
+	unsigned char missingFromTree;
+	unsigned char hitEndOfFile;
+	const char *token;
+	VariableValue value;
 
 	value.type = VAR_INTEGER;
 	animName = 0;

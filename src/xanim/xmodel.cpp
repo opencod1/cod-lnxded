@@ -871,6 +871,7 @@ XModelSurfs *__cdecl XModelSurfsPrecache(const char *name, XModelAllocFn alloc)
 
 XModelPartsEntry *__cdecl XModelPartsPrecache(const char *name, XModelAllocFn alloc)
 {
+    XModelPartsData *parts;
     XModelPartsEntry *entry;
     void *fileBuffer;
     const unsigned char *cursor;
@@ -878,15 +879,14 @@ XModelPartsEntry *__cdecl XModelPartsPrecache(const char *name, XModelAllocFn al
     unsigned short *names;
     XModelPartNameTableSlot *slot;
     unsigned char *parentList;
-    XModelPartsData *parts;
     XModelPartColl *partColls;
     short (*rotation)[4];
     float (*translation)[3];
+    int i;
     int version;
-    short childPartCount;
     short rootPartCount;
     short totalPartCount;
-    int i;
+    short childPartCount;
     char path[1024];
     vec3_t diff;
 

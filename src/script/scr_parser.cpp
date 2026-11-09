@@ -306,17 +306,17 @@ static scrSourceFile_t *Scr_GetNewSourceBuffer( void ) {
 
 char *Scr_AddSourceBuffer( const char *filename, const char *codeStart,
 						   const char *developerCodeStart ) {
-	fileHandle_t        f;
-	int                 sourceLen;
-	char               *sourceBuf;
-	const char         *source;
-	char               *dest;
-	char               *tracked;
-	char               *trackedSource;
-	unsigned int        nameLen;
-	int                 i;
-	char                c;
-	scrSourceFile_t    *record;
+	fileHandle_t f;
+	int sourceLen;
+	const char *source;
+	char *dest;
+	char *tracked;
+	char *trackedSource;
+	char *sourceBuf;
+	unsigned int nameLen;
+	int i;
+	char c;
+	scrSourceFile_t *record;
 
 	if ( scrParser_savedSource ) {
 		scrParser_savedSourceCount--;
