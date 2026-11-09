@@ -158,8 +158,9 @@ static void CMod_LoadBrushes( lump_t *brushLump, lump_t *sidesLump ) {
 	const int *sideIn;
 	cbrush_t *out;
 	cbrushside_t *side;
+	int i;
 	int numBrushes, numSides;
-	int i, axis, end, materialNum;
+	int axis, end, materialNum;
 
 	in = (const short *)( cmod_base + brushLump->fileofs );
 	if ( brushLump->filelen & 3 ) {

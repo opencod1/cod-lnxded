@@ -185,6 +185,7 @@ qcommon/cm_load.c:CM_NumInlineModels
 qcommon/cm_load.c:CM_SaveLump
 qcommon/cm_load.c:CM_SetTempBoxModelContents
 qcommon/cm_load.c:CM_TempBoxModel
+qcommon/cm_load.c:CMod_LoadBrushes
 qcommon/cm_load.c:CMod_LoadLeafs
 qcommon/cm_load.c:CMod_LoadNodes
 qcommon/cm_load.c:CMod_LoadPlanes
