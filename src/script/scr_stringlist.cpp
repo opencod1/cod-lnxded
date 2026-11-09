@@ -63,9 +63,9 @@ void SL_Init( void ) {
 }
 
 unsigned short SL_FindStringOfLen( const char *text, unsigned int size ) {
-	unsigned short          hash;
 	scrStringHashSlot_t    *head;
 	scrStringHashSlot_t    *current;
+	unsigned short          hash;
 	scrStringEntry_t       *entry;
 	unsigned short          previousSlot;
 	unsigned short          currentSlot;
