@@ -5,7 +5,7 @@ extern int xanim_poolUsedCount;
 extern int xanim_poolHighWaterCount;
 
 /* xanim.cpp */
-extern int xanim_endNotifyStringHandle;
+extern unsigned short xanim_endNotifyStringHandle;
 extern int xanim_evalPoolWeightSelector;
 extern unsigned char xanim_evalLeafOutputMode;
 extern int xanim_currentTree;

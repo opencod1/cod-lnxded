@@ -20,7 +20,8 @@ unsigned short xanim_evalCurrentFrame;
 unsigned short xanim_evalStartFrame;
 unsigned short xanim_evalWindowFrame;
 unsigned short xanim_notifyEntId;
-int xanim_endNotifyStringHandle;
+unsigned short xanim_pendingFilesHandle = 0;
+unsigned short xanim_endNotifyStringHandle = 0;
 int xanim_evalPoolWeightSelector;
 unsigned char xanim_evalLeafOutputMode;
 int xanim_currentTree;
@@ -173,7 +174,6 @@ typedef struct XAnimModelPartNameTable_s {
 
 #include "../script/scr_local.h"
 #define XANIM_FILENAME_STRING_TYPE   7
-extern int xanim_pendingFilesHandle;
 extern int xanim_poolUsedCount;
 extern int xanim_poolHighWaterCount;
 extern void *FS_GetDataForFile( const char *dir, const char *name, const char *ext );

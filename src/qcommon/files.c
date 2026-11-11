@@ -23,66 +23,12 @@ int FS_Read2( void *buffer, int len, fileHandle_t f ) {
 	}
 }
 
-void FS_RemoveCommands( void ) {
-	Cmd_RemoveCommand( "path" );
-	Cmd_RemoveCommand( "dir" );
-	Cmd_RemoveCommand( "fdir" );
-	Cmd_RemoveCommand( "touchFile" );
-}
-
-void FS_AddCommands( void ) {
-	Cmd_AddCommand( "path", FS_Path_f );
-	Cmd_AddCommand( "fullpath", FS_FullPath_f );
-	Cmd_AddCommand( "dir", FS_Dir_f );
-	Cmd_AddCommand( "fdir", FS_NewDir_f );
-	Cmd_AddCommand( "touchFile", FS_TouchFile_f );
-}
-
 extern char **FS_ListFilteredFiles( const char *path, const char *extension, char *filter, int *numfiles );
 extern void FS_SortFileList( char **filelist, int numfiles );
 extern void FS_ConvertPath( char *s );
 extern int  FS_FOpenFileRead_Internal( const char *qpath, fileHandle_t *file, qboolean uniqueFILE, int filter_flag );
 extern qboolean FS_UseSearchPath( searchpath_t *sp );
 extern qboolean FS_TouchFile( const char *qpath );
-
-void FS_NewDir_f( void ) {
-	char	*filter;
-	char	**dirnames;
-	int		ndirs;
-	int		i;
-
-	if ( Cmd_Argc() < 2 ) {
-		Com_Printf( "usage: fdir <filter>\n" );
-		Com_Printf( "example: fdir *q3dm*.bsp\n" );
-		return;
-	}
-
-	filter = Cmd_Argv( 1 );
-
-	Com_Printf( "---------------\n" );
-
-	dirnames = FS_ListFilteredFiles( "", "", filter, &ndirs );
-
-	FS_SortFileList( dirnames, ndirs );
-
-	for ( i = 0 ; i < ndirs ; i++ ) {
-		FS_ConvertPath( dirnames[i] );
-		Com_Printf( "%s\n", dirnames[i] );
-	}
-
-	Com_Printf( "%d files listed\n", ndirs );
-
-	FS_FreeFileList( dirnames );
-}
-
-void FS_TouchFile_f( void ) {
-	if ( Cmd_Argc() != 2 ) {
-		Com_Printf( "Usage: touchFile <file>\n" );
-		return;
-	}
-
-	FS_TouchFile( Cmd_Argv( 1 ) );
-}
 
 void Cmd_TokenizeString2( const char *text_in, int max_tokens );
 
@@ -499,6 +445,45 @@ void FS_Dir_f( void ) {
 	FS_FreeFileList( dirnames );
 }
 
+void FS_NewDir_f( void ) {
+	char	*filter;
+	char	**dirnames;
+	int		ndirs;
+	int		i;
+
+	if ( Cmd_Argc() < 2 ) {
+		Com_Printf( "usage: fdir <filter>\n" );
+		Com_Printf( "example: fdir *q3dm*.bsp\n" );
+		return;
+	}
+
+	filter = Cmd_Argv( 1 );
+
+	Com_Printf( "---------------\n" );
+
+	dirnames = FS_ListFilteredFiles( "", "", filter, &ndirs );
+
+	FS_SortFileList( dirnames, ndirs );
+
+	for ( i = 0 ; i < ndirs ; i++ ) {
+		FS_ConvertPath( dirnames[i] );
+		Com_Printf( "%s\n", dirnames[i] );
+	}
+
+	Com_Printf( "%d files listed\n", ndirs );
+
+	FS_FreeFileList( dirnames );
+}
+
+void FS_TouchFile_f( void ) {
+	if ( Cmd_Argc() != 2 ) {
+		Com_Printf( "Usage: touchFile <file>\n" );
+		return;
+	}
+
+	FS_TouchFile( Cmd_Argv( 1 ) );
+}
+
 qboolean FS_idPak( const char *pak, const char *base ) {
 	int i;
 	char *p;
@@ -620,6 +605,21 @@ unsigned char fs_scrambledProductId[152] = {
 	126, 12, 100, 236, 61, 42, 44, 251, 15, 135, 14, 134, 89, 92, 177, 246,
 	152, 106, 124, 78, 118, 80, 28, 42
 };
+
+void FS_RemoveCommands( void ) {
+	Cmd_RemoveCommand( "path" );
+	Cmd_RemoveCommand( "dir" );
+	Cmd_RemoveCommand( "fdir" );
+	Cmd_RemoveCommand( "touchFile" );
+}
+
+void FS_AddCommands( void ) {
+	Cmd_AddCommand( "path", FS_Path_f );
+	Cmd_AddCommand( "fullpath", FS_FullPath_f );
+	Cmd_AddCommand( "dir", FS_Dir_f );
+	Cmd_AddCommand( "fdir", FS_NewDir_f );
+	Cmd_AddCommand( "touchFile", FS_TouchFile_f );
+}
 
 void FS_SetRestrictions( void ) {
 	searchpath_t *sp;

@@ -5,7 +5,6 @@
 
 int com_weaponInfoBlockPtr;
 int com_weaponInfoBlockOwner;
-int dobj_defaultTracePartRemapHandle;
 #include <time.h>
 
 #define MAX_NUM_ARGVS       50
@@ -46,11 +45,9 @@ int com_lastFrameTime;
 int com_lastStatmonTime;
 qboolean com_errorEntered;
 qboolean com_fullyInitialized;
-qboolean com_animCheckCached;
 char com_errorMessage[MAXPRINTMSG];
 
 int com_skelTimeStamp;
-int com_skelInvalidated;
 int com_skelInvalidated2;
 
 /* com_speeds times */
@@ -684,8 +681,8 @@ static void Com_Crash_f( void ) {
 	*(int *)0 = 0x12345678;
 }
 
-char cl_cdkey[34] = "                " "                ";
-char cl_cdkeychecksum[10] = "    ";
+char cl_cdkey[34] = "123456789";
+char cl_cdkeychecksum[10] = "0";
 
 void Com_ReadCDKey( const char *filename ) {
 	fileHandle_t f;

@@ -132,7 +132,7 @@ typedef struct snd_aliasBuild_s {
 #define SUBTITLE_PREFIX             "SUBTITLE_"
 #define SUBTITLE_PREFIX_LEN         9
 
-static const char *snd_aliasColumnNames[SND_COL_COUNT] = {
+static const char *snd_aliasColumnNames[] = {
 	NULL,        "name",      "sequence",    "file",
 	"subtitle",  "vol_min",   "vol_max",     "pitch_min",
 	"pitch_max", "dist_min",  "dist_max",    "channel",
@@ -140,7 +140,7 @@ static const char *snd_aliasColumnNames[SND_COL_COUNT] = {
 	"masterslave"
 };
 
-static const char *snd_aliasChannelNames[SND_CHANNEL_COUNT] = {
+static const char *snd_aliasChannelNames[] = {
 	"auto", "menu",  "weapon",    "voice", "item",
 	"body", "local", "music",     "announcer", "shellshock"
 };

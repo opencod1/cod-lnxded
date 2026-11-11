@@ -59,12 +59,11 @@ Variable                scrVarIndirections[VARIABLELIST_SIZE];
 
 VariableValueInternal   scrVarNodes[VARIABLELIST_SIZE];
 
-unsigned short          scrVarPub_tempVariable;
-
 struct {
 	unsigned short      classId;
 	unsigned short      entId;
-} scrVarPub_ids;
+} scrVarPub_ids = { 0, 0 };
+int scrCompilePub_checksum = 0;
 #define scrVarPub_classId   scrVarPub_ids.classId
 #define scrVarPub_entId     scrVarPub_ids.entId
 
@@ -74,8 +73,6 @@ unsigned int            scrVarPub_classNum;
 int                     scrVarPub_error_index;
 
 char                   *scrVarPub_fieldBuffer;
-int scrVarPub_programBuffer;
-int scrVarPub_endScriptBuffer;
 int scrVarPub_developer;
 int scrVarPub_developerScript;
 unsigned char scrVarPub_loadingScripts;
@@ -102,6 +99,9 @@ const char *var_typename[VAR_TYPE_COUNT] = {
 	"dead entity",
 	"dead object"
 };
+unsigned short          scr_timeArrayId = 0;
+unsigned short          scrVarPub_tempVariable = 0;
+unsigned char           scr_inited = 0;
 
 #define VAR_REFCOUNT( n )   ( (n)->u.halfword.lo )
 #define VAR_OBJECTID( n )   ( (n)->u.halfword.lo )

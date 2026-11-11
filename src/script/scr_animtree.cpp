@@ -14,6 +14,7 @@ unsigned short  scrAnimPub_usingTreeNames;
 #define SCR_ANIMTREE_SLOTS          128
 
 int             scrAnimPub_treeCount[SCR_ANIMTREE_POOL_COUNT];
+qboolean        com_animCheckCached = qfalse;
 unsigned short  scrAnimPub_treeNames[SCR_ANIMTREE_POOL_COUNT][SCR_ANIMTREE_SLOTS];
 int             scrAnimPub_trees[SCR_ANIMTREE_POOL_COUNT][SCR_ANIMTREE_SLOTS];
 
@@ -92,10 +93,6 @@ static char        *scrAnimPub_parseState;
 #define SCR_ANIM_PROP_NONLOOPSYNC   0x02
 #define SCR_ANIM_PROP_COMPLETE      0x08
 
-static const char *scrAnimPub_propertyNames[3] = {
-	"loopsync", "nonloopsync", "complete"
-};
-
 #define SCR_ANIMTREE_CHILD_ANIMS    0
 #define SCR_ANIMTREE_CHILD_TREE     1
 
@@ -122,6 +119,10 @@ int AnimTreeCompileError__FPc( const char *message ) {
 	return 0;
 }
 #endif
+
+static const char *scrAnimPub_propertyNames[3] = {
+	"loopsync", "nonloopsync", "complete"
+};
 
 static unsigned int GetAnimTreeParseProperties( void )
 {

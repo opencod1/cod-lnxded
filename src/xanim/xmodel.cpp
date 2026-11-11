@@ -347,11 +347,11 @@ static unsigned short           xmodel_defaultSurfaceNames[1];
 
 float                           xmodel_testLodDist;
 unsigned char                   xmodel_testLodsEnabled;
-int                             xmodel_animCheck;
-int                             xmodel_enforceExist = 1;
 XModelLodInfo                   xmodel_testLodDistances[XMODEL_LOD_COUNT];
 
-static XModelSurfsData         *xmodel_surfsCloneList;
+static XModelSurfsData         *xmodel_surfsCloneList = NULL;
+int                             xmodel_enforceExist = 1;        /* the cl_xmodelcheck latch */
+int                             xmodel_animCheck = 0;
 
 #define xmodel_enforceExist     xmodel_enforceExist
 #define xmodel_animCheck        xmodel_animCheck

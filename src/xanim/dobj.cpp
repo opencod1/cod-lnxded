@@ -7,7 +7,7 @@ extern "C" {
 #include "../script/scr_local.h"
 #include "xanim_local.h"
 /* ---- module-owned globals ---- */
-int xanim_pendingFilesHandle;
+int dobj_defaultTracePartRemapHandle = 0;
 int xanim_poolUsedCount;
 int xanim_poolHighWaterCount;
 

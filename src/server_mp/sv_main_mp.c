@@ -35,7 +35,8 @@ cvar_t   *sv_showAverageBPS;
 cvar_t   *sv_mapRotation;
 cvar_t   *sv_mapRotationCurrent;
 
-int      sv_rconLastTime;
+int      sv_rconLastTime = 0;
+int      com_skelInvalidated = 0;
 
 #define SV_OUTPUTBUF_LENGTH     ( MAX_MSGLEN - 16 )
 
@@ -766,15 +767,15 @@ void SV_BotUserMove( client_t *client ) {
 	cmd.weapon = (byte)SV_GameClientNum( (int)( client - svs.clients ) )->weapon;
 
 	if ( !SV_GetClientArchiveTime( (int)( client - svs.clients ) ) ) {
-		if ( rand() * ( 1.0f / 32768.0f ) < 0.5f ) {
+		if ( rand() * ( 1.0f / RAND_DIVISOR ) < 0.5f ) {
 			cmd.buttons |= 1;
 		}
-		if ( rand() * ( 1.0f / 32768.0f ) < 0.5f ) {
+		if ( rand() * ( 1.0f / RAND_DIVISOR ) < 0.5f ) {
 			cmd.buttons |= 0x40;
 		}
-		if ( rand() * ( 1.0f / 32768.0f ) < 0.33f ) {
+		if ( rand() * ( 1.0f / RAND_DIVISOR ) < 0.33f ) {
 			cmd.forwardmove = 127;
-		} else if ( rand() * ( 1.0f / 32768.0f ) < 0.5f ) {
+		} else if ( rand() * ( 1.0f / RAND_DIVISOR ) < 0.5f ) {
 			cmd.forwardmove = -127;
 		}
 	}

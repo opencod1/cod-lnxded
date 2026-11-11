@@ -638,6 +638,21 @@ void SV_MatrixTransformVector43( const vec3_t in, const float m[], vec3_t out ) 
 	out[2] = in[0] * m[2] + in[1] * m[6] + in[2] * m[10] + m[14];
 }
 
+static int sv_dobjBoundsEdges[72] = {
+	0,0,0,  1,0,0,
+	0,0,0,  0,1,0,
+	1,1,0,  1,0,0,
+	1,1,0,  0,1,0,
+	0,0,1,  1,0,1,
+	0,0,1,  0,1,1,
+	1,1,1,  1,0,1,
+	1,1,1,  0,1,1,
+	0,0,0,  0,0,1,
+	1,0,0,  1,0,1,
+	0,1,0,  0,1,1,
+	1,1,0,  1,1,1
+};
+
 void SV_DObjDebugDrawBounds_m( int entityNum ) {
 }
 

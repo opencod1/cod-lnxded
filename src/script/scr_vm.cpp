@@ -78,7 +78,6 @@ unsigned short          scrVarPub_pauseArrayId;
 unsigned short scrVarPub_levelId;
 ScriptArrayRootStorage scrVarPub_gameId;
 unsigned short scrVarPub_animId;
-unsigned short scr_timeArrayId;
 
 unsigned int            scrVarPub_time;
 
@@ -268,7 +267,7 @@ typedef void (*scrBuiltinMethod_t)( int entnum );
 #define VM_FISTP( i, f, bias )  { ( i ) = Q_FISTP( (double)( f ) + ( bias ) ); }
 #endif
 static __inline int FastRound( float f ) {
-	return (int)( f + 9.313225746154785e-10f );
+	return (int)( f + 0.5f );
 }
 #define VM_FAST_ROUND( out, value ) ( out ) = FastRound( value )
 
@@ -307,8 +306,6 @@ typedef scr_animtree_t scr_animtree_pool_t[128];
 
 #define SCR_LOADING_SCRIPTS ( scrVarPub_loadingScripts )
 #define SCR_LOADING_ANIMS   ( scrVarPub_loadingAnims )
-
-unsigned char   scr_inited;
 
 int             scr_loading;
 

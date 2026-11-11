@@ -34,7 +34,7 @@ qboolean FS_FileIsInPAK( const char *filename, int *pChecksum );
 const char *FS_LoadedPakPureChecksums( void );
 char *FS_ShiftStr( const char *string, int shift );
 
-int sv_testClientCounter;
+extern int sv_testClientCounter;
 
 unsigned short Scr_AllocArray( void );
 gentity_t *SV_GentityNum( int num );
@@ -1179,6 +1179,8 @@ void SV_ExecuteClientMessage( client_t *cl, msg_t *msg ) {
 					c, (int)( cl - svs.clients ) );
 	}
 }
+
+int sv_testClientCounter = 0;
 
 int SV_AddTestClient( void ) {
 	char userinfo[MAX_INFO_STRING];

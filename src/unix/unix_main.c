@@ -53,8 +53,8 @@ static qboolean ttycon_on = qfalse;
 // this increments to we can recursively disable
 static int ttycon_hide = 0;
 // some key codes that the terminal may be using
-static int tty_erase;
-static int tty_eof;
+static int tty_erase = 0;
+static int tty_eof = 0;
 
 static struct termios tty_tc;
 
@@ -205,6 +205,14 @@ void Sys_Quit( void ) {
 	Sys_Exit( 0 );
 }
 
+void Sys_Init( void ) {
+	Cmd_AddCommand( "in_restart", Sys_In_Restart_f );
+	Cvar_Set( "arch", "linux i386" );
+	Cvar_Set( "username", Sys_GetCurrentUser() );
+
+	IN_Init();
+}
+
 void QDECL Sys_Error( const char *error, ... ) {
 	va_list argptr;
 	char string[1024];
@@ -277,28 +285,6 @@ Restart the input subsystem
 void Sys_In_Restart_f( void ) {
 	IN_Shutdown();
 	IN_Init();
-}
-
-void Sys_Init( void ) {
-	Cmd_AddCommand( "in_restart", Sys_In_Restart_f );
-	Cvar_Set( "arch", "linux i386" );
-	Cvar_Set( "username", Sys_GetCurrentUser() );
-
-	IN_Init();
-}
-
-void Sys_UnloadDll( void *dllHandle ) {
-	const char *err;
-
-	if ( !dllHandle ) {
-		Com_Printf( "Sys_UnloadDll(NULL)\n" );
-		return;
-	}
-	dlclose( dllHandle );
-	err = dlerror();
-	if ( err != NULL ) {
-		Com_Printf( "Sys_UnloadGame failed on dlclose: \"%s\"!\n", err );
-	}
 }
 
 /*
@@ -491,6 +477,25 @@ char *Sys_ConsoleInput( void ) {
 	}
 }
 
+void Sys_UnloadDll( void *dllHandle ) {
+	const char *err;
+
+	if ( !dllHandle ) {
+		Com_Printf( "Sys_UnloadDll(NULL)\n" );
+		return;
+	}
+	dlclose( dllHandle );
+	err = dlerror();
+	if ( err != NULL ) {
+		Com_Printf( "Sys_UnloadGame failed on dlclose: \"%s\"!\n", err );
+	}
+}
+
+void Sys_OutOfMemoryError( void ) {
+	fprintf( stderr, "OUT OF MEMORY! ABORTING!!!\n" );
+	exit( -1 );
+}
+
 qboolean Sys_CheckCD( void ) {
 	return qtrue;
 }
@@ -508,6 +513,10 @@ void *Sys_GetBotLibAPI( void *parms ) {
 
 void *Sys_GetBotAIAPI( void *parms ) {
 	return NULL;
+}
+
+void Sys_UnableToLoadDllError_m( void ) {
+	Com_Error( ERR_FATAL, "Unable to load shared library\n" );
 }
 
 void *Sys_LoadDll( const char *name, char *fqpath,
@@ -604,10 +613,6 @@ int Sys_StreamedRead( void *buffer, int size, int count, fileHandle_t f ) {
 
 void Sys_StreamSeek( fileHandle_t f, int offset, int origin ) {
 	FS_Seek( f, offset, origin );
-}
-
-void Sys_UnableToLoadDllError_m( void ) {
-	Com_Error( ERR_FATAL, "Unable to load shared library\n" );
 }
 
 /*
@@ -723,6 +728,36 @@ sysEvent_t Sys_GetEvent( void ) {
 	ev.evTime = Sys_Milliseconds();
 
 	return ev;
+}
+
+void Sys_PrintBinVersion( const char *name ) {
+	char *date = "Nov 13 2003";
+	char *time = "14:53:52";
+	char *sep = "==============================================================";
+
+	fprintf( stdout, "\n\n%s\n", sep );
+	fprintf( stdout, "Linux Quake3 Dedicated Server [%s %s]\n", date, time );
+	fprintf( stdout, " local install: %s\n", name );
+	fprintf( stdout, "%s\n\n", sep );
+}
+
+/*
+==================
+chmod OR on a file
+==================
+*/
+void Sys_Chmod( char *file, int mode ) {
+	struct stat s_buf;
+	int perm;
+	if ( stat( file, &s_buf ) != 0 ) {
+		Com_Printf( "stat('%s')  failed: errno %d\n", file, errno );
+		return;
+	}
+	perm = s_buf.st_mode | mode;
+	if ( chmod( file, perm ) != 0 ) {
+		Com_Printf( "chmod('%s', %d) failed: errno %d\n", file, perm, errno );
+	}
+	Com_DPrintf( "chmod +%d '%s'\n", file );
 }
 
 /*
@@ -841,24 +876,6 @@ void Sys_OpenURL( const char *url, qboolean doexit ) {
 }
 
 /*
-==================
-chmod OR on a file
-==================
-*/
-void Sys_Chmod( char *file, int mode ) {
-	struct stat s_buf;
-	int perm;
-	if ( stat( file, &s_buf ) != 0 ) {
-		Com_Printf( "stat('%s')  failed: errno %d\n", file, errno );
-		return;
-	}
-	perm = s_buf.st_mode | mode;
-	if ( chmod( file, perm ) != 0 ) {
-		Com_Printf( "chmod('%s', %d) failed: errno %d\n", file, perm, errno );
-	}
-	Com_DPrintf( "chmod +%d '%s'\n", file );
-}
-/*
 ========================================================================
 
 SIGNALS
@@ -877,15 +894,6 @@ MAIN
 
 ========================================================================
 */
-
-void Sys_PrintBinVersion( const char *name ) {
-	const char *sep = "==============================================================";
-
-	fprintf( stdout, "\n\n%s\n", sep );
-	fprintf( stdout, "Linux Quake3 Dedicated Server [%s %s]\n", "Nov 13 2003", "14:53:52" );
-	fprintf( stdout, " local install: %s\n", name );
-	fprintf( stdout, "%s\n\n", sep );
-}
 
 void Sys_ParseArgs( int argc, char *argv[] ) {
 	if ( argc == 2 ) {
@@ -965,9 +973,4 @@ qboolean Sys_ShouldReconfigure( void ) {
 qboolean Sys_ConfigureChecksumChanged( int checksum ) {
 	(void)checksum;
 	return qfalse;
-}
-
-void Sys_OutOfMemoryError( void ) {
-	fprintf( stderr, "OUT OF MEMORY! ABORTING!!!\n" );
-	exit( -1 );
 }

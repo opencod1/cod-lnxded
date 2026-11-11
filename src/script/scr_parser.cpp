@@ -69,18 +69,20 @@ static struct {
 #define scrParser_posCount  scrParser_pos.count
 static unsigned int          scrParser_posCapacity[SCR_SOURCEPOS_TABLE_COUNT];
 
-static unsigned int         *scrParser_sourcePosPool;
+static unsigned int         *scrParser_sourcePosPool = NULL;
+int scrCompilePub_sourceBuf = 0;
+int scrCompilePub_scriptfilename = 0;
 static unsigned int          scrParser_poolCapacity;
 static unsigned int          scrParser_poolCount;
 
 static const char           *scrParser_lastCodePos;
 static unsigned int          scrParser_lastCodePosCount;
 
-static scrSourceFile_t      *scrParser_sourceFiles;
+static scrSourceFile_t      *scrParser_sourceFiles = NULL;
 static unsigned int          scrParser_sourceFileCount;
 static unsigned int          scrParser_sourceFileCapacity;
 
-static scrSavedSource_t     *scrParser_savedSource;
+static scrSavedSource_t     *scrParser_savedSource = NULL;
 static int                   scrParser_savedSourceCount = SCR_SAVEDSOURCE_NONE;
 
 typedef void ( *scrSourceIO_t )( void *buffer, int len );

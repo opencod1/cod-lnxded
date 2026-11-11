@@ -21,7 +21,7 @@ int s_hunkTotal;
 int s_zoneTotal;
 hunkUsed_t hunk_high;
 hunkUsed_t hunk_low;
-void *s_hunkData;
+void *s_hunkData = NULL;
 
 int hunk_totalSize;
 signed __int32 hunk_totalZoneSize;
@@ -401,7 +401,7 @@ void Hunk_SmallLog( void ) {
 	FS_Write( buf, strlen( buf ), hunk_logfile );
 }
 
-static void *s_hunkAlloc;
+static void *s_hunkAlloc = NULL;
 
 void Com_ShutdownHunkMemory( void ) {
 	free( s_hunkAlloc );

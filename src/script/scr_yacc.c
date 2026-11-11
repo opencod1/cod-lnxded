@@ -6,22 +6,22 @@
 #include "../qcommon/qcommon.h"
 #include "scr_local.h"
 /* ---- module-owned globals ---- */
-FILE *yyout;
+extern FILE *yyout;
 int yy_last_accepting_cpos;
 int g_parseTreeRoot;
 int g_sourceCharPos;
 int g_scriptText;
 int yy_last_accepting_state;
 int g_sourcePos;
-int yy_c_buf_p;
-int yy_current_buffer;
+extern int yy_c_buf_p;	/* defined with flex's initialiser after the byacc tables */
+extern int yy_current_buffer;
 int yy_did_buffer_switch_on_eof;
 int yy_n_chars;
 int yychar;
-int yyin;
+extern int yyin;
 int yytext_ptr;
 unsigned char yy_hold_char;
-int yy_start;
+extern int yy_start;
 int yyleng;
 int yynerrs;
 
@@ -140,9 +140,9 @@ static short			TextValue( int length, const char *text );
 void					StringValue( const char *str, int len );
 static int				yyerror( const char *msg );
 
-int yy_init = 1;
+extern int yy_init;
 
-static short yy_accept[248] = {
+static const short yy_accept[248] = {
 	0, 0, 0, 0, 0, 0, 0, 94, 92, 1, 4, 33,
 	92, 43, 32, 19, 11, 12, 30, 28, 37, 29, 38, 31,
 	35, 40, 42, 22, 41, 23, 39, 90, 13, 14, 18, 90,
@@ -166,7 +166,7 @@ static short yy_accept[248] = {
 	0, 77, 0, 73, 0, 0, 0, 0,
 };
 
-static int yy_ec[256] = {
+static const int yy_ec[256] = {
 	0, 1, 1, 1, 1, 1, 1, 1, 1, 2, 3, 1,
 	1, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
 	1, 1, 1, 1, 1, 1, 1, 1, 2, 4, 5, 6,
@@ -191,7 +191,7 @@ static int yy_ec[256] = {
 	1, 1, 1, 1,
 };
 
-static int yy_meta[58] = {
+static const int yy_meta[58] = {
 	0, 1, 1, 2, 1, 1, 1, 1, 1, 1, 1, 1,
 	1, 1, 1, 1, 1, 3, 1, 1, 1, 1, 1, 1,
 	4, 4, 1, 3, 1, 1, 4, 4, 4, 4, 4, 4,
@@ -199,7 +199,7 @@ static int yy_meta[58] = {
 	4, 4, 4, 4, 4, 1, 1, 1, 1, 0,
 };
 
-static short yy_base[256] = {
+static const short yy_base[256] = {
 	0, 391, 390, 0, 0, 54, 55, 392, 395, 395, 389, 369,
 	54, 44, 368, 56, 37, 395, 367, 50, 395, 49, 50, 68,
 	63, 369, 395, 65, 365, 69, 395, 358, 395, 395, 363, 55,
@@ -224,7 +224,7 @@ static short yy_base[256] = {
 	316, 0, 0, 0,
 };
 
-static short yy_def[256] = {
+static const short yy_def[256] = {
 	0, 245, 245, 244, 3, 246, 246, 244, 244, 244, 244, 244,
 	247, 244, 244, 244, 244, 244, 244, 244, 244, 244, 244, 244,
 	244, 244, 244, 244, 244, 244, 244, 248, 244, 244, 244, 248,
@@ -249,7 +249,7 @@ static short yy_def[256] = {
 	244, 0, 0, 0,
 };
 
-static short yy_nxt[452] = {
+static const short yy_nxt[452] = {
 	0, 8, 10, 9, 11, 12, 13, 14, 15, 16, 17, 18,
 	19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30,
 	31, 31, 32, 8, 33, 34, 31, 35, 36, 37, 38, 39,
@@ -290,7 +290,7 @@ static short yy_nxt[452] = {
 	244, 244, 244, 244, 244, 244, 244, 244,
 };
 
-static short yy_chk[452] = {
+static const short yy_chk[452] = {
 	0, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3,
 	3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3,
 	3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3,
@@ -1407,6 +1407,13 @@ short yycheck[] = {
 	274, 275, 276, 277, 278, 279, 280, 281, 282, 283, 284, 274,
 	275, 276, 277, 278, 279, 280, 281, 282, 283, 284,
 };
+
+int yy_current_buffer = 0;
+int yy_c_buf_p = 0;
+int yy_init = 1;
+int yy_start = 0;
+int yyin = 0;
+FILE *yyout = NULL;
 
 #define YYFINAL			1
 #define YYTABLESIZE		1521

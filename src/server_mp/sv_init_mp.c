@@ -6,9 +6,9 @@
 
 extern void Hunk_FreeTempMemory( void *buf );   /* universal/com_memory.c */
 
-vm_t        *vm;
+int         sv_rollingServerId = 0;
+vm_t        *vm = NULL;
 cvar_t      *sv_master[MAX_MASTER_SERVERS];
-int         sv_rollingServerId;
 
 extern void FS_ClearMemory( void );
 
