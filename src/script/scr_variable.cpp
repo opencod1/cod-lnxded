@@ -1380,35 +1380,38 @@ unsigned short EvalArrayRef( unsigned short id, VariableValue *index ) {
 	unsigned short          handle;
 
 	entryValue = &scrVarNodes[id];
-	resolvedArray.u = entryValue->u;
 	resolvedArray.type = VAR_TYPE( entryValue );
+	resolvedArray.u = entryValue->u;
 	for ( ;; ) {
 		if ( resolvedArray.type == VAR_UNDEFINED ) {
+			resolvedArray.type = VAR_OBJECT;
 			resolvedArray.u.halfword.lo = Scr_AllocArray();
 			entryValue->status |= VAR_OBJECT;
 			entryValue->u = resolvedArray.u;
 			goto add_index;
 		}
 		if ( resolvedArray.type == VAR_OBJECT ) {
-			break;
+			goto found;
 		}
-		if ( resolvedArray.type != VAR_KEYVALUE ) {
-			scrVarPub_error_index = 1;
-			switch ( resolvedArray.type ) {
-			case VAR_STRING:
-				Scr_Error( "string characters cannot be individually changed" );
-			case VAR_VECTOR:
-				Scr_Error( "vector components cannot be individually changed" );
-			default:
-				Scr_Error( va( "%s is not an array", var_typename[resolvedArray.type] ) );
-			}
-			break;
+		if ( resolvedArray.type == VAR_KEYVALUE ) {
+			GetEntityFieldValue__FUiiiP13VariableValue( VAR_NAME( entryValue ), VAR_KVENTNUM( entryValue ),
+														 VAR_KVOFFSET( entryValue ), index + 1 );
+			resolvedArray = index[1];
+			RemoveRefToValue__FP13VariableValue( &resolvedArray );
+			continue;
 		}
-		GetEntityFieldValue__FUiiiP13VariableValue( VAR_NAME( entryValue ), VAR_KVENTNUM( entryValue ),
-													 VAR_KVOFFSET( entryValue ), index + 1 );
-		resolvedArray = index[1];
-		RemoveRefToValue__FP13VariableValue( &resolvedArray );
+		scrVarPub_error_index = 1;
+		switch ( resolvedArray.type ) {
+		case VAR_STRING:
+			Scr_Error( "string characters cannot be individually changed" );
+		case VAR_VECTOR:
+			Scr_Error( "vector components cannot be individually changed" );
+		default:
+			Scr_Error( va( "%s is not an array", var_typename[resolvedArray.type] ) );
+		}
+		break;
 	}
+found:
 
 	arrayValue = &scrVarNodes[resolvedArray.u.halfword.lo];
 	if ( VAR_TYPE( arrayValue ) != VAR_ARRAY ) {

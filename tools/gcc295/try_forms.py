@@ -14,6 +14,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import match_lnxded as ML
+import mutate as M
 
 
 def status(path, name, retail):
@@ -44,7 +45,13 @@ def main():
                     print("%-24s replacement not found: %r" % (label, old[:60]))
                     ok = False
                     break
-                t = t.replace(old, new, 1)
+                # within NAME's definition when the text is there (it can repeat in other functions)
+                span = M.function_span(t, name.split("__")[0])
+                if span and old in t[span[0]:span[1] + len(old)]:
+                    k = t.index(old, span[0])
+                    t = t[:k] + new + t[k + len(old):]
+                else:
+                    t = t.replace(old, new, 1)
             if not ok:
                 continue
             open(target, "wb").write(t.encode("latin1"))
