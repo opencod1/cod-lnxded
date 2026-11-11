@@ -47,6 +47,16 @@ void CMod_LoadShaders( lump_t *l ) {
 	cm_numMaterials = count;
 
 	Com_Memcpy( cm_materials, in, count * sizeof( dmaterial_t ) );
+	if ( LittleLong( 1 ) != 1 ) {
+		dmaterial_t *out;
+		int i;
+
+		out = cm_materials;
+		for ( i = 0; i < count; i++, out++ ) {
+			out->contentFlags = LittleLong( out->contentFlags );
+			out->surfaceFlags = LittleLong( out->surfaceFlags );
+		}
+	}
 }
 
 typedef struct {

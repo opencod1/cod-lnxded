@@ -365,6 +365,7 @@ qcommon/common.c:Com_SetRecommended
 qcommon/common.c:Com_Shutdown
 qcommon/common.c:Com_ShutdownDObj
 qcommon/common.c:Com_StartupVariable
+qcommon/common.c:Com_SyncClientDObjsFromServer_m
 qcommon/common.c:Com_WriteConfigToFile
 qcommon/common.c:Com_WriteConfig_f
 qcommon/common.c:Com_WriteConfiguration

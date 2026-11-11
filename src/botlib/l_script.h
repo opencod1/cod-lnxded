@@ -110,7 +110,6 @@ typedef struct pc_token_s {
 /* add a globals define that will be added to all opened sources */
 #ifdef DECL_ORDER_L_PRECOMP_MP	/* decl order: l_precomp_mp.c */
 struct define_s;
-int __attribute__(( cdecl )) PC_Directive_error(source_t *source);
 int PC_ExpectAnyToken( source_t *source, token_t *token );
 int __attribute__(( cdecl )) PC_CheckTokenType(source_t *source, int type, int subtype, token_t *out_token);
 void PC_UnreadLastToken( source_t *source );

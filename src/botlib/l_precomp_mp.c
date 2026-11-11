@@ -1938,7 +1938,7 @@ int __cdecl PC_Directive_error(source_t *source)
 {
   token_t token;
 
-  token.string[0] = '\0';
+  strcpy( token.string, "" );
   PC_ReadSourceToken(source,&token);
   SourceError( source, "#error directive: %s", token.string );
   return 0;

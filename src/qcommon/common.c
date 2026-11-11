@@ -1434,14 +1434,7 @@ void Com_SyncClientDObjsFromServer_m( void ) {
 	int  index;
 
 	for ( i = 0; i < MAX_DOBJS; i++ ) {
-		index = (short)com_clientDObjHandles[i];
-		if ( index ) {
-			com_clientDObjHandles[i] = 0;
-			com_dobjAllocBits[index >> 2] &= ~( 1 << ( 2 * ( index & 3 ) ) );
-			if ( !( com_dobjAllocBits[index >> 2] & ( 3 << ( 2 * ( index & 3 ) ) ) ) ) {
-				DObjFree( &com_dobjPool[index * DOBJ_STRIDE], 0 );
-			}
-		}
+		Com_SafeClientDObjFree( i, 0 );
 
 		index = (short)com_serverDObjHandles[i];
 		com_clientDObjHandles[i] = (unsigned short)index;

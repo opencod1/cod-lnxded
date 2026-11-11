@@ -318,7 +318,6 @@ void QDECL Com_DPrintf( const char *fmt, ... );
 void QDECL Com_Error( int code, const char *fmt, ... );
 void Com_PrintMessage( int channel, const char *msg );
 #ifdef DECL_ORDER_COMMON	/* decl order: common.c */
-void Com_SyncClientDObjsFromServer_m( void );
 void Field_Clear( field_t *edit );
 void Com_BeginRedirect( char *buffer, int buffersize, void ( *flush )( char * ) );
 void Com_EndRedirect( void );
@@ -356,8 +355,8 @@ void Com_ServerDObjCreate( void *models, unsigned short modelCount, void *tree, 
 void Com_SafeClientDObjFree( int handle, unsigned int releaseTree );
 void Com_SafeServerDObjFree( int handle, unsigned int releaseTree );
 void Com_InitDObj( void );
-void * __attribute__(( cdecl )) Hunk_AllocXModelPrecache(unsigned int size);
 void * __attribute__(( cdecl )) Hunk_AllocXAnimCreateTree(int size);
+void * __attribute__(( cdecl )) Hunk_AllocXModelPrecache(unsigned int size);
 void * __attribute__(( cdecl )) Hunk_AllocXModelPrecacheMesh(unsigned int size);
 void * __attribute__(( cdecl )) Com_XAnimCreateTree( void *anims, void *tag );
 void * __attribute__(( cdecl )) MT_AllocAnimTree(int size);

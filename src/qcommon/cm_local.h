@@ -315,7 +315,6 @@ extern cvar_t           *cm_playerCurveClip;
 /* cm_load.c */
 void CM_LoadMap( const char *name, qboolean clientload, int *checksum );
 #ifdef DECL_ORDER_CM_LOAD	/* decl order: cm_load.c */
-void CMod_LoadShaders( lump_t *l );
 void CM_FreeLump_m( void );
 clipHandle_t CM_InlineModel( int index );
 clipHandle_t CM_TempBoxModel( const vec3_t mins, const vec3_t maxs, int contents, qboolean capsule );
