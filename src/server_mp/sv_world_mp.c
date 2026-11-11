@@ -282,33 +282,6 @@ void SV_LinkEntity( gentity_t *gent ) {
 	}
 }
 
-int SV_PointContents( const vec3_t p, int passEntityNum, int contentmask ) {
-	int touch[MAX_GENTITIES];
-	gentity_t   *hit;
-	int i, num;
-	int contents, c2;
-	clipHandle_t clipHandle;
-
-	contents = CM_PointContents( p, 0 );
-
-	num = CM_AreaEntities( p, p, touch, MAX_GENTITIES, contentmask );
-
-	for ( i = 0 ; i < num ; i++ ) {
-		if ( touch[i] == passEntityNum ) {
-			continue;
-		}
-		hit = SV_GentityNum( touch[i] );
-		clipHandle = SV_ClipHandleForEntity( hit );
-
-		c2 = CM_TransformedPointContents( p, clipHandle, hit->r.currentOrigin,
-										  hit->r.currentAngles );
-
-		contents |= c2;
-	}
-
-	return contents & contentmask;
-}
-
 #define SV_EntityNumForSvEntity( svEnt )    ( (int)( ( svEnt ) - sv.svEntities ) )
 
 void SV_ClipMoveToEntity( moveclip_t *clip, svEntity_t *entity ) {
@@ -810,4 +783,31 @@ int SV_SightTraceToEntity( const vec3_t start, const vec3_t mins,
 		return -1;
 	}
 	return 0;
+}
+
+int SV_PointContents( const vec3_t p, int passEntityNum, int contentmask ) {
+	int touch[MAX_GENTITIES];
+	gentity_t   *hit;
+	int i, num;
+	int contents, c2;
+	clipHandle_t clipHandle;
+
+	contents = CM_PointContents( p, 0 );
+
+	num = CM_AreaEntities( p, p, touch, MAX_GENTITIES, contentmask );
+
+	for ( i = 0 ; i < num ; i++ ) {
+		if ( touch[i] == passEntityNum ) {
+			continue;
+		}
+		hit = SV_GentityNum( touch[i] );
+		clipHandle = SV_ClipHandleForEntity( hit );
+
+		c2 = CM_TransformedPointContents( p, clipHandle, hit->r.currentOrigin,
+										  hit->r.currentAngles );
+
+		contents |= c2;
+	}
+
+	return contents & contentmask;
 }

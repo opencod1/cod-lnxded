@@ -159,6 +159,148 @@ field_t *Hist_Next( void ) {
 	return &( ttyEditLines[hist_current] );
 }
 
+#define MAX_CMD 1024
+static char exit_cmdline[MAX_CMD] = "";
+
+void Sys_DoStartProcess( char *cmdline );
+
+/*
+==================
+single exit point (regular exit or in case of signal fault)
+==================
+*/
+void Sys_Exit( int ex ) {
+	Sys_ConsoleInputShutdown();
+
+	// we may be exiting to spawn another process
+	if ( exit_cmdline[0] != '\0' ) {
+		// possible race conditions?
+		// buggy kernels / buggy GL driver, I don't know for sure
+		// but it's safer to wait an eternity before and after the fork
+		sleep( 1 );
+		Sys_DoStartProcess( exit_cmdline );
+		sleep( 1 );
+	}
+
+#ifdef NDEBUG // regular behavior
+
+	// We can't do this
+	//  as long as GL DLL's keep installing with atexit...
+	//exit(ex);
+	_exit( ex );
+#else
+
+	// Give me a backtrace on error exits.
+	assert( ex == 0 );
+	exit( ex );
+#endif
+}
+
+void Sys_Quit( void ) {
+	CL_Shutdown();
+	Cvar_Shutdown();
+	Cmd_Shutdown();
+	Com_ShutdownHunkMemory();
+	fcntl( 0, F_SETFL, fcntl( 0, F_GETFL, 0 ) & ~FNDELAY );
+	Sys_Exit( 0 );
+}
+
+void QDECL Sys_Error( const char *error, ... ) {
+	va_list argptr;
+	char string[1024];
+
+	// change stdin to non blocking
+	// NOTE TTimo not sure how well that goes with tty console mode
+	fcntl( 0, F_SETFL, fcntl( 0, F_GETFL, 0 ) & ~FNDELAY );
+
+	// don't bother do a show on this one heh
+	if ( ttycon_on ) {
+		tty_Hide();
+	}
+
+	CL_Shutdown();
+
+	va_start( argptr, error );
+	vsprintf( string, error, argptr );
+	va_end( argptr );
+	fprintf( stderr, "Sys_Error: %s\n", string );
+
+	Sys_Exit( 1 );
+}
+
+void Sys_Warn( char *warning, ... ) {
+	va_list argptr;
+	char string[1024];
+
+	va_start( argptr,warning );
+	vsprintf( string,warning,argptr );
+	va_end( argptr );
+
+	if ( ttycon_on ) {
+		tty_Hide();
+	}
+
+	fprintf( stderr, "Warning: %s", string );
+
+	if ( ttycon_on ) {
+		tty_Show();
+	}
+}
+
+/*
+==================
+returns -1 if not present
+==================
+*/
+int Sys_FileTime( char *path ) {
+	struct stat buf;
+
+	if ( stat( path, &buf ) == -1 ) {
+		return -1;
+	}
+
+	return buf.st_mtime;
+}
+
+qboolean Sys_LowPhysicalMemory( void ) {
+	return qfalse;
+}
+
+void Sys_BeginProfiling( void ) {
+}
+
+/*
+=================
+Restart the input subsystem
+=================
+*/
+void Sys_In_Restart_f( void ) {
+	IN_Shutdown();
+	IN_Init();
+}
+
+void Sys_Init( void ) {
+	Cmd_AddCommand( "in_restart", Sys_In_Restart_f );
+	Cvar_Set( "arch", "linux i386" );
+	Cvar_Set( "username", Sys_GetCurrentUser() );
+
+	IN_Init();
+}
+
+void Sys_UnloadDll( void *dllHandle ) {
+	const char *err;
+
+	if ( !dllHandle ) {
+		Com_Printf( "Sys_UnloadDll(NULL)\n" );
+		return;
+	}
+	dlclose( dllHandle );
+	err = dlerror();
+	if ( err != NULL ) {
+		Com_Printf( "Sys_UnloadGame failed on dlclose: \"%s\"!\n", err );
+	}
+}
+
 /*
 ==================
 initialize the console input (tty mode if wanted and possible)
@@ -358,282 +500,6 @@ void Sys_AppActivate( void ) {
 
 char *Sys_GetClipboardData( void ) {
 	return NULL;
-}
-
-/*
-==================
-Everything the engine prints reaches stderr through here, with the tty
-input line taken down and put back around it.
-==================
-*/
-void Sys_Print( const char *msg ) {
-	if ( ttycon_on ) {
-		tty_Hide();
-	}
-	fputs( msg, stderr );
-	if ( ttycon_on ) {
-		tty_Show();
-	}
-}
-
-/*
-=============================================================
-
-GENERAL SYS ROUTINES
-
-=============================================================
-*/
-
-#define MAX_CMD 1024
-static char exit_cmdline[MAX_CMD] = "";
-
-void Sys_DoStartProcess( char *cmdline );
-
-/*
-==================
-single exit point (regular exit or in case of signal fault)
-==================
-*/
-void Sys_Exit( int ex ) {
-	Sys_ConsoleInputShutdown();
-
-	// we may be exiting to spawn another process
-	if ( exit_cmdline[0] != '\0' ) {
-		// possible race conditions?
-		// buggy kernels / buggy GL driver, I don't know for sure
-		// but it's safer to wait an eternity before and after the fork
-		sleep( 1 );
-		Sys_DoStartProcess( exit_cmdline );
-		sleep( 1 );
-	}
-
-#ifdef NDEBUG // regular behavior
-
-	// We can't do this
-	//  as long as GL DLL's keep installing with atexit...
-	//exit(ex);
-	_exit( ex );
-#else
-
-	// Give me a backtrace on error exits.
-	assert( ex == 0 );
-	exit( ex );
-#endif
-}
-
-void Sys_Quit( void ) {
-	CL_Shutdown();
-	Cvar_Shutdown();
-	Cmd_Shutdown();
-	Com_ShutdownHunkMemory();
-	fcntl( 0, F_SETFL, fcntl( 0, F_GETFL, 0 ) & ~FNDELAY );
-	Sys_Exit( 0 );
-}
-
-/*
-==================
-actually forks and starts a process
-
-UGLY HACK:
-  Sys_StartProcess works with a command line only
-  if this command line is actually a binary with command line parameters,
-  the only way to do this on unix is to use a system() call
-  but system doesn't replace the current process, which leads to a situation like:
-  wolf.x86--spawned_process.x86
-  in the case of auto-update for instance, this will cause write access denied on wolf.x86:
-  wolf-beta/2002-March/000079.html
-  we hack the implementation here, if there are no space in the command line, assume it's a straight process and use execl
-  otherwise, use system ..
-  The clean solution would be Sys_StartProcess and Sys_StartProcess_Args..
-==================
-*/
-void Sys_DoStartProcess( char *cmdline ) {
-	switch ( fork() ) {
-	case - 1:
-		// main thread
-		break;
-	case 0:
-		if ( strchr( cmdline, ' ' ) ) {
-			system( cmdline );
-		} else {
-			execl( cmdline, cmdline, NULL );
-		}
-		_exit( 0 );
-		break;
-	}
-}
-
-void Sys_StartProcess( char *cmdline, qboolean doexit ) {
-
-	if ( doexit ) {
-		Com_DPrintf( "Sys_StartProcess %s (delaying to final exit)\n", cmdline );
-		Q_strncpyz( exit_cmdline, cmdline, MAX_CMD );
-		Cbuf_ExecuteText( EXEC_APPEND, "quit\n" );
-		return;
-	}
-
-	Com_DPrintf( "Sys_StartProcess %s\n", cmdline );
-	Sys_DoStartProcess( cmdline );
-}
-
-void Sys_OpenURL( const char *url, qboolean doexit ) {
-	char *basepath, *homepath, *pwdpath;
-	char fname[20];
-	char fn[MAX_OSPATH];
-	char cmdline[MAX_CMD];
-
-	Com_Printf( "Sys_OpenURL %s\n", url );
-	// opening an URL on *nix can mean a lot of things ..
-	// just spawn a script instead of deciding for the user :-)
-
-	// do the setup before we fork
-	// search for an openurl.sh script
-	// search procedure taken from Sys_LoadDll
-	Q_strncpyz( fname, "openurl.sh", 20 );
-
-	pwdpath = Sys_Cwd();
-	Com_sprintf( fn, MAX_OSPATH, "%s/%s", pwdpath, fname );
-	if ( access( fn, X_OK ) == -1 ) {
-		Com_DPrintf( "%s not found\n", fn );
-		// try in home path
-		homepath = Cvar_VariableString( "fs_homepath" );
-		Com_sprintf( fn, MAX_OSPATH, "%s/%s", homepath, fname );
-		if ( access( fn, X_OK ) == -1 ) {
-			Com_DPrintf( "%s not found\n", fn );
-			// basepath, last resort
-			basepath = Cvar_VariableString( "fs_basepath" );
-			Com_sprintf( fn, MAX_OSPATH, "%s/%s", basepath, fname );
-			if ( access( fn, X_OK ) == -1 ) {
-				Com_DPrintf( "%s not found\n", fn );
-				Com_Printf( "Can't find script '%s' to open requested URL (use +set developer 1 for more verbosity)\n", fname );
-				// we won't quit
-				return;
-			}
-		}
-	}
-
-	Com_DPrintf( "URL script: %s\n", fn );
-
-	// build the command line
-	Com_sprintf( cmdline, MAX_CMD, "%s '%s' &", fn, url );
-
-	Sys_StartProcess( cmdline, doexit );
-
-}
-
-/*
-==================
-chmod OR on a file
-==================
-*/
-void Sys_Chmod( char *file, int mode ) {
-	struct stat s_buf;
-	int perm;
-	if ( stat( file, &s_buf ) != 0 ) {
-		Com_Printf( "stat('%s')  failed: errno %d\n", file, errno );
-		return;
-	}
-	perm = s_buf.st_mode | mode;
-	if ( chmod( file, perm ) != 0 ) {
-		Com_Printf( "chmod('%s', %d) failed: errno %d\n", file, perm, errno );
-	}
-	Com_DPrintf( "chmod +%d '%s'\n", file );
-}
-
-void Sys_Warn( char *warning, ... ) {
-	va_list argptr;
-	char string[1024];
-
-	va_start( argptr,warning );
-	vsprintf( string,warning,argptr );
-	va_end( argptr );
-
-	if ( ttycon_on ) {
-		tty_Hide();
-	}
-
-	fprintf( stderr, "Warning: %s", string );
-
-	if ( ttycon_on ) {
-		tty_Show();
-	}
-}
-
-/*
-==================
-returns -1 if not present
-==================
-*/
-int Sys_FileTime( char *path ) {
-	struct stat buf;
-
-	if ( stat( path, &buf ) == -1 ) {
-		return -1;
-	}
-
-	return buf.st_mtime;
-}
-
-qboolean Sys_LowPhysicalMemory( void ) {
-	return qfalse;
-}
-
-void Sys_BeginProfiling( void ) {
-}
-
-/*
-=================
-Restart the input subsystem
-=================
-*/
-void Sys_In_Restart_f( void ) {
-	IN_Shutdown();
-	IN_Init();
-}
-
-void Sys_Init( void ) {
-	Cmd_AddCommand( "in_restart", Sys_In_Restart_f );
-	Cvar_Set( "arch", "linux i386" );
-	Cvar_Set( "username", Sys_GetCurrentUser() );
-
-	IN_Init();
-}
-
-void QDECL Sys_Error( const char *error, ... ) {
-	va_list argptr;
-	char string[1024];
-
-	// change stdin to non blocking
-	// NOTE TTimo not sure how well that goes with tty console mode
-	fcntl( 0, F_SETFL, fcntl( 0, F_GETFL, 0 ) & ~FNDELAY );
-
-	// don't bother do a show on this one heh
-	if ( ttycon_on ) {
-		tty_Hide();
-	}
-
-	CL_Shutdown();
-
-	va_start( argptr, error );
-	vsprintf( string, error, argptr );
-	va_end( argptr );
-	fprintf( stderr, "Sys_Error: %s\n", string );
-
-	Sys_Exit( 1 );
-}
-
-void Sys_UnloadDll( void *dllHandle ) {
-	const char *err;
-
-	if ( !dllHandle ) {
-		Com_Printf( "Sys_UnloadDll(NULL)\n" );
-		return;
-	}
-	dlclose( dllHandle );
-	err = dlerror();
-	if ( err != NULL ) {
-		Com_Printf( "Sys_UnloadGame failed on dlclose: \"%s\"!\n", err );
-	}
 }
 
 void *Sys_LoadDll( const char *name, char *fqpath,
@@ -851,6 +717,139 @@ sysEvent_t Sys_GetEvent( void ) {
 	return ev;
 }
 
+/*
+==================
+Everything the engine prints reaches stderr through here, with the tty
+input line taken down and put back around it.
+==================
+*/
+void Sys_Print( const char *msg ) {
+	if ( ttycon_on ) {
+		tty_Hide();
+	}
+	fputs( msg, stderr );
+	if ( ttycon_on ) {
+		tty_Show();
+	}
+}
+
+/*
+=============================================================
+
+GENERAL SYS ROUTINES
+
+=============================================================
+*/
+
+/*
+==================
+actually forks and starts a process
+
+UGLY HACK:
+  Sys_StartProcess works with a command line only
+  if this command line is actually a binary with command line parameters,
+  the only way to do this on unix is to use a system() call
+  but system doesn't replace the current process, which leads to a situation like:
+  wolf.x86--spawned_process.x86
+  in the case of auto-update for instance, this will cause write access denied on wolf.x86:
+  wolf-beta/2002-March/000079.html
+  we hack the implementation here, if there are no space in the command line, assume it's a straight process and use execl
+  otherwise, use system ..
+  The clean solution would be Sys_StartProcess and Sys_StartProcess_Args..
+==================
+*/
+void Sys_DoStartProcess( char *cmdline ) {
+	switch ( fork() ) {
+	case - 1:
+		// main thread
+		break;
+	case 0:
+		if ( strchr( cmdline, ' ' ) ) {
+			system( cmdline );
+		} else {
+			execl( cmdline, cmdline, NULL );
+		}
+		_exit( 0 );
+		break;
+	}
+}
+
+void Sys_StartProcess( char *cmdline, qboolean doexit ) {
+
+	if ( doexit ) {
+		Com_DPrintf( "Sys_StartProcess %s (delaying to final exit)\n", cmdline );
+		Q_strncpyz( exit_cmdline, cmdline, MAX_CMD );
+		Cbuf_ExecuteText( EXEC_APPEND, "quit\n" );
+		return;
+	}
+
+	Com_DPrintf( "Sys_StartProcess %s\n", cmdline );
+	Sys_DoStartProcess( cmdline );
+}
+
+void Sys_OpenURL( const char *url, qboolean doexit ) {
+	char *basepath, *homepath, *pwdpath;
+	char fname[20];
+	char fn[MAX_OSPATH];
+	char cmdline[MAX_CMD];
+
+	Com_Printf( "Sys_OpenURL %s\n", url );
+	// opening an URL on *nix can mean a lot of things ..
+	// just spawn a script instead of deciding for the user :-)
+
+	// do the setup before we fork
+	// search for an openurl.sh script
+	// search procedure taken from Sys_LoadDll
+	Q_strncpyz( fname, "openurl.sh", 20 );
+
+	pwdpath = Sys_Cwd();
+	Com_sprintf( fn, MAX_OSPATH, "%s/%s", pwdpath, fname );
+	if ( access( fn, X_OK ) == -1 ) {
+		Com_DPrintf( "%s not found\n", fn );
+		// try in home path
+		homepath = Cvar_VariableString( "fs_homepath" );
+		Com_sprintf( fn, MAX_OSPATH, "%s/%s", homepath, fname );
+		if ( access( fn, X_OK ) == -1 ) {
+			Com_DPrintf( "%s not found\n", fn );
+			// basepath, last resort
+			basepath = Cvar_VariableString( "fs_basepath" );
+			Com_sprintf( fn, MAX_OSPATH, "%s/%s", basepath, fname );
+			if ( access( fn, X_OK ) == -1 ) {
+				Com_DPrintf( "%s not found\n", fn );
+				Com_Printf( "Can't find script '%s' to open requested URL (use +set developer 1 for more verbosity)\n", fname );
+				// we won't quit
+				return;
+			}
+		}
+	}
+
+	Com_DPrintf( "URL script: %s\n", fn );
+
+	// build the command line
+	Com_sprintf( cmdline, MAX_CMD, "%s '%s' &", fn, url );
+
+	Sys_StartProcess( cmdline, doexit );
+
+}
+
+/*
+==================
+chmod OR on a file
+==================
+*/
+void Sys_Chmod( char *file, int mode ) {
+	struct stat s_buf;
+	int perm;
+	if ( stat( file, &s_buf ) != 0 ) {
+		Com_Printf( "stat('%s')  failed: errno %d\n", file, errno );
+		return;
+	}
+	perm = s_buf.st_mode | mode;
+	if ( chmod( file, perm ) != 0 ) {
+		Com_Printf( "chmod('%s', %d) failed: errno %d\n", file, perm, errno );
+	}
+	Com_DPrintf( "chmod +%d '%s'\n", file );
+}
 /*
 ========================================================================
 

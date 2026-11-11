@@ -1125,56 +1125,6 @@ static void SV_UserMove( client_t *cl, msg_t *msg, qboolean delta ) {
 	}
 }
 
-int SV_AddTestClient( void ) {
-	char userinfo[MAX_INFO_STRING];
-	int i;
-	client_t    *cl;
-	netadr_t adr;
-	usercmd_t cmd;
-
-	for ( i = 0, cl = svs.clients ; i < sv_maxclients->integer ; i++, cl++ ) {
-		if ( cl->state == CS_FREE ) {
-			break;
-		}
-	}
-	if ( i == sv_maxclients->integer ) {
-		return -1;
-	}
-
-	sprintf( userinfo,
-			 "connect \"\\cg_predictItems\\1\\cl_anonymous\\0\\handicap\\100"
-			 "\\color\\4\\head\\default\\model\\multi\\snaps\\20\\rate\\5000"
-			 "\\name\\bot%d\\protocol\\%d\"",
-			 sv_testClientCounter, PROTOCOL_VERSION );
-	Cmd_TokenizeString( userinfo );
-
-	memset( &adr, 0, sizeof( adr ) );
-	adr.type = NA_BOT;
-	adr.port = (unsigned short)sv_testClientCounter;
-	sv_testClientCounter++;
-	SV_DirectConnect( adr );
-
-	for ( i = 0, cl = svs.clients ; i < sv_maxclients->integer ; i++, cl++ ) {
-		if ( cl->state == CS_FREE ) {
-			continue;
-		}
-		if ( NET_CompareBaseAdr( adr, cl->netchan.remoteAddress ) ) {
-			break;
-		}
-	}
-	if ( i == sv_maxclients->integer ) {
-		return -1;
-	}
-
-	XAnimSetUser( 1 );
-	cl->bIsTestClient = 1;
-	SV_SendClientGameState( cl );
-
-	memset( &cmd, 0, sizeof( cmd ) );
-	SV_ClientEnterWorld( cl, &cmd );
-	return i;
-}
-
 void SV_ExecuteClientMessage( client_t *cl, msg_t *msg ) {
 	int c;
 	msg_t decoded;
@@ -1228,4 +1178,54 @@ void SV_ExecuteClientMessage( client_t *cl, msg_t *msg ) {
 		Com_Printf( "WARNING: bad command byte %i for client %i\n",
 					c, (int)( cl - svs.clients ) );
 	}
+}
+
+int SV_AddTestClient( void ) {
+	char userinfo[MAX_INFO_STRING];
+	int i;
+	client_t    *cl;
+	netadr_t adr;
+	usercmd_t cmd;
+
+	for ( i = 0, cl = svs.clients ; i < sv_maxclients->integer ; i++, cl++ ) {
+		if ( cl->state == CS_FREE ) {
+			break;
+		}
+	}
+	if ( i == sv_maxclients->integer ) {
+		return -1;
+	}
+
+	sprintf( userinfo,
+			 "connect \"\\cg_predictItems\\1\\cl_anonymous\\0\\handicap\\100"
+			 "\\color\\4\\head\\default\\model\\multi\\snaps\\20\\rate\\5000"
+			 "\\name\\bot%d\\protocol\\%d\"",
+			 sv_testClientCounter, PROTOCOL_VERSION );
+	Cmd_TokenizeString( userinfo );
+
+	memset( &adr, 0, sizeof( adr ) );
+	adr.type = NA_BOT;
+	adr.port = (unsigned short)sv_testClientCounter;
+	sv_testClientCounter++;
+	SV_DirectConnect( adr );
+
+	for ( i = 0, cl = svs.clients ; i < sv_maxclients->integer ; i++, cl++ ) {
+		if ( cl->state == CS_FREE ) {
+			continue;
+		}
+		if ( NET_CompareBaseAdr( adr, cl->netchan.remoteAddress ) ) {
+			break;
+		}
+	}
+	if ( i == sv_maxclients->integer ) {
+		return -1;
+	}
+
+	XAnimSetUser( 1 );
+	cl->bIsTestClient = 1;
+	SV_SendClientGameState( cl );
+
+	memset( &cmd, 0, sizeof( cmd ) );
+	SV_ClientEnterWorld( cl, &cmd );
+	return i;
 }

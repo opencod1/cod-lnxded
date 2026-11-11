@@ -50,7 +50,8 @@ def read(path):
     return raw, ("\r\n" if "\r\n" in raw else "\n")
 
 
-def remove_blocks():
+def remove_blocks(only=None):
+    """Take out the blocks (and DECL_ORDER defines) of the files named in ONLY, a set of basenames, or of all."""
     changed = []
     for root, dirs, files in os.walk(ML.SRC):
         for f in files:
@@ -60,7 +61,9 @@ def remove_blocks():
             raw, nl = read(path)
             if "decl order" not in raw:
                 continue
-            new = DEFINE_RE.sub("", BLOCK_RE.sub("", raw))
+            new = BLOCK_RE.sub(lambda m: "" if only is None or m.group(1) in only else m.group(0), raw)
+            if only is None or f in only:
+                new = DEFINE_RE.sub("", new)
             if new != raw:
                 open(path, "wb").write(new.encode("latin1"))
                 changed.append(path)
@@ -152,12 +155,12 @@ def statement_start(lines, i):
 
 def main():
     dry = "-n" in sys.argv
-    removed = remove_blocks() if not dry else []
+    named = [os.path.abspath(f) for f in sys.argv[1:] if not f.startswith("-")]
+    files = [f for f in (named or ML.sources()) if f.endswith(".c") and "zlib" not in f]
+    removed = remove_blocks({os.path.basename(f) for f in files} if named else None) if not dry else []
     if "--remove" in sys.argv:
         print("removed blocks from %d files" % len(removed))
         return
-    files = [os.path.abspath(f) for f in sys.argv[1:] if not f.startswith("-")] or ML.sources()
-    files = [f for f in files if f.endswith(".c") and "zlib" not in f]
     retail = ML.Retail()
     units = ML.analyse(files, ML.FLAGS, retail, None)
     inserts = {}      # path -> [(line index, block lines)]
