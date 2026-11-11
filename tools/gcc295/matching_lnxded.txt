@@ -454,6 +454,10 @@ qcommon/md4.c:MD4Final
 qcommon/md4.c:MD4Init
 qcommon/md4.c:MD4Transform
 qcommon/md4.c:MD4Update
+qcommon/md5.c:MD5Final
+qcommon/md5.c:MD5Init
+qcommon/md5.c:MD5Update
+qcommon/md5.c:Transform
 qcommon/msg_mp.c:MSG_BeginReading
 qcommon/msg_mp.c:MSG_Init
 qcommon/msg_mp.c:MSG_ReadAngle16

@@ -89,6 +89,41 @@ def compile_assembly(rel):
     return obj
 
 
+def text_same(obj, at, retail):
+    """(bytes the same, size) of OBJ's .text against retail's at AT, our relocated fields masked."""
+    e = M.Elf(obj)
+    s = e.sec(".text")
+    code = e.d[s[4]:s[4] + s[5]]
+    mask = set()
+    if ".rel.text" in e.names:
+        r = e.sec(".rel.text")
+        for i in range(0, r[5], 8):
+            off = struct.unpack_from("<I", e.d, r[4] + i)[0]
+            mask.update(range(off, off + 4))
+    theirs = retail.code(at, len(code))
+    return sum(1 for i in range(len(code)) if code[i] == theirs[i] or i in mask), len(code)
+
+
+# gcc-2.95.2's libgcc members retail links after the unix layer, built as gcc's Makefile builds libgcc.a
+# (LIBGCC2_CFLAGS, -fPIC; only the LIB2FUNCS_EH ones get -fexceptions), and where retail has their .text:
+# _eh's starts with the PIC thunk ahead of object 80's first frame; frame.o has no frames (no -fexceptions).
+# The C++ support members (exception, new*, tinfo*) are retail's objects 81-84; our cc1plus can't yet
+# compile them (destructors fail to parse).
+RUNTIME = [("libgcc2.c", ["-DL_eh", "-fexceptions"], "_eh.o", 0x80c8890),
+           ("frame.c", [], "frame.o", 0x80c9c10)]
+
+
+def compare_runtime(retail):
+    import link as K
+    os.makedirs(K.OUT, exist_ok=True)
+    flags = ["-O2", "-DIN_GCC", "-fPIC", "-DIN_LIBGCC2", "-D__GCC_FLOAT_NOT_NEEDED"] + K.GCCINC
+    out = []
+    for src, extra, obj, at in RUNTIME:
+        o = K.gcc(os.path.join(K.GSRC, src), obj, flags + extra)
+        out.append(("libgcc " + obj,) + text_same(o, at, retail))
+    return out
+
+
 def compare_assembly(retail):
     """[(file, bytes the same, size)] for ASSEMBLY, our relocated fields masked."""
     out = []
@@ -579,7 +614,7 @@ def main():
             if n in a.diff and pc:
                 show_diff(n, b, retail, pc, sizes[pc], a.bytes)
     if not a.files:
-        for rel, n, size in compare_assembly(retail):
+        for rel, n, size in compare_assembly(retail) + compare_runtime(retail):
             print("%-30s %d of %d bytes the same" % (rel, n, size))
     print("\n%d functions compiled, %d match (%d bytes); retail has %d functions, %d bytes of them, %d files failed"
           % (tot, hit, nbytes, len(sizes), sum(sizes.values()), len(failed)))
