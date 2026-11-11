@@ -46,219 +46,6 @@ void Hunk_ClearTempMemory( void );
 playerState_t   *SV_GameClientNum( int clientNum );
 void SV_Netchan_AddOOBProfilePacket( int iSize );
 
-int SV_GetClientScore( client_t *client ) {
-	if ( vm ) {
-		return VM_Call( vm, GAME_GET_CLIENT_SCORE, (int)( client - svs.clients ) );
-	}
-	return 0;
-}
-
-void SVC_Status( netadr_t from ) {
-	char player[1024];
-	char status[MAX_MSGLEN];
-	int i;
-	client_t    *cl;
-	int statusLength;
-	int playerLength;
-	char infostring[MAX_INFO_STRING];
-	char keywords[MAX_INFO_STRING];
-	const char  *password;
-
-	strcpy( infostring, Cvar_InfoString( CVAR_SERVERINFO ) );
-
-	Info_SetValueForKey( infostring, "challenge", Cmd_Argv( 1 ) );
-
-	if ( Cvar_VariableValue( "fs_restrict" ) ) {
-		Com_sprintf( keywords, sizeof( keywords ), "demo %s",
-					 Info_ValueForKey( infostring, "sv_keywords" ) );
-		Info_SetValueForKey( infostring, "sv_keywords", keywords );
-	}
-
-	status[0] = 0;
-	statusLength = 0;
-
-	for ( i = 0 ; i < sv_maxclients->integer ; i++ ) {
-		cl = &svs.clients[i];
-		if ( cl->state < CS_CONNECTED ) {
-			continue;
-		}
-		SV_GameClientNum( i );
-		Com_sprintf( player, sizeof( player ), "%i %i \"%s\"\n",
-					 SV_GetClientScore( cl ), cl->ping, cl->name );
-		playerLength = (int)strlen( player );
-		if ( (unsigned int)( statusLength + playerLength ) >= sizeof( status ) ) {
-			break;
-		}
-		strcpy( status + statusLength, player );
-		statusLength += playerLength;
-	}
-
-	password = Cvar_VariableString( "g_password" );
-	if ( password && password[0] ) {
-		Info_SetValueForKey( infostring, "pswrd", "1" );
-	} else {
-		Info_SetValueForKey( infostring, "pswrd", "0" );
-	}
-
-	NET_OutOfBandPrint( NS_SERVER, from, "statusResponse\n%s\n%s",
-						infostring, status );
-}
-
-void SVC_GameCompleteStatus( netadr_t from ) {
-	char player[1024];
-	char status[MAX_MSGLEN];
-	int i;
-	client_t    *cl;
-	int statusLength;
-	int playerLength;
-	char infostring[MAX_INFO_STRING];
-	char keywords[MAX_INFO_STRING];
-
-	strcpy( infostring, Cvar_InfoString( CVAR_SERVERINFO ) );
-
-	Info_SetValueForKey( infostring, "challenge", Cmd_Argv( 1 ) );
-
-	if ( Cvar_VariableValue( "fs_restrict" ) ) {
-		Com_sprintf( keywords, sizeof( keywords ), "demo %s",
-					 Info_ValueForKey( infostring, "sv_keywords" ) );
-		Info_SetValueForKey( infostring, "sv_keywords", keywords );
-	}
-
-	status[0] = 0;
-	statusLength = 0;
-
-	for ( i = 0 ; i < sv_maxclients->integer ; i++ ) {
-		cl = &svs.clients[i];
-		if ( cl->state < CS_CONNECTED ) {
-			continue;
-		}
-		SV_GameClientNum( i );
-		Com_sprintf( player, sizeof( player ), "%i %i \"%s\"\n",
-					 SV_GetClientScore( cl ), cl->ping, cl->name );
-		playerLength = (int)strlen( player );
-		if ( (unsigned int)( statusLength + playerLength ) >= sizeof( status ) ) {
-			break;
-		}
-		strcpy( status + statusLength, player );
-		statusLength += playerLength;
-	}
-
-	NET_OutOfBandPrint( NS_SERVER, from, "gameCompleteStatus\n%s\n%s",
-						infostring, status );
-}
-
-void SVC_Info( netadr_t from ) {
-	int i;
-	int count;
-	char infostring[MAX_INFO_STRING];
-	const char  *gamedir;
-	const char  *password;
-
-	count = 0;
-	for ( i = sv_privateClients->integer ; i < sv_maxclients->integer ; i++ ) {
-		if ( svs.clients[i].state >= CS_CONNECTED ) {
-			count++;
-		}
-	}
-
-	infostring[0] = 0;
-
-	Info_SetValueForKey( infostring, "challenge", Cmd_Argv( 1 ) );
-
-	Info_SetValueForKey( infostring, "protocol", va( "%i", PROTOCOL_VERSION ) );
-	Info_SetValueForKey( infostring, "hostname", sv_hostname->string );
-	Info_SetValueForKey( infostring, "mapname", sv_mapname->string );
-	Info_SetValueForKey( infostring, "clients", va( "%i", count ) );
-	Info_SetValueForKey( infostring, "sv_maxclients",
-						 va( "%i", sv_maxclients->integer
-									- sv_privateClients->integer ) );
-	Info_SetValueForKey( infostring, "gametype", sv_gametype->string );
-	Info_SetValueForKey( infostring, "pure", va( "%i", sv_pure->integer ) );
-
-	if ( sv_minPing->integer ) {
-		Info_SetValueForKey( infostring, "minPing", va( "%i", sv_minPing->integer ) );
-	}
-	if ( sv_maxPing->integer ) {
-		Info_SetValueForKey( infostring, "maxPing", va( "%i", sv_maxPing->integer ) );
-	}
-
-	gamedir = Cvar_VariableString( "fs_game" );
-	if ( *gamedir ) {
-		Info_SetValueForKey( infostring, "game", gamedir );
-	}
-
-	Info_SetValueForKey( infostring, "sv_allowAnonymous",
-						 va( "%i", sv_allowAnonymous->integer ) );
-
-	password = Cvar_VariableString( "g_password" );
-	if ( password && password[0] ) {
-		Info_SetValueForKey( infostring, "pswrd", "1" );
-	} else {
-		Info_SetValueForKey( infostring, "pswrd", "0" );
-	}
-
-	NET_OutOfBandPrint( NS_SERVER, from, "infoResponse\n%s", infostring );
-}
-
-void SVC_RemoteCommand( netadr_t from, msg_t *msg ) {
-	qboolean valid;
-	int i;
-	int len;
-	int time;
-	char remaining[1024];
-	char sv_outputbuf[SV_OUTPUTBUF_LENGTH];
-
-	(void)msg;
-
-	time = Com_Milliseconds();
-	if ( sv_rconLastTime && time - sv_rconLastTime < SV_RCON_THROTTLE_MS ) {
-		return;
-	}
-	sv_rconLastTime = time;
-
-	if ( !strlen( sv_rconPassword->string )
-		 || strcmp( Cmd_Argv( 1 ), sv_rconPassword->string ) ) {
-		valid = qfalse;
-		Com_Printf( "Bad rcon from %s:\n%s\n", NET_AdrToString( from ),
-					Cmd_Argv( 2 ) );
-	} else {
-		valid = qtrue;
-		Com_Printf( "Rcon from %s:\n%s\n", NET_AdrToString( from ),
-					Cmd_Argv( 2 ) );
-	}
-
-	svs.redirectAddress = from;
-	Com_BeginRedirect( sv_outputbuf, SV_OUTPUTBUF_LENGTH, SV_FlushRedirect );
-
-	if ( !strlen( sv_rconPassword->string ) ) {
-		Com_Printf( "No rconpassword set on the server.\n" );
-	} else if ( !valid ) {
-		Com_Printf( "Bad rconpassword.\n" );
-	} else {
-		int maxlen = sizeof( remaining );
-
-		len = 0;
-		for ( i = 2 ; i < Cmd_Argc() ; i++ ) {
-			len = Com_AddToString( Cmd_Argv( i ), remaining, len, maxlen, 1 );
-			len = Com_AddToString( " ", remaining, len, maxlen, 0 );
-		}
-		if ( len < maxlen ) {
-			remaining[len] = 0;
-			Cmd_ExecuteString( remaining );
-		}
-	}
-
-	Com_EndRedirect();
-}
-
-unsigned short  Scr_AllocArray( void );
-void            RemoveRefToObject( unsigned short id );
-
-void SV_FreeClientScriptId( client_t *client ) {
-	Scr_FreeValue( client->scriptId );
-	client->scriptId = 0;
-}
-
 netadr_t sv_masterAdr[MAX_MASTER_SERVERS];
 static netadr_t sv_masterGcsAdr[MAX_MASTER_SERVERS];
 
@@ -294,11 +81,7 @@ static qboolean SV_IsFirstTokenEqual( const char *a, const char *b ) {
 		b++;
 	}
 
-	if ( *a && *a != ' ' ) {
-		return qfalse;
-	}
-
-	return ( !*b || *b == ' ' ) ? qtrue : qfalse;
+	return ( !*a || *a == ' ' ) && ( !*b || *b == ' ' );
 }
 
 int SV_CanReplaceServerCommand( client_t *client, const char *cmd ) {
@@ -530,8 +313,213 @@ void SV_MasterShutdown( void ) {
 	SV_MasterHeartbeat( "flatline" );
 }
 
+int SV_GetClientScore( client_t *client ) {
+	if ( vm ) {
+		return VM_Call( vm, GAME_GET_CLIENT_SCORE, (int)( client - svs.clients ) );
+	}
+	return 0;
+}
+
+void SVC_Status( netadr_t from ) {
+	char player[1024];
+	char status[MAX_MSGLEN];
+	int i;
+	client_t    *cl;
+	int statusLength;
+	int playerLength;
+	char infostring[MAX_INFO_STRING];
+	char keywords[MAX_INFO_STRING];
+	const char  *password;
+
+	strcpy( infostring, Cvar_InfoString( CVAR_SERVERINFO ) );
+
+	Info_SetValueForKey( infostring, "challenge", Cmd_Argv( 1 ) );
+
+	if ( Cvar_VariableValue( "fs_restrict" ) ) {
+		Com_sprintf( keywords, sizeof( keywords ), "demo %s",
+					 Info_ValueForKey( infostring, "sv_keywords" ) );
+		Info_SetValueForKey( infostring, "sv_keywords", keywords );
+	}
+
+	status[0] = 0;
+	statusLength = 0;
+
+	for ( i = 0 ; i < sv_maxclients->integer ; i++ ) {
+		cl = &svs.clients[i];
+		if ( cl->state < CS_CONNECTED ) {
+			continue;
+		}
+		SV_GameClientNum( i );
+		Com_sprintf( player, sizeof( player ), "%i %i \"%s\"\n",
+					 SV_GetClientScore( cl ), cl->ping, cl->name );
+		playerLength = (int)strlen( player );
+		if ( (unsigned int)( statusLength + playerLength ) >= sizeof( status ) ) {
+			break;
+		}
+		strcpy( status + statusLength, player );
+		statusLength += playerLength;
+	}
+
+	password = Cvar_VariableString( "g_password" );
+	if ( password && password[0] ) {
+		Info_SetValueForKey( infostring, "pswrd", "1" );
+	} else {
+		Info_SetValueForKey( infostring, "pswrd", "0" );
+	}
+
+	NET_OutOfBandPrint( NS_SERVER, from, "statusResponse\n%s\n%s",
+						infostring, status );
+}
+
+void SVC_GameCompleteStatus( netadr_t from ) {
+	char player[1024];
+	char status[MAX_MSGLEN];
+	int i;
+	client_t    *cl;
+	int statusLength;
+	int playerLength;
+	char infostring[MAX_INFO_STRING];
+	char keywords[MAX_INFO_STRING];
+
+	strcpy( infostring, Cvar_InfoString( CVAR_SERVERINFO ) );
+
+	Info_SetValueForKey( infostring, "challenge", Cmd_Argv( 1 ) );
+
+	if ( Cvar_VariableValue( "fs_restrict" ) ) {
+		Com_sprintf( keywords, sizeof( keywords ), "demo %s",
+					 Info_ValueForKey( infostring, "sv_keywords" ) );
+		Info_SetValueForKey( infostring, "sv_keywords", keywords );
+	}
+
+	status[0] = 0;
+	statusLength = 0;
+
+	for ( i = 0 ; i < sv_maxclients->integer ; i++ ) {
+		cl = &svs.clients[i];
+		if ( cl->state < CS_CONNECTED ) {
+			continue;
+		}
+		SV_GameClientNum( i );
+		Com_sprintf( player, sizeof( player ), "%i %i \"%s\"\n",
+					 SV_GetClientScore( cl ), cl->ping, cl->name );
+		playerLength = (int)strlen( player );
+		if ( (unsigned int)( statusLength + playerLength ) >= sizeof( status ) ) {
+			break;
+		}
+		strcpy( status + statusLength, player );
+		statusLength += playerLength;
+	}
+
+	NET_OutOfBandPrint( NS_SERVER, from, "gameCompleteStatus\n%s\n%s",
+						infostring, status );
+}
+
+void SVC_Info( netadr_t from ) {
+	int i;
+	int count;
+	char infostring[MAX_INFO_STRING];
+	const char  *gamedir;
+	const char  *password;
+
+	count = 0;
+	for ( i = sv_privateClients->integer ; i < sv_maxclients->integer ; i++ ) {
+		if ( svs.clients[i].state >= CS_CONNECTED ) {
+			count++;
+		}
+	}
+
+	infostring[0] = 0;
+
+	Info_SetValueForKey( infostring, "challenge", Cmd_Argv( 1 ) );
+
+	Info_SetValueForKey( infostring, "protocol", va( "%i", PROTOCOL_VERSION ) );
+	Info_SetValueForKey( infostring, "hostname", sv_hostname->string );
+	Info_SetValueForKey( infostring, "mapname", sv_mapname->string );
+	Info_SetValueForKey( infostring, "clients", va( "%i", count ) );
+	Info_SetValueForKey( infostring, "sv_maxclients",
+						 va( "%i", sv_maxclients->integer
+									- sv_privateClients->integer ) );
+	Info_SetValueForKey( infostring, "gametype", sv_gametype->string );
+	Info_SetValueForKey( infostring, "pure", va( "%i", sv_pure->integer ) );
+
+	if ( sv_minPing->integer ) {
+		Info_SetValueForKey( infostring, "minPing", va( "%i", sv_minPing->integer ) );
+	}
+	if ( sv_maxPing->integer ) {
+		Info_SetValueForKey( infostring, "maxPing", va( "%i", sv_maxPing->integer ) );
+	}
+
+	gamedir = Cvar_VariableString( "fs_game" );
+	if ( *gamedir ) {
+		Info_SetValueForKey( infostring, "game", gamedir );
+	}
+
+	Info_SetValueForKey( infostring, "sv_allowAnonymous",
+						 va( "%i", sv_allowAnonymous->integer ) );
+
+	password = Cvar_VariableString( "g_password" );
+	if ( password && password[0] ) {
+		Info_SetValueForKey( infostring, "pswrd", "1" );
+	} else {
+		Info_SetValueForKey( infostring, "pswrd", "0" );
+	}
+
+	NET_OutOfBandPrint( NS_SERVER, from, "infoResponse\n%s", infostring );
+}
+
 void SV_FlushRedirect( char *outputbuf ) {
 	NET_OutOfBandPrint( NS_SERVER, svs.redirectAddress, "print\n%s", outputbuf );
+}
+
+void SVC_RemoteCommand( netadr_t from, msg_t *msg ) {
+	qboolean valid;
+	int i;
+	int len;
+	int time;
+	char remaining[1024];
+	char sv_outputbuf[SV_OUTPUTBUF_LENGTH];
+
+	(void)msg;
+
+	time = Com_Milliseconds();
+	if ( sv_rconLastTime && time - sv_rconLastTime < SV_RCON_THROTTLE_MS ) {
+		return;
+	}
+	sv_rconLastTime = time;
+
+	if ( !strlen( sv_rconPassword->string )
+		 || strcmp( Cmd_Argv( 1 ), sv_rconPassword->string ) ) {
+		valid = qfalse;
+		Com_Printf( "Bad rcon from %s:\n%s\n", NET_AdrToString( from ),
+					Cmd_Argv( 2 ) );
+	} else {
+		valid = qtrue;
+		Com_Printf( "Rcon from %s:\n%s\n", NET_AdrToString( from ),
+					Cmd_Argv( 2 ) );
+	}
+
+	svs.redirectAddress = from;
+	Com_BeginRedirect( sv_outputbuf, SV_OUTPUTBUF_LENGTH, SV_FlushRedirect );
+
+	if ( !strlen( sv_rconPassword->string ) ) {
+		Com_Printf( "No rconpassword set on the server.\n" );
+	} else if ( !valid ) {
+		Com_Printf( "Bad rconpassword.\n" );
+	} else {
+		int maxlen = sizeof( remaining );
+
+		len = 0;
+		for ( i = 2 ; i < Cmd_Argc() ; i++ ) {
+			len = Com_AddToString( Cmd_Argv( i ), remaining, len, maxlen, 1 );
+			len = Com_AddToString( " ", remaining, len, maxlen, 0 );
+		}
+		if ( len < maxlen ) {
+			remaining[len] = 0;
+			Cmd_ExecuteString( remaining );
+		}
+	}
+
+	Com_EndRedirect();
 }
 
 void SV_ConnectionlessPacket( netadr_t from, msg_t *msg ) {
@@ -680,6 +668,14 @@ void SV_CalcPings( void ) {
 		ps = SV_GameClientNum( i );
 		ps->ping = cl->ping;
 	}
+}
+
+unsigned short  Scr_AllocArray( void );
+void            RemoveRefToObject( unsigned short id );
+
+void SV_FreeClientScriptId( client_t *client ) {
+	Scr_FreeValue( client->scriptId );
+	client->scriptId = 0;
 }
 
 void SV_CheckTimeouts( void ) {

@@ -621,13 +621,13 @@ void SV_FinalMessage( const char *message );
 void SV_FreeClients( void );
 void SV_Shutdown( const char *finalmsg );
 
-char *SV_ExpandNewlines( const char *string );
 int SV_CanReplaceServerCommand( client_t *client, const char *cmd );
 void SV_AddServerCommand( client_t *client, int isReliable, const char *cmd );
 void QDECL SV_SendServerCommand( client_t *client, int isReliable, const char *fmt, ... );
 void SV_MasterHeartbeat( const char *hbname );
 void SV_MasterGameCompleteStatus( void );
 void SV_MasterShutdown( void );
+char *SV_ExpandNewlines( const char *string );
 int SV_GetClientScore( client_t *client );
 void SV_FlushRedirect( char *outputbuf );
 void SV_ConnectionlessPacket( netadr_t from, msg_t *msg );
