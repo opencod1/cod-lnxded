@@ -502,6 +502,14 @@ char *Sys_GetClipboardData( void ) {
 	return NULL;
 }
 
+void *Sys_GetBotLibAPI( void *parms ) {
+	return NULL;
+}
+
+void *Sys_GetBotAIAPI( void *parms ) {
+	return NULL;
+}
+
 void *Sys_LoadDll( const char *name, char *fqpath,
                    int ( **entryPoint )( int, ... ),
                    int ( *systemcalls )( int, ... ) ) {
