@@ -107,13 +107,17 @@ def text_same(obj, at, retail):
 # gcc-2.95.2's libgcc members retail links after the unix layer, built as gcc's Makefile builds libgcc.a
 # (LIBGCC2_CFLAGS, -fPIC; only the LIB2FUNCS_EH ones get -fexceptions), and where retail has their .text:
 # _eh's starts with the PIC thunk ahead of object 80's first frame; frame.o has no frames (no -fexceptions).
-# The C++ support members (exception, new*, tinfo*) are retail's objects 81-84; our cc1plus can't yet
-# compile them (destructors fail to parse).
 RUNTIME = [("libgcc2.c", ["-DL_eh", "-fexceptions"], "_eh.o", 0x80c8890),
            ("frame.c", [], "frame.o", 0x80c9c10)]
+# The C++ support members (cp/Make-lang.in's CXX_LIB2FUNCS) are retail's objects 81-84. g++ puts their
+# inline members in .gnu.linkonce.t sections, which ld places at the end of .text, so they're compared
+# function by function against the object's frames.
+CXX_RUNTIME = [("cp/exception.cc", ["-fexceptions"], "exception.o", 81), ("cp/new2.cc", ["-DL_op_delete"], "opdel.o", 82),
+               ("cp/tinfo.cc", [], "tinfo.o", 83), ("cp/tinfo2.cc", [], "tinfo2.o", 84)]
 
 
 def compare_runtime(retail):
+    """[(label, the same, size)]: bytes for the C members, functions for the C++ ones."""
     import link as K
     os.makedirs(K.OUT, exist_ok=True)
     flags = ["-O2", "-DIN_GCC", "-fPIC", "-DIN_LIBGCC2", "-D__GCC_FLOAT_NOT_NEEDED"] + K.GCCINC
@@ -121,6 +125,17 @@ def compare_runtime(retail):
     for src, extra, obj, at in RUNTIME:
         o = K.gcc(os.path.join(K.GSRC, src), obj, flags + extra)
         out.append(("libgcc " + obj,) + text_same(o, at, retail))
+    for src, extra, obj, g in CXX_RUNTIME:
+        o = K.gcc(os.path.join(K.GSRC, src), obj, flags + ["-I" + os.path.join(K.GSRC, "cp", "inc")] + extra)
+        left = list(retail.groups[g])
+        hit = 0
+        for n, b, m in object_functions(o):
+            for k, (pc, size) in enumerate(left):
+                if size == len(b) and same(b, m, retail.code(pc, size)):
+                    hit += 1
+                    del left[k]
+                    break
+        out.append(("libgcc %s (functions)" % obj, hit, len(retail.groups[g])))
     return out
 
 
@@ -615,7 +630,8 @@ def main():
                 show_diff(n, b, retail, pc, sizes[pc], a.bytes)
     if not a.files:
         for rel, n, size in compare_assembly(retail) + compare_runtime(retail):
-            print("%-30s %d of %d bytes the same" % (rel, n, size))
+            unit = "functions" if rel.endswith("(functions)") else "bytes"
+            print("%-30s %d of %d %s the same" % (rel.replace(" (functions)", ""), n, size, unit))
     print("\n%d functions compiled, %d match (%d bytes); retail has %d functions, %d bytes of them, %d files failed"
           % (tot, hit, nbytes, len(sizes), sum(sizes.values()), len(failed)))
     if failed:

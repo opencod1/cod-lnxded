@@ -262,9 +262,26 @@ def build_gcc(libiberty):
     cpb = os.path.join(GBLD, "cp")
     cps = os.path.join(GSRC, "cp")
     cxx = make_var(os.path.join(cpb, "Makefile"), "CXX_OBJS")
+    # -fno-optimize-sibling-calls: clang's tail call from decl.c's K&R bad_specifiers into the
+    # variadic cp_error_at breaks grokdeclarator, and every destructor then fails to parse
+    # ("`' as declarator"). Turning it off for that one function is enough; it's off for the
+    # whole front end, which needs none of it.
     cpflags = ["-DIN_GCC", "-DCROSS_COMPILE", "-DHAVE_CONFIG_H", "-I.", "-I..", "-I" + cps,
-               "-I" + GSRC, "-I" + os.path.join(GSRC, "config"), "-I" + os.path.join(SRC, "include")]
-    compile_many([(os.path.join(cps, o[:-2] + ".c"), o, cpflags) for o in cxx + ["g++spec.o"]], cpb)
+               "-I" + GSRC, "-I" + os.path.join(GSRC, "config"), "-I" + os.path.join(SRC, "include"),
+               "-fno-optimize-sibling-calls"]
+    # build_x_typeid reads `nonnull` uninitialised when fixed_type_or_null doesn't set it (typeid of
+    # *this). The original host compiler's stack gave 0, so typeid( *this ) tests this for null:
+    # retail's exception::what does. clang may assume anything, and drops the test. A copy of rtti.c
+    # with it initialised to 0 does what the original did.
+    t = open(os.path.join(cps, "rtti.c"), encoding="latin1").read()
+    old = "  tree cond = NULL_TREE;\n  tree type;\n  int nonnull;\n"
+    assert t.count(old) == 1
+    patched = os.path.join(cpb, "rtti.c")
+    t = t.replace(old, "  tree cond = NULL_TREE;\n  tree type;\n  int nonnull = 0;\n")
+    if not os.path.exists(patched) or open(patched, encoding="latin1").read() != t:
+        open(patched, "w", encoding="latin1", newline="\n").write(t)
+    compile_many([(patched if o == "rtti.o" else os.path.join(cps, o[:-2] + ".c"), o, cpflags)
+                  for o in cxx + ["g++spec.o"]], cpb)
     link("cc1plus.exe", [os.path.join(GBLD, o) for o in objs + ["c-common.o", "c-pragma.o"]]
          + [os.path.join(cpb, o) for o in cxx], GBLD, libs)
     link("g++.exe", ["gcc.o", os.path.join("cp", "g++spec.o"), "intl.o", "prefix.o", "version.o"],
