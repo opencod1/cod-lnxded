@@ -411,6 +411,7 @@ static int __cdecl DObjFindPartIndex( DObj *dobj, unsigned short nameHandle )
 extern void *__cdecl _alloca(unsigned int);
 void __cdecl DObjMeldModel_m( DObj *dobj )
 {
+    int                  childIndex;
     int                  partBase;
     XModel              *model;
     int                  localPart;
@@ -419,7 +420,6 @@ void __cdecl DObjMeldModel_m( DObj *dobj )
     unsigned char       *remap;
     unsigned int         remapOffset;
     unsigned char        remappedRootPart;
-    int                  childIndex;
     XModelPartNameTable *names;
 
     remap = (unsigned char*)_alloca(2*dobj->partCount+DOBJ_TRACE_REMAP_PREFIX+1);

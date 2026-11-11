@@ -812,14 +812,16 @@ void __cdecl XAnimReseedTiming_m( int nodeIndex, int forceClear )
 void __cdecl cand_XAnimSeedParentChain( int node, float blendTime )
 {
   XAnimTree *tree;
+  int cur;
 
-  while ( node )
+  cur = node;
+  while ( cur )
   {
     tree = (XAnimTree *)xanim_currentTree;
-    node = tree->sourceTree->entries[node].parentIndex;
-    if ( tree->poolNodeHandles[node] )   /* already seeded -- stop climbing */
+    cur = tree->sourceTree->entries[cur].parentIndex;
+    if ( tree->poolNodeHandles[cur] )   /* already seeded -- stop climbing */
       return;
-    XAnimSetAnimInternal_m( node, 0.0f, blendTime, 1.0f, 1, 0, 0 );
+    XAnimSetAnimInternal_m( cur, 0.0f, blendTime, 1.0f, 1, 0, 0 );
   }
 }
 

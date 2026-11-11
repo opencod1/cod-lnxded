@@ -1162,7 +1162,7 @@ void Scr_AddClassField( unsigned short classId, const char *name, unsigned short
 
 	canonical = SL_FindCanonicalString( name );
 	if ( canonical ) {
-		childId = GetVariable( classId, GetInternalVariableIndex( canonical ) );
+		childId = GetArrayVariable( classId, canonical );
 		node = &scrVarNodes[childId];
 		node->status = ( node->status & ~VAR_STATUS_TYPE_MASK ) | VAR_INTEGER;
 		VAR_KVOFFSET( node ) = offset;

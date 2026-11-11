@@ -271,9 +271,8 @@ unsigned short __cdecl XAnimSetModel(int a1, int a2, int a3)
     for ( i = 0; i < 4; ++i ) {
         remap->partBits[i] = 0;
     }
-    i = animPartCount;
-    while ( --i >= 0 ) {
-        remap->partIndex[i] = XANIM_REMAP_SENTINEL;
+    for ( animPart = animPartCount - 1; animPart >= 0; --animPart ) {
+        remap->partIndex[animPart] = XANIM_REMAP_SENTINEL;
     }
 
     sourcePart = 0;

@@ -765,6 +765,7 @@ script/scr_variable.cpp:RemoveRefToVector
 script/scr_variable.cpp:RemoveVariable
 script/scr_variable.cpp:SafeRemoveVariable
 script/scr_variable.cpp:SafeWriteString
+script/scr_variable.cpp:Scr_AddClassField
 script/scr_variable.cpp:Scr_AddFields
 script/scr_variable.cpp:Scr_AllocArray
 script/scr_variable.cpp:Scr_AllocGameVariable
@@ -1015,6 +1016,8 @@ server_mp/sv_main_mp.c:SVC_RemoteCommand
 server_mp/sv_main_mp.c:SVC_Status
 server_mp/sv_main_mp.c:SV_AddServerCommand
 server_mp/sv_main_mp.c:SV_BotUserMove
+server_mp/sv_main_mp.c:SV_CalcPings
+server_mp/sv_main_mp.c:SV_CanReplaceServerCommand
 server_mp/sv_main_mp.c:SV_CheckPaused
 server_mp/sv_main_mp.c:SV_CheckTimeouts
 server_mp/sv_main_mp.c:SV_ConnectionlessPacket
@@ -1507,6 +1510,7 @@ xanim/dobj.cpp:DObjHasContents
 xanim/dobj.cpp:DObjHasDefaultModel
 xanim/dobj.cpp:DObjMarkControlRotTransIndex
 xanim/dobj.cpp:DObjMarkRotTransIndex
+xanim/dobj.cpp:DObjMeldModel_m
 xanim/dobj.cpp:DObjNumBones
 xanim/dobj.cpp:DObjRefreshEvalStorageKey
 xanim/dobj.cpp:DObjSkelAreBonesUpToDate
@@ -1564,6 +1568,7 @@ xanim/xanim.cpp:XAnimProcessServerNotify_r
 xanim/xanim.cpp:XAnimPushTimingToSubtree_m
 xanim/xanim.cpp:XAnimReseedTiming_m
 xanim/xanim.cpp:XAnimRuntimeTreeSourceTree
+xanim/xanim.cpp:XAnimSetAnimInternalLimited_m
 xanim/xanim.cpp:XAnimSetAnimInternal_m
 xanim/xanim.cpp:XAnimSetAnimKnobAll_m
 xanim/xanim.cpp:XAnimSetAnimKnobInternal_m
@@ -1572,6 +1577,7 @@ xanim/xanim.cpp:XAnimSetAnimLimited_m
 xanim/xanim.cpp:XAnimSetAnimRate_m
 xanim/xanim.cpp:XAnimSetGoalWeight_m
 xanim/xanim.cpp:XAnimSetLeafNode
+xanim/xanim.cpp:XAnimSetModel
 xanim/xanim.cpp:XAnimSetParentNode
 xanim/xanim.cpp:XAnimSetTime_m
 xanim/xanim.cpp:XAnimSetUser
