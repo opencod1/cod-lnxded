@@ -535,6 +535,7 @@ qcommon/vm.c:VM_DllSyscall
 qcommon/vm.c:VM_Free
 qcommon/vm.c:VM_Init
 qcommon/vm.c:VM_Restart
+script/scr_animtree.cpp:AnimTreeParseInternal
 script/scr_animtree.cpp:Hunk_AllocXAnimPrecache
 script/scr_animtree.cpp:Scr_CheckAnimsDefined
 script/scr_animtree.cpp:Scr_EmitAnimation

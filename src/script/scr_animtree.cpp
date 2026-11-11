@@ -126,16 +126,16 @@ int AnimTreeCompileError__FPc( const char *message ) {
 static unsigned int GetAnimTreeParseProperties( void )
 {
 	unsigned int flags = 0;
+	const char *token;
+	int i;
 
 	for ( ;; ) {
-		const char     *token = Com_ParseOnLine( &scrAnimPub_parseState );
-		unsigned int    i;
-
+		token = Com_ParseOnLine( &scrAnimPub_parseState );
 		if ( !token[0] ) {
-			return flags;
+			break;
 		}
 
-		for ( i = 0; i < 3; i++ ) {
+		for ( i = 0; i < sizeof( scrAnimPub_propertyNames ) / sizeof( scrAnimPub_propertyNames[0] ); i++ ) {
 			if ( !_stricmp( token, scrAnimPub_propertyNames[i] ) ) {
 				break;
 			}
@@ -148,6 +148,7 @@ static unsigned int GetAnimTreeParseProperties( void )
 		default: AnimTreeCompileError( "unknown anim property" ); break;
 		}
 	}
+	return flags;
 }
 
 #ifndef __cplusplus
@@ -201,7 +202,7 @@ static const unsigned int animTreeHighByteAlnum[4] = {
 	0xFEF6BFFF, 0x6BFFBDBF, 0xDDFF9FFF, 0x0FDE77F9
 };
 
-unsigned char AnimTreeParseInternal( unsigned short parentHandle,
+bool AnimTreeParseInternal( unsigned short parentHandle,
 									 unsigned short treeHandle,
 									 bool addEmptyVoid,
 									 bool addLoopingVoid,
@@ -211,7 +212,7 @@ unsigned char AnimTreeParseInternal( unsigned short parentHandle,
 	unsigned short animName;
 	unsigned int properties;
 	unsigned char missingFromTree;
-	unsigned char hitEndOfFile;
+	bool hitEndOfFile;
 	const char *token;
 	VariableValue value;
 
@@ -225,7 +226,7 @@ unsigned char AnimTreeParseInternal( unsigned short parentHandle,
 		token = Com_Parse( &scrAnimPub_parseState );
 		if ( scrAnimPub_parseState == NULL ) {
 			hitEndOfFile = qtrue;
-			break;
+			goto done;
 		}
 
 		if ( Scr_IsIdentifier( token ) ) {
@@ -269,8 +270,7 @@ unsigned char AnimTreeParseInternal( unsigned short parentHandle,
 			if ( token[1] ) {
 				AnimTreeCompileError( "bad token" );
 			}
-			token = Com_ParseOnLine( &scrAnimPub_parseState );
-			if ( token[0] ) {
+			if ( Com_ParseOnLine( &scrAnimPub_parseState )[0] ) {
 				AnimTreeCompileError( "token not allowed after '{'" );
 			}
 			if ( !animNode ) {
@@ -302,8 +302,7 @@ unsigned char AnimTreeParseInternal( unsigned short parentHandle,
 			if ( token[1] ) {
 				AnimTreeCompileError( "bad token" );
 			}
-			token = Com_ParseOnLine( &scrAnimPub_parseState );
-			if ( token[0] ) {
+			if ( Com_ParseOnLine( &scrAnimPub_parseState )[0] ) {
 				AnimTreeCompileError( "token not allowed after '}'" );
 			}
 			hitEndOfFile = qfalse;
@@ -313,15 +312,15 @@ unsigned char AnimTreeParseInternal( unsigned short parentHandle,
 		AnimTreeCompileError( "bad token" );
 	}
 
+done:
 	if ( missingFromTree ) {
 		RemoveVariable( parentHandle, animName );
 	}
 
 	if ( addEmptyVoid && GetArraySize( parentHandle ) == 0 ) {
-		const char     *voidName = addLoopingVoid ? "void_loop" : "void";
 		unsigned short  handle;
 
-		handle = SL_GetString_( voidName, 0, SCR_ANIMTREE_NAME_TYPE );
+		handle = SL_GetString_( addLoopingVoid ? "void_loop" : "void", 0, SCR_ANIMTREE_NAME_TYPE );
 		GetVariable( parentHandle, handle );
 		SL_RemoveRefToString( handle );
 	}
