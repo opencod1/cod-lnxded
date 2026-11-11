@@ -593,13 +593,13 @@ void SV_Trace( trace_t *results, const vec3_t start, const vec3_t mins,
 		pclip.passEntityNum = passEntityNum;
 		pclip.useDObj = useDObj;
 		pclip.dobjTracePartState = dobjTracePartState;
-		if ( passEntityNum == ENTITYNUM_NONE ) {
-			pclip.passOwnerNum = -1;
-		} else {
+		if ( passEntityNum != ENTITYNUM_NONE ) {
 			pclip.passOwnerNum = SV_GentityNum( passEntityNum )->r.ownerNum;
 			if ( pclip.passOwnerNum == ENTITYNUM_NONE ) {
 				pclip.passOwnerNum = -1;
 			}
+		} else {
+			pclip.passOwnerNum = -1;
 		}
 
 		CM_PointTraceToEntities( &pclip );
@@ -613,13 +613,13 @@ void SV_Trace( trace_t *results, const vec3_t start, const vec3_t mins,
 		clip.contentmask = contentmask;
 		clip.passEntityNum = passEntityNum;
 		clip.capsule = capsule;
-		if ( passEntityNum == ENTITYNUM_NONE ) {
-			clip.passOwnerNum = -1;
-		} else {
+		if ( passEntityNum != ENTITYNUM_NONE ) {
 			clip.passOwnerNum = SV_GentityNum( passEntityNum )->r.ownerNum;
 			if ( clip.passOwnerNum == ENTITYNUM_NONE ) {
 				clip.passOwnerNum = -1;
 			}
+		} else {
+			clip.passOwnerNum = -1;
 		}
 
 		VectorSubtract( maxs, mins, clip.expandedHalfSize );
@@ -630,7 +630,7 @@ void SV_Trace( trace_t *results, const vec3_t start, const vec3_t mins,
 		clip.expandedHalfSize[1] += 1.0f;
 		clip.expandedHalfSize[2] += 1.0f;
 
-		VectorAdd( mins, maxs, v );
+		VectorAdd( maxs, mins, v );
 		VectorScale( v, 0.5f, v );
 		VectorAdd( start, v, clip.start );
 		VectorAdd( end, v, clip.end );

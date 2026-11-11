@@ -1068,6 +1068,7 @@ server_mp/sv_world_mp.c:SV_PointSightTraceToEntity
 server_mp/sv_world_mp.c:SV_PointTraceToEntity
 server_mp/sv_world_mp.c:SV_SightTrace
 server_mp/sv_world_mp.c:SV_SightTraceToEntity
+server_mp/sv_world_mp.c:SV_Trace
 server_mp/sv_world_mp.c:SV_UnlinkEntity
 universal/com_files.c:FS_AddNonPackFileDirectory
 universal/com_files.c:FS_BuildOSPath
