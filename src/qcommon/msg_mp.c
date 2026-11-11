@@ -2,7 +2,7 @@
 #include "qcommon.h"
 
 huffman_t msgHuff;
-qboolean msgInit;
+qboolean msgInit = qfalse;
 
 static char msg_stringBuf[MAX_STRING_CHARS];
 static char msg_bigStringBuf[BIG_INFO_STRING];
@@ -94,7 +94,7 @@ const netField_t stateFields[MSG_ENTITY_FIELDS] = {
 	{ "dmgFlags",          220, 32 }
 };
 
-const netField_t archivedEntityFields[MSG_ENTITY_BASE_FIELDS] = {
+const netField_t archivedEntityFields[] = {
 	{ "absmin[1]",         252,  0 },
 	{ "absmax[1]",         264,  0 },
 	{ "absmin[0]",         248,  0 },
@@ -164,7 +164,7 @@ const netField_t archivedEntityFields[MSG_ENTITY_BASE_FIELDS] = {
 	{ "dmgFlags",          220, 32 }
 };
 
-const netField_t clientStateFields[MSG_CLIENT_FIELDS] = {
+const netField_t clientStateFields[] = {
 	{ "team",                 4,  2 },
 	{ "name[0]",             60, 32 },
 	{ "name[4]",             64, 32 },
@@ -189,7 +189,7 @@ const netField_t clientStateFields[MSG_CLIENT_FIELDS] = {
 	{ "name[28]",            88, 32 }
 };
 
-const netField_t msg_playerStateFields[MSG_PLAYERSTATE_FIELDS] = {
+const netField_t msg_playerStateFields[] = {
 	{ "commandTime",             0, 32 },
 	{ "origin[1]",              24,  0 },
 	{ "origin[0]",              20,  0 },
@@ -295,7 +295,7 @@ const netField_t msg_playerStateFields[MSG_PLAYERSTATE_FIELDS] = {
 	{ "gunfx",                 896,  8 }
 };
 
-static netField_t msg_objectiveFields[MSG_OBJECTIVE_FIELDS] = {
+static netField_t msg_objectiveFields[] = {
 	{ "origin[0]",  4,  0 },
 	{ "origin[1]",  8,  0 },
 	{ "origin[2]", 12,  0 },
@@ -304,7 +304,7 @@ static netField_t msg_objectiveFields[MSG_OBJECTIVE_FIELDS] = {
 	{ "teamNum",   20,  4 }
 };
 
-static netField_t msg_hudElemFields[MSG_HUDELEM_FIELDS] = {
+static netField_t msg_hudElemFields[] = {
 	{ "color.rgba",      28, 32 },
 	{ "type",             0,  4 },
 	{ "fontScale",       12,  0 },

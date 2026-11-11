@@ -245,20 +245,6 @@ void Com_SetErrorMessage( const char *errorMessage ) {
 
 	(void)localized;
 	Cvar_Set( "com_errorMessage", errorMessage );
-	return;
-
-	if ( !errorMessage || !errorMessage[0] ) {
-		Cvar_Set( "com_errorMessage", "" );
-		return;
-	}
-
-	localized = SEH_LocalizeTextMessage( errorMessage, "error message", 1 );
-	if ( localized ) {
-		Cvar_Set( "com_errorMessage", localized );
-		Q_strncpyz( com_errorMessage, localized, sizeof( com_errorMessage ) );
-	} else {
-		Cvar_Set( "com_errorMessage", errorMessage );
-	}
 }
 
 void __cdecl Com_FreeWeaponInfoMemory( int owner, int iSource );

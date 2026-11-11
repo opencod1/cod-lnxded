@@ -1035,7 +1035,7 @@ snd_alias_t *Com_PickSoundAlias( const char *name, int source ) {
 		}
 		count++;
 		totalWeight += alias->probability;
-		if ( (float)rand() * totalWeight < alias->probability * 32768.0f ) {
+		if ( (float)rand() * totalWeight < alias->probability * RAND_DIVISOR ) {
 			selected = alias;
 		}
 		if ( maxPickSequence < alias->pickSequence ) {
@@ -1049,7 +1049,7 @@ snd_alias_t *Com_PickSoundAlias( const char *name, int source ) {
 		while ( count ) {
 			if ( maxPickSequence != alias->pickSequence ) {
 				totalWeight += alias->probability;
-				if ( (float)rand() * totalWeight < alias->probability * 32768.0f ) {
+				if ( (float)rand() * totalWeight < alias->probability * RAND_DIVISOR ) {
 					selected = alias;
 				}
 			}

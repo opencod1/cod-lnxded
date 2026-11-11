@@ -1033,6 +1033,9 @@ static int yyerror( const char *msg )
 #define V( k )	( yyvsp[( k )].val )
 #define P( k )	( yyvsp[( k )].sourcePos )
 
+#ifndef lint
+static char yysccsid[] = "@(#)yaccpar\t1.9 (Berkeley) 02/21/93";
+#endif
 short yylhs[] = {
 	-1, 0, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3,
 	3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3,
