@@ -314,6 +314,21 @@ extern cvar_t           *cm_playerCurveClip;
 
 /* cm_load.c */
 void CM_LoadMap( const char *name, qboolean clientload, int *checksum );
+#ifdef DECL_ORDER_CM_LOAD	/* decl order: cm_load.c */
+void CMod_LoadShaders( lump_t *l );
+void CM_FreeLump_m( void );
+clipHandle_t CM_InlineModel( int index );
+clipHandle_t CM_TempBoxModel( const vec3_t mins, const vec3_t maxs, int contents, qboolean capsule );
+int CM_SetTempBoxModelContents( void );
+void CM_ModelBounds( clipHandle_t model, vec3_t mins, vec3_t maxs );
+int CM_NumClusters( void );
+int CM_NumInlineModels( void );
+const char *CM_EntityString( void );
+int CM_LeafCluster( int leafnum );
+int CM_LeafArea( int leafnum );
+__attribute__(( noinline )) cmodel_t *CM_ClipHandleToModel( clipHandle_t handle );
+void CM_InitBoxHull( void );
+#endif	/* decl order: cm_load.c */
 cmodel_t *CM_ClipHandleToModel( clipHandle_t handle );
 clipHandle_t CM_InlineModel( int index );
 int CM_NumClusters( void );
@@ -328,6 +343,20 @@ int CM_SetTempBoxModelContents( void );
 void CM_ModelBounds( clipHandle_t model, vec3_t mins, vec3_t maxs );
 
 /* cm_test.c */
+#ifdef DECL_ORDER_CM_TEST	/* decl order: cm_test.c */
+int CM_TransformedPointContents( const vec3_t p, clipHandle_t model, const vec3_t origin, const vec3_t angles );
+byte *CM_ClusterPVS( int cluster );
+int CM_PointLeafnum( const vec3_t p );
+int CM_BoxLeafnums( const vec3_t mins, const vec3_t maxs, int *list, int listsize, int *lastLeaf );
+void CM_ChangeAreaPortalState( int area1, int area2, qboolean open );
+qboolean CM_AreasConnected( int area1, int area2 );
+int CM_BoxBrushes( const vec3_t mins, const vec3_t maxs, cbrush_t **list, int listsize );
+void CM_StoreLeafs( leafList_t *ll, int nodenum );
+void CM_StoreBrushes( leafList_t *ll, int nodenum );
+void CM_BoxLeafnums_r( leafList_t *ll, int nodenum );
+int CM_PointLeafnum_r( const vec3_t p, int num );
+void CM_FloodArea_r( int areaNum, int floodnum );
+#endif	/* decl order: cm_test.c */
 int CM_PointLeafnum_r( const vec3_t p, int num );
 int CM_PointLeafnum( const vec3_t p );
 void CM_StoreLeafs( leafList_t *ll, int nodenum );

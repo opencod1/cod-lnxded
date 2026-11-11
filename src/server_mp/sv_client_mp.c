@@ -1,3 +1,4 @@
+#define DECL_ORDER_SV_CLIENT_MP	/* decl order */
 #include "server.h"
 
 #include <string.h>

@@ -1,3 +1,4 @@
+#define DECL_ORDER_NET_CHAN_MP	/* decl order */
 #include "qcommon.h"
 
 void CL_Netchan_PrintProfileStats( qboolean bPrintToConsole );

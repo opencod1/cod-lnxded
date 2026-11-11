@@ -642,6 +642,20 @@ void SV_Frame( int msec );
 
 void SV_AddOperatorCommands( void );
 void SV_DropClient( client_t *drop, const char *reason );
+#ifdef DECL_ORDER_SV_CLIENT_MP	/* decl order: sv_client_mp.c */
+void SV_FreeClientScriptPers( void );
+void SV_ClientEnterWorld( client_t *cl, usercmd_t *cmd );
+void SV_DelayDropClient( client_t *cl, const char *reason );
+void SV_ClientThink( client_t *cl, usercmd_t *cmd );
+static void SV_CloseDownload( client_t *cl );
+void SV_StopDownload_f( client_t *cl );
+void SV_DoneDownload_f( client_t *cl );
+void SV_RetransmitDownload_f( client_t *cl );
+void SV_BeginDownload_f( client_t *cl );
+static void SV_Disconnect_f( client_t *cl );
+static void SV_ResetPureClient_f( client_t *cl );
+static void SV_UpdateUserinfo_f( client_t *cl );
+#endif	/* decl order: sv_client_mp.c */
 void SV_ClientThink( client_t *cl, usercmd_t *cmd );
 void SV_ExecuteClientMessage( client_t *cl, msg_t *msg );
 void SV_SendClientGameState( client_t *client );
@@ -659,6 +673,14 @@ void SVC_RemoteCommand( netadr_t from, msg_t *msg );
 void SV_GetChallenge( netadr_t from );
 void SV_DirectConnect( netadr_t from );
 void SV_AuthorizeIpPacket( netadr_t from );
+#ifdef DECL_ORDER_SV_NET_CHAN_MP	/* decl order: sv_net_chan_mp.c */
+void SV_Netchan_Transmit( client_t *client, byte *data, int length );
+void SV_Netchan_TransmitNextFragment( netchan_t *chan );
+void SV_Netchan_AddOOBProfilePacket( int iSize );
+void SV_Netchan_SendOOBPacket( int length, const void *data, netadr_t to );
+void SV_Netchan_UpdateProfileStats( void );
+void SV_Netchan_Decode( client_t *client, byte *data, int length );
+#endif	/* decl order: sv_net_chan_mp.c */
 void SV_Netchan_Decode( client_t *client, byte *data, int len );
 
 void MSG_BeginReading( msg_t *msg );
@@ -681,6 +703,18 @@ void NET_Sleep( int msec );
 void *Hunk_AllocAlignInternal( int size, int align );
 void Cmd_TokenizeString2( const char *text_in, int max_tokens );
 void CL_MapLoading( void );
+#ifdef DECL_ORDER_SV_CCMDS_MP	/* decl order: sv_ccmds_mp.c */
+void SV_RemoveOperatorCommands( void );
+void SV_Heartbeat_f( void );
+static void SV_KickNum_f( void );
+static void SV_Serverinfo_f( void );
+static void SV_Systeminfo_f( void );
+static void SV_DumpUser_f( void );
+static void SV_KillServer_f( void );
+static void SV_GameCompleteStatus_f( void );
+void SV_ScriptUsage_f( void );
+void SV_StringUsage_f( void );
+#endif	/* decl order: sv_ccmds_mp.c */
 void SV_Heartbeat_f( void );
 void SV_DelayDropClient( client_t *cl, const char *reason );
 void SV_RemoveOperatorCommands( void );

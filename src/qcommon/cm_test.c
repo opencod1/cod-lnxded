@@ -1,3 +1,4 @@
+#define DECL_ORDER_CM_TEST	/* decl order */
 #include "cm_local.h"
 
 int CM_PointLeafnum_r( const vec3_t p, int num ) {

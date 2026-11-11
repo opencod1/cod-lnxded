@@ -1,3 +1,4 @@
+#define DECL_ORDER_CMD	/* decl order */
 #include "qcommon.h"
 
 typedef struct { serverState_t state; } cmdServerView_t;

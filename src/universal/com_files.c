@@ -1,3 +1,4 @@
+#define DECL_ORDER_COM_FILES	/* decl order */
 #include "../qcommon/qcommon.h"
 #include "files_local.h"
 

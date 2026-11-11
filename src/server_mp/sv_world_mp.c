@@ -87,6 +87,10 @@ extern int  DObjHasContents( int dobj, int contentmask );
 extern gentity_t *SV_GentityNum( int num );
 extern svEntity_t *SV_SvEntityForGentity( gentity_t *gent );
 
+/* decl order: sv_world_mp.c */
+void SV_UnlinkEntity( gentity_t *gent );
+clipHandle_t SV_ClipHandleForEntity( gentity_t *gent );
+/* end decl order: sv_world_mp.c */
 clipHandle_t SV_ClipHandleForEntity( gentity_t *gent ) {
 	if ( gent->r.bmodel ) {
 		return CM_InlineModel( gent->s.index );

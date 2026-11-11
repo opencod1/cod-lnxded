@@ -1177,6 +1177,12 @@ qboolean __cdecl CM_PositionTestSphereWithTerrainCollide( traceWork_t *tw,
 #endif
 }
 
+/* decl order: cm_terrain.c */
+void __attribute__(( cdecl )) CM_TraceThroughTerrainCollide(traceWork_t *tw, void *tc);
+qboolean __attribute__(( cdecl )) CM_SightTraceThroughTerrainCollide(traceWork_t *tw, void *tc);
+qboolean __attribute__(( cdecl )) CM_PositionTestInTerrainCollide(traceWork_t *tw, void *tc);
+void __attribute__(( cdecl )) CM_TraceSquareThroughTerrainCollide(traceWork_t *tw, void *tc);
+/* end decl order: cm_terrain.c */
 void __cdecl CM_TraceSquareThroughTerrainCollide(traceWork_t *tw, void *tc)
 {
 	float savedStartZ, savedEndZ, savedRadius;

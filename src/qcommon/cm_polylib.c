@@ -23,6 +23,17 @@ int c_peak_windings;
 void *Z_MallocInternal( int size );
 vec_t VectorNormalize2( const vec3_t v, vec3_t out );
 
+/* decl order: cm_polylib.c */
+winding_t *AllocWinding( int points );
+void WindingCenter( const winding_t *w, vec3_t center );
+winding_t *ChopWinding( winding_t *in, const vec3_t normal, vec_t dist );
+winding_t *CopyWinding( const winding_t *w );
+void WindingPlane( const winding_t *w, vec3_t normal, vec_t *dist );
+int WindingOnPlaneSide( const winding_t *w, const vec3_t normal, vec_t dist );
+void FreeWinding( winding_t *w );
+void WindingBounds( const winding_t *w, vec3_t mins, vec3_t maxs );
+void pw( winding_t *w );
+/* end decl order: cm_polylib.c */
 void pw( winding_t *w ) {
 	int i;
 

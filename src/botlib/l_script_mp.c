@@ -8,6 +8,7 @@
  *
  *****************************************************************************/
 
+#define DECL_ORDER_L_SCRIPT_MP	/* decl order */
 #include "../qcommon/qcommon.h"
 #include "l_script.h"
 #include "l_memory.h"

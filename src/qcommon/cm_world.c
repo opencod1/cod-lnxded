@@ -1,3 +1,4 @@
+#define DECL_ORDER_CM_WORLD	/* decl order */
 #include "cm_local.h"
 
 typedef struct cmEntityLink_t

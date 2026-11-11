@@ -61,6 +61,20 @@ static qboolean CM_TraceCylinderThroughCylinder( traceWork_t *tw,
 												 float cylinderRadius );
 static int CM_SightTraceThroughBrush( const traceWork_t *tw,
 									  const cbrush_t *brush );
+/* decl order: cm_trace.c */
+void CM_BoxTrace( trace_t *results, const vec3_t start, const vec3_t end, const vec3_t mins, const vec3_t maxs, clipHandle_t model, int brushmask, qboolean capsule );
+int CM_BoxSightTrace( int oldHitNum, const vec3_t start, const vec3_t end, const vec3_t mins, const vec3_t maxs, clipHandle_t model, int brushmask, qboolean capsule );
+void CM_TransformedBoxTraceExternal( trace_t *results, const vec3_t start, const vec3_t end, const vec3_t mins, const vec3_t maxs, clipHandle_t model, int brushmask, const vec3_t origin, const vec3_t angles, qboolean capsule );
+void RotatePoint( vec3_t point, vec3_t matrix[3] );
+void TransposeMatrix( vec3_t in[3], vec3_t out[3] );
+void CreateRotationMatrix( const vec3_t angles, vec3_t matrix[3] );
+void CM_ProjectPointOntoVector( const vec3_t point, const vec3_t vStart, const vec3_t vDir, vec3_t vProj );
+float CM_VectorDistanceSquared( const vec3_t p1, const vec3_t p2 );
+float SquareRootFloat( float number );
+void CM_TraceThroughPatch( traceWork_t *tw, const cPatch_t *patch );
+qboolean CM_SightTraceThroughPatch( const traceWork_t *tw, const cPatch_t *patch );
+qboolean CM_SightTraceSphereThroughSphere( const traceWork_t *tw, const vec3_t start, const vec3_t end, const vec3_t sphereOrigin, float sphereRadius );
+/* end decl order: cm_trace.c */
 qboolean CM_SightTraceSphereThroughSphere( const traceWork_t *tw,
 												  const vec3_t start,
 												  const vec3_t end,

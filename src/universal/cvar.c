@@ -1,3 +1,4 @@
+#define DECL_ORDER_CVAR	/* decl order */
 #include "../qcommon/qcommon.h"
 
 #include <string.h>

@@ -5,6 +5,7 @@
  * Copyright (C) 1999-2010 id Software LLC, a ZeniMax Media company.  GPLv3.
  */
 
+#define DECL_ORDER_UNIX_NET	/* decl order */
 #include <unistd.h>
 #include <sys/types.h>
 #include <sys/socket.h>

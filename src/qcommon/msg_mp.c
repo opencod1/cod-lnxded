@@ -1,3 +1,4 @@
+#define DECL_ORDER_MSG_MP	/* decl order */
 #include "qcommon.h"
 
 huffman_t msgHuff;

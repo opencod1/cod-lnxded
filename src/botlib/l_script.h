@@ -108,6 +108,46 @@ typedef struct pc_token_s {
 #define MAX_SOURCEFILES 64
 
 /* add a globals define that will be added to all opened sources */
+#ifdef DECL_ORDER_L_PRECOMP_MP	/* decl order: l_precomp_mp.c */
+struct define_s;
+int __attribute__(( cdecl )) PC_Directive_error(source_t *source);
+int PC_ExpectAnyToken( source_t *source, token_t *token );
+int __attribute__(( cdecl )) PC_CheckTokenType(source_t *source, int type, int subtype, token_t *out_token);
+void PC_UnreadLastToken( source_t *source );
+void PC_UnreadToken( source_t *source, token_t *token );
+int __attribute__(( cdecl )) PC_WhiteSpaceBeforeToken(token_t *token);
+int __attribute__(( cdecl )) PC_AddDefineToSourceFromString(source_t *source, const char *string);
+int PC_AddGlobalDefine(const char *string);
+int __attribute__(( cdecl )) PC_RemoveGlobalDefine(const char *name);
+void PC_RemoveAllGlobalDefines();
+void __attribute__(( cdecl )) PC_SetIncludePath(source_t *source, const char *path);
+void PC_SetPunctuations( source_t *source, punctuation_t *p );
+void PC_SetBaseFolder( char *path );
+int PC_LoadSourceHandle( const char *filename );
+int PC_FreeSourceHandle( int handle );
+void PC_CheckOpenSourceHandles( void );
+void __attribute__(( cdecl )) PC_PushIndent(source_t *source, int type, int skip);
+void __attribute__(( cdecl )) PC_PopIndent(source_t *source, int *type, int *skip);
+void __attribute__(( cdecl )) PC_PushScript(source_t *source, script_t *script);
+void PC_InitTokenHeap( void );
+token_t * __attribute__(( cdecl )) PC_CopyToken(const token_t *token);
+void __attribute__(( cdecl )) PC_FreeToken(token_t *token);
+int __attribute__(( cdecl )) PC_UnreadSourceToken(source_t *source,const token_t *token);
+int __attribute__(( cdecl )) PC_MergeTokens(token_t *t1, token_t *t2);
+void __attribute__(( cdecl )) PC_PrintDefineHashTable(struct define_s **definehash);
+int __attribute__(( cdecl )) PC_NameHash(char *name);
+void __attribute__(( cdecl )) PC_AddDefineToHash(struct define_s *define, struct define_s **definehash);
+void __attribute__(( cdecl )) PC_FreeDefine(struct define_s *define);
+int PC_ExpandDefineIntoSource( source_t *source, token_t *deftoken, struct define_s *define );
+token_t * __attribute__(( cdecl )) PC_ClearTokenWhiteSpace(token_t *token);
+void __attribute__(( cdecl )) PC_AddGlobalDefinesToSource(source_t *source);
+int __attribute__(( cdecl )) PC_Directive_ifdef(source_t *source);
+int __attribute__(( cdecl )) PC_Directive_ifndef(source_t *source);
+int __attribute__(( cdecl )) PC_Directive_endif(source_t *source);
+int __attribute__(( cdecl )) PC_Directive_if(source_t *source);
+int __attribute__(( cdecl )) PC_Directive_line(source_t *source);
+int __attribute__(( cdecl )) PC_Directive_pragma(source_t *source);
+#endif	/* decl order: l_precomp_mp.c */
 int PC_AddGlobalDefine( const char *string );
 
 /* l_script_mp.c -- the file loader beneath the precompiler. */
@@ -124,6 +164,24 @@ void PC_CheckOpenSourceHandles( void );
 
 /* l_script_mp.c -- the tokenizer */
 void    PS_CreatePunctuationTable( script_t *script, punctuation_t *punctuations );
+#ifdef DECL_ORDER_L_SCRIPT_MP	/* decl order: l_script_mp.c */
+int PS_ExpectAnyToken( script_t *script, token_t *token );
+int PS_CheckTokenType( script_t *script, int type, int subtype, token_t *token );
+void PS_UnreadLastToken( script_t *script );
+void PS_UnreadToken( script_t *script, token_t *token );
+char PS_NextWhiteSpaceChar( script_t *script );
+void SetScriptPunctuations( script_t *script, punctuation_t *p );
+void SetScriptFlags( script_t *script, int flags );
+int GetScriptFlags( script_t *script );
+void ResetScript( script_t *script );
+int EndOfScript( script_t *script );
+char *PunctuationFromNum( script_t *script, int num );
+void FreeScript( script_t *script );
+void PS_SetBaseFolder( char *path );
+int PS_ReadName( script_t *script, token_t *token );
+int PS_ReadPrimitive( script_t *script, token_t *token );
+int NumLinesCrossed( script_t *script );
+#endif	/* decl order: l_script_mp.c */
 char   *PunctuationFromNum( script_t *script, int num );
 void QDECL ScriptError( script_t *script, char *str, ... );
 void QDECL ScriptWarning( script_t *script, char *str, ... );

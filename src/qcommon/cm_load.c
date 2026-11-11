@@ -1,3 +1,4 @@
+#define DECL_ORDER_CM_LOAD	/* decl order */
 #include "cm_local.h"
 
 extern qboolean FS_MakeReadOnly( const char *path, qboolean readOnly );

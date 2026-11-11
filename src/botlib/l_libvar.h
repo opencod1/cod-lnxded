@@ -20,6 +20,18 @@ typedef struct libvar_s {
 
 extern libvar_t *libvarlist;
 
+#ifdef DECL_ORDER_L_LIBVAR_MP	/* decl order: l_libvar_mp.c */
+void LibVarDeAllocAll( void );
+libvar_t *LibVarGet( char *var_name );
+char *LibVarGetString( char *var_name );
+float LibVarGetValue( char *var_name );
+float LibVarValue( char *var_name, char *value );
+char *LibVarString( char *var_name, char *value );
+qboolean LibVarChanged( char *var_name );
+void LibVarSetNotModified( char *var_name );
+float LibVarStringValue( char *string );
+void LibVarDeAlloc( libvar_t *v );
+#endif	/* decl order: l_libvar_mp.c */
 float LibVarStringValue( char *string );
 libvar_t *LibVarAlloc( char *var_name );
 void LibVarDeAlloc( libvar_t *v );

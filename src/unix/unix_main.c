@@ -6,6 +6,7 @@
  * Copyright (C) 1999-2010 id Software LLC, a ZeniMax Media company.  GPLv3.
  */
 
+#define DECL_ORDER_UNIX_MAIN	/* decl order */
 #include <unistd.h>
 #include <signal.h>
 #include <stdlib.h>

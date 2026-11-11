@@ -1,3 +1,4 @@
+#define DECL_ORDER_COM_MEMORY	/* decl order */
 #include "../qcommon/qcommon.h"
 
 #include <time.h>

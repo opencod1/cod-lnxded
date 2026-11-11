@@ -1,3 +1,4 @@
+#define DECL_ORDER_VM	/* decl order */
 #include "qcommon.h"
 
 __declspec( dllimport ) int __stdcall FreeLibrary( void *hLibModule );

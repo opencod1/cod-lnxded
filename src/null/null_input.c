@@ -1,3 +1,4 @@
+#define DECL_ORDER_NULL_INPUT	/* decl order */
 #include "../qcommon/qcommon.h"
 
 void IN_Init( void ) {

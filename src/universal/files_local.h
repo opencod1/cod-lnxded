@@ -82,7 +82,7 @@ typedef struct fileInPack_s {
 	struct fileInPack_s     *next;
 } fileInPack_t;
 
-typedef struct {
+typedef struct pack_s {
 	char pakFilename[MAX_OSPATH];
 	char pakBasename[MAX_OSPATH];
 	char pakGamename[MAX_OSPATH];

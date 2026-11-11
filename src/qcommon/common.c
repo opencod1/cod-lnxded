@@ -1,3 +1,4 @@
+#define DECL_ORDER_COMMON	/* decl order */
 #include "qcommon.h"
 
 #include <setjmp.h>

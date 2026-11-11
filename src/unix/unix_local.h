@@ -28,6 +28,19 @@ void Sys_DoStartProcess( char *cmdline );
 
 /* unix_net.c */
 qboolean Sys_GetPacket( netadr_t *net_from, msg_t *net_message );
+#ifdef DECL_ORDER_UNIX_NET	/* decl order: unix_net.c */
+void NET_Shutdown( void );
+void NET_Sleep( int msec );
+void Sys_SendPacket( int length, const void *data, netadr_t to );
+qboolean Sys_StringToAdr( const char *s, netadr_t *a );
+void Sys_ShowIP( void );
+char *NET_ErrorString( void );
+void NetadrToSockadr( netadr_t *a, struct sockaddr_in *s );
+void SockadrToNetadr( struct sockaddr_in *s, netadr_t *a );
+char *NET_BaseAdrToString( netadr_t a );
+qboolean Sys_StringToSockaddr( const char *s, struct sockaddr *sadr );
+void NET_OpenIP( void );
+#endif	/* decl order: unix_net.c */
 char *NET_ErrorString( void );
 qboolean Sys_StringToSockaddr( const char *s, struct sockaddr *sadr );
 void NET_Shutdown( void );

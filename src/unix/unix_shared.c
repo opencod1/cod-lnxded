@@ -6,6 +6,7 @@
  * Copyright (C) 1999-2010 id Software LLC, a ZeniMax Media company.  GPLv3.
  */
 
+#define DECL_ORDER_UNIX_SHARED	/* decl order */
 #include <sys/types.h>
 #include <sys/stat.h>
 #include <sys/time.h>

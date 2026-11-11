@@ -1,3 +1,4 @@
+#define DECL_ORDER_NULL_CLIENT	/* decl order */
 #include "qcommon.h"
 #include "../renderer/tr_public.h"
 

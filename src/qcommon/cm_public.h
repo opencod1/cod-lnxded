@@ -62,6 +62,19 @@ typedef struct sightpointtrace_t
 } sightpointtrace_t;
 
 /* cm_world.c: the sector walkers the server's traces call. */
+#ifdef DECL_ORDER_CM_WORLD	/* decl order: cm_world.c */
+struct cmStaticModelLink_t;
+void CM_LinkStaticModel( struct cmStaticModelLink_t *link );
+int CM_AreaEntities( const vec3_t mins, const vec3_t maxs, int *entityList, int maxcount, int contentmask );
+void CM_PointTraceStaticModels( trace_t *results, const vec3_t start, const vec3_t end, int contentmask );
+qboolean CM_SightTraceStaticModels( const vec3_t start, const vec3_t end, int contentmask );
+void CM_ClipMoveToEntities( moveclip_t *clip );
+void CM_PointTraceToEntities( pointtrace_t *clip );
+qboolean CM_ClipSightTraceToEntities( sightclip_t *clip );
+qboolean CM_PointSightTraceToEntities( sightpointtrace_t *clip );
+qboolean CM_TraceBox( const vec3_t start, const vec3_t end, const vec3_t mins, const vec3_t maxs, float fraction );
+cplane_t *CM_GetPlaneNum( int num );
+#endif	/* decl order: cm_world.c */
 void CM_ClipMoveToEntities( moveclip_t *clip );
 void CM_PointTraceToEntities( pointtrace_t *clip );
 qboolean CM_ClipSightTraceToEntities( sightclip_t *clip );
