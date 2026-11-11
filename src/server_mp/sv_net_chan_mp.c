@@ -200,16 +200,16 @@ void SV_Netchan_PrintProfileStats( qboolean bPrintToConsole ) {
 		recvPackets = prof->receive.iCountedPackets;
 		recvFragments = prof->receive.iCountedFragments;
 
-		if ( prof->send.iLargestPacket > 0 ) {
+		if ( prof->send.iLargestPacket > sendLargest ) {
 			sendLargest = prof->send.iLargestPacket;
 		}
-		if ( prof->send.iSmallestPacket < 9999 ) {
+		if ( prof->send.iSmallestPacket < sendSmallest ) {
 			sendSmallest = prof->send.iSmallestPacket;
 		}
-		if ( prof->receive.iLargestPacket > 0 ) {
+		if ( prof->receive.iLargestPacket > recvLargest ) {
 			recvLargest = prof->receive.iLargestPacket;
 		}
-		if ( prof->receive.iSmallestPacket < 9999 ) {
+		if ( prof->receive.iSmallestPacket < recvSmallest ) {
 			recvSmallest = prof->receive.iSmallestPacket;
 		}
 	}

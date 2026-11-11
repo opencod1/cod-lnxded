@@ -656,7 +656,7 @@ static snd_aliasBuild_t *Com_SortTempSoundAliases_r( snd_aliasBuild_t *head, int
 	rightCount = *count - leftCount;
 
 	rightHead = head;
-	for ( i = leftCount ; i > 0 ; i-- ) {
+	for ( i = 0 ; i < leftCount ; i++ ) {
 		rightHead = rightHead->next;
 	}
 
@@ -1456,20 +1456,18 @@ static void Com_ProcessSoundAliasFileLocalization( const char *filename, const c
 									FS_Write( formatted, strlen( formatted ), f );
 								} else {
 									if ( i == columnCount - 1 ) {
-										cell = cells[column];
-										if ( !strchr( cell, ',' ) && !strchr( cell, ' ' )
-											 && !strchr( cell, '\n' ) && !strchr( cell, '\r' ) ) {
-											formatted = va( "%s", cell );
+										if ( strchr( cells[columnMap[i]], ',' ) || strchr( cells[columnMap[i]], ' ' )
+											 || strchr( cells[columnMap[i]], '\n' ) || strchr( cells[columnMap[i]], '\r' ) ) {
+											formatted = va( "\"%s\"", cells[columnMap[i]] );
 										} else {
-											formatted = va( "\"%s\"", cell );
+											formatted = va( "%s", cells[columnMap[i]] );
 										}
 									} else {
-										cell = cells[column];
-										if ( strchr( cell, ',' ) || strchr( cell, ' ' )
-											 || strchr( cell, '\n' ) || strchr( cell, '\r' ) ) {
-											formatted = va( "\"%s\",", cell );
+										if ( strchr( cells[columnMap[i]], ',' ) || strchr( cells[columnMap[i]], ' ' )
+											 || strchr( cells[columnMap[i]], '\n' ) || strchr( cells[columnMap[i]], '\r' ) ) {
+											formatted = va( "\"%s\",", cells[columnMap[i]] );
 										} else {
-											formatted = va( "%s,", cell );
+											formatted = va( "%s,", cells[columnMap[i]] );
 										}
 									}
 									FS_Write( formatted, strlen( formatted ), f );

@@ -710,6 +710,7 @@ script/scr_variable.cpp:AllocValue
 script/scr_variable.cpp:AllocVector
 script/scr_variable.cpp:AllocVector__FPCf
 script/scr_variable.cpp:CastFieldObject
+script/scr_variable.cpp:ClearArray
 script/scr_variable.cpp:ClearObject
 script/scr_variable.cpp:ClearThreadNotifyName
 script/scr_variable.cpp:ClearVariableField

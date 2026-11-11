@@ -1453,20 +1453,19 @@ void ClearArray( unsigned short id, VariableValue *index ) {
 	VariableValue           resolvedArray;
 
 	entryValue = &scrVarNodes[id];
-	resolvedArray.u = entryValue->u;
 	resolvedArray.type = VAR_TYPE( entryValue );
-	while ( resolvedArray.type != VAR_OBJECT ) {
-		if ( resolvedArray.type != VAR_KEYVALUE ) {
-			scrVarPub_error_index = 1;
-			Scr_Error( va( "%s is not an array", var_typename[resolvedArray.type] ) );
-			break;
-		}
+	resolvedArray.u = entryValue->u;
+resolve:
+	if ( resolvedArray.type != VAR_OBJECT ) {
 		if ( resolvedArray.type == VAR_KEYVALUE ) {
 			GetEntityFieldValue__FUiiiP13VariableValue( VAR_NAME( entryValue ), VAR_KVENTNUM( entryValue ),
 														 VAR_KVOFFSET( entryValue ), index + 1 );
 			resolvedArray = index[1];
 			RemoveRefToValue__FP13VariableValue( &resolvedArray );
+			goto resolve;
 		}
+		scrVarPub_error_index = 1;
+		Scr_Error( va( "%s is not an array", var_typename[resolvedArray.type] ) );
 	}
 
 	arrayValue = &scrVarNodes[resolvedArray.u.halfword.lo];
