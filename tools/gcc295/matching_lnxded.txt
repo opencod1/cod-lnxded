@@ -722,6 +722,7 @@ script/scr_variable.cpp:DoSaveEntry
 script/scr_variable.cpp:DoSaveEntryInternal
 script/scr_variable.cpp:DoSaveObjectInfo
 script/scr_variable.cpp:EvalArray
+script/scr_variable.cpp:EvalArrayRef
 script/scr_variable.cpp:FindArrayVariable
 script/scr_variable.cpp:FindEntityId
 script/scr_variable.cpp:FindNextSibling

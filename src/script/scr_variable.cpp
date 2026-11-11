@@ -1327,21 +1327,24 @@ unsigned short Scr_EvalArrayIndex_m( unsigned short id, VariableValue *index ) {
 	unsigned short          name;
 
 	entryValue = &scrVarNodes[id];
-	resolvedArray.u = entryValue->u;
 	resolvedArray.type = VAR_TYPE( entryValue );
-	while ( resolvedArray.type != VAR_OBJECT ) {
-		if ( resolvedArray.type != VAR_KEYVALUE ) {
-			scrVarPub_error_index = 1;
-			Scr_Error( va( "%s is not an array", var_typename[resolvedArray.type] ) );
-			break;
+	resolvedArray.u = entryValue->u;
+	for ( ;; ) {
+		if ( resolvedArray.type == VAR_OBJECT ) {
+			goto found;
 		}
 		if ( resolvedArray.type == VAR_KEYVALUE ) {
 			GetEntityFieldValue__FUiiiP13VariableValue( VAR_NAME( entryValue ), VAR_KVENTNUM( entryValue ),
 														 VAR_KVOFFSET( entryValue ), index + 1 );
 			resolvedArray = index[1];
 			RemoveRefToValue__FP13VariableValue( &resolvedArray );
+			continue;
 		}
+		scrVarPub_error_index = 1;
+		Scr_Error( va( "%s is not an array", var_typename[resolvedArray.type] ) );
+		break;
 	}
+found:
 
 	arrayValue = &scrVarNodes[resolvedArray.u.halfword.lo];
 	if ( VAR_TYPE( arrayValue ) != VAR_ARRAY ) {
