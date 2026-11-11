@@ -10,11 +10,12 @@ different logic, a different inlining shape, or a body that moved.
 usage:
     python tools/func_size_diff.py [ours.so] [retail.so] [--all] [--min-ratio R]
 """
+import os
 import struct
 import sys
 
 DEFAULT_OURS = "build/main/game.mp.i386.so"
-DEFAULT_RETAIL = r"E:\2026\CoD1symbols\1.1\Linux\game.mp.i386.so"
+DEFAULT_RETAIL = os.path.join(os.environ.get("COD1_RETAIL_DIR") or os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "CoD1symbols", "1.1", "Linux"), "game.mp.i386.so")
 
 
 def func_symbols(path):

@@ -40,7 +40,8 @@ set(CMAKE_C_ARCHIVE_FINISH   "<CMAKE_RANLIB> ranlib <TARGET>")
 set(CMAKE_CXX_ARCHIVE_FINISH "<CMAKE_RANLIB> ranlib <TARGET>")
 
 # Zig turns on UBSan traps in unoptimised builds; reconstructed code trips them.
-set(CMAKE_C_FLAGS_INIT   "-target ${ZIG_TARGET} -fno-sanitize=all")
+# Newer clang makes pointer type mismatches errors; id's code has some (qboolean flipped passed as int *).
+set(CMAKE_C_FLAGS_INIT   "-target ${ZIG_TARGET} -fno-sanitize=all -Wno-error=incompatible-pointer-types")
 set(CMAKE_CXX_FLAGS_INIT "-target ${ZIG_TARGET} -fno-sanitize=all")
 set(CMAKE_ASM_FLAGS_INIT "-target ${ZIG_TARGET}")
 set(CMAKE_EXE_LINKER_FLAGS_INIT    "-target ${ZIG_TARGET}")

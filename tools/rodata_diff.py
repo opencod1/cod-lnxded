@@ -14,14 +14,15 @@ sometimes leaves a stray byte in front of a literal.
 
 usage:
     python tools/rodata_diff.py [ours] [retail] [--all]
-defaults: build/cod_lnxded vs E:/2026/CoD1symbols/1.1/Linux/cod_lnxded
+defaults: build/cod_lnxded vs ../CoD1symbols/1.1/Linux/cod_lnxded (or $COD1_RETAIL_DIR)
 """
+import os
 import re
 import struct
 import sys
 
 DEFAULT_OURS = "build/cod_lnxded"
-DEFAULT_RETAIL = r"E:\2026\CoD1symbols\1.1\Linux\cod_lnxded"
+DEFAULT_RETAIL = os.path.join(os.environ.get("COD1_RETAIL_DIR") or os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "CoD1symbols", "1.1", "Linux"), "cod_lnxded")
 
 TOOLCHAIN = re.compile("|".join([
     r"itanium_demangle", r"libunwind", r"libc\+\+", r"DW_", r"CIE ", r"FDE ", r"leb128",

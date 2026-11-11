@@ -16,7 +16,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import match as M
 
-RETAIL = r"E:\2026\CoD1symbols\1.1\Linux\cod_lnxded"
+RETAIL = os.path.join(os.environ.get("COD1_RETAIL_DIR") or os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "CoD1symbols", "1.1", "Linux"), "cod_lnxded")
 
 
 def frames(e):

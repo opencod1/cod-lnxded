@@ -522,15 +522,16 @@ def analyse(srcs, flags, retail, report=None):
     return units
 
 
-def show_diff(name, body, retail, pc, size):
+def show_diff(name, body, retail, pc, size, raw=False):
     import capstone
     md = capstone.Cs(capstone.CS_ARCH_X86, capstone.CS_MODE_32)
     md.syntax = capstone.CS_OPT_SYNTAX_ATT
-    a = ["%s %s" % (i.mnemonic, i.op_str) for i in md.disasm(body, 0)]
-    b = ["%s %s" % (i.mnemonic, i.op_str) for i in md.disasm(retail.code(pc, size), 0)]
+    fmt = (lambda i: "%-16s %s %s" % (i.bytes.hex(), i.mnemonic, i.op_str)) if raw else (lambda i: "%s %s" % (i.mnemonic, i.op_str))
+    a = [fmt(i) for i in md.disasm(body, 0)]
+    b = [fmt(i) for i in md.disasm(retail.code(pc, size), 0)]
     print("== %s: ours %d bytes, retail %#x %d bytes" % (name, len(body), pc, size))
     for l in difflib.unified_diff(a, b, "ours", "retail", lineterm="", n=2):
-        print("   " + l[:90])
+        print("   " + l[:110])
 
 
 def main():
@@ -539,6 +540,7 @@ def main():
     ap.add_argument("-v", action="store_true")
     ap.add_argument("--list", action="store_true", help="list each file's functions that don't match")
     ap.add_argument("--diff", action="append", default=[])
+    ap.add_argument("--bytes", action="store_true", help="show each instruction's bytes in --diff")
     ap.add_argument("--flags", default=FLAGS)
     ap.add_argument("--save", action="store_true", help="record what matches (needs a full run)")
     a = ap.parse_args()
@@ -575,7 +577,7 @@ def main():
                 print("     unpaired retail %#x %d" % (pc, size))
         for n, b, m, pc, st in u.rows:
             if n in a.diff and pc:
-                show_diff(n, b, retail, pc, sizes[pc])
+                show_diff(n, b, retail, pc, sizes[pc], a.bytes)
     if not a.files:
         for rel, n, size in compare_assembly(retail):
             print("%-30s %d of %d bytes the same" % (rel, n, size))

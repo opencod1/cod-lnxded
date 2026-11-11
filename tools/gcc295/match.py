@@ -28,7 +28,7 @@ gas = importlib.import_module("as")
 
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 GCC = os.path.join(REPO, "toolchain", "gcc295", "bin", "i686-pc-linux-gnu-gcc.exe")
-RETAIL = r"E:\2026\CoD1symbols\1.1\Linux\game.mp.i386.so"
+RETAIL = os.path.join(os.environ.get("COD1_RETAIL_DIR") or os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "CoD1symbols", "1.1", "Linux"), "game.mp.i386.so")
 OUT = os.path.join(REPO, "build-gcc295")
 # functions known to match; a run that loses one reports it and exits 1
 BASELINE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "matching.txt")
