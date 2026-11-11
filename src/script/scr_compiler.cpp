@@ -2133,72 +2133,6 @@ static int __cdecl CompareCaseInfo( const void *a, const void *b ) {
 	return 0;
 }
 
-static void EmitCaseStatementInfo( unsigned int value, unsigned int sourcePos ) {
-	scrCaseRecord_t    *record;
-
-	if ( scrCompileGlob_codegenMode == SCR_CODEGEN_DISCARD ) {
-		return;
-	}
-
-	record = (scrCaseRecord_t *)
-		Hunk_AllocateTempMemoryHighInternal( (int)sizeof( scrCaseRecord_t ) );
-	record->value   = value;
-	record->codePos = (unsigned int)TempMalloc( 0 );
-	if ( scrCompileGlob_codegenMode == SCR_CODEGEN_RELOCATE ) {
-		record->codePos += ( (int)scrCompilePub_developerBufPos - scrCompileGlob_codeRelocStart );
-	}
-	record->sourcePos = sourcePos;
-	record->next      = (scrCaseRecord_t *)scrCompileGlob_caseList;
-	scrCompileGlob_caseList = (int)record;
-}
-
-static void EmitCaseStatement( sval_u valueNode, sval_u sourcePos ) {
-	sval_t         *n = SVAL_NODE( valueNode.value );
-	unsigned int    caseValue;
-	int             integerValue;
-	unsigned short stringValue;
-
-	switch ( n[0] ) {
-	case SVAL_INTEGER_LITERAL:
-		if ( !IsValidArrayIndex( n[1] ) ) {
-			CompileError( sourcePos.sourcePosValue,
-						  va( "case index %d out of range", n[1] ) );
-			return;
-		}
-		caseValue = GetInternalVariableIndex( n[1] );
-		break;
-	case SVAL_STRING:
-		caseValue = (unsigned short)n[1];
-		CompileTransferRefToString( (unsigned short)n[1], SCR_STRING_USAGE_CASE );
-		break;
-	default:
-		CompileError( sourcePos.sourcePosValue, "case expression must be an int or string" );
-		EmitPrimitiveExpression( SVAL_ARG( valueNode ) );
-		return;
-	}
-
-	if ( !scrCompileGlob_caseAllowed ) {
-		CompileError( sourcePos.sourcePosValue, "illegal case statement" );
-		return;
-	}
-	if ( !scrCompileGlob_caseAllowedDev
-		 && scrCompileGlob_codegenMode != SCR_CODEGEN_INTERN ) {
-		CompileError( sourcePos.sourcePosValue,
-					  "cannot use /# ... #/ comments directly around a case statement" );
-		return;
-	}
-
-	EmitCaseStatementInfo( caseValue, sourcePos.sourcePosValue );
-}
-
-static void EmitDefaultStatement( sval_u sourcePos ) {
-	if ( !scrCompileGlob_caseAllowed ) {
-		CompileError( sourcePos.sourcePosValue, "illegal default statement" );
-		return;
-	}
-	EmitCaseStatementInfo( 0, sourcePos.sourcePosValue );
-}
-
 static void EmitSwitchStatement( sval_u valueNode, sval_u bodyNode, sval_u sourcePos ) {
 	unsigned char           caseAllowed;
 	unsigned char           caseAllowedDev;
@@ -2283,6 +2217,72 @@ static void EmitSwitchStatement( sval_u valueNode, sval_u bodyNode, sval_u sourc
 	scrCompileGlob_breakAllowed    = breakAllowed;
 	scrCompileGlob_breakAllowedDev = breakAllowedDev;
 	scrCompileGlob_breakList       = (int)breakList;
+}
+
+static void EmitCaseStatementInfo( unsigned int value, unsigned int sourcePos ) {
+	scrCaseRecord_t    *record;
+
+	if ( scrCompileGlob_codegenMode == SCR_CODEGEN_DISCARD ) {
+		return;
+	}
+
+	record = (scrCaseRecord_t *)
+		Hunk_AllocateTempMemoryHighInternal( (int)sizeof( scrCaseRecord_t ) );
+	record->value   = value;
+	record->codePos = (unsigned int)TempMalloc( 0 );
+	if ( scrCompileGlob_codegenMode == SCR_CODEGEN_RELOCATE ) {
+		record->codePos += ( (int)scrCompilePub_developerBufPos - scrCompileGlob_codeRelocStart );
+	}
+	record->sourcePos = sourcePos;
+	record->next      = (scrCaseRecord_t *)scrCompileGlob_caseList;
+	scrCompileGlob_caseList = (int)record;
+}
+
+static void EmitCaseStatement( sval_u valueNode, sval_u sourcePos ) {
+	sval_t         *n = SVAL_NODE( valueNode.value );
+	unsigned int    caseValue;
+	int             integerValue;
+	unsigned short stringValue;
+
+	switch ( n[0] ) {
+	case SVAL_INTEGER_LITERAL:
+		if ( !IsValidArrayIndex( n[1] ) ) {
+			CompileError( sourcePos.sourcePosValue,
+						  va( "case index %d out of range", n[1] ) );
+			return;
+		}
+		caseValue = GetInternalVariableIndex( n[1] );
+		break;
+	case SVAL_STRING:
+		caseValue = (unsigned short)n[1];
+		CompileTransferRefToString( (unsigned short)n[1], SCR_STRING_USAGE_CASE );
+		break;
+	default:
+		CompileError( sourcePos.sourcePosValue, "case expression must be an int or string" );
+		EmitPrimitiveExpression( SVAL_ARG( valueNode ) );
+		return;
+	}
+
+	if ( !scrCompileGlob_caseAllowed ) {
+		CompileError( sourcePos.sourcePosValue, "illegal case statement" );
+		return;
+	}
+	if ( !scrCompileGlob_caseAllowedDev
+		 && scrCompileGlob_codegenMode != SCR_CODEGEN_INTERN ) {
+		CompileError( sourcePos.sourcePosValue,
+					  "cannot use /# ... #/ comments directly around a case statement" );
+		return;
+	}
+
+	EmitCaseStatementInfo( caseValue, sourcePos.sourcePosValue );
+}
+
+static void EmitDefaultStatement( sval_u sourcePos ) {
+	if ( !scrCompileGlob_caseAllowed ) {
+		CompileError( sourcePos.sourcePosValue, "illegal default statement" );
+		return;
+	}
+	EmitCaseStatementInfo( 0, sourcePos.sourcePosValue );
 }
 
 static void EmitBreakStatement( sval_u sourcePos ) {
