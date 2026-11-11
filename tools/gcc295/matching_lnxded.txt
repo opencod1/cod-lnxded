@@ -179,6 +179,7 @@ qcommon/cm_load.c:CM_InlineModel
 qcommon/cm_load.c:CM_LeafArea
 qcommon/cm_load.c:CM_LeafCluster
 qcommon/cm_load.c:CM_LoadLump_m
+qcommon/cm_load.c:CM_LoadMap
 qcommon/cm_load.c:CM_ModelBounds
 qcommon/cm_load.c:CM_NumClusters
 qcommon/cm_load.c:CM_NumInlineModels

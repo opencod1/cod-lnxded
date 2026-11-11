@@ -1279,22 +1279,9 @@ void __cdecl DObjGetSurfaces( DObj *dobj, DObjSurfaceRef *out, unsigned int *par
 int __cdecl DObjGetBoneIndex( DObj *dobj, const char *tagName )
 {
     unsigned short handle = SL_FindLowercaseString( tagName );
-    int            childCount;
-    int            childIndex;
-    int            partBase;
 
-    if ( handle ) {
-        childCount = dobj->childCount;
-        partBase   = 0;
-        for ( childIndex = 0; childIndex < childCount; ++childIndex ) {
-            XModel *model     = DOBJ_CHILD_MODEL( dobj, childIndex );
-            int     localPart = XModelGetBoneIndex( model, handle );
-
-            if ( localPart >= 0 )
-                return partBase + localPart;
-            partBase += (*model->info)->data->partNameTableSlot->partNameTable->count;
-        }
-    }
+    if ( handle )
+        return DObjFindPartIndex( dobj, handle );
     return -1;
 }
 

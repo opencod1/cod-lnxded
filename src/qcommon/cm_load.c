@@ -490,9 +490,9 @@ static void CMod_LoadLeafCurvesAndTerrain( lump_t *surfLump, lump_t *vertLump,
 }
 
 static void CMod_LoadEntityString( lump_t *l ) {
-	const byte *entitySource; int entityOffset; cm_entityString = (char *)Hunk_AllocInternal( l->filelen );
+	cm_entityString = (char *)Hunk_AllocInternal( l->filelen );
 	cm_entityStringLen = l->filelen;
-	entitySource=cmod_base; entityOffset=l->fileofs; Com_Memcpy( cm_entityString, entitySource + entityOffset, l->filelen );
+	Com_Memcpy( cm_entityString, cmod_base + l->fileofs, l->filelen );
 }
 
 static void CMod_LoadVisibility( lump_t *l ) {
@@ -510,8 +510,8 @@ static void CMod_LoadVisibility( lump_t *l ) {
 	in = (const int *)( cmod_base + l->fileofs );
 	cm_vised = qtrue;
 	cm_visibility = (byte *)Hunk_AllocInternal( len );
-	cm_numClusters = in[0];
-	cm_clusterBytes = in[1];
+	cm_numClusters = CM_LittleLong( in[0] );
+	cm_clusterBytes = CM_LittleLong( in[1] );
 	Com_Memcpy( cm_visibility, in + 2, len - 8 );
 }
 
