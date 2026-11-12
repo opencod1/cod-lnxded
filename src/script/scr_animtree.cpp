@@ -631,7 +631,7 @@ void Scr_UsingTree( const char *name, unsigned int sourcePos )
 	scrAnimPub_currentUsingTree = Scr_UsingTreeInternal( name, &scrCompileGlob_animTreeValue );
 }
 
-static unsigned char Scr_LoadAnimTreeInternal( const char *animTreeName,
+static bool Scr_LoadAnimTreeInternal( const char *animTreeName,
 										unsigned short parentHandle,
 										unsigned short treeHandle )
 {
@@ -670,16 +670,14 @@ int Scr_LoadAnimTreeInternal__FPCcUsUs( const char *animTreeName,
 
 void Scr_LoadAnimTreeAtIndex( int treeIndex, void *(__cdecl *allocFn)( int ) )
 {
-	unsigned short   treeRecord;
-	unsigned short   treeName;
-	unsigned short   treeData;
-	unsigned short   sourceHandle;
-	unsigned short   unresolvedRoot;
-	unsigned short   rootName;
+	unsigned short   unresolvedRoot = 0;
+	unsigned short   treeRecord = 0;
+	unsigned short   treeName = 0;
+	unsigned short   treeData = 0;
+	unsigned short   rootName = 0;
 	int              nodeCount;
-	void            *asset;
-	const char      *name;
-	scrXAnim_t      *tree;
+	void            *asset = NULL;
+	scrXAnim_t      *tree = NULL;
 	VariableValue    value;
 
 	treeRecord = SCR_ANIMTREE_NAME_AT( treeIndex );
@@ -690,13 +688,13 @@ void Scr_LoadAnimTreeAtIndex( int treeIndex, void *(__cdecl *allocFn)( int ) )
 		return;
 	}
 
-	sourceHandle = FindVariable( treeData, SCR_ANIMTREE_CHILD_ANIMS );
-	if ( !sourceHandle ) {
+	unresolvedRoot = FindVariable( treeData, SCR_ANIMTREE_CHILD_ANIMS );
+	if ( !unresolvedRoot ) {
 		SCR_ANIMTREE_AT( treeIndex ) = 0;
 		return;
 	}
 
-	unresolvedRoot = FindObject( sourceHandle );
+	unresolvedRoot = FindObject( unresolvedRoot );
 
 	scrAnimPub_currentTreeRoot = Scr_AllocArray();
 
@@ -712,9 +710,9 @@ void Scr_LoadAnimTreeAtIndex( int treeIndex, void *(__cdecl *allocFn)( int ) )
 	nodeCount = Scr_GetAnimTreeSize( scrAnimPub_currentTreeRoot );
 
 	asset = FS_GetDataForFile( "animtrees", SL_ConvertToString( treeName ), ".atr" );
-	name  = asset ? *(const char **)asset : "(savegame)";
 
-	tree = (scrXAnim_t *)XAnimAllocTree( name, nodeCount, allocFn );
+	tree = (scrXAnim_t *)XAnimAllocTree( asset ? *(const char **)asset : "(savegame)",
+										 nodeCount, allocFn );
 
 	rootName = SL_GetString_( "root", 0, SCR_ANIMTREE_NAME_TYPE );
 	ConnectScriptToAnim( unresolvedRoot, SCR_ANIMTREE_CHILD_ANIMS, treeName, rootName,

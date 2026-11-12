@@ -64,10 +64,8 @@ static int __cdecl FindEdge( short ( *edges )[2], int numEdges, short p1, short 
 	int i;
 
 	for ( i = 0; i < numEdges; i++ ) {
-		if ( edges[i][0] == p2 && edges[i][1] == p1 ) {
-			return i;
-		}
-		if ( edges[i][0] == p1 && edges[i][1] == p2 ) {
+		if ( ( edges[i][0] == p2 && edges[i][1] == p1 )
+			 || ( edges[i][0] == p1 && edges[i][1] == p2 ) ) {
 			return i;
 		}
 	}
@@ -87,21 +85,21 @@ void *__cdecl CM_GenerateTerrainCollide( int numIndexes, const short *indexes,
 	short edgeVerts[0x10000][2];    /* the two endpoint vertices of each edge */
 	short vertMap[0x10000];         /* per-edge opposite vertex */
 	short sphereIndex[0x10000];
+	vec3_t dP1, dP2, dOther, n;
+	vec3_t edge1, edge2;
 	terrainCollide_t *tc;
-	terrainFacet_t *facets;
 	terrainVertexSphere_t *vertSpheres;
 	terrainEdgeCylinder_t *edgeCylinders;
 	int numFacets;
 	int numEdges;
+	float lenSq[2];
 	int numSpheres;
-	int i, f, k, j;
-	/* edge holds every FindEdge result: the pass-1 lookup and the three
-	 * pass-2 edge-cylinder lookups. */
 	int edge;
-	byte hasUpFacing;
+	int i, j, f, k;
+	float len1;
 	byte hasDownFacing;
+	byte hasUpFacing;
 
-	numFacets = numIndexes / 3;
 	if ( numIndexes % 3 ) {
 		Com_Error( ERR_DROP, "\x15" "CM_GenerateTerrainCollide: numIndexes % 3 != 0, corrupt bsp?" );
 	}
@@ -125,7 +123,7 @@ void *__cdecl CM_GenerateTerrainCollide( int numIndexes, const short *indexes,
 				Com_Error( ERR_DROP, "\x15" "CM_GenerateTerrainCollide: degenerate triangle, corrupt bsp?" );
 			}
 
-			edge = FindEdge( ( short ( * )[2] ) edgeVerts, numEdges, p2, p1 );
+			edge = FindEdge( ( short ( * )[2] ) edgeVerts, numEdges, p1, p2 );
 			if ( edge < 0 ) {
 				if ( (unsigned int)numEdges >= 0x10000 ) {
 					Com_Error( ERR_DROP, "\x15" "CM_GenerateTerrainCollide: too many edges" );
@@ -135,22 +133,20 @@ void *__cdecl CM_GenerateTerrainCollide( int numIndexes, const short *indexes,
 				vertMap[numEdges] = opp;
 				numEdges++;
 			} else {
-				vec3_t dP1, dP2, dOther, n;
-				float side, lenSq[2], maxLenSq;
+				float side, maxLenSq;
 
 				VectorSubtract( points[p1], points[opp], dP1 );
 				VectorSubtract( points[p2], points[opp], dP2 );
 				VectorSubtract( points[vertMap[edge]], points[opp], dOther );
 				CrossProduct( dP2, dP1, n );
 
-				side = ( n[1] * dOther[1] + n[2] * dOther[2] ) + n[0] * dOther[0];
+				side = DotProduct( n, dOther );
 				if ( side > 0.0f ) {
 					lenSq[0] = DistanceSquared( points[p1], points[vertMap[edge]] );
 					lenSq[1] = DistanceSquared( points[p2], points[vertMap[edge]] );
 					maxLenSq = ( lenSq[0] > lenSq[1] ) ? lenSq[0] : lenSq[1];
 
-					if ( maxLenSq * 0.0000000064000001f
-						 > ( n[2] * n[2] + n[1] * n[1] ) + n[0] * n[0] ) {
+					if ( maxLenSq * 0.0000000064000001f > DotProduct( n, n ) ) {
 						/* swap-remove the interior edge */
 						numEdges--;
 						edgeVerts[edge][0] = edgeVerts[numEdges][0];
@@ -164,132 +160,92 @@ void *__cdecl CM_GenerateTerrainCollide( int numIndexes, const short *indexes,
 
 	/* ---- vertMap now becomes a vertex -> sphere-index map: every vertex that
 	 * survives as an edge endpoint is assigned one sphere. ---- */
-	memset( sphereIndex, 0xFF, sizeof( sphereIndex ) );
+	memset( sphereIndex, -1, sizeof( sphereIndex ) );
 	numSpheres = 0;
-	for ( i = 0; i < numEdges; i++ ) {
-		short *sp;
-
-		sp = &sphereIndex[edgeVerts[i][0]];
-		if ( *sp < 0 ) {
-			*sp = numSpheres++;
+	for ( f = 0; f < numEdges; f++ ) {
+		if ( sphereIndex[edgeVerts[f][0]] < 0 ) {
+			sphereIndex[edgeVerts[f][0]] = numSpheres++;
 		}
-		sp = &sphereIndex[edgeVerts[i][1]];
-		if ( *sp < 0 ) {
-			*sp = numSpheres++;
+		if ( sphereIndex[edgeVerts[f][1]] < 0 ) {
+			sphereIndex[edgeVerts[f][1]] = numSpheres++;
 		}
 	}
 
 	/* ---- Allocate the collide and its two side arrays. ---- */
-	tc = Hunk_AllocInternal( 72 * numFacets + 4 );
+	tc = Hunk_AllocInternal( 72 * ( numIndexes / 3 ) + 4 );
 	vertSpheres = Hunk_AllocInternal( 16 * numSpheres );
 	edgeCylinders = Hunk_AllocInternal( 56 * numEdges );
 
 	hasDownFacing = 0;
 	hasUpFacing = 0;
-	tc->facetCount = ( unsigned short ) numFacets;
-	facets = CM_TC_FACETS_W( tc );
+	tc->facetCount = numIndexes / 3;
 
 	for ( f = 0; f < tc->facetCount; f++ ) {
-		const short *tri = &indexes[3 * f];
-		terrainFacet_t *facet;
 		short i0;
 		short i1;
 		short i2;
-		const float *b;
-		const float *a;
-		const float *c;
-		vec3_t edge1, edge2;
-		float len1, len2, cosAngle, scale, negCos, inv1, inv2;
-		i0 = tri[0];
-		i1 = tri[1];
-		i2 = tri[2];
-		c = points[i2];
-		b = points[i1];
-		a = points[i0];
-		facet = &facets[f];
+		float len2, cosAngle, scale;
+
+		i0 = indexes[3 * f];
+		i1 = indexes[3 * f + 1];
+		i2 = indexes[3 * f + 2];
 
 		/* Surface plane -- ( a, b, c ) MUST be ( i0, i1, i2 ) in this order. */
-		PlaneFromPoints( ( float * ) &facet->surfacePlane, a, b, c );
-		if ( facet->surfacePlane.normal[2] < -0.001f ) {
+		PlaneFromPoints( ( float * ) &tc->facets[f].surfacePlane, points[i0], points[i1], points[i2] );
+		if ( tc->facets[f].surfacePlane.normal[2] < -0.001f ) {
 			hasDownFacing = 1;
-		} else if ( facet->surfacePlane.normal[2] > 0.001f ) {
+		} else if ( tc->facets[f].surfacePlane.normal[2] > 0.001f ) {
 			hasUpFacing = 1;
 		}
 
-		/* Two edge planes for the barycentric inside test.  edge1 = b - a and
-		 * edge2 = c - a, each normalised, then de-skewed by the cosine of the
-		 * angle between them. */
-		VectorSubtract( b, a, edge1 );
+		VectorSubtract( points[i1], points[i0], edge1 );
 		len1 = VectorNormalize( edge1 );
-		VectorSubtract( c, a, edge2 );
+		VectorSubtract( points[i2], points[i0], edge2 );
 		len2 = VectorNormalize( edge2 );
-		cosAngle = ( edge2[2] * edge1[2] + edge2[1] * edge1[1] )
-				   + edge2[0] * edge1[0];
+		cosAngle = DotProduct( edge1, edge2 );
 		scale = 1.0f / ( 1.0f - cosAngle * cosAngle );
 		VectorScale( edge1, scale, edge1 );
 		VectorScale( edge2, scale, edge2 );
-		negCos = -cosAngle;
 
-		inv1 = 1.0f / len1;
-		facet->edgePlanes[0].normal[0] = ( negCos * edge2[0] + edge1[0] ) * inv1;
-		facet->edgePlanes[0].normal[1] = ( negCos * edge2[1] + edge1[1] ) * inv1;
-		facet->edgePlanes[0].normal[2] = ( negCos * edge2[2] + edge1[2] ) * inv1;
-		facet->edgePlanes[0].dist =
-			( ( facet->edgePlanes[0].normal[1] * a[1]
-			    + facet->edgePlanes[0].normal[2] * a[2] )
-			  + facet->edgePlanes[0].normal[0] * a[0] );
+		VectorMA( edge1, -cosAngle, edge2, tc->facets[f].edgePlanes[0].normal );
+		VectorScale( tc->facets[f].edgePlanes[0].normal, 1.0f / len1, tc->facets[f].edgePlanes[0].normal );
+		tc->facets[f].edgePlanes[0].dist = DotProduct( tc->facets[f].edgePlanes[0].normal, points[i0] );
+		VectorMA( edge2, -cosAngle, edge1, tc->facets[f].edgePlanes[1].normal );
+		VectorScale( tc->facets[f].edgePlanes[1].normal, 1.0f / len2, tc->facets[f].edgePlanes[1].normal );
+		tc->facets[f].edgePlanes[1].dist = DotProduct( tc->facets[f].edgePlanes[1].normal, points[i0] );
 
-		inv2 = 1.0f / len2;
-		facet->edgePlanes[1].normal[0] = ( negCos * edge1[0] + edge2[0] ) * inv2;
-		facet->edgePlanes[1].normal[1] = ( negCos * edge1[1] + edge2[1] ) * inv2;
-		facet->edgePlanes[1].normal[2] = ( negCos * edge1[2] + edge2[2] ) * inv2;
-		facet->edgePlanes[1].dist =
-			( facet->edgePlanes[1].normal[1] * a[1]
-			  + facet->edgePlanes[1].normal[2] * a[2] )
-			+ facet->edgePlanes[1].normal[0] * a[0];
-
-		/* Vertex spheres for i0, i1, i2. */
-		facet->vertexSpheres[0] = ( sphereIndex[i0] >= 0 ) ? &vertSpheres[sphereIndex[i0]] : NULL;
-		facet->vertexSpheres[1] = ( sphereIndex[i1] >= 0 ) ? &vertSpheres[sphereIndex[i1]] : NULL;
-		facet->vertexSpheres[2] = ( sphereIndex[i2] >= 0 ) ? &vertSpheres[sphereIndex[i2]] : NULL;
+		tc->facets[f].vertexSpheres[0] = ( sphereIndex[i0] >= 0 ) ? &vertSpheres[sphereIndex[i0]] : NULL;
+		tc->facets[f].vertexSpheres[1] = ( sphereIndex[i1] >= 0 ) ? &vertSpheres[sphereIndex[i1]] : NULL;
+		tc->facets[f].vertexSpheres[2] = ( sphereIndex[i2] >= 0 ) ? &vertSpheres[sphereIndex[i2]] : NULL;
 
 		edge = FindEdge( ( short ( * )[2] ) edgeVerts, numEdges, i1, i2 );
-		facet->edgeCylinders[0] = ( edge >= 0 ) ? &edgeCylinders[edge] : NULL;
+		tc->facets[f].edgeCylinders[0] = ( edge >= 0 ) ? &edgeCylinders[edge] : NULL;
 		edge = FindEdge( ( short ( * )[2] ) edgeVerts, numEdges, i2, i0 );
-		facet->edgeCylinders[1] = ( edge >= 0 ) ? &edgeCylinders[edge] : NULL;
+		tc->facets[f].edgeCylinders[1] = ( edge >= 0 ) ? &edgeCylinders[edge] : NULL;
 		edge = FindEdge( ( short ( * )[2] ) edgeVerts, numEdges, i0, i1 );
-		facet->edgeCylinders[2] = ( edge >= 0 ) ? &edgeCylinders[edge] : NULL;
+		tc->facets[f].edgeCylinders[2] = ( edge >= 0 ) ? &edgeCylinders[edge] : NULL;
 	}
 
 	tc->capsuleOffsetSign = ( hasDownFacing && !hasUpFacing ) ? 1 : 0;
 
 	/* ---- Fold every vertex into the patch bounds and seed its sphere. ---- */
 	ClearBounds( bounds[0], bounds[1] );
-	for ( j = 0; j < numVerts; j++ ) {
-		const float *p = points[j];
-		short s;
-
-		AddPointToBounds( p, bounds[0], bounds[1] );
-
-		s = ( short ) sphereIndex[j];
-		if ( s >= 0 ) {
-			vertSpheres[s].checkcount = 0;
-			VectorCopy( p, vertSpheres[s].origin );
+	for ( f = 0; f < numVerts; f++ ) {
+		AddPointToBounds( points[f], bounds[0], bounds[1] );
+		if ( sphereIndex[f] >= 0 ) {
+			vertSpheres[sphereIndex[f]].checkcount = 0;
+			VectorCopy( points[f], vertSpheres[sphereIndex[f]].origin );
 		}
 	}
 
 	/* ---- Build each surviving edge's cylinder. ---- */
 	for ( f = 0; f < numEdges; f++ ) {
-		terrainEdgeCylinder_t *cyl = &edgeCylinders[f];
-		int ea = edgeVerts[f][0];
-		int eb = edgeVerts[f][1];
-
-		cyl->checkcount = 0;
-		VectorCopy( points[ea], cyl->origin );
-		VectorSubtract( points[eb], points[ea], cyl->axis );
-		cyl->length = VectorNormalize( cyl->axis );
-		PerpendicularVector( cyl->radialAxes[0], cyl->axis );
-		CrossProduct( cyl->axis, cyl->radialAxes[0], cyl->radialAxes[1] );
+		edgeCylinders[f].checkcount = 0;
+		VectorCopy( points[edgeVerts[f][0]], edgeCylinders[f].origin );
+		VectorSubtract( points[edgeVerts[f][1]], points[edgeVerts[f][0]], edgeCylinders[f].axis );
+		edgeCylinders[f].length = VectorNormalize( edgeCylinders[f].axis );
+		PerpendicularVector( edgeCylinders[f].radialAxes[0], edgeCylinders[f].axis );
+		CrossProduct( edgeCylinders[f].axis, edgeCylinders[f].radialAxes[0], edgeCylinders[f].radialAxes[1] );
 	}
 
 	return tc;

@@ -233,6 +233,7 @@ qcommon/cm_staticmodel.c:CM_Hunk_AllocXModel
 qcommon/cm_staticmodel.c:CM_Hunk_AllocXModelMesh
 qcommon/cm_staticmodel.c:CM_LoadStaticModels
 qcommon/cm_staticmodel.c:CM_TraceStaticModel
+qcommon/cm_terrain.c:CM_GenerateTerrainCollide
 qcommon/cm_terrain.c:CM_PositionTestInTerrainCollide
 qcommon/cm_terrain.c:CM_PositionTestSphereWithTerrainCollide
 qcommon/cm_terrain.c:CM_SightTraceThroughTerrainCollide
@@ -560,6 +561,7 @@ script/scr_animtree.cpp:Scr_FindAnimTree
 script/scr_animtree.cpp:Scr_GetAnimTreeSize
 script/scr_animtree.cpp:Scr_GetAnims
 script/scr_animtree.cpp:Scr_GetAnimsIndex
+script/scr_animtree.cpp:Scr_LoadAnimTreeAtIndex
 script/scr_animtree.cpp:Scr_PrecacheAnimationTree
 script/scr_animtree.cpp:Scr_UsingTree
 script/scr_animtree.cpp:Scr_UsingTreeInternal
@@ -699,12 +701,14 @@ script/scr_stringlist.cpp:SL_ConvertToString__FUs
 script/scr_stringlist.cpp:SL_FindLowercaseString__FPCc
 script/scr_stringlist.cpp:SL_FindStringOfLen__FPCcUi
 script/scr_stringlist.cpp:SL_FindString__FPCc
+script/scr_stringlist.cpp:SL_FreeString__FUsPCcUi
 script/scr_stringlist.cpp:SL_GetLowercaseStringOfLen__FPCcUcUii
 script/scr_stringlist.cpp:SL_GetLowercaseString__FPCcUc
 script/scr_stringlist.cpp:SL_GetLowercaseString___FPCcUci
 script/scr_stringlist.cpp:SL_GetStringForFloat__Ff
 script/scr_stringlist.cpp:SL_GetStringForInt__Fi
 script/scr_stringlist.cpp:SL_GetStringForVector__FPCf
+script/scr_stringlist.cpp:SL_GetStringOfLen__FPCcUcUii
 script/scr_stringlist.cpp:SL_GetString__FPCcUc
 script/scr_stringlist.cpp:SL_GetString___FPCcUci
 script/scr_stringlist.cpp:SL_Init__Fv
@@ -814,6 +818,7 @@ script/scr_variable.cpp:Scr_GetChecksum
 script/scr_variable.cpp:Scr_GetEndonUsage
 script/scr_variable.cpp:Scr_GetEntityId
 script/scr_variable.cpp:Scr_GetNumScriptVars
+script/scr_variable.cpp:Scr_GetObjectUsage
 script/scr_variable.cpp:Scr_GetOffset
 script/scr_variable.cpp:Scr_GetThreadUsage
 script/scr_variable.cpp:Scr_IsThreadAlive
@@ -1072,6 +1077,7 @@ server_mp/sv_main_mp.c:SV_SendServerCommand
 server_mp/sv_main_mp.c:SV_UpdateBots
 server_mp/sv_net_chan_mp.c:SV_Netchan_AddOOBProfilePacket
 server_mp/sv_net_chan_mp.c:SV_Netchan_Decode
+server_mp/sv_net_chan_mp.c:SV_Netchan_PrintProfileStats
 server_mp/sv_net_chan_mp.c:SV_Netchan_SendOOBPacket
 server_mp/sv_net_chan_mp.c:SV_Netchan_Transmit
 server_mp/sv_net_chan_mp.c:SV_Netchan_TransmitNextFragment
@@ -1337,6 +1343,7 @@ universal/com_sndalias.c:Com_LoadSoundAliasFile
 universal/com_sndalias.c:Com_LoadSoundAliases
 universal/com_sndalias.c:Com_MakeSoundAliasesPermanent
 universal/com_sndalias.c:Com_PickSoundAlias
+universal/com_sndalias.c:Com_SetStringEdReference
 universal/com_sndalias.c:Com_SortTempSoundAliases_r
 universal/com_sndalias.c:Com_SoundAliasChannelForName
 universal/com_sndalias.c:Com_SoundAliasChecksum
@@ -1552,6 +1559,7 @@ xanim/dobj.cpp:DObjGetBoneName_m
 xanim/dobj.cpp:DObjGetBounds
 xanim/dobj.cpp:DObjGetChildCount
 xanim/dobj.cpp:DObjGetChildRef
+xanim/dobj.cpp:DObjGetHierarchyBits
 xanim/dobj.cpp:DObjGetLodForDist_m
 xanim/dobj.cpp:DObjGetNumSurfaces
 xanim/dobj.cpp:DObjGetSurface
@@ -1570,6 +1578,7 @@ xanim/dobj.cpp:DObjTraceModelParts
 xanim/dobj.cpp:DObjTraceParts
 xanim/dobj.cpp:Scr_FreeGameStringRef_m
 xanim/dobj.cpp:XAnimInitSmallTreePool
+xanim/xanim.cpp:DObjCalcAnim
 xanim/xanim.cpp:DObjDisplayAnim
 xanim/xanim.cpp:DObjInitServerTime
 xanim/xanim.cpp:DObjUpdateClientInfo_m
@@ -1682,10 +1691,13 @@ xanim/xmodel.cpp:XModelLoadCollData
 xanim/xmodel.cpp:XModelLoadConfigFile
 xanim/xmodel.cpp:XModelNumBones
 xanim/xmodel.cpp:XModelPartsFree
+xanim/xmodel.cpp:XModelPartsPrecache
+xanim/xmodel.cpp:XModelPrecache
 xanim/xmodel.cpp:XModelReadSurface
 xanim/xmodel.cpp:XModelSetTestLodDist
 xanim/xmodel.cpp:XModelSetTestLods
 xanim/xmodel.cpp:XModelSurfsFree
+xanim/xmodel.cpp:XModelSurfsPrecache
 xanim/xmodel.cpp:XModel_SetAnimCheck
 xanim/xmodel.cpp:XSurfaceCloneSurface
 xanim/xmodel.cpp:XSurfaceGetBlendInfoArray

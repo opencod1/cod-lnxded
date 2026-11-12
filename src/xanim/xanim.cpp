@@ -78,9 +78,9 @@ typedef struct DObjAnimMat_s {
 } DObjAnimMat;
 
 typedef struct XAnimEvalStorage_s {
-    unsigned char evaluatedPartBits[16];
-    unsigned char controlPartBits[16];
-    unsigned char blockedPartBits[16];
+    int evaluatedPartBits[4];
+    int controlPartBits[4];
+    int blockedPartBits[4];
     DObjSkelMat   basePose[1];
 } XAnimEvalStorage;
 
@@ -2751,13 +2751,13 @@ void __cdecl DObjCalcAnim( DObj *dobj, unsigned int *requestBits )
 {
     XAnimEvalStorage *storage = (XAnimEvalStorage *)dobj->evalStorage;
     unsigned char allSkipped;
-    int k;
+    int j;
 
     allSkipped = 1;
-    for ( k = 0; k < 4; ++k )
+    for ( j = 0; j < 4; ++j )
     {
-        xanim_evalPosedBits[k] = ~requestBits[k] | ((unsigned int *)storage->evaluatedPartBits)[k];
-        if ( ~xanim_evalPosedBits[k] )
+        xanim_evalPosedBits[j] = ~requestBits[j] | storage->evaluatedPartBits[j];
+        if ( ~xanim_evalPosedBits[j] )
             allSkipped = 0;
     }
 
@@ -2767,10 +2767,10 @@ void __cdecl DObjCalcAnim( DObj *dobj, unsigned int *requestBits )
         int i;
         DObjAnimMat *out;
 
-        for ( k = 0; k < 4; ++k )
+        for ( j = 0; j < 4; ++j )
         {
-            ((unsigned int *)storage->evaluatedPartBits)[k] |= requestBits[k];
-            xanim_evalSkipBits[k] = xanim_evalPosedBits[k];
+            storage->evaluatedPartBits[j] |= requestBits[j];
+            xanim_evalSkipBits[j] = xanim_evalPosedBits[j];
         }
 
         xanim_evalDObj = (int)dobj;
@@ -2779,11 +2779,11 @@ void __cdecl DObjCalcAnim( DObj *dobj, unsigned int *requestBits )
         xanim_evalChildRefs = (int)dobj->childRefs;
         xanim_evalPartCount = dobj->partCount;
 
-        out = (DObjAnimMat *)( (char *)storage + 0x30 + dobj->partCount * 0x40 );
+        out = (DObjAnimMat *)( (char *)storage + 0x30 + xanim_evalPartCount * 0x40 );
 
         if ( dobj->tree )
         {
-            xanim_evalPartBytes = 32 * dobj->partCount;
+            xanim_evalPartBytes = 32 * xanim_evalPartCount;
             ((byte *)xanim_evalSkipBits)[15] |= 0x80;
             XAnimCalc( 0, 1.0f, out, 1, 0 );
         }
@@ -2793,7 +2793,6 @@ void __cdecl DObjCalcAnim( DObj *dobj, unsigned int *requestBits )
         {
             __int16 ***partsData = *(__int16 ****)( **(unsigned int **)( *(unsigned int *)( xanim_evalChildRefs + 4 * i ) + 4 ) + 4 );
             __int16 *basePose;
-            int   j;
 
             for ( j = *((__int16 *)partsData + 2); j; --j )
             {

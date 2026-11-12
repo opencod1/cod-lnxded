@@ -373,6 +373,10 @@ void XModelSurfsFree(XModelSurfs *entry);
 void XModelExpandQuatToAxis(float *quat);
 void ReadQuat(const short *packed, short *out);
 
+static __inline short XModelLittleShort( short l ) {
+	return l;
+}
+
 void __cdecl XModelEnforceExist(int enforce)
 {
     xmodel_enforceExist = enforce;
@@ -831,7 +835,7 @@ XModelSurfs *__cdecl XModelSurfsPrecache(const char *name, XModelAllocFn alloc)
     }
 
     cursor = (const unsigned char *)fileBuffer;
-    version = *(const short *)cursor;
+    version = XModelLittleShort(*(const short *)cursor);
     cursor += 2;
     if ( version != XMODEL_ASSET_VERSION )
     {
@@ -842,7 +846,7 @@ XModelSurfs *__cdecl XModelSurfsPrecache(const char *name, XModelAllocFn alloc)
         return 0;
     }
 
-    surfaceCount = *(const short *)cursor;
+    surfaceCount = XModelLittleShort(*(const short *)cursor);
     cursor += 2;
 
     surfs = (XModelSurfsData *)alloc(12);
@@ -871,17 +875,17 @@ XModelPartsEntry *__cdecl XModelPartsPrecache(const char *name, XModelAllocFn al
     XModelPartsEntry *entry;
     void *fileBuffer;
     const unsigned char *cursor;
-    XModelPartNameTable *table;
-    unsigned short *names;
     XModelPartNameTableSlot *slot;
+    unsigned short *names;
+    XModelPartNameTable *table;
     unsigned char *parentList;
     XModelPartColl *partColls;
+    short totalPartCount;
+    short rootPartCount;
+    int i;
     short (*rotation)[4];
     float (*translation)[3];
-    int i;
     int version;
-    short rootPartCount;
-    short totalPartCount;
     short childPartCount;
     char path[1024];
     vec3_t diff;
@@ -912,7 +916,7 @@ XModelPartsEntry *__cdecl XModelPartsPrecache(const char *name, XModelAllocFn al
     }
 
     cursor = (const unsigned char *)fileBuffer;
-    version = *(const short *)cursor;
+    version = XModelLittleShort(*(const short *)cursor);
     cursor += 2;
     if ( version != XMODEL_ASSET_VERSION )
     {
@@ -923,15 +927,15 @@ XModelPartsEntry *__cdecl XModelPartsPrecache(const char *name, XModelAllocFn al
         return 0;
     }
 
-    childPartCount = *(const short *)cursor;
+    childPartCount = XModelLittleShort(*(const short *)cursor);
     cursor += 2;
-    rootPartCount = *(const short *)cursor;
+    rootPartCount = XModelLittleShort(*(const short *)cursor);
     cursor += 2;
     totalPartCount = childPartCount + rootPartCount;
 
     table = (XModelPartNameTable *)alloc(2 * totalPartCount + 2);
-    table->count = totalPartCount;
     names = table->handles;
+    table->count = totalPartCount;
     if ( totalPartCount >= XMODEL_MAX_BONES + 1 )
     {
         Com_Error(ERR_DROP, "\x15" "xmodel '%s' has more than %d bones",
@@ -943,7 +947,7 @@ XModelPartsEntry *__cdecl XModelPartsPrecache(const char *name, XModelAllocFn al
     slot->partNameTable = table;
     parentList = slot->parentPartDeltas;
 
-    parts = (XModelPartsData *)alloc(24 * childPartCount + 104);
+    parts = (XModelPartsData *)alloc(8 * childPartCount + 104 + 16 * childPartCount);
     parts->partNameTableSlot = slot;
     parts->baseRotations = (short (*)[4])((char *)parts + 24);
     parts->baseTranslations = childPartCount
@@ -995,15 +999,10 @@ XModelPartsEntry *__cdecl XModelPartsPrecache(const char *name, XModelAllocFn al
         maxs[2] = LittleFloat( maxs[2] );
         cursor += 12;
 
-        center[0] = maxs[0] + coll->mins[0];
-        center[1] = maxs[1] + coll->mins[1];
-        center[2] = maxs[2] + coll->mins[2];
-        center[0] = center[0] * 0.5f;
-        center[1] = center[1] * 0.5f;
-        center[2] = center[2] * 0.5f;
-
+        VectorAdd( coll->mins, maxs, center );
+        VectorScale( center, 0.5f, center );
         VectorSubtract( maxs, center, diff );
-        coll->radiusSq = diff[2] * diff[2] + diff[1] * diff[1] + diff[0] * diff[0];
+        coll->radiusSq = DotProduct( diff, diff );
     }
 
     memcpy(parts->partStateIndices, cursor, (size_t)totalPartCount);
@@ -1184,7 +1183,7 @@ XModel *__cdecl XModelPrecache(const char *name, int loadSurfaces,
             if ( *namePool )
             {
                 ++info->lodCount;
-                info->lodRecords[lodIndex].surfaceCount = *(const short *)cursor;
+                info->lodRecords[lodIndex].surfaceCount = XModelLittleShort(*(const short *)cursor);
                 cursor += 2;
                 info->lodRecords[lodIndex].surfaceNameTable =
                     (unsigned short *)alloc(2 * info->lodRecords[lodIndex].surfaceCount);

@@ -1194,11 +1194,12 @@ static void Com_WriteStringEdReferenceToFile( const char *reference,
 void Com_SetStringEdReference( const char *referenceTag, const char *englishText ) {
 	void            *buffer;
 	char            *data_p;
+	const char      *reference;
 	char            *copyFrom;
 	char            *token;
-	const char      *reference;
 	fileHandle_t    f;
 	qboolean        replaced;
+	int             length;
 	char            tempPath[MAX_OSPATH];
 	char            realPath[MAX_OSPATH];
 
@@ -1230,7 +1231,8 @@ void Com_SetStringEdReference( const char *referenceTag, const char *englishText
 
 		if ( !strcmp( token, "ENDMARKER" ) ) {
 			if ( copyFrom < data_p ) {
-				FS_Write( copyFrom, (int) ( data_p - copyFrom ) - 11, f );
+				length = (int) ( data_p - copyFrom ) - 11;
+				FS_Write( copyFrom, length, f );
 			}
 			break;
 		}
@@ -1239,7 +1241,8 @@ void Com_SetStringEdReference( const char *referenceTag, const char *englishText
 			token = Com_ParseOnLine( &data_p );
 			if ( !strcmp( token, reference ) ) {
 				if ( copyFrom < data_p ) {
-					FS_Write( copyFrom, (int) ( data_p - copyFrom ), f );
+					length = (int) ( data_p - copyFrom );
+					FS_Write( copyFrom, length, f );
 				}
 				Com_WriteStringEdReferenceToFile( reference, englishText, f );
 				replaced = qtrue;
@@ -1269,8 +1272,8 @@ void Com_SetStringEdReference( const char *referenceTag, const char *englishText
 	Com_EndParseSession();
 	FS_FreeFile( buffer );
 
-	copyFrom = "\r\nENDMARKER\r\n\r\n\r\n";
-	FS_Write( copyFrom, strlen( copyFrom ), f );
+	token = "\r\nENDMARKER\r\n\r\n\r\n";
+	FS_Write( token, strlen( token ), f );
 	FS_FCloseFile( f );
 
 	FS_BuildOSPath( fs_basepath->string, fs_gamedir, "soundaliases/temp.st", tempPath );

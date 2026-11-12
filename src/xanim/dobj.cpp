@@ -479,18 +479,16 @@ void __cdecl DObjMeldModel_m( DObj *dobj )
 
 void __cdecl DObjGetHierarchyBits( DObj *dobj, int boneIndex, unsigned int *partBits )
 {
-    const char              *traceRemap;
-    const unsigned char     *parentPartDeltas;
-    XModelPartsData         *parts;
-    XModel                  *model;
     int                      childBases[8];
     int                      childIndex;
+    const unsigned char     *remapPairs;
+    const unsigned char     *parentPartDeltas;
+    const char              *traceRemap;
     int                      childEnd;
     int                      numModels;
     int                      localPart;
-    int                      slot;
-    int                      parentLocal;
     const unsigned char     *pair;
+    XModelPartsData         *parts;
 
     for ( childIndex = 0; childIndex < 4; ++childIndex )
         partBits[childIndex] = 0;
@@ -500,58 +498,59 @@ void __cdecl DObjGetHierarchyBits( DObj *dobj, int boneIndex, unsigned int *part
         DObjMeldModel_m( dobj );
     }
     traceRemap = SL_ConvertToString( dobj->tracePartRemapHandle );
+    remapPairs = (const unsigned char *)traceRemap + DOBJ_TRACE_REMAP_PREFIX;
 
     childBases[0] = 0;
     childIndex    = 0;
-    slot          = 0;
     parts         = (*DOBJ_CHILD_MODEL( dobj, 0 )->info)->data;
     childEnd      = parts->partNameTableSlot->partNameTable->count;
 
     while ( childEnd <= boneIndex ) {
         ++childIndex;
-        ++slot;
         if ( childIndex == numModels ) {
             return;
         }
-        model = DOBJ_CHILD_MODEL( dobj, childIndex );
-        childBases[slot] = childEnd;
-        parts    = (*model->info)->data;
-        childEnd = childBases[childIndex] + parts->partNameTableSlot->partNameTable->count;
+        childBases[childIndex] = childEnd;
+        parts     = (*DOBJ_CHILD_MODEL( dobj, childIndex )->info)->data;
+        childEnd += parts->partNameTableSlot->partNameTable->count;
     }
 
     parentPartDeltas = parts->partNameTableSlot->parentPartDeltas;
 
     for ( ;; ) {
         localPart = boneIndex - childBases[childIndex];
+nextBit:
+        DOBJ_BIT_SET( partBits, boneIndex );
 
-        for ( ;; ) {
-            DOBJ_BIT_SET( partBits, boneIndex );
-
-            if ( !( traceRemap[boneIndex >> 3] & ( 1 << ( boneIndex & 7 ) ) ) ) {
-                parentLocal = localPart - parts->rootPartCount;
-                if ( parentLocal >= 0 ) {
-                    boneIndex -= parentPartDeltas[parentLocal];
+        if ( !( traceRemap[boneIndex >> 3] & ( 1 << ( boneIndex & 7 ) ) ) ) {
+            localPart -= parts->rootPartCount;
+            if ( localPart >= 0 ) {
+                boneIndex -= parentPartDeltas[localPart];
+                continue;
+            }
+            boneIndex = dobj->childParentPartIndices[childIndex];
+            if ( boneIndex == DOBJ_CHILD_PARENT_NONE ) {
+                return;
+            }
+        } else {
+            for ( pair = remapPairs; ; pair += 2 ) {
+                if ( boneIndex == (int)pair[0] - 1 ) {
+                    boneIndex = (int)pair[1] - 1;
                     break;
                 }
-                boneIndex = dobj->childParentPartIndices[childIndex];
-                if ( boneIndex == DOBJ_CHILD_PARENT_NONE ) {
-                    return;
-                }
-            } else {
-                for ( pair = (const unsigned char *)traceRemap + DOBJ_TRACE_REMAP_PREFIX;
-                      boneIndex != (int)pair[0] - 1; pair += 2 ) {
-                }
-                boneIndex = (int)pair[1] - 1;
             }
-
-            do {
-                --childIndex;
-                localPart = boneIndex - childBases[childIndex];
-            } while ( localPart < 0 );
-
-            parts            = (*DOBJ_CHILD_MODEL( dobj, childIndex )->info)->data;
-            parentPartDeltas = parts->partNameTableSlot->parentPartDeltas;
         }
+
+        while ( 1 ) {
+            --childIndex;
+            localPart = boneIndex - childBases[childIndex];
+            if ( localPart >= 0 ) {
+                parts            = (*DOBJ_CHILD_MODEL( dobj, childIndex )->info)->data;
+                parentPartDeltas = parts->partNameTableSlot->parentPartDeltas;
+                break;
+            }
+        }
+        goto nextBit;
     }
 }
 

@@ -119,28 +119,31 @@ static void SV_ProfDraw( int y, const char *text ) {
 }
 
 void SV_Netchan_PrintProfileStats( qboolean bPrintToConsole ) {
+	/* the totals' and each line's min/max go straight into the Com_sprintf calls; each
+	   frag% is worked out just before its call */
 	netProfileInfo_t    *prof;
 	client_t            *cl;
 	int i;
 	int y;
-	int sendBps, sendPackets, sendFragments;
-	int recvBps, recvPackets, recvFragments;
+	int sendBps, recvBps;
+	int sendPackets, sendFragments;
+	int recvPackets, recvFragments;
 	int sendLargest, sendSmallest;
 	int recvLargest, recvSmallest;
-	int totalLargest, totalSmallest, totalFragPct;
-	int sendFragPct, recvFragPct;
+	int totalFragPct;
 	char name[32];
 	char line[1024];
 
 	sendSmallest = 9999;
-	recvSmallest = 9999;
 	sendBps = 0;
 	recvBps = 0;
 	sendPackets = 0;
-	recvPackets = sendFragments = 0;
+	sendFragments = 0;
+	recvPackets = 0;
 	recvFragments = 0;
 	sendLargest = 0;
 	recvLargest = 0;
+	recvSmallest = 9999;
 	y = 80;
 
 	if ( !svs.clients ) {
@@ -191,8 +194,8 @@ void SV_Netchan_PrintProfileStats( qboolean bPrintToConsole ) {
 		SV_ProfDraw( y, line );
 	}
 
-	prof = (netProfileInfo_t *)svs.pOOBProf;
-	if ( prof ) {
+	if ( svs.pOOBProf ) {
+		prof = (netProfileInfo_t *)svs.pOOBProf;
 		sendBps = prof->send.iBytesPerSecond;
 		sendPackets = prof->send.iCountedPackets;
 		sendFragments = prof->send.iCountedFragments;
@@ -200,6 +203,7 @@ void SV_Netchan_PrintProfileStats( qboolean bPrintToConsole ) {
 		recvPackets = prof->receive.iCountedPackets;
 		recvFragments = prof->receive.iCountedFragments;
 
+		/* a running min and max, as in the client loop below */
 		if ( prof->send.iLargestPacket > sendLargest ) {
 			sendLargest = prof->send.iLargestPacket;
 		}
@@ -215,13 +219,10 @@ void SV_Netchan_PrintProfileStats( qboolean bPrintToConsole ) {
 	}
 
 	for ( i = 0, cl = svs.clients ; i < sv_maxclients->integer ; i++, cl++ ) {
-		if ( !cl->state ) {
+		if ( !cl->state || !cl->netchan.pProf ) {
 			continue;
 		}
 		prof = cl->netchan.pProf;
-		if ( !prof ) {
-			continue;
-		}
 
 		sendBps += prof->send.iBytesPerSecond;
 		sendPackets += prof->send.iCountedPackets;
@@ -244,25 +245,19 @@ void SV_Netchan_PrintProfileStats( qboolean bPrintToConsole ) {
 		}
 	}
 
-	if ( recvPackets + sendPackets <= 0 || recvFragments + sendFragments <= 0 ) {
-		totalFragPct = 0;
-	} else {
-		totalFragPct = 100 * ( recvFragments + sendFragments )
-					   / ( recvPackets + sendPackets );
-	}
-
-	totalSmallest = ( sendSmallest < recvSmallest ) ? sendSmallest : recvSmallest;
-	totalLargest = ( sendLargest > recvLargest ) ? sendLargest : recvLargest;
-
-	recvFragPct = recvPackets ? ( 100 * recvFragments / recvPackets ) : 0;
-	sendFragPct = sendPackets ? ( 100 * sendFragments / sendPackets ) : 0;
-
+	totalFragPct = ( sendPackets + recvPackets <= 0 || sendFragments + recvFragments <= 0 )
+				   ? 0 : 100 * ( sendFragments + recvFragments ) / ( sendPackets + recvPackets );
 	Com_sprintf( line, sizeof( line ),
 				 "              Totals:%6i|%5i|%5i| %3i%%"
 				 "|%6i|%5i|%5i| %3i%%|%6i|%5i|%5i| %3i%%|",
-				 sendBps, sendLargest, sendSmallest, sendFragPct,
-				 recvBps, recvLargest, recvSmallest, recvFragPct,
-				 recvBps + sendBps, totalLargest, totalSmallest, totalFragPct );
+				 sendBps, sendLargest, sendSmallest,
+				 sendPackets ? 100 * sendFragments / sendPackets : 0,
+				 recvBps, recvLargest, recvSmallest,
+				 recvPackets ? 100 * recvFragments / recvPackets : 0,
+				 sendBps + recvBps,
+				 ( sendLargest > recvLargest ) ? sendLargest : recvLargest,
+				 ( sendSmallest < recvSmallest ) ? sendSmallest : recvSmallest,
+				 totalFragPct );
 	if ( bPrintToConsole ) {
 		Com_Printf( "%s\n", line );
 	} else {
@@ -270,28 +265,14 @@ void SV_Netchan_PrintProfileStats( qboolean bPrintToConsole ) {
 		SV_ProfDraw( y, line );
 	}
 
-	prof = (netProfileInfo_t *)svs.pOOBProf;
-	if ( prof ) {
-		int oobFragPct;
-		int oobSmallest;
-		int oobLargest;
+	if ( svs.pOOBProf ) {
+		int fragPct;
 
-		if ( prof->receive.iCountedPackets + prof->send.iCountedPackets <= 0
-			 || prof->receive.iCountedFragments
-			 + prof->send.iCountedFragments <= 0 ) {
-			oobFragPct = 0;
-		} else {
-			oobFragPct = 100 * ( prof->receive.iCountedFragments
-								 + prof->send.iCountedFragments )
-						 / ( prof->receive.iCountedPackets
-							 + prof->send.iCountedPackets );
-		}
-
-		oobSmallest = ( prof->send.iSmallestPacket < prof->receive.iSmallestPacket )
-					  ? prof->send.iSmallestPacket : prof->receive.iSmallestPacket;
-		oobLargest = ( prof->send.iLargestPacket > prof->receive.iLargestPacket )
-					 ? prof->send.iLargestPacket : prof->receive.iLargestPacket;
-
+		prof = (netProfileInfo_t *)svs.pOOBProf;
+		fragPct = ( prof->send.iCountedPackets + prof->receive.iCountedPackets <= 0
+					|| prof->send.iCountedFragments + prof->receive.iCountedFragments <= 0 )
+				  ? 0 : 100 * ( prof->send.iCountedFragments + prof->receive.iCountedFragments )
+				  / ( prof->send.iCountedPackets + prof->receive.iCountedPackets );
 		Com_sprintf( line, sizeof( line ),
 					 "  OutOfBand Messages: %5i|%5i|%5i| %3i%%"
 					 "| %5i|%5i|%5i| %3i%%| %5i|%5i|%5i| %3i%%|",
@@ -300,8 +281,12 @@ void SV_Netchan_PrintProfileStats( qboolean bPrintToConsole ) {
 					 prof->receive.iBytesPerSecond, prof->receive.iLargestPacket,
 					 prof->receive.iSmallestPacket,
 					 prof->receive.iFragmentPercentage,
-					 prof->receive.iBytesPerSecond + prof->send.iBytesPerSecond,
-					 oobLargest, oobSmallest, oobFragPct );
+					 prof->send.iBytesPerSecond + prof->receive.iBytesPerSecond,
+					 ( prof->send.iLargestPacket > prof->receive.iLargestPacket )
+					 ? prof->send.iLargestPacket : prof->receive.iLargestPacket,
+					 ( prof->send.iSmallestPacket < prof->receive.iSmallestPacket )
+					 ? prof->send.iSmallestPacket : prof->receive.iSmallestPacket,
+					 fragPct );
 		if ( bPrintToConsole ) {
 			Com_Printf( "%s\n", line );
 		} else {
@@ -331,27 +316,11 @@ void SV_Netchan_PrintProfileStats( qboolean bPrintToConsole ) {
 		prof = cl->netchan.pProf;
 		if ( prof ) {
 			int fragPct;
-			int smallest;
-			int largest;
 
-			if ( prof->receive.iCountedPackets + prof->send.iCountedPackets <= 0
-				 || prof->receive.iCountedFragments
-				 + prof->send.iCountedFragments <= 0 ) {
-				fragPct = 0;
-			} else {
-				fragPct = 100 * ( prof->receive.iCountedFragments
-								  + prof->send.iCountedFragments )
-						  / ( prof->receive.iCountedPackets
-							  + prof->send.iCountedPackets );
-			}
-
-			smallest = ( prof->send.iSmallestPacket
-						 < prof->receive.iSmallestPacket )
-					   ? prof->send.iSmallestPacket
-					   : prof->receive.iSmallestPacket;
-			largest = ( prof->send.iLargestPacket > prof->receive.iLargestPacket )
-					  ? prof->send.iLargestPacket : prof->receive.iLargestPacket;
-
+			fragPct = ( prof->send.iCountedPackets + prof->receive.iCountedPackets <= 0
+						|| prof->send.iCountedFragments + prof->receive.iCountedFragments <= 0 )
+					  ? 0 : 100 * ( prof->send.iCountedFragments + prof->receive.iCountedFragments )
+					  / ( prof->send.iCountedPackets + prof->receive.iCountedPackets );
 			Com_sprintf( line, sizeof( line ),
 						 "#%2i-%16s: %5i|%5i|%5i| %3i%%"
 						 "| %5i|%5i|%5i| %3i%%| %5i|%5i|%5i| %3i%%|",
@@ -363,9 +332,12 @@ void SV_Netchan_PrintProfileStats( qboolean bPrintToConsole ) {
 						 prof->receive.iLargestPacket,
 						 prof->receive.iSmallestPacket,
 						 prof->receive.iFragmentPercentage,
-						 prof->receive.iBytesPerSecond
-						 + prof->send.iBytesPerSecond,
-						 largest, smallest, fragPct );
+						 prof->send.iBytesPerSecond + prof->receive.iBytesPerSecond,
+						 ( prof->send.iLargestPacket > prof->receive.iLargestPacket )
+						 ? prof->send.iLargestPacket : prof->receive.iLargestPacket,
+						 ( prof->send.iSmallestPacket < prof->receive.iSmallestPacket )
+						 ? prof->send.iSmallestPacket : prof->receive.iSmallestPacket,
+						 fragPct );
 			if ( bPrintToConsole ) {
 				Com_Printf( "%s\n", line );
 			} else {

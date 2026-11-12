@@ -140,54 +140,56 @@ unsigned short SL_GetStringOfLen( const char *text, unsigned char user,
 								  unsigned int size, int type ) {
 	unsigned short          hash;
 	scrStringHashSlot_t    *head;
+	unsigned short          previousSlot;
+	scrStringEntry_t       *entry;
+	unsigned short          currentSlot;
+	unsigned char           sizeByte;
 	scrStringHashSlot_t    *current;
 	scrStringHashSlot_t    *freeEntry;
-	scrStringEntry_t       *entry;
-	unsigned short          previousSlot;
-	unsigned short          currentSlot;
+	unsigned short          nextSlot;
 	unsigned short          freeSlot;
 	unsigned short          nextFree;
 	unsigned short          movedHandle;
 
 	hash = GetHashCode( text, size );
 	head = &scrStringHashSlots[hash];
+	sizeByte = (unsigned char)size;
 
 	if ( ( head->linkAndFlags & SCR_STRING_HASH_FLAGS_MASK )
 		 == SCR_STRING_HASH_OCCUPIED ) {
 		entry = GetRefString( head->stringHandle );
-		if ( entry->sizeByte == (unsigned char)size
+		if ( entry->sizeByte == sizeByte
 			 && memcmp( entry->text, text, size ) == 0 ) {
-			if ( ( entry->flags & user ) == 0 ) {
-				entry->flags = (unsigned char)( entry->flags | user );
+			if ( !( (char)entry->flags & user ) ) {
+				entry->flags |= user;
 				entry->refCount++;
 			}
 			return head->stringHandle;
 		}
 
+		previousSlot = hash;
 		currentSlot = (unsigned short)( head->linkAndFlags & SCR_STRING_HASH_LINK_MASK );
 		current = &scrStringHashSlots[currentSlot];
-		previousSlot = hash;
 		while ( current != head ) {
 			entry = GetRefString( current->stringHandle );
-			if ( entry->sizeByte == (unsigned char)size
+			if ( entry->sizeByte == sizeByte
 				 && memcmp( entry->text, text, size ) == 0 ) {
 				scrStringHashSlots[previousSlot].linkAndFlags =
-					(unsigned short)( ( current->linkAndFlags & SCR_STRING_HASH_LINK_MASK )
-									  | ( scrStringHashSlots[previousSlot].linkAndFlags
-										  & SCR_STRING_HASH_FLAGS_MASK ) );
+					(unsigned short)( ( scrStringHashSlots[previousSlot].linkAndFlags & SCR_STRING_HASH_FLAGS_MASK )
+									  | ( current->linkAndFlags & SCR_STRING_HASH_LINK_MASK ) );
 				current->linkAndFlags =
-					(unsigned short)( ( head->linkAndFlags & SCR_STRING_HASH_LINK_MASK )
-									  | ( current->linkAndFlags & SCR_STRING_HASH_FLAGS_MASK ) );
+					(unsigned short)( ( current->linkAndFlags & SCR_STRING_HASH_FLAGS_MASK )
+									  | ( head->linkAndFlags & SCR_STRING_HASH_LINK_MASK ) );
 				head->linkAndFlags =
-					(unsigned short)( currentSlot
-									  | ( head->linkAndFlags & SCR_STRING_HASH_FLAGS_MASK ) );
+					(unsigned short)( ( head->linkAndFlags & SCR_STRING_HASH_FLAGS_MASK )
+									  | currentSlot );
 
 				movedHandle = current->stringHandle;
 				current->stringHandle = head->stringHandle;
 				head->stringHandle = movedHandle;
 
-				if ( ( entry->flags & user ) == 0 ) {
-					entry->flags = (unsigned char)( entry->flags | user );
+				if ( !( (char)entry->flags & user ) ) {
+					entry->flags |= user;
 					entry->refCount++;
 				}
 				return head->stringHandle;
@@ -197,13 +199,13 @@ unsigned short SL_GetStringOfLen( const char *text, unsigned char user,
 			current = &scrStringHashSlots[currentSlot];
 		}
 
-		freeSlot = scrStringHashSlots[0].linkAndFlags;
-		if ( freeSlot == 0 ) {
+		currentSlot = scrStringHashSlots[0].linkAndFlags;   /* the free slot reuses currentSlot */
+		if ( currentSlot == 0 ) {
 			Scr_DumpScriptThreads();
 			Scr_DumpScriptVariables();
 			Com_Error( ERR_DROP, "\x15" "exceeded maximum number of script strings\n" );
 		}
-		freeEntry = &scrStringHashSlots[freeSlot];
+		freeEntry = &scrStringHashSlots[currentSlot];
 		nextFree = (unsigned short)( freeEntry->linkAndFlags & SCR_STRING_HASH_LINK_MASK );
 		scrStringHashSlots[0].linkAndFlags = nextFree;
 		scrStringHashSlots[nextFree].stringHandle = 0;
@@ -212,21 +214,21 @@ unsigned short SL_GetStringOfLen( const char *text, unsigned char user,
 			(unsigned short)( ( head->linkAndFlags & SCR_STRING_HASH_LINK_MASK )
 							  | SCR_STRING_HASH_CHAINED );
 		head->linkAndFlags =
-			(unsigned short)( ( freeSlot & SCR_STRING_HASH_LINK_MASK )
-							  | ( head->linkAndFlags & SCR_STRING_HASH_FLAGS_MASK ) );
+			(unsigned short)( ( head->linkAndFlags & SCR_STRING_HASH_FLAGS_MASK )
+							  | ( currentSlot & SCR_STRING_HASH_LINK_MASK ) );
 		freeEntry->stringHandle = head->stringHandle;
 	} else {
 		if ( ( head->linkAndFlags & SCR_STRING_HASH_FLAGS_MASK ) == SCR_STRING_HASH_EMPTY ) {
 			previousSlot = head->stringHandle;
-			currentSlot = (unsigned short)( head->linkAndFlags & SCR_STRING_HASH_LINK_MASK );
+			nextSlot = (unsigned short)( head->linkAndFlags & SCR_STRING_HASH_LINK_MASK );
 			scrStringHashSlots[previousSlot].linkAndFlags =
-				(unsigned short)( currentSlot
-								  | ( scrStringHashSlots[previousSlot].linkAndFlags
-									  & SCR_STRING_HASH_FLAGS_MASK ) );
-			scrStringHashSlots[currentSlot].stringHandle = previousSlot;
+				(unsigned short)( ( scrStringHashSlots[previousSlot].linkAndFlags
+									& SCR_STRING_HASH_FLAGS_MASK )
+								  | nextSlot );
+			scrStringHashSlots[nextSlot].stringHandle = previousSlot;
 		} else {
-			currentSlot = (unsigned short)( head->linkAndFlags & SCR_STRING_HASH_LINK_MASK );
-			previousSlot = currentSlot;
+			nextSlot = (unsigned short)( head->linkAndFlags & SCR_STRING_HASH_LINK_MASK );
+			previousSlot = nextSlot;
 			while ( ( scrStringHashSlots[previousSlot].linkAndFlags
 					  & SCR_STRING_HASH_LINK_MASK ) != hash ) {
 				previousSlot = (unsigned short)( scrStringHashSlots[previousSlot].linkAndFlags
@@ -239,17 +241,16 @@ unsigned short SL_GetStringOfLen( const char *text, unsigned char user,
 				Scr_DumpScriptVariables();
 				Com_Error( ERR_DROP, "\x15" "exceeded maximum number of script strings\n" );
 			}
-			freeEntry = &scrStringHashSlots[freeSlot];
-			nextFree = (unsigned short)( freeEntry->linkAndFlags & SCR_STRING_HASH_LINK_MASK );
+			nextFree = (unsigned short)( scrStringHashSlots[freeSlot].linkAndFlags & SCR_STRING_HASH_LINK_MASK );
 			scrStringHashSlots[0].linkAndFlags = nextFree;
 			scrStringHashSlots[nextFree].stringHandle = 0;
 
 			scrStringHashSlots[previousSlot].linkAndFlags =
-				(unsigned short)( freeSlot
-								  | ( scrStringHashSlots[previousSlot].linkAndFlags
-									  & SCR_STRING_HASH_FLAGS_MASK ) );
-			freeEntry->linkAndFlags = (unsigned short)( currentSlot | SCR_STRING_HASH_CHAINED );
-			freeEntry->stringHandle = head->stringHandle;
+				(unsigned short)( ( scrStringHashSlots[previousSlot].linkAndFlags
+									& SCR_STRING_HASH_FLAGS_MASK )
+								  | freeSlot );
+			scrStringHashSlots[freeSlot].linkAndFlags = (unsigned short)( nextSlot | SCR_STRING_HASH_CHAINED );
+			scrStringHashSlots[freeSlot].stringHandle = head->stringHandle;
 		}
 		head->linkAndFlags = (unsigned short)( hash | SCR_STRING_HASH_OCCUPIED );
 	}
@@ -260,7 +261,7 @@ unsigned short SL_GetStringOfLen( const char *text, unsigned char user,
 	Com_Memcpy( entry->text, text, size );
 	entry->flags = user;
 	entry->refCount = 0;
-	entry->sizeByte = (unsigned char)size;
+	entry->sizeByte = sizeByte;
 
 	return head->stringHandle;
 }
@@ -310,9 +311,9 @@ void SL_AddRefToString( unsigned short handle ) {
 }
 
 void SL_FreeString( unsigned short handle, const char *text, unsigned int size ) {
-	unsigned short          hash;
 	scrStringHashSlot_t    *head;
 	scrStringHashSlot_t    *replacement;
+	unsigned short          hash;
 	unsigned short          replacementSlot;
 	unsigned short          previousSlot;
 	unsigned short          oldFreeHead;
@@ -325,7 +326,7 @@ void SL_FreeString( unsigned short handle, const char *text, unsigned int size )
 	replacementSlot = (unsigned short)( head->linkAndFlags & SCR_STRING_HASH_LINK_MASK );
 	replacement = &scrStringHashSlots[replacementSlot];
 
-	if ( head->stringHandle == handle ) {
+	if ( scrStringHashSlots[hash].stringHandle == handle ) {
 		if ( replacement != head ) {
 			head->linkAndFlags =
 				(unsigned short)( ( replacement->linkAndFlags
@@ -339,16 +340,19 @@ void SL_FreeString( unsigned short handle, const char *text, unsigned int size )
 		}
 	} else {
 		previousSlot = hash;
-		while ( replacement->stringHandle != handle ) {
+		for ( ;; ) {
+			if ( replacement->stringHandle == handle ) {
+				goto found;
+			}
 			previousSlot = replacementSlot;
 			replacementSlot = (unsigned short)( replacement->linkAndFlags
 												& SCR_STRING_HASH_LINK_MASK );
 			replacement = &scrStringHashSlots[replacementSlot];
 		}
+found:
 		scrStringHashSlots[previousSlot].linkAndFlags =
-			(unsigned short)( ( replacement->linkAndFlags & SCR_STRING_HASH_LINK_MASK )
-							  | ( scrStringHashSlots[previousSlot].linkAndFlags
-								  & SCR_STRING_HASH_FLAGS_MASK ) );
+			(unsigned short)( ( scrStringHashSlots[previousSlot].linkAndFlags & SCR_STRING_HASH_FLAGS_MASK )
+							  | ( replacement->linkAndFlags & SCR_STRING_HASH_LINK_MASK ) );
 	}
 
 	oldFreeHead = scrStringHashSlots[0].linkAndFlags;

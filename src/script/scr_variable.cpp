@@ -1953,7 +1953,11 @@ float Scr_GetObjectUsage( unsigned short id ) {
 	unsigned short  child;
 
 	usage = 1.0f;
-	for ( child = FindNextSibling( id ); child; child = FindNextSibling( child ) ) {
+	child = FindNextSibling( id );
+	if ( !child ) {
+		return usage;
+	}
+	for ( ; child; child = FindNextSibling( child ) ) {
 		usage = Scr_GetEntryUsage__FP21VariableValueInternal( &scrVarNodes[child] ) + usage;
 	}
 	return usage;
