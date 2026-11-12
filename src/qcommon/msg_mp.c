@@ -1,12 +1,12 @@
 #define DECL_ORDER_MSG_MP	/* decl order */
 #include "qcommon.h"
 
-huffman_t msgHuff;
 qboolean msgInit = qfalse;
 
 static char msg_stringBuf[MAX_STRING_CHARS];
 static char msg_bigStringBuf[BIG_INFO_STRING];
 static char msg_stringLineBuf[MAX_STRING_CHARS];
+static huffman_t msgHuff;
 
 extern cvar_t *cl_shownet;
 

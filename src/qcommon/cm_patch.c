@@ -83,8 +83,8 @@ typedef struct cGrid_t
 	vec3_t points[MAX_GRID_SIZE][MAX_GRID_SIZE];
 } cGrid_t;
 
-patchPlane_t cm_patchPlanes[MAX_PATCH_PLANES];
-int cm_numPatchPlanes;
+static int cm_numPatchPlanes;
+static patchPlane_t cm_patchPlanes[MAX_PATCH_PLANES];
 
 int c_totalPatchSurfaces;
 int c_totalPatchEdges;

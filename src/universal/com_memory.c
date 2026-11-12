@@ -17,21 +17,17 @@ extern void Sys_OutOfMemoryPrep( void );
 extern char *SEH_GetLocalizedString_m( const char *key );
 __declspec( dllimport ) int __stdcall MessageBoxA( void *h, const char *text, const char *caption, unsigned type );
 
-int s_hunkTotal;
-int s_zoneTotal;
-hunkUsed_t hunk_high;
-hunkUsed_t hunk_low;
-void *s_hunkData = NULL;
+cvar_t *com_dedicated;
+int com_hunkMeminfoRunningTotal;
+qboolean com_fullyInitialized;
 
-int hunk_totalSize;
-signed __int32 hunk_totalZoneSize;
-int hunk_highMark;
-int hunk_highUsed;
-int hunk_highTemp;
-int hunk_lowMark;
-int hunk_temp_permanent;
-int hunkblocks;
-int hunk_logfile;
+static int hunk_logfile;
+static int hunkblocks;
+static hunkUsed_t hunk_low;
+static hunkUsed_t hunk_high;
+static int s_hunkTotal;
+static int s_zoneTotal;
+void *s_hunkData = NULL;
 
 extern void FS_ClearDataForFiles( void *lowEnd, void *highEnd );
 extern void XModelClearData( void *low, void *high );

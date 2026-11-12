@@ -9,7 +9,7 @@
 #define PRODUCT_BUILD_TIME      "14:53:19"
 #endif
 
-static char buildnum[32];
+char buildnum[1024];
 
 char *getBuildNumber( void ) {
 	sprintf( buildnum, "%d %s %s", PRODUCT_BUILD_NUMBER, PRODUCT_BUILD_DATE, PRODUCT_BUILD_TIME );

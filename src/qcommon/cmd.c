@@ -23,6 +23,7 @@ typedef struct cmd_function_s
 
 static cmd_function_t  *cmd_functions;
 static char cmd_args[MAX_STRING_CHARS];
+static char cmd_args2[BIG_INFO_STRING];
 
 void Cmd_Wait_f( void ) {
 	if ( Cmd_Argc() == 2 ) {

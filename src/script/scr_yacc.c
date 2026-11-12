@@ -20,6 +20,7 @@ extern int yy_c_buf_p;	/* defined with flex's initialiser after the byacc tables
 extern int yy_current_buffer;
 int yychar;
 extern int yyin;
+#define yytext_ptr yytext
 int yytext_ptr;
 extern int yy_start;
 int yyleng;
@@ -1420,6 +1421,7 @@ FILE *yyout = NULL;
 #define YYERRCODE		256
 #define YYSTACKSIZE		500
 
+int				yydebug;
 int				yyerrflag;
 short			*yyssp;
 yystype			*yyvsp;

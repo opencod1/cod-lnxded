@@ -25,7 +25,6 @@ cvar_t  *com_fixedtime;
 cvar_t  *com_viewlog;
 cvar_t  *com_maxfps;
 cvar_t  *com_logfile;
-cvar_t  *com_statmon;
 cvar_t  *com_journal;
 cvar_t  *com_sv_running;
 cvar_t  *com_cl_running;
@@ -37,7 +36,6 @@ cvar_t  *com_recommendedSet;
 cvar_t  *sv_paused;
 cvar_t  *cl_paused;
 cvar_t  *cl_notebook;
-cvar_t  *com_hunkused;      // Ridah
 
 int com_frameTime;
 int com_frameNumber;
@@ -46,7 +44,6 @@ qboolean com_fullyInitialized;
 char com_errorMessage[MAXPRINTMSG];
 
 int com_skelTimeStamp;
-int com_skelInvalidated2;
 
 /* com_speeds times */
 int time_game;
@@ -55,10 +52,6 @@ int time_backend;
 
 fileHandle_t com_journalFile;
 fileHandle_t com_journalDataFile;
-
-#ifdef DEDICATED
-const char *com_quitReason;
-#endif
 
 #define DOBJ_SIZE 88
 static int com_errorCode;
@@ -1119,11 +1112,11 @@ void Com_Frame( void ) {
 		sv = timeBeforeEvents - timeBeforeServer;
 		ev = timeBeforeServer - timeBeforeFirstEvents + timeBeforeClient - timeBeforeEvents;
 		cl = timeAfter - timeBeforeClient;
-		sv -= time_frontend;
-		cl -= time_backend + time_game;
+		sv -= time_game;
+		cl -= time_frontend + time_backend;
 
 		Com_Printf( "frame:%i all:%3i sv:%3i ev:%3i cl:%3i gm:%3i rf:%3i bk:%3i\n",
-					com_frameNumber, all, sv, ev, cl, time_frontend, time_backend, time_game );
+					com_frameNumber, all, sv, ev, cl, time_game, time_frontend, time_backend );
 	}
 
 	com_frameNumber++;

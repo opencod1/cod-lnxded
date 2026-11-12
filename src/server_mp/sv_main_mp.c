@@ -34,6 +34,7 @@ cvar_t   *sv_onlyVisibleClients;
 cvar_t   *sv_showAverageBPS;
 cvar_t   *sv_mapRotation;
 cvar_t   *sv_mapRotationCurrent;
+cvar_t   *sv_master[MAX_MASTER_SERVERS];
 
 int      sv_rconLastTime = 0;
 int      com_skelInvalidated = 0;
@@ -46,8 +47,6 @@ void Hunk_ClearTempMemory( void );
 
 playerState_t   *SV_GameClientNum( int clientNum );
 void SV_Netchan_AddOOBProfilePacket( int iSize );
-
-static netadr_t sv_masterGcsAdr[MAX_MASTER_SERVERS];
 
 char *SV_ExpandNewlines( const char *string ) {
 	static char buf[1024];
@@ -918,7 +917,7 @@ void SV_Frame( int msec ) {
 	}
 
 	if ( com_speeds->integer ) {
-		time_frontend = Sys_Milliseconds() - startTime;
+		time_game = Sys_Milliseconds() - startTime;
 	}
 
 	SV_CheckTimeouts();

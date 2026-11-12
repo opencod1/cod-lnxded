@@ -19,7 +19,7 @@ struct vm_s {
 };
 
 vm_t    *currentVM = NULL;
-static vm_t vmTable[MAX_VM];
+vm_t vmTable[MAX_VM];
 
 void VM_Init( void ) {
 	Com_Memset( vmTable, 0, sizeof( vmTable ) );

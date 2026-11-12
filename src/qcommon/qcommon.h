@@ -494,6 +494,7 @@ extern cvar_t   *com_statmon;
 extern cvar_t   *com_journal;
 extern cvar_t   *com_sv_running;
 extern cvar_t   *com_cl_running;
+#define com_introplayed com_introPlayed
 extern cvar_t   *com_introplayed;
 extern cvar_t   *com_animCheck;
 extern int com_frameTime;
@@ -511,6 +512,7 @@ extern cvar_t *cl_paused;
 extern int com_safemode;
 extern int com_dobjInited;
 extern int dobj_defaultTracePartRemapHandle;
+#define com_hunkMeminfoRunningTotal com_hunkusedvalue
 extern int com_hunkMeminfoRunningTotal;
 extern int fs_checksumFeed;
 extern int com_randSeed_m;
@@ -520,8 +522,6 @@ typedef struct {
 	int		permanent;
 	int		temp;
 } hunkUsed_t;
-extern hunkUsed_t hunk_high;
-extern hunkUsed_t hunk_low;
 extern int hunk_totalSize;
 extern signed __int32 hunk_totalZoneSize;
 extern int hunk_highMark;
@@ -529,6 +529,7 @@ extern int hunk_highUsed;
 extern int hunk_highTemp;
 extern int hunk_lowMark;
 extern int hunk_temp_permanent;
+#define fs_loadingMode com_fileAccessed
 extern int fs_loadingMode;
 extern int time_game, time_frontend, time_backend;
 
@@ -1266,6 +1267,7 @@ extern int cl_cdkeyZero;
 extern cvar_t *cl_language;
 extern int cl_connectedToPureServer;
 extern int g_currentAsian;
+#define fs_ignoreLocalized fs_ignoreLozalized
 extern cvar_t *fs_ignoreLocalized;
 extern int fs_numServerPaks;
 extern int fs_serverPaks[];

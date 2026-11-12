@@ -20,7 +20,6 @@
 #include "unix_local.h"
 
 unsigned __int32 sys_timeBase;
-signed __int32 sys_timeBaseInit;
 
 int curtime;
 

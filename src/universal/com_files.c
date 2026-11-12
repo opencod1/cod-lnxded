@@ -36,8 +36,6 @@ cvar_t  *fs_ignoreLocalized;
 cvar_t  *fs_copyfiles;
 
 int fs_loadStack;
-static int fs_readCount;
-static int fs_loadCount;
 static int fs_packFiles = 0;
 
 int fs_checksumFeed;
@@ -1671,8 +1669,6 @@ static void FS_AddSearchPath( searchpath_t *sp ) {
 		fs_searchpaths = sp;
 	}
 }
-
-static int fs_listedLanguages;
 
 void FS_AddPakFilesForGameDirectory( const char *path, const char *dir ) {
 	int localized;

@@ -1,3 +1,7 @@
+#ifdef __cplusplus
+extern "C" {
+#endif
+
 #include "scr_local.h"
 #include <malloc.h>
 
@@ -495,5 +499,9 @@ scrStringEntry_t *GetRefString__FUs( unsigned short handle ) {
 #ifndef __cplusplus
 void CreateCanonicalFilename__FPcPCci( char *dest, const char *source, int maxLength ) {
 	CreateCanonicalFilename( dest, source, maxLength );
+}
+#endif
+
+#ifdef __cplusplus
 }
 #endif

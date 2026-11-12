@@ -12,6 +12,7 @@ void NET_SendLoopPacket( netsrc_t sock, int length, const void *data, netadr_t t
 
 cvar_t  *showpackets;
 cvar_t  *showdrop;
+#define net_qport qport
 cvar_t  *net_qport;
 cvar_t  *net_profile;
 cvar_t  *net_showprofile;
@@ -39,7 +40,7 @@ typedef struct loopback_t
 
 loopback_t loopbacks[2];
 
-char net_string[64];
+static char net_string[64];
 
 void SV_Netchan_AddOOBProfilePacket( int iSize );
 
@@ -228,12 +229,12 @@ static void Net_DisplayProfile( void ) {
 #endif
 }
 
-void Netchan_Init( int qport ) {
-	qport &= 0xFFFF;
+void Netchan_Init( int port ) {
+	port &= 0xFFFF;
 
 	showpackets = Cvar_Get( "showpackets", "0", CVAR_TEMP );
 	showdrop = Cvar_Get( "showdrop", "0", CVAR_TEMP );
-	net_qport = Cvar_Get( "net_qport", va( "%i", qport ), CVAR_INIT );
+	net_qport = Cvar_Get( "net_qport", va( "%i", port ), CVAR_INIT );
 	net_profile = Cvar_Get( "net_profile", "0", CVAR_TEMP );
 	net_showprofile = Cvar_Get( "net_showprofile", "0", CVAR_TEMP );
 	net_lanauthorize = Cvar_Get( "net_lanauthorize", "0", 0 );

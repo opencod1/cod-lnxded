@@ -36,10 +36,16 @@
 #endif
 
 #include "unix_local.h"
+#include "../renderer/tr_public.h"
 
 #ifndef FNDELAY
 #define FNDELAY O_NDELAY
 #endif
+
+// Structure containing functions exported from refresh DLL
+refexport_t re;
+
+unsigned sys_frame_time;
 
 uid_t saved_euid;
 qboolean stdin_active = qtrue;

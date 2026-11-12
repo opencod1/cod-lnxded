@@ -42,7 +42,6 @@ static char fs_referencedPakChecksums[BIG_INFO_STRING];
 static char fs_referencedPakPureChecksums[BIG_INFO_STRING];
 static char fs_unreferencedBigInfo[BIG_INFO_STRING];
 static char fs_referencedPakNames[BIG_INFO_STRING];
-static char fs_buf[1024];
 
 extern char *fs_serverPakNames[];
 
