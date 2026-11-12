@@ -989,3 +989,7 @@ qboolean CM_SightTraceStaticModels( const vec3_t start, const vec3_t end,
 cplane_t *CM_GetPlaneNum( int num ) {
 	return &cm_planes[num];
 }
+
+int CM_UnknownReturnZero( void ) {
+	return 0;
+}

@@ -312,6 +312,7 @@ qcommon/cm_world.c:CM_SightTraceStaticModels
 qcommon/cm_world.c:CM_SightTraceStaticModels_r
 qcommon/cm_world.c:CM_SortNode
 qcommon/cm_world.c:CM_TraceBox
+qcommon/cm_world.c:CM_UnknownReturnZero
 qcommon/cm_world.c:CM_UnlinkEntity
 qcommon/cmd.c:Cbuf_AddText
 qcommon/cmd.c:Cbuf_Execute

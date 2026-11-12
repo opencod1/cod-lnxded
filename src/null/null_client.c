@@ -2,29 +2,8 @@
 #include "qcommon.h"
 #include "../renderer/tr_public.h"
 
-vm_t    *cgvm;
-vm_t    *uivm;
-
-clientStatic_t      cls;
-clientConnection_t  clc;
-refexport_t         re;
-refimport_t         ri;
-int                 cl_connectedToPureServer;
-int                 scr_updatingScreen;
-extern char         cl_cdkeychecksum[10];   /* qcommon/common.c */
 cvar_t  *cl_shownet;
 cvar_t  *cl_language;
-cvar_t  *cl_languagetranslate;
-cvar_t  *cl_languagewarnings;
-cvar_t  *cl_languagewarningsaserrors;
-cvar_t  *cl_languagesavailable;
-cvar_t  *fx_count;
-cvar_t  *fx_cull;
-cvar_t  *fx_debug;
-cvar_t  *fx_debugBolt;
-cvar_t  *fx_draw;
-cvar_t  *fx_enable;
-cvar_t  *fx_freeze;
 
 void CL_Init( void ) {
 	cl_shownet = Cvar_Get( "cl_shownet", "0", CVAR_TEMP );
