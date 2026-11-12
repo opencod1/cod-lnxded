@@ -46,7 +46,7 @@ NASM = os.path.join(M.REPO, "toolchain", "gcc295", "bin", "nasm.exe")
 AS_IN_GAME = ("universal/com_math.c", "universal/q_shared.c", "universal/q_parse.c")
 # not part of retail, or included by another file
 EXCLUDE = ("qcommon/statmonitor.c", "universal/com_math_lnxded.c", "universal/memorytree.cpp", "qcommon/crt_thunks.c",
-           "universal/q_noise.c")
+           "universal/q_noise.c", "universal/surfaceflags.c")
 
 
 def sources():
@@ -434,6 +434,17 @@ def disambiguate(units, picked, retail):
                 if i not in took_i and j not in took_j:
                     took_i.add(i)
                     took_j.add(j)
+                    perm[i] = j
+            # members nothing refers to are told apart only by their place among the object's functions: give
+            # them their addresses in the file's order, as the exhaustive branch's tie-break does
+            def place(x):
+                order = unit_of[x[0]].order
+                return order.index(x[1]) if x[1] in order else len(order)
+            free = [i for i in range(len(g)) if perm[i] is not None and score(g[i], pcs[perm[i]][0]) == 0]
+            fi = sorted(free, key=lambda i: place(g[i]))
+            fj = sorted((perm[i] for i in free), key=lambda j: pcs[j][0])
+            if all(pcs[j][0] in cands.get(g[i], {}) and score(g[i], pcs[j][0]) == 0 for i, j in zip(fi, fj)):
+                for i, j in zip(fi, fj):
                     perm[i] = j
         else:
             # ties go to the assignment that keeps the file's order (functions in a group are byte-identical,

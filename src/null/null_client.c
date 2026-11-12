@@ -42,32 +42,17 @@ void CL_Disconnect( qboolean showMainMenu ) {
 	(void)showMainMenu;
 }
 
-#ifndef DEDICATED
 void CL_ShutdownAll( void ) {
 }
-#endif
 
-void CL_ShutdownRef( void ) {
-}
-
-void CL_ShutdownCGame( void ) {
-}
-
-void CL_ShutdownUI( void ) {
-}
-
-#ifndef DEDICATED
 void CL_FlushMemory( void ) {
 }
-#endif
 
 void CL_StartHunkUsers( void ) {
 }
 
-#ifndef DEDICATED
 void CL_MapLoading( void ) {
 }
-#endif
 
 void CL_ForwardCommandToServer( const char *string ) {
 	(void)string;
@@ -75,9 +60,6 @@ void CL_ForwardCommandToServer( const char *string ) {
 
 void CL_ConsolePrint( int channel, const char *txt, int msgtime, int width ) {
 	(void)channel; (void)txt; (void)msgtime; (void)width;
-}
-
-void CL_ConsoleFixPosition( void ) {
 }
 
 void CL_PacketEvent( netadr_t from, msg_t *msg ) {
@@ -105,6 +87,9 @@ void CL_InitKeyCommands( void ) {
 
 void Key_WriteBindings( fileHandle_t f ) {
 	(void)f;
+}
+
+void Key_ClearStates( void ) {
 }
 
 #ifndef DEDICATED

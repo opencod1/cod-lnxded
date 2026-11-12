@@ -195,7 +195,7 @@ void QDECL Com_DPrintf( const char *fmt, ... ) {
 
 void Com_Shutdown( const char *finalmsg ) {
 	CL_Disconnect( qtrue );
-	CL_ShutdownCGame();
+	CL_ShutdownAll();
 	SV_Shutdown( finalmsg );
 	Hunk_Clear();
 	CL_StartHunkUsers();
@@ -1572,3 +1572,5 @@ skipLine:
 	}
 	return qfalse;
 }
+
+#include "../universal/surfaceflags.c"

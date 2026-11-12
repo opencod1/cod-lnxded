@@ -145,9 +145,9 @@ botlib/l_script_mp.c:StripSingleQuotes
 null/null_client.c:CL_CDDialog
 null/null_client.c:CL_CDKeyValidate
 null/null_client.c:CL_CharEvent
-null/null_client.c:CL_ConsoleFixPosition
 null/null_client.c:CL_ConsolePrint
 null/null_client.c:CL_Disconnect
+null/null_client.c:CL_FlushMemory
 null/null_client.c:CL_ForwardCommandToServer
 null/null_client.c:CL_Frame
 null/null_client.c:CL_GameCommand
@@ -155,13 +155,13 @@ null/null_client.c:CL_Init
 null/null_client.c:CL_InitKeyCommands
 null/null_client.c:CL_JoystickEvent
 null/null_client.c:CL_KeyEvent
+null/null_client.c:CL_MapLoading
 null/null_client.c:CL_MouseEvent
 null/null_client.c:CL_PacketEvent
 null/null_client.c:CL_Shutdown
-null/null_client.c:CL_ShutdownCGame
-null/null_client.c:CL_ShutdownRef
-null/null_client.c:CL_ShutdownUI
+null/null_client.c:CL_ShutdownAll
 null/null_client.c:CL_StartHunkUsers
+null/null_client.c:Key_ClearStates
 null/null_client.c:Key_WriteBindings
 null/null_client.c:UI_GameCommand
 null/null_input.c:IN_Activate
@@ -337,6 +337,7 @@ qcommon/cmd.c:Cmd_TokenizeString2
 qcommon/cmd.c:Cmd_Vstr_f
 qcommon/cmd.c:Cmd_Wait_f
 qcommon/common.c:Com_AddStartupCommands
+qcommon/common.c:Com_AddToString
 qcommon/common.c:Com_AppendCDKey
 qcommon/common.c:Com_BeginRedirect
 qcommon/common.c:Com_ClientDObjCreate
@@ -382,6 +383,8 @@ qcommon/common.c:Com_SetRecommended
 qcommon/common.c:Com_Shutdown
 qcommon/common.c:Com_ShutdownDObj
 qcommon/common.c:Com_StartupVariable
+qcommon/common.c:Com_SurfaceTypeFromName
+qcommon/common.c:Com_SurfaceTypeToName
 qcommon/common.c:Com_SyncClientDObjsFromServer_m
 qcommon/common.c:Com_WriteConfigToFile
 qcommon/common.c:Com_WriteConfig_f
@@ -1466,9 +1469,6 @@ universal/q_shared.c:Swap_Init
 universal/q_shared.c:UnGetLeanFraction
 universal/q_shared.c:tv
 universal/q_shared.c:va
-universal/surfaceflags.c:Com_AddToString
-universal/surfaceflags.c:Com_SurfaceTypeFromName
-universal/surfaceflags.c:Com_SurfaceTypeToName
 unix/linux_common.c:Com_Memcpy
 unix/linux_common.c:Com_Memset
 unix/linux_common.c:Sys_DirectoryHasContents_m

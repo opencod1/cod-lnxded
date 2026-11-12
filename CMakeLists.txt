@@ -120,6 +120,8 @@ file(GLOB SERVER_SOURCES CONFIGURE_DEPENDS
 list(FILTER SERVER_SOURCES EXCLUDE REGEX "/qcommon/statmonitor\.c$")
 # vanilla's copies of MSVC CRT functions; Linux has glibc's
 list(FILTER SERVER_SOURCES EXCLUDE REGEX "/qcommon/crt_thunks\.c$")
+# common.c includes it: cod_lnxded has its functions inside common.c's object
+list(FILTER SERVER_SOURCES EXCLUDE REGEX "/universal/surfaceflags\.c$")
 # nothing in the dedicated server calls the noise functions, and cod_lnxded has none of them
 list(FILTER SERVER_SOURCES EXCLUDE REGEX "/universal/q_noise\.c$")
 # only zlib's deflate and checksums, which retail has from stock zlib
