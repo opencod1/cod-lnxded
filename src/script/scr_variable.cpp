@@ -321,18 +321,19 @@ static unsigned short FindVariableIndexInternal( unsigned short parentId, unsign
 unsigned short GetVariableIndexInternal( unsigned short parentId, unsigned int name ) {
 	unsigned short          index;
 	unsigned short          newIndex;
-	unsigned short          link;
 	unsigned short          id;
 	Variable               *entry;
 	Variable               *newEntry;
-	Variable               *walkEntry;
 	VariableValueInternal  *entryValue;
 	VariableValueInternal  *newEntryValue;
-	VariableValueInternal  *walkValue;
 	VariableValueInternal  *parentValue;
 	unsigned short          prevFree;
 	unsigned short          nextFree;
-	unsigned short          nextSibling;
+	unsigned short          swapId;
+	unsigned short          next;
+	unsigned int            nextIndex;
+	unsigned short          siblingId;
+	Variable               *siblingEntry;
 
 	index      = (unsigned short)( ( 31u * (unsigned int)parentId + name ) % 0xFFFFu + 1u );
 	entry      = &scrVarIndirections[index];
@@ -343,16 +344,16 @@ unsigned short GetVariableIndexInternal( unsigned short parentId, unsigned int n
 			return index;
 		}
 
-		link      = entryValue->hashNext;
-		walkEntry = &scrVarIndirections[link];
-		walkValue = &scrVarNodes[walkEntry->id];
-		while ( walkEntry != entry ) {
-			if ( VAR_NAME( walkValue ) == name ) {
-				return link;
+		newIndex      = entryValue->hashNext;
+		newEntry = &scrVarIndirections[newIndex];
+		newEntryValue = &scrVarNodes[newEntry->id];
+		while ( newEntry != entry ) {
+			if ( VAR_NAME( newEntryValue ) == name ) {
+				return newIndex;
 			}
-			link      = walkValue->hashNext;
-			walkEntry = &scrVarIndirections[link];
-			walkValue = &scrVarNodes[walkEntry->id];
+			newIndex      = newEntryValue->hashNext;
+			newEntry = &scrVarIndirections[newIndex];
+			newEntryValue = &scrVarNodes[newEntry->id];
 		}
 
 		newIndex = scrVarNodes[0].hashNext;
@@ -368,7 +369,7 @@ unsigned short GetVariableIndexInternal( unsigned short parentId, unsigned int n
 		entryValue->hashNext    = newIndex;
 	} else {
 		if ( VAR_STAT( entryValue ) == VAR_STAT_FREE ) {
-			prevFree = VAR_PREVFREE( entryValue );
+			prevFree = scrVarNodes[entry->id].u.halfword.lo;
 			nextFree = entryValue->hashNext;
 			scrVarNodes[ scrVarIndirections[prevFree].id ].hashNext = nextFree;
 			VAR_PREVFREE( &scrVarNodes[ scrVarIndirections[nextFree].id ] ) = prevFree;
@@ -380,17 +381,19 @@ unsigned short GetVariableIndexInternal( unsigned short parentId, unsigned int n
 			}
 			newEntry      = &scrVarIndirections[newIndex];
 			newEntryValue = &scrVarNodes[newEntry->id];
-			scrVarNodes[0].hashNext = newEntryValue->hashNext;
-			VAR_PREVFREE( &scrVarNodes[ scrVarIndirections[ scrVarNodes[0].hashNext ].id ] ) = 0;
+			nextIndex = newEntryValue->hashNext;
+			scrVarNodes[0].hashNext = nextIndex;
+			VAR_PREVFREE( &scrVarNodes[ scrVarIndirections[nextIndex].id ] ) = 0;
 
-			nextSibling = entryValue->nextSibling;
+			next = entryValue->nextSibling;
 			scrVarNodes[ scrVarIndirections[entry->prevSibling].id ].nextSibling = newIndex;
-			scrVarIndirections[nextSibling].prevSibling = newIndex;
+			nextIndex = next;
+			scrVarIndirections[nextIndex].prevSibling = newIndex;
 
 			if ( VAR_STAT( entryValue ) == VAR_STAT_CHAINED ) {
-				for ( id = scrVarIndirections[entryValue->hashNext].id;
-					  scrVarNodes[id].hashNext != index;
-					  id = scrVarIndirections[ scrVarNodes[id].hashNext ].id ) {
+				id = scrVarIndirections[entryValue->hashNext].id;
+				while ( scrVarNodes[id].hashNext != index ) {
+					id = scrVarIndirections[ scrVarNodes[id].hashNext ].id;
 				}
 				scrVarNodes[id].hashNext = newIndex;
 			} else {
@@ -398,22 +401,23 @@ unsigned short GetVariableIndexInternal( unsigned short parentId, unsigned int n
 			}
 
 			newEntry->prevSibling = entry->prevSibling;
-			id           = newEntry->id;
+			swapId       = newEntry->id;
 			newEntry->id = entry->id;
-			entry->id    = id;
+			entry->id    = swapId;
 		}
 		newIndex = index;
-		newEntryValue->status   = VAR_STAT_HEAD;
 		newEntry = entry;
+		newEntryValue->status   = VAR_STAT_HEAD;
 		newEntryValue->hashNext = index;
 	}
 
 	parentValue = &scrVarNodes[parentId];
-	nextSibling = parentValue->nextSibling;
-	newEntryValue->nextSibling = nextSibling;
-	scrVarIndirections[nextSibling].prevSibling = newIndex;
-	parentValue->nextSibling = newIndex;
+	siblingId = parentValue->nextSibling;
+	siblingEntry = &scrVarIndirections[siblingId];
+	newEntryValue->nextSibling = siblingId;
+	siblingEntry->prevSibling = newIndex;
 	newEntry->prevSibling = parentValue->hashNext;
+	parentValue->nextSibling = newIndex;
 	newEntryValue->status = ( newEntryValue->status & 0xFF ) | ( name << VAR_STATUS_NAME_SHIFT );
 
 	if ( VAR_TYPE( parentValue ) == VAR_ARRAY ) {

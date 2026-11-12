@@ -217,7 +217,7 @@ static void FS_ReplaceSeparators( char *path ) {
 
 static void FS_BuildOSPath3( const char *base, const char *game, const char *qpath,
 					  char *fs_path, int allowOverflow ) {
-	int baseLen, gameLen, qLen, len;
+	int baseLen, gameLen, qLen;
 
 	if ( !game || !*game ) {
 		game = fs_gamedir;
@@ -225,9 +225,9 @@ static void FS_BuildOSPath3( const char *base, const char *game, const char *qpa
 
 	baseLen = strlen( base );
 	gameLen = strlen( game );
-	len = strlen( qpath );
+	qLen = strlen( qpath );
 
-	if ( baseLen + 1 + gameLen + ( qLen = len + 1 ) >= MAX_OSPATH ) {
+	if ( baseLen + 1 + gameLen + 1 + qLen >= MAX_OSPATH ) {
 		if ( allowOverflow ) {
 			*fs_path = 0;
 			return;
@@ -238,7 +238,7 @@ static void FS_BuildOSPath3( const char *base, const char *game, const char *qpa
 	fs_path[baseLen] = '/';
 	memcpy( fs_path + baseLen + 1, game, gameLen );
 	fs_path[baseLen + 1 + gameLen] = '/';
-	memcpy( fs_path + baseLen + 1 + gameLen + 1, qpath, qLen );
+	memcpy( fs_path + baseLen + 1 + gameLen + 1, qpath, qLen + 1 );
 	FS_ReplaceSeparators( fs_path + baseLen );
 }
 
@@ -601,6 +601,7 @@ int FS_FOpenFileRead_Internal( const char *qpath, fileHandle_t *file, qboolean u
 	char netpath[MAX_OSPATH];
 	int len;
 	unzFile z;
+	FILE *temp;
 
 	hash = 0;
 
@@ -619,9 +620,8 @@ int FS_FOpenFileRead_Internal( const char *qpath, fileHandle_t *file, qboolean u
 					}
 				}
 			} else if ( search->dir ) {
-				FILE *temp;
-
-				FS_BuildOSPath3( search->dir->path, search->dir->gamedir, qpath, netpath, filter_flag );
+				dir = search->dir;
+				FS_BuildOSPath3( dir->path, dir->gamedir, qpath, netpath, filter_flag );
 				temp = fopen( netpath, "rb" );
 				if ( temp ) {
 					fclose( temp );
@@ -636,8 +636,11 @@ int FS_FOpenFileRead_Internal( const char *qpath, fileHandle_t *file, qboolean u
 		qpath++;
 	}
 
-	if ( strstr( qpath, ".." ) || strstr( qpath, "::" )
-		 || ( com_fullyInitialized && strstr( qpath, "codkey" ) ) ) {
+	if ( strstr( qpath, ".." ) || strstr( qpath, "::" ) ) {
+		*file = 0;
+		return -1;
+	}
+	if ( com_fullyInitialized && strstr( qpath, "codkey" ) ) {
 		*file = 0;
 		return -1;
 	}
@@ -654,37 +657,33 @@ int FS_FOpenFileRead_Internal( const char *qpath, fileHandle_t *file, qboolean u
 			hash = FS_HashFileName( qpath, search->pack->hashSize );
 		}
 		if ( search->pack && search->pack->hashTable[hash] ) {
-			pak = search->pack;
-			if ( FS_PakIsPure( pak ) ) {
+			if ( FS_PakIsPure( search->pack ) ) {
+				pak = search->pack;
 				pakFile = pak->hashTable[hash];
 				do {
 					if ( !FS_FilenameCompare( pakFile->name, qpath ) ) {
 						len = strlen( qpath );
 
-						{
-							byte *ref = (byte *) &pak->referenced;
+						if ( !pak->referenced[0]
+							 && Q_stricmp( qpath + len - 7, ".shader" )
+							 && Q_stricmp( qpath + len - 4, ".txt" )
+							 && Q_stricmp( qpath + len - 4, ".cfg" )
+							 && Q_stricmp( qpath + len - 7, ".config" )
+							 && !strstr( qpath, "levelshots" )
+							 && Q_stricmp( qpath + len - 4, ".bot" )
+							 && Q_stricmp( qpath + len - 6, ".arena" )
+							 && Q_stricmp( qpath + len - 5, ".menu" ) ) {
+							pak->referenced[0] = 1;
+						}
 
-							if ( !ref[0]
-								 && Q_stricmp( &qpath[len - 7], ".shader" )
-								 && Q_stricmp( &qpath[len - 4], ".txt" )
-								 && Q_stricmp( &qpath[len - 4], ".cfg" )
-								 && Q_stricmp( &qpath[len - 7], ".config" )
-								 && !strstr( qpath, "levelshots" )
-								 && Q_stricmp( &qpath[len - 4], ".bot" )
-								 && Q_stricmp( &qpath[len - 6], ".arena" )
-								 && Q_stricmp( &qpath[len - 5], ".menu" ) ) {
-								ref[0] = 1;
-							}
-
-							if ( !ref[3] && FS_ShiftedStrStr( qpath, "wgmgskesve~><4jrr", -6 ) ) {
-								ref[3] = 1;
-							}
-							if ( !ref[2] && FS_ShiftedStrStr( qpath, "eicogaoraz:80fnn", -2 ) ) {
-								ref[2] = 1;
-							}
-							if ( !ref[1] && FS_ShiftedStrStr( qpath, "zndrud}=;3iqq", -5 ) ) {
-								ref[1] = 1;
-							}
+						if ( !pak->referenced[3] && FS_ShiftedStrStr( qpath, "wgmgskesve~><4jrr", -6 ) ) {
+							pak->referenced[3] = 1;
+						}
+						if ( !pak->referenced[2] && FS_ShiftedStrStr( qpath, "eicogaoraz:80fnn", -2 ) ) {
+							pak->referenced[2] = 1;
+						}
+						if ( !pak->referenced[1] && FS_ShiftedStrStr( qpath, "zndrud}=;3iqq", -5 ) ) {
+							pak->referenced[1] = 1;
 						}
 
 						if ( uniqueFILE ) {
@@ -706,11 +705,14 @@ int FS_FOpenFileRead_Internal( const char *qpath, fileHandle_t *file, qboolean u
 
 						z = fsh[*file].handleFiles.file.z;
 						{
-							void *savedFile = *(void **) z;         /* unz_s.file, +0 */
+							struct unzHead_s { FILE *file; };
 
+							temp = ( (struct unzHead_s *) z )->file;
 							unzSetCurrentFileInfoPosition( pak->handle, pakFile->zipPosition );
-							Com_Memcpy( z, pak->handle, 128 );      /* sizeof(unz_s) */
-							*(void **) z = savedFile;
+							if ( z != pak->handle ) {
+								Com_Memcpy( z, pak->handle, 128 );  /* sizeof(unz_s) */
+							}
+							( (struct unzHead_s *) z )->file = temp;
 							unzOpenCurrentFile( fsh[*file].handleFiles.file.z );
 						}
 						fsh[*file].zipFilePos = pakFile->zipPosition;
@@ -724,27 +726,27 @@ int FS_FOpenFileRead_Internal( const char *qpath, fileHandle_t *file, qboolean u
 				} while ( pakFile );
 			}
 		} else if ( search->dir ) {
-			dir = search->dir;
 			len = strlen( qpath );
 
 			if ( fs_restrict->integer || fs_numServerPaks ) {
-				if ( Q_stricmp( &qpath[len - 4], ".cfg" )
-					 && Q_stricmp( &qpath[len - 5], ".menu" )
-					 && Q_stricmp( &qpath[len - 4], ".svg" )
-					 && Q_stricmp( &qpath[len - 5], ".game" )
-					 && Q_stricmp( &qpath[len - 20], ".dm_PROTOCOL_VERSION" )
-					 && Q_stricmp( &qpath[len - 4], ".dat" ) ) {
+				if ( Q_stricmp( qpath + len - 4, ".cfg" )
+					 && Q_stricmp( qpath + len - 5, ".menu" )
+					 && Q_stricmp( qpath + len - 4, ".svg" )
+					 && Q_stricmp( qpath + len - 5, ".game" )
+					 && Q_stricmp( qpath + len - 20, ".dm_PROTOCOL_VERSION" )
+					 && Q_stricmp( qpath + len - 4, ".dat" ) ) {
 					continue;
 				}
 			}
+			dir = search->dir;
 			FS_BuildOSPath3( dir->path, dir->gamedir, qpath, netpath, filter_flag );
 			fsh[*file].handleFiles.file.o = fopen( netpath, "rb" );
 			if ( fsh[*file].handleFiles.file.o ) {
-				if ( Q_stricmp( &qpath[len - 4], ".cfg" )
-					 && Q_stricmp( &qpath[len - 5], ".menu" )
-					 && Q_stricmp( &qpath[len - 5], ".game" )
-					 && Q_stricmp( &qpath[len - 20], ".dm_PROTOCOL_VERSION" )
-					 && Q_stricmp( &qpath[len - 4], ".dat" ) ) {
+				if ( Q_stricmp( qpath + len - 4, ".cfg" )
+					 && Q_stricmp( qpath + len - 5, ".menu" )
+					 && Q_stricmp( qpath + len - 5, ".game" )
+					 && Q_stricmp( qpath + len - 20, ".dm_PROTOCOL_VERSION" )
+					 && Q_stricmp( qpath + len - 4, ".dat" ) ) {
 					fs_fakeChkSum = rand() + 1;
 				}
 				Q_strncpyz( fsh[*file].name, qpath, sizeof( fsh[*file].name ) );
@@ -1673,6 +1675,7 @@ static void FS_AddSearchPath( searchpath_t *sp ) {
 static int fs_listedLanguages;
 
 void FS_AddPakFilesForGameDirectory( const char *path, const char *dir ) {
+	int localized;
 	char pakfile[MAX_OSPATH];
 	char        **pakfiles;
 	char        *sorted[1024];
@@ -1705,7 +1708,6 @@ void FS_AddPakFilesForGameDirectory( const char *path, const char *dir ) {
 	qsort( sorted, numfiles, sizeof( char * ), paksort );
 
 	for ( i = 0 ; i < numfiles ; i++ ) {
-		int localized;
 		int language;
 		char        *lang;
 
