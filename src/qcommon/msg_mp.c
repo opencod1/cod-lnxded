@@ -416,7 +416,7 @@ void MSG_WriteBit0( msg_t *msg ) {
 	if ( ( msg->bit & 7 ) == 0 ) {
 		msg->bit = 8 * msg->cursize;
 		msg->data[msg->cursize] = 0;
-		msg->cursize++;
+		msg->cursize += 1;
 	}
 	msg->bit++;
 }
@@ -432,7 +432,7 @@ void MSG_WriteBit1( msg_t *msg ) {
 	if ( !bitInByte ) {
 		msg->bit = 8 * msg->cursize;
 		msg->data[msg->cursize] = 0;
-		msg->cursize++;
+		msg->cursize += 1;   /* see MSG_WriteBit0 */
 	}
 	msg->data[msg->bit >> 3] |= 1 << bitInByte;
 	msg->bit++;
@@ -458,12 +458,13 @@ int MSG_ReadBits( msg_t *msg, int bits ) {
 int MSG_ReadBit( msg_t *msg ) {
 	int bitInByte, value;
 
+	value = 0;
 	bitInByte = msg->bit & 7;
 	if ( !bitInByte ) {
 		msg->bit = 8 * msg->readcount;
 		msg->readcount++;
 	}
-	value = ( msg->data[msg->bit >> 3] >> bitInByte ) & 1;
+	value |= ( msg->data[msg->bit >> 3] >> bitInByte ) & 1;
 	msg->bit++;
 	return value;
 }
@@ -495,7 +496,7 @@ int MSG_ReadBitsCompress( const byte *input, byte *outputBuf, int readsize ) {
 void MSG_WriteByte( msg_t *msg, int c ) {
 	if ( msg->cursize < msg->maxsize ) {
 		msg->data[msg->cursize] = (byte)c;
-		msg->cursize++;
+		msg->cursize += 1;   /* see MSG_WriteBit0 */
 	} else {
 		msg->overflowed = qtrue;
 	}
@@ -596,7 +597,7 @@ int MSG_ReadByte( msg_t *msg ) {
 
 	if ( msg->readcount < msg->cursize ) {
 		c = msg->data[msg->readcount];
-		msg->readcount++;
+		msg->readcount += 1;   /* see MSG_WriteBit0 */
 		return c;
 	}
 	return -1;
@@ -1382,10 +1383,6 @@ void MSG_WriteDeltaPlayerstate( msg_t *msg, const playerState_t *from, const pla
 		memset( &nullState, 0, sizeof( nullState ) );
 	}
 
-	v = 1; v = 2; v = 3; v = 4; v = 5; v = 6; v = 7; v = 8;
-	v = 9; v = 10; v = 11; v = 12; v = 13; v = 14; v = 15; v = 16;
-	v = 17; v = 18; v = 19; v = 20; v = 21; v = 22; v = 23; v = 24;
-
 	numFields = MSG_PLAYERSTATE_FIELDS;
 
 	lc = 0;
@@ -1566,9 +1563,6 @@ void MSG_ReadDeltaPlayerstate( msg_t *msg, const playerState_t *from, playerStat
 	} else {
 		print = qfalse;
 	}
-
-	v = 1; v = 2; v = 3; v = 4; v = 5; v = 6; v = 7;
-	v = 8; v = 9; v = 10; v = 11; v = 12; v = 13; v = 14;
 
 	numFields = MSG_PLAYERSTATE_FIELDS;
 	lc = MSG_ReadByte( msg );
