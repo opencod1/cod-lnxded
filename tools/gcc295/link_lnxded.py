@@ -9,8 +9,13 @@ start.S, abi-note.S and init.c, made relocatable together as csu/Makefile does),
 crtbegin/crtend (gcc-2.95.2's crtstuff.c, the non-PIC ones an executable gets) and libgcc.a (every
 member gcc's Makefile puts in it, in its order: libgcc.a is re-archived from `*.o`, so alphabetically).
 The shared libraries are stubs written from retail's dynamic symbols: .gnu.version_r says which library
-and version each import came from, and the symbols retail exports (defined here, version 1) are
-referenced from the libc stub, which is what makes ld export them. -lm -ldl -lpthread (DT_NEEDED's
+and version each import came from. Most of what retail exports (defined here, version 1) ld exports by
+itself: libgcc's -fPIC members load the C++ runtime's type_info objects and functions through the GOT, and
+ld 2.9.x makes every symbol a GOT32 relocation names dynamic, even in an executable. The rest (glibc's
+libc.so refers to the frame registration functions and _IO_stdin_used) the libc stub refers to: a first
+link without those references finds them. Referring to everything retail exports, as this once did, makes
+ld see __tf9type_info referenced by a shared object, and tinfo2.o's `call __tf9type_info@PLT` then gets a
+PLT slot that retail doesn't have (--all-exports does that, for comparison). -lm -ldl -lpthread (DT_NEEDED's
 order) came before the objects: ld numbers dynamic symbols as it meets them, and retail's .dynstr has
 the three sonames ahead of every name, and its .dynsym the libraries' symbols in the order the objects
 first call them. libc came after, with the driver's -lgcc -lc -lgcc.
@@ -30,15 +35,23 @@ many of the differing bytes are outside the fields ld relocated: those are diffe
 itself, the rest are addresses that moved.
 
 usage:
-    python tools/gcc295/link_lnxded.py [-v] [--no-compile] [--no-stand-in] [--jobs N] [--ld LD] [-m EMULATION]
+    python tools/gcc295/link_lnxded.py [-v] [--no-compile] [--no-stand-in] [--all-exports] [--jobs N] [--ld LD]
+                                       [-m EMULATION]
         -v            list every differing object, and the first differing ranges of each
         --no-compile  reuse the engine objects from the last run
         --no-stand-in don't add the object that names the imports retail has and nothing of ours mentions
-        --ld LD       the linker for the final link: a path, or rh71 for Red Hat 7.1's ld 2.10.91.0.2
-                      (build_rh_ld.py). The default is ld 2.9.1. crt1.o's -r and the library stubs stay
+        --all-exports have the libc stub refer to everything retail exports (the old way: one PLT slot more)
+        --ld LD       the linker for the final link: a path, or rh71 / rh62 for Red Hat 7.1's ld 2.10.91.0.2 /
+                      6.2's 2.9.5.0.22 (build_rh_ld.py). The default is ld 2.9.1. crt1.o's -r and the library stubs stay
                       ld 2.9.1's either way: they stand in for files built elsewhere. Another ld writes
                       cod_lnxded.<name> (and its .map) beside cod_lnxded.
         -m EMULATION  the final link's emulation (default elf_i386; rh71 also has elf_i386_glibc21)
+
+The stand-in for __finite, __finitef and __finitel makes three PLT slots retail doesn't have: every ld of the time
+(2.9.1, 2.9.5, 2.10, 2.11) gives an executable a PLT slot for any function a regular object names and a shared
+library defines, relocation or not. In retail's .dynsym they sit among libc.so's symbols (ld met them while
+reading libc.so, not an object), with libm's GLIBC_2.1 version, so something in the real libraries put them
+there, which the stubs don't reproduce.
 """
 import argparse
 import concurrent.futures
@@ -60,7 +73,7 @@ ML.OUT = os.path.join(OUT, "obj")
 K.OUT = os.path.join(OUT, "rt")
 LD = K.LD
 # tools/gcc295/build_rh_ld.py's
-LD_RH71 = os.path.join(M.REPO, "toolchain", "gcc295", "bin", "i686-pc-linux-gnu-ld-rh71.exe")
+LD_RH = {r: os.path.join(M.REPO, "toolchain", "gcc295", "bin", "i686-pc-linux-gnu-ld-%s.exe" % r) for r in ("rh71", "rh62")}
 GSRC = K.GSRC
 GLIBC = K.GLIBC
 GCCINC = K.GCCINC
@@ -207,9 +220,9 @@ def imports(retail):
     return out
 
 
-def stubs(retail):
+def stubs(retail, exports=None):
     """One stub per library in LIBS. Each defines what retail imported from it, in the version it imported,
-    with retail's type, binding and size; libc's also refers to what retail exports."""
+    with retail's type, binding and size; libc's also refers to EXPORTS (None: everything retail exports)."""
     syms = imports(retail)
     out = []
     for lib in LIBS:
@@ -225,12 +238,12 @@ def stubs(retail):
                       ".size %s,%d" % (name, size), "%s:" % name, ".space %d" % max(size, 1)]
             versions.setdefault(ver, []).append(name)
         if lib == "libc.so.6":
-            # what retail exports: a shared library refers to it (glibc's libc.so does, to the frame
+            # what retail exports that a shared library refers to (glibc's libc.so does, to the frame
             # registration functions and _IO_stdin_used). Its own crti's weak __gmon_start__ is why retail's
             # .init calls __gmon_start__ through the PLT.
             data += [".weak __gmon_start__", ".long __gmon_start__"]
             for i, name, val, size, info, shndx, l, ver in syms:
-                if name and shndx and l is None:
+                if name and shndx and l is None and (exports is None or name in exports):
                     data.append(".long %s" % name)
         base = os.path.join(K.OUT, lib.split(".")[0] + "_stub")
         open(base + ".s", "w", newline="\n").write("\n".join(asm + data) + "\n")
@@ -650,15 +663,17 @@ def main():
     ap.add_argument("--no-compile", action="store_true", help="reuse the engine objects from the last run")
     ap.add_argument("--jobs", type=int, default=4)
     ap.add_argument("--no-stand-in", action="store_true", help="don't name retail's unreferenced imports")
-    ap.add_argument("--ld", default=None, help="the final link's ld: a path, or rh71 (default: ld 2.9.1)")
+    ap.add_argument("--all-exports", action="store_true", help="the libc stub refers to everything retail exports")
+    ap.add_argument("--ld", default=None, help="the final link's ld: a path, rh71 or rh62 (default: ld 2.9.1)")
     ap.add_argument("-m", dest="emulation", default="elf_i386", help="the final link's emulation")
     a = ap.parse_args()
     final_ld, suffix = LD, ""
     if a.ld:
-        final_ld = LD_RH71 if a.ld == "rh71" else os.path.abspath(a.ld)
-        suffix = "." + ("rh71" if a.ld == "rh71" else os.path.splitext(os.path.basename(a.ld))[0])
+        final_ld = LD_RH.get(a.ld) or os.path.abspath(a.ld)
+        suffix = "." + (a.ld if a.ld in LD_RH else os.path.splitext(os.path.basename(a.ld))[0])
         if not os.path.isfile(final_ld):
-            raise SystemExit("no linker at %s%s" % (final_ld, " (run tools/gcc295/build_rh_ld.py)" if a.ld == "rh71" else ""))
+            raise SystemExit("no linker at %s%s" % (final_ld, " (run tools/gcc295/build_rh_ld.py --version %s)" % a.ld
+                                                    if a.ld in LD_RH else ""))
     if a.emulation != "elf_i386":
         suffix += "." + a.emulation
     low_priority()
@@ -687,7 +702,7 @@ def main():
             referenced |= r
     retail_names = {s[1] for s in imports(retail.e)}
     extra = sorted(referenced - defined - retail_names - {"_GLOBAL_OFFSET_TABLE_"})
-    libs = stubs(retail.e)
+    libs = stubs(retail.e, None if a.all_exports else ())
     out = os.path.join(OUT, "cod_lnxded" + suffix)
     mapfile = os.path.join(OUT, "cod_lnxded%s.map" % suffix)
 
@@ -702,15 +717,24 @@ def main():
             print(r.stderr.strip()[-2000:])
 
     link([])
-    # imports retail has that nothing of ours mentions (the folded-away branches of glibc's isfinite() leave
-    # __finite, __finitef and __finitel in retail's .dynsym with no relocation against them). Unless
-    # --no-stand-in, an object naming them stands in, so the dynamic sections can be compared.
-    ours_dyn = {s[0] for s in M.Elf(out).symbols(".dynsym")}
+    ours = M.Elf(out).symbols(".dynsym")
+    ours_dyn = {s[0] for s in ours}
+    # what retail exports and this link didn't: a shared library refers to it, so the libc stub does
+    exported = {s[0] for s in ours if s[4]}
+    wanted = [s[1] for s in imports(retail.e) if s[1] and s[5] and s[6] is None and s[1] not in exported]
+    # imports retail has that nothing of ours mentions (__finite, __finitef and __finitel are in retail's .dynsym
+    # with no relocation against them). Unless --no-stand-in, an object naming them stands in, so the dynamic
+    # sections can be compared; it gives them PLT slots retail doesn't have.
     missing = [s[1] for s in imports(retail.e) if s[6] and s[5] == 0 and s[1] not in ours_dyn]
+    more = []
     if missing and not a.no_stand_in:
         s = os.path.join(K.OUT, "stand_in.s")
         open(s, "w", newline="\n").write("".join("\t.globl %s\n" % n for n in missing))
-        link([assemble(s, os.path.join(K.OUT, "stand_in.o"))])
+        more = [assemble(s, os.path.join(K.OUT, "stand_in.o"))]
+    if wanted and not a.all_exports:
+        libs = stubs(retail.e, set(wanted))
+    if more or (wanted and not a.all_exports):
+        link(more)
     if final_ld != LD:
         print("final link with %s -m %s" % (final_ld, a.emulation))
     print("linked %s: %d engine objects (%d files failed to compile)" % (out, len(order), len(failed)))
@@ -719,6 +743,8 @@ def main():
     if extra:
         print("  %d symbols referred to that nothing defines and retail doesn't import (put at 0): %s"
               % (len(extra), " ".join(extra)))
+    if wanted and not a.all_exports:
+        print("  the libc stub refers to %d of retail's exports: %s" % (len(wanted), " ".join(wanted)))
     if missing:
         print("  retail imports %d symbols nothing of ours mentions: %s%s" % (len(missing), " ".join(missing),
               "" if a.no_stand_in else " (a stand-in object names them; --no-stand-in leaves them out)"))

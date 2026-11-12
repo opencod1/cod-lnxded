@@ -1,4 +1,5 @@
-"""Build Red Hat 7.1's GNU ld (binutils 2.10.91.0.2-3) as a second Windows-hosted linker for i686-pc-linux-gnu.
+"""Build Red Hat's GNU ld (7.1's binutils 2.10.91.0.2-3, or 6.2's 2.9.5.0.22) as another Windows-hosted linker
+for i686-pc-linux-gnu.
 
 build.py's ld is FSF binutils 2.9.1's. Retail cod_lnxded was more likely linked on Red Hat 7.x with its compat
 packages for 6.2 (egcs-1.1.2 crt, glibc 2.1.3): Red Hat 7.1 shipped H.J. Lu's binutils 2.10.91.0.2 with three
@@ -6,6 +7,11 @@ patches (binutils.spec, in this order): binutils-2.10.1.0.7-oformat.patch (-p0),
 (-p1: the elf_i386_glibc21 emulation for the compat glibc) and binutils-2.10.91.0.2-bgroup.patch (-p1). This builds
 that ld, with all three of its emulations (elf_i386, the default, i386linux and elf_i386_glibc21), beside ld 2.9.1:
 nothing build.py installs is touched.
+
+--version rh62 builds Red Hat 6.2's instead: H.J. Lu's binutils 2.9.5.0.22 with the spec's three patches,
+binutils-2.9.5.0.19-sparc.patch (-p1), binutils-2.9.5.0.19-sparc2.patch (-p1) and binutils-2.9.5.0.22-ldsymver.patch
+(-p0) (the spec lists a fourth, sortsize, for nm, but doesn't apply it). Its emulations are elf_i386 and i386linux.
+Everything below then reads rh62 for rh71 and rh62-binutils/ for rh7x-binutils-2.10.91.0.2-3/.
 
 The binutils tarball has no ldgram.c/ldlex.c, so bison 1.28 and flex 2.5.4a (Red Hat 7.x's, with Red Hat's two
 flex patches) are built first and generate them. flex builds from its initscan.c, as its Makefile's first stage
@@ -28,7 +34,7 @@ Windows-host fixes, as build.py's: binary-mode fopen in bfd and ld (USE_BINARY_F
 toolchain/bin/hostcc. Unlike build.py's ld 2.9.1, bfd is NOT patched (no weak alias change): this is Red Hat's ld
 as it was.
 
-usage: python tools/gcc295/build_rh_ld.py [-j N]
+usage: python tools/gcc295/build_rh_ld.py [-j N] [--version rh71|rh62]
 needs build.py to have run first (toolchain/bin/hostcc, hostld).
 """
 import argparse
@@ -43,8 +49,6 @@ import build as B
 from build import ZIG, run, newer, compile_many, link, make_var, TC, BLD, TARGET
 
 SRCROOT = os.path.join(TC, "src")
-RHPKG = os.path.join(SRCROOT, "rh7x-binutils-2.10.91.0.2-3")
-BUSRC = os.path.join(SRCROOT, "binutils-2.10.91.0.2")
 BISONTGZ = os.path.join(SRCROOT, "rh7x-bison-1.28-5", "bison-1.28.tar.gz")
 FLEXPKG = os.path.join(SRCROOT, "rh7x-flex-2.5.4a-13")
 FLEXTGZ = os.path.join(FLEXPKG, "flex-2.5.4a.tar.gz")
@@ -52,16 +56,34 @@ BISONSRC = os.path.join(SRCROOT, "bison-1.28")
 FLEXSRC = os.path.join(SRCROOT, "flex-2.5.4")
 BISONBLD = os.path.join(BLD, "bison")
 FLEXBLD = os.path.join(BLD, "flex")
-RH = os.path.join(BLD, "binutils-rh71")
-RHSRC = os.path.join(RH, "src")
-VERSION = "2.10.91.0.2"
 PREFIX = os.path.join(TC, "gcc295")
-LDEXE = os.path.join(PREFIX, "bin", TARGET + "-ld-rh71.exe")
-LIBDIR = os.path.join(PREFIX, "rh71", TARGET, "lib")  # holds ldscripts/
-# binutils.spec: (patch, -p level, -b suffix)
-PATCHES = (("binutils-2.10.1.0.7-oformat.patch", 0, ".oformat"),
-           ("binutils-2.10.91.0.2-glibc21.patch", 1, ".glibc21"),
-           ("binutils-2.10.91.0.2-bgroup.patch", 1, ".bgroup"))
+# each Red Hat release: (binutils version, its package directory, binutils.spec's patches: (patch, -p level, -b suffix))
+RELEASES = {
+    "rh71": ("2.10.91.0.2", "rh7x-binutils-2.10.91.0.2-3",
+             (("binutils-2.10.1.0.7-oformat.patch", 0, ".oformat"),
+              ("binutils-2.10.91.0.2-glibc21.patch", 1, ".glibc21"),
+              ("binutils-2.10.91.0.2-bgroup.patch", 1, ".bgroup"))),
+    "rh62": ("2.9.5.0.22", "rh62-binutils",
+             (("binutils-2.9.5.0.19-sparc.patch", 1, None),
+              ("binutils-2.9.5.0.19-sparc2.patch", 1, None),
+              ("binutils-2.9.5.0.22-ldsymver.patch", 0, None))),
+}
+
+
+def select(release):
+    """Point the paths below at RELEASE's binutils."""
+    global RELEASE, VERSION, RHPKG, BUSRC, RH, RHSRC, LDEXE, LIBDIR, PATCHES
+    RELEASE = release
+    VERSION, pkg, PATCHES = RELEASES[release]
+    RHPKG = os.path.join(SRCROOT, pkg)
+    BUSRC = os.path.join(SRCROOT, "binutils-" + VERSION)
+    RH = os.path.join(BLD, "binutils-" + release)
+    RHSRC = os.path.join(RH, "src")
+    LDEXE = os.path.join(PREFIX, "bin", TARGET + "-ld-%s.exe" % release)
+    LIBDIR = os.path.join(PREFIX, release, TARGET, "lib")  # holds ldscripts/
+
+
+select("rh71")
 FLEX_PATCHES = (("flex-2.5.4a-skel.patch", 1, None), ("flex-2.5.4-glibc22.patch", 1, ".glibc22"))
 
 
@@ -227,13 +249,13 @@ def flex(exe, l, out_c, cwd):
     os.replace(os.path.join(cwd, "lex.yy.c"), os.path.join(cwd, out_c))
 
 
-# --- binutils 2.10.91.0.2 ---------------------------------------------------------------------------------
+# --- binutils ---------------------------------------------------------------------------------------------
 
 def prepare_source():
     if not os.path.isdir(BUSRC):
-        raise SystemExit("extract binutils-2.10.91.0.2.tar.bz2 into " + SRCROOT)
+        raise SystemExit("extract binutils-%s.tar.bz2 into %s" % (VERSION, SRCROOT))
     if not os.path.isdir(RHSRC):
-        print("copying binutils-2.10.91.0.2 to", os.path.relpath(RHSRC, TC))
+        print("copying binutils-%s to %s" % (VERSION, os.path.relpath(RHSRC, TC)))
         shutil.copytree(BUSRC, RHSRC, symlinks=False,
                         ignore=shutil.ignore_patterns("testsuite"))
     apply_patches(RHSRC, PATCHES, RHPKG)
@@ -249,7 +271,7 @@ def configure():
         if os.path.exists(os.path.join(d, "Makefile")):
             continue
         os.makedirs(d, exist_ok=True)
-        print("configuring binutils-rh71", name)
+        print("configuring binutils-%s %s" % (RELEASE, name))
         script = sh_path(os.path.join(RHSRC, name, "configure"))
         # ld's parser and lexer are generated here, with the flex and bison built above
         env = dict(os.environ, CC=hostcc, LD=hostld, CFLAGS="-O1 -g0", LEX="true", YACC="true",
@@ -259,7 +281,7 @@ def configure():
                                 "--target=" + TARGET, "--disable-nls", "--disable-shared"],
                                cwd=d, env=env, stdout=log, stderr=subprocess.STDOUT)
         if r.returncode:
-            raise SystemExit("configure binutils-rh71/%s failed, see %s/configure.log" % (name, d))
+            raise SystemExit("configure binutils-%s/%s failed, see %s/configure.log" % (RELEASE, name, d))
 
 
 def build_libiberty():
@@ -306,7 +328,8 @@ def build_bfd():
             run(["sed", "-f", fwd(os.path.join(bsrc, "targmatch.sed")), fwd(os.path.join(bsrc, "config.bfd"))],
                 bbld, stdout=out)
     sed_copy(os.path.join(bsrc, "elfxx-target.h"), os.path.join(bbld, "elf32-target.h"), ("NN", "32"))
-    sed_copy(os.path.join(bsrc, "peXXigen.c"), os.path.join(bbld, "peigen.c"), ("XX", "pe"))
+    if os.path.exists(os.path.join(bsrc, "peXXigen.c")):
+        sed_copy(os.path.join(bsrc, "peXXigen.c"), os.path.join(bbld, "peigen.c"), ("XX", "pe"))
 
     tdefaults = make_var(mk, "TDEFAULTS")
     tdefaults = " ".join(tdefaults).replace("'", "").split()
@@ -358,7 +381,9 @@ def build_ld(libbfd, libiberty, flex_exe, bison_exe):
         params = os.path.join(src, "emulparams", name + ".sh")
         if newer(os.path.join(bld, "e%s.c" % name), params, os.path.join(src, "emultempl", "elf32.em"),
                  os.path.join(src, "genscripts.sh"), mk):
-            run(["bash", sh_src + "/genscripts.sh", sh_src, "/usr/local/lib", "/usr/local", "i386-pc-mingw32",
+            # 2.10's genscripts.sh takes exec_prefix after libdir; 2.9.5's doesn't
+            prefix = ["/usr/local"] if RELEASE != "rh62" else []
+            run(["bash", sh_src + "/genscripts.sh", sh_src, "/usr/local/lib"] + prefix + ["i386-pc-mingw32",
                  TARGET, TARGET, libpath, native, name, tdirs.get("tdir_" + name, "")], bld)
     lst = ["/* This file is automatically generated.  DO NOT EDIT! */\n"]
     lst += ["extern ld_emulation_xfer_type ld_%s_emulation;\n" % o[1:-2] for o in emuls]
@@ -399,7 +424,10 @@ def install(ld):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("-j", type=int, default=B.JOBS)
-    B.JOBS = ap.parse_args().j
+    ap.add_argument("--version", choices=sorted(RELEASES), default="rh71", help="which Red Hat's binutils")
+    a = ap.parse_args()
+    B.JOBS = a.j
+    select(a.version)
     for p in [RHPKG, BUSRC, BISONTGZ, FLEXTGZ] + [os.path.join(RHPKG, p) for p, l, s in PATCHES] \
             + [os.path.join(FLEXPKG, p) for p, l, s in FLEX_PATCHES]:
         if not os.path.exists(p):
