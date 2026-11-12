@@ -558,7 +558,6 @@ int Com_LoadSoundAliasFile( const char *sourceName, const char *csvPath,
 	byte                seen[SND_COL_COUNT];
 	int                 i;
 	int                 columnCount;
-	int                 column;
 	qboolean            hasName, hasFile;
 
 	if ( FS_ReadFile( csvPath, &buffer ) < 0 ) {
@@ -587,12 +586,12 @@ int Com_LoadSoundAliasFile( const char *sourceName, const char *csvPath,
 
 			for ( ;; ) {
 				columnMap[columnCount] = SND_COL_UNKNOWN;
-				for ( column = SND_COL_NAME ; column < SND_COL_COUNT ; column++ ) {
-					if ( !Q_stricmp( snd_aliasColumnNames[column], token ) ) {
-						columnMap[columnCount] = column;
-						if ( column == SND_COL_NAME ) {
+				for ( i = SND_COL_NAME ; i < SND_COL_COUNT ; i++ ) {
+					if ( !Q_stricmp( snd_aliasColumnNames[i], token ) ) {
+						columnMap[columnCount] = i;
+						if ( i == SND_COL_NAME ) {
 							hasName = qtrue;
-						} else if ( column == SND_COL_FILE ) {
+						} else if ( i == SND_COL_FILE ) {
 							hasFile = qtrue;
 						}
 						break;
@@ -726,14 +725,13 @@ static snd_aliasBuild_t *Com_SortTempSoundAliases_r( snd_aliasBuild_t *head, int
 
 void Com_MakeSoundAliasesPermanent( int count, int source ) {
 	snd_aliasBuild_t    *node, *scan, *head;
-	snd_alias_t         *table;
-	char                *stringBase, *stringCursor;
 	const char          *currentName;
+	char                *stringBase, *stringCursor;
+	snd_alias_t         *table;
 	const char          *file;
 	const char          *subtitle;
+	int                 i;
 	int                 stringBytes, sharedBytes;
-	int                 recordIndex;
-	int                 byteIndex;
 	size_t              length;
 	size_t              blockSize;
 
@@ -779,7 +777,7 @@ nextNode:
 	stringCursor = (char *) &table[count];
 	stringBase   = stringCursor;
 	currentName  = NULL;
-	recordIndex  = 0;
+	i            = 0;
 
 	for ( node = snd_aliasBuildHead ; node ; node = node->next ) {
 		if ( !currentName || Q_stricmp( currentName, node->name ) ) {
@@ -805,20 +803,20 @@ nextNode:
 		}
 		node->compactFile = file;
 
-		Com_AddSoundAlias( node, &table[recordIndex], currentName, file, subtitle, source );
-		recordIndex++;
+		Com_AddSoundAlias( node, &table[i], currentName, file, subtitle, source );
+		i++;
 	}
 
 	snd_aliasTable[source]      = table;
 	snd_aliasTableCount[source] = count;
 
 	snd_aliasTableChecksum[source] = (int) ( (unsigned int) count * (unsigned int) stringBytes );
-	for ( byteIndex = 0 ; byteIndex < stringBytes ; byteIndex++ ) {
+	for ( i = 0 ; i < stringBytes ; i++ ) {
 		snd_aliasTableChecksum[source] =
 			(int) ( (unsigned int) snd_aliasTableChecksum[source] * SND_ALIAS_HASH_MULTIPLIER );
 		snd_aliasTableChecksum[source] =
 			(int) ( (unsigned int) snd_aliasTableChecksum[source]
-					+ (unsigned int) (signed char) stringBase[byteIndex] );
+					+ (unsigned int) (signed char) stringBase[i] );
 	}
 }
 

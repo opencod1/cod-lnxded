@@ -217,32 +217,6 @@ static void FS_ReplaceSeparators( char *path ) {
 
 static void FS_BuildOSPath3( const char *base, const char *game, const char *qpath,
 					  char *fs_path, int allowOverflow ) {
-	int baseLen, gameLen, qLen;
-
-	if ( !game || !*game ) {
-		game = fs_gamedir;
-	}
-
-	baseLen = strlen( base );
-	gameLen = strlen( game );
-	qLen = strlen( qpath );
-
-	if ( baseLen + gameLen + qLen + 2 >= MAX_OSPATH ) {
-		if ( allowOverflow ) {
-			*fs_path = 0;
-			return;
-		}
-		Com_Error( ERR_FATAL, "\x15" "FS_BuildOSPath: os path length exceeded\n" );
-	}
-	memcpy( fs_path, base, baseLen );
-	fs_path[baseLen] = '/';
-	memcpy( fs_path + baseLen + 1, game, gameLen );
-	fs_path[baseLen + gameLen + 1] = '/';
-	memcpy( fs_path + baseLen + gameLen + 2, qpath, qLen + 1 );
-	FS_ReplaceSeparators( fs_path + baseLen );
-}
-
-void FS_BuildOSPath( const char *base, const char *game, const char *qpath, char *fs_path ) {
 	int baseLen, gameLen, qLen, len;
 
 	if ( !game || !*game ) {
@@ -254,6 +228,10 @@ void FS_BuildOSPath( const char *base, const char *game, const char *qpath, char
 	len = strlen( qpath );
 
 	if ( baseLen + 1 + gameLen + ( qLen = len + 1 ) >= MAX_OSPATH ) {
+		if ( allowOverflow ) {
+			*fs_path = 0;
+			return;
+		}
 		Com_Error( ERR_FATAL, "\x15" "FS_BuildOSPath: os path length exceeded\n" );
 	}
 	memcpy( fs_path, base, baseLen );
@@ -262,6 +240,10 @@ void FS_BuildOSPath( const char *base, const char *game, const char *qpath, char
 	fs_path[baseLen + 1 + gameLen] = '/';
 	memcpy( fs_path + baseLen + 1 + gameLen + 1, qpath, qLen );
 	FS_ReplaceSeparators( fs_path + baseLen );
+}
+
+void FS_BuildOSPath( const char *base, const char *game, const char *qpath, char *fs_path ) {
+	FS_BuildOSPath3( base, game, qpath, fs_path, 0 );
 }
 
 void Sys_Mkdir( const char *path );
@@ -819,8 +801,8 @@ char *FS_ShortOSFilePath( const char *fullpath ) {
 		if ( !FS_UseSearchPath( search ) ) {
 			continue;
 		}
-		dir = search->dir;
-		if ( dir ) {
+		if ( search->dir ) {
+			dir = search->dir;
 			FS_BuildOSPath( dir->path, dir->gamedir, fullpath, netpath );
 			f = fopen( netpath, "rb" );
 			if ( f ) {
@@ -1340,9 +1322,9 @@ char **FS_ListFilteredFiles( const char *path, const char *extension, char *filt
 	int pathLength;
 	int extensionLength;
 	int length, pathDepth, temp;
-	qboolean wantSubs;
 	pack_t      *pak;
 	fileInPack_t *buildBuffer;
+	qboolean wantSubs;
 	char zpath[MAX_ZPATH];
 	char dirName[64];
 
@@ -1378,10 +1360,10 @@ char **FS_ListFilteredFiles( const char *path, const char *extension, char *filt
 		}
 
 		if ( search->pack ) {
-			pak = search->pack;
-			if ( !FS_PakIsPure( pak ) ) {
+			if ( !FS_PakIsPure( search->pack ) ) {
 				continue;
 			}
+			pak = search->pack;
 			buildBuffer = pak->buildBuffer;
 			for ( i = 0 ; i < pak->numfiles ; i++ ) {
 				char    *name;
@@ -1411,7 +1393,7 @@ char **FS_ListFilteredFiles( const char *path, const char *extension, char *filt
 					if ( length < extensionLength ) {
 						continue;
 					}
-					if ( Q_stricmp( &name[length - extensionLength], extension ) ) {
+					if ( Q_stricmp( name + length - extensionLength, extension ) ) {
 						continue;
 					}
 					temp = pathLength;
@@ -1420,7 +1402,6 @@ char **FS_ListFilteredFiles( const char *path, const char *extension, char *filt
 					}
 					if ( wantSubs ) {
 						strcpy( dirName, &name[temp] );
-						if ( dirName[0] )
 						dirName[strlen( dirName ) - 1] = 0;
 						nfiles = FS_AddFileToList( dirName, list, nfiles );
 					} else {
@@ -1632,8 +1613,9 @@ static char *PakFileLanguage( const char *pakName ) {
 	if ( strlen( pakName ) < 10 ) {
 		buffers[index][0] = 0;
 	} else {
+		i = 10;
 		memset( buffers[index], 0, CODUO_FS_LANGUAGE_NAME_BUFFER_SIZE );
-		for ( i = 10 ; i < CODUO_FS_LANGUAGE_NAME_BUFFER_SIZE ; i++ ) {
+		for ( ; i < CODUO_FS_LANGUAGE_NAME_BUFFER_SIZE ; i++ ) {
 			if ( !pakName[i] ) {
 				break;
 			}
@@ -1647,7 +1629,7 @@ static char *PakFileLanguage( const char *pakName ) {
 }
 
 static int paksort( const void *a, const void *b ) {
-	char        *bb, *aa;
+	char        *aa, *bb;
 	char        *langA, *langB;
 
 	aa = *(char **)a;

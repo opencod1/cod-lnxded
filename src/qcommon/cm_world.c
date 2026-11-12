@@ -282,61 +282,61 @@ void CM_LinkEntity( cmEntityLink_t *ent, const vec3_t absmin,
 					const vec3_t absmax ) {
 	int contents;
 	worldSector_t *sector;
-	worldSector_t *next;
 	int axis;
 	float dist;
 	float sectorMins[2], sectorMaxs[2];
 
 	contents = *( int * )( SV_GEntityForSvEntity( ent ) + CM_GENTITY_CONTENTS );
 
+relink:
+	sectorMins[0] = sv_worldMinsX;
+	sectorMins[1] = sv_worldMinsY;
+	sectorMaxs[0] = sv_worldMaxsX;
+	sectorMaxs[1] = sv_worldMaxsY;
+	sector = &sv_worldSectors;
+
 	for ( ;; ) {
-		sectorMins[0] = sv_worldMinsX;
-		sectorMins[1] = sv_worldMinsY;
-		sectorMaxs[0] = sv_worldMaxsX;
-		sectorMaxs[1] = sv_worldMaxsY;
-		sector = &sv_worldSectors;
+		sector->entityContents |= contents;
+		axis = sector->axis;
+		dist = sector->dist;
 
-		for ( ;; ) {
-			sector->entityContents |= contents;
-			axis = sector->axis;
-			dist = sector->dist;
-
-			if ( absmin[axis] > dist ) {
-				sectorMins[axis] = dist;
-				next = sector->children[0];
-			} else if ( dist > absmax[axis] ) {
-				sectorMaxs[axis] = dist;
-				next = sector->children[1];
-			} else {
-				/* the box straddles this node: still linked here with no new contents */
-				if ( sector == ent->worldSector && !( ~contents & ent->linkContents ) ) {
-					ent->linkContents = contents;
-					ent->linkMins[0] = absmin[0];
-					ent->linkMins[1] = absmin[1];
-					ent->linkMaxs[0] = absmax[0];
-					ent->linkMaxs[1] = absmax[1];
-					return;
-				}
-				break;
+		if ( absmin[axis] > dist ) {
+			sectorMins[axis] = dist;
+			if ( sector->children[0] != &sv_listHeadNull ) {
+				sector = sector->children[0];
+				continue;
 			}
-			if ( next == &sv_listHeadNull ) {
-				break;
-			}
-			sector = next;
+			break;
 		}
-
-		if ( ent->worldSector ) {
-			if ( sector == ent->worldSector && !( ~contents & ent->linkContents ) ) {
-				break;
+		if ( dist > absmax[axis] ) {
+			sectorMaxs[axis] = dist;
+			if ( sector->children[1] != &sv_listHeadNull ) {
+				sector = sector->children[1];
+				continue;
 			}
+			break;
+		}
+		/* the box straddles this node: still linked here with no new contents */
+		if ( sector == ent->worldSector && !( ent->linkContents & ~contents ) ) {
+			ent->linkContents = contents;
+			ent->linkMins[0] = absmin[0];
+			ent->linkMins[1] = absmin[1];
+			ent->linkMaxs[0] = absmax[0];
+			ent->linkMaxs[1] = absmax[1];
+			return;
+		}
+		break;
+	}
+
+	if ( ent->worldSector ) {
+		if ( sector != ent->worldSector || ( ent->linkContents & ~contents ) ) {
 			CM_UnlinkEntity( ent );
-			continue;
+			goto relink;
 		}
-
+	} else {
 		ent->worldSector = sector;
 		ent->next = sector->entities;
 		sector->entities = ent;
-		break;
 	}
 
 	ent->linkContents = contents;
@@ -351,7 +351,6 @@ void CM_LinkEntity( cmEntityLink_t *ent, const vec3_t absmin,
 void CM_LinkStaticModel( cmStaticModelLink_t *link ) {
 	int contents;
 	worldSector_t *sector;
-	worldSector_t *next;
 	int axis;
 	float dist;
 	float sectorMins[2], sectorMaxs[2];
@@ -377,18 +376,21 @@ void CM_LinkStaticModel( cmStaticModelLink_t *link ) {
 
 		if ( dist < link->linkMins[axis] ) {
 			sectorMins[axis] = dist;
-			next = sector->children[0];
-		} else {
-			if ( !( dist > link->linkMaxs[axis] ) ) {
-				break;
+			if ( sector->children[0] != &sv_listHeadNull ) {
+				sector = sector->children[0];
+				continue;
 			}
-			sectorMaxs[axis] = dist;
-			next = sector->children[1];
-		}
-		if ( next == &sv_listHeadNull ) {
 			break;
 		}
-		sector = next;
+		if ( !( dist > link->linkMaxs[axis] ) ) {
+			break;
+		}
+		sectorMaxs[axis] = dist;
+		if ( sector->children[1] != &sv_listHeadNull ) {
+			sector = sector->children[1];
+			continue;
+		}
+		break;
 	}
 
 	link->next = sector->staticModels;
@@ -507,11 +509,13 @@ qboolean CM_TraceBox( const vec3_t start, const vec3_t end, const vec3_t mins,
 		}
 
 		if ( sign == 1.0f ) {
-			return qfalse;
+			break;
 		}
 		sign = 1.0f;
 		bounds = maxs;
 	}
+
+	return qfalse;
 }
 
 typedef struct pointStaticModelWork_t

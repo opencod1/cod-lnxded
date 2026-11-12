@@ -539,6 +539,7 @@ void KillThread( unsigned short id ) {
 	unsigned short          notifyListId;
 	unsigned short          stringValue;
 	unsigned short          threadId;
+	VariableValueInternal  *threadValue;
 
 	entryValue = &scrVarNodes[id];
 
@@ -553,10 +554,10 @@ void KillThread( unsigned short id ) {
 		notifyListId = FindObject( notifyListOwnerId );
 		while ( ( stringValue = FindNextSibling( notifyListId ) ) != 0 ) {
 			threadId = (unsigned short)VAR_NAME( &scrVarNodes[stringValue] );
+			threadValue = &scrVarNodes[threadId];
 			VM_CancelNotify( GetVariableValueAddress( FindObjectVariable( notifyListId, threadId ) )->u.halfword.lo,
 							 threadId );
-			scrVarNodes[threadId].status =
-				( scrVarNodes[threadId].status & ~VAR_STATUS_TYPE_MASK ) | VAR_DEADTHREAD;
+			threadValue->status = ( threadValue->status & ~VAR_STATUS_TYPE_MASK ) | VAR_DEADTHREAD;
 			RemoveObjectVariable( notifyListId, threadId );
 			RemoveRefToObject( id );
 		}
@@ -1198,8 +1199,7 @@ unsigned short Scr_GetEntityId( int entnum, int classnum ) {
 	VariableValueInternal  *node;
 	unsigned short object;
 
-	classRoot = VAR_OBJECTID( &scrVarNodes[
-		scrVarIndirections[ FindVariableIndexInternal( scrVarPub_entId, classnum ) ].id ] );
+	classRoot = FindObject( FindVariable( scrVarPub_entId, classnum ) );
 
 	childId = GetArrayVariable( classRoot, entnum );
 	node = &scrVarNodes[childId];
@@ -2161,7 +2161,6 @@ int Scr_SaveShutdown( void ) {
 
 void Scr_LoadPre( void ) {
 	unsigned int    i;
-	VariableValue   value;
 
 	scrSave_readPos = (char *)Scr_LoadRead( 4 );
 	scrSave_readPos = (char *)Scr_LoadRead( *(int *)scrSave_readPos );
@@ -2191,12 +2190,15 @@ void Scr_LoadPre( void ) {
 	scr_timeArrayId        = ReadId();
 	scrVarPub_pauseArrayId = ReadId();
 
-	value.type = VAR_OBJECT;
-	for ( i = 0; i < scrVarPub_classNum; i++ ) {
-		value.u.halfword.lo = ReadId();
-		SetVariableValue(
-			scrVarIndirections[ FindVariableIndexInternal( scrVarPub_entId, i ) ].id,
-			&value );
+	{
+		VariableValue   value;
+		unsigned int    classnum;
+
+		value.type = VAR_OBJECT;
+		for ( classnum = 0; classnum < scrVarPub_classNum; classnum++ ) {
+			value.u.halfword.lo = ReadId();
+			SetVariableValue( FindVariable( scrVarPub_entId, classnum ), &value );
+		}
 	}
 }
 
@@ -2254,7 +2256,6 @@ static void Scr_AddFieldsForFile( const char *filename ) {
 	for ( ;; ) {
 		char           *token;
 		int             fieldType;
-		unsigned int    nameSize;
 		unsigned short  canonical;
 		int             existingType;
 		char           *record;
@@ -2281,8 +2282,8 @@ static void Scr_AddFieldsForFile( const char *filename ) {
 			Com_Error( ERR_DROP, va( "\x15" "missing field name in '%s'", filename ) );
 		}
 
-		nameSize = strlen( token ) + 1;
-		for ( i = nameSize - 1; i >= 0; i-- ) {
+		length = strlen( token ) + 1;
+		for ( i = length - 1; i >= 0; i-- ) {
 			token[i] = (char)tolower( token[i] );
 		}
 
@@ -2295,9 +2296,9 @@ static void Scr_AddFieldsForFile( const char *filename ) {
 			Com_Error( ERR_DROP, "\x15" "duplicate key '%s' in '%s'", token, filename );
 		}
 
-		record = (char *)TempMalloc( (int)nameSize + 3 );
+		record = (char *)TempMalloc( length + 3 );
 		strcpy( record, token );
-		record += nameSize;
+		record += length;
 		*(unsigned short *)record = canonical;
 		record += 2;
 		record[0] = (char)fieldType;

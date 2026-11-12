@@ -26,10 +26,13 @@ unsigned short SL_ConvertFromString( const char *text ) {
 
 static unsigned short GetHashCode( const char *text, unsigned int size ) {
 	unsigned int hash;
+	const char *p;
 
 	if ( size < SCR_STRING_HASH_SHORT_LIMIT ) {
+		p = text;
 		for ( hash = 0; size; size-- ) {
-			hash = hash * SCR_STRING_HASH_MULTIPLIER + (unsigned int)(int)(signed char)*text++;
+			hash *= SCR_STRING_HASH_MULTIPLIER;
+			hash += (unsigned int)(int)(signed char)*p++;
 		}
 		return (unsigned short)( hash % SCR_STRING_HASH_LINK_MASK + SCR_STRING_HASH_FIRST_SLOT );
 	}
@@ -67,14 +70,16 @@ unsigned short SL_FindStringOfLen( const char *text, unsigned int size ) {
 	unsigned short          previousSlot;
 	unsigned short          currentSlot;
 	unsigned short          movedHandle;
+	unsigned char           sizeByte;
 
 	hash = GetHashCode( text, size );
 	head = &scrStringHashSlots[hash];
 
 	if ( ( head->linkAndFlags & SCR_STRING_HASH_FLAGS_MASK )
 		 == SCR_STRING_HASH_OCCUPIED ) {
+		sizeByte = (unsigned char)size;
 		entry = GetRefString( head->stringHandle );
-		if ( entry->sizeByte == (unsigned char)size
+		if ( entry->sizeByte == sizeByte
 			 && memcmp( entry->text, text, size ) == 0 ) {
 			return head->stringHandle;
 		}
@@ -84,23 +89,22 @@ unsigned short SL_FindStringOfLen( const char *text, unsigned int size ) {
 		current = &scrStringHashSlots[currentSlot];
 		while ( current != head ) {
 			entry = GetRefString( current->stringHandle );
-			if ( entry->sizeByte == (unsigned char)size
+			if ( entry->sizeByte == sizeByte
 				 && memcmp( entry->text, text, size ) == 0 ) {
 				scrStringHashSlots[previousSlot].linkAndFlags =
-					(unsigned short)( ( current->linkAndFlags & SCR_STRING_HASH_LINK_MASK )
-									  | ( scrStringHashSlots[previousSlot].linkAndFlags
-										  & SCR_STRING_HASH_FLAGS_MASK ) );
+					(unsigned short)( ( scrStringHashSlots[previousSlot].linkAndFlags & SCR_STRING_HASH_FLAGS_MASK )
+									  | ( current->linkAndFlags & SCR_STRING_HASH_LINK_MASK ) );
 				current->linkAndFlags =
-					(unsigned short)( ( head->linkAndFlags & SCR_STRING_HASH_LINK_MASK )
-									  | ( current->linkAndFlags & SCR_STRING_HASH_FLAGS_MASK ) );
+					(unsigned short)( ( current->linkAndFlags & SCR_STRING_HASH_FLAGS_MASK )
+									  | ( head->linkAndFlags & SCR_STRING_HASH_LINK_MASK ) );
 				head->linkAndFlags =
-					(unsigned short)( currentSlot
-									  | ( head->linkAndFlags & SCR_STRING_HASH_FLAGS_MASK ) );
+					(unsigned short)( ( head->linkAndFlags & SCR_STRING_HASH_FLAGS_MASK )
+									  | currentSlot );
 
 				movedHandle = current->stringHandle;
 				current->stringHandle = head->stringHandle;
 				head->stringHandle = movedHandle;
-				return movedHandle;
+				return head->stringHandle;
 			}
 			previousSlot = currentSlot;
 			currentSlot = (unsigned short)( current->linkAndFlags & SCR_STRING_HASH_LINK_MASK );

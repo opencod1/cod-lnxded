@@ -137,17 +137,16 @@ static vec3_t sv_defaultEntityClipMins = { -64.0f, -64.0f, -32.0f };
 static vec3_t sv_defaultEntityClipMaxs = {  64.0f,  64.0f,  72.0f };
 
 void SV_LinkEntity( gentity_t *gent ) {
-	svEntity_t *svEnt;
-	void *dobj;
 	int leafs[MAX_TOTAL_ENT_LEAFS];
-	vec3_t linkMins, linkMaxs;
-	int lastLeaf;
+	int cluster;
 	int num;
 	int i, j, k;
 	int area;
-	int cluster;
-	float radius;
+	int lastLeaf;
 	float *origin;
+	svEntity_t *svEnt;
+	void *dobj;
+	vec3_t linkMins, linkMaxs;
 
 	svEnt = SV_SvEntityForGentity( gent );
 
@@ -192,11 +191,14 @@ void SV_LinkEntity( gentity_t *gent ) {
 	if ( gent->r.bmodel
 		 && ( gent->r.currentAngles[0] != 0.0f || gent->r.currentAngles[1] != 0.0f
 			  || gent->r.currentAngles[2] != 0.0f ) ) {
-		radius = RadiusFromBounds( gent->r.mins, gent->r.maxs );
+		// expand for rotation
+		float max;
+		int i;
 
+		max = RadiusFromBounds( gent->r.mins, gent->r.maxs );
 		for ( i = 0 ; i < 3 ; i++ ) {
-			gent->r.absmin[i] = origin[i] - radius;
-			gent->r.absmax[i] = origin[i] + radius;
+			gent->r.absmin[i] = origin[i] - max;
+			gent->r.absmax[i] = origin[i] + max;
 		}
 	} else {
 		// normal
@@ -261,23 +263,23 @@ void SV_LinkEntity( gentity_t *gent ) {
 			return;
 		}
 		dobj = Com_GetServerDObj( gent->s.number );
-		if ( dobj && ( gent->r.svFlags & SVF_DOBJ_BOUNDS_MASK ) ) {
-
+		if ( !dobj || !( gent->r.svFlags & SVF_DOBJ_BOUNDS_MASK ) ) {
+			CM_LinkEntity( svEnt, gent->r.absmin, gent->r.absmax );
+		} else {
+			/* bit 2 is tested first here (the reverse of SV_PointTraceToEntity, which tests 4 first) */
 			if ( gent->r.svFlags & SVF_USE_CLIP_BOUNDS ) {
-				linkMins[0] = sv_defaultEntityClipMins[0] + gent->r.currentOrigin[0];
-				linkMins[1] = sv_defaultEntityClipMins[1] + gent->r.currentOrigin[1];
-				linkMaxs[0] = sv_defaultEntityClipMaxs[0] + gent->r.currentOrigin[0];
-				linkMaxs[1] = sv_defaultEntityClipMaxs[1] + gent->r.currentOrigin[1];
+				linkMins[0] = origin[0] + sv_defaultEntityClipMins[0];
+				linkMins[1] = origin[1] + sv_defaultEntityClipMins[1];
+				linkMaxs[0] = origin[0] + sv_defaultEntityClipMaxs[0];
+				linkMaxs[1] = origin[1] + sv_defaultEntityClipMaxs[1];
 			} else {
 				DObjGetBounds( (int)dobj, linkMins, linkMaxs );
-				linkMins[0] += gent->r.currentOrigin[0];
-				linkMins[1] += gent->r.currentOrigin[1];
-				linkMaxs[0] += gent->r.currentOrigin[0];
-				linkMaxs[1] += gent->r.currentOrigin[1];
+				linkMins[0] = origin[0] + linkMins[0];
+				linkMins[1] = origin[1] + linkMins[1];
+				linkMaxs[0] = origin[0] + linkMaxs[0];
+				linkMaxs[1] = origin[1] + linkMaxs[1];
 			}
 			CM_LinkEntity( svEnt, linkMins, linkMaxs );
-		} else {
-			CM_LinkEntity( svEnt, gent->r.absmin, gent->r.absmax );
 		}
 	}
 }

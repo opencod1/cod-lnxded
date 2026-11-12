@@ -557,41 +557,36 @@ void __cdecl DObjGetHierarchyBits( DObj *dobj, int boneIndex, unsigned int *part
 
 void __cdecl DObjBackfillParentPartBits( DObj *dobj, unsigned char *partBits )
 {
-    const char              *traceRemap;
-    const unsigned char     *parentPartDeltas;
-    XModelPartsData         *parts;
     int                      childBases[8];
     int                      childIndex;
+    const unsigned char     *remapPairs;
+    const unsigned char     *parentPartDeltas;
+    const char              *traceRemap;
+    XModelPartsData         *parts;
     int                      childEnd;
     int                      boneIndex;
     int                      localPart;
     int                      parentPart;
-    int                      bit;
-    int                      slot;
-    int                      parentLocal;
     const unsigned char     *pair;
 
-    parentLocal = 0;
     boneIndex = (int)dobj->partCount - 1;
 
     if ( !dobj->tracePartRemapHandle ) {
         DObjMeldModel_m( dobj );
     }
     traceRemap = SL_ConvertToString( dobj->tracePartRemapHandle );
+    remapPairs = (const unsigned char *)traceRemap + DOBJ_TRACE_REMAP_PREFIX;
 
     childBases[0] = 0;
     childIndex    = 0;
-    slot          = 0;
     parts         = (*DOBJ_CHILD_MODEL( dobj, 0 )->info)->data;
     childEnd      = parts->partNameTableSlot->partNameTable->count;
 
     while ( childEnd <= boneIndex ) {
         ++childIndex;
-        ++slot;
-        childBases[slot] = childEnd;
-        parts    = (*DOBJ_CHILD_MODEL( dobj, childIndex )->info)->data;
-        childEnd = childBases[childIndex]
-                 + parts->partNameTableSlot->partNameTable->count;
+        childBases[childIndex] = childEnd;
+        parts     = (*DOBJ_CHILD_MODEL( dobj, childIndex )->info)->data;
+        childEnd += parts->partNameTableSlot->partNameTable->count;
     }
     parentPartDeltas = parts->partNameTableSlot->parentPartDeltas;
 
@@ -607,16 +602,15 @@ void __cdecl DObjBackfillParentPartBits( DObj *dobj, unsigned char *partBits )
             continue;
         }
 
-        bit = 1 << ( boneIndex & 7 );
-        if ( !partBits[boneIndex >> 3] & bit ) {
+        if ( !partBits[boneIndex >> 3] & ( 1 << ( boneIndex & 7 ) ) ) {
             --boneIndex;
             continue;
         }
 
-        if ( !( traceRemap[boneIndex >> 3] & bit ) ) {
-            parentLocal = localPart - parts->rootPartCount;
-            if ( parentLocal >= 0 ) {
-                parentPart = boneIndex - parentPartDeltas[parentLocal];
+        if ( !( traceRemap[boneIndex >> 3] & ( 1 << ( boneIndex & 7 ) ) ) ) {
+            localPart -= parts->rootPartCount;
+            if ( localPart >= 0 ) {
+                parentPart = boneIndex - parentPartDeltas[localPart];
             } else {
                 parentPart = dobj->childParentPartIndices[childIndex];
                 if ( parentPart == DOBJ_CHILD_PARENT_NONE ) {
@@ -625,8 +619,7 @@ void __cdecl DObjBackfillParentPartBits( DObj *dobj, unsigned char *partBits )
                 }
             }
         } else {
-            for ( pair = (const unsigned char *)traceRemap + DOBJ_TRACE_REMAP_PREFIX;
-                  boneIndex != (int)pair[0] - 1; pair += 2 ) {
+            for ( pair = remapPairs; boneIndex != (int)pair[0] - 1; pair += 2 ) {
             }
             parentPart = (int)pair[1] - 1;
         }
@@ -1277,10 +1270,13 @@ void __cdecl DObjGetSurfaces( DObj *dobj, DObjSurfaceRef *out, unsigned int *par
 int __cdecl DObjGetBoneIndex( DObj *dobj, const char *tagName )
 {
     unsigned short handle = SL_FindLowercaseString( tagName );
+    int boneIndex;
 
     if ( handle )
-        return DObjFindPartIndex( dobj, handle );
-    return -1;
+        boneIndex = DObjFindPartIndex( dobj, handle );
+    else
+        boneIndex = -1;
+    return boneIndex;
 }
 
 const char *__cdecl DObjGetBoneName( DObj *dobj, int boneIndex )

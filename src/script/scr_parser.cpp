@@ -289,6 +289,7 @@ void Scr_SkipSource( scrSourceIO_t read ) {
 
 static scrSourceFile_t *Scr_GetNewSourceBuffer( void ) {
 	scrSourceFile_t    *newFiles;
+	int                 index;
 
 	if ( scrParser_sourceFileCount >= scrParser_sourceFileCapacity ) {
 		scrParser_sourceFileCapacity *= 2;
@@ -300,7 +301,10 @@ static scrSourceFile_t *Scr_GetNewSourceBuffer( void ) {
 		scrParser_sourceFiles = newFiles;
 	}
 
-	return &scrParser_sourceFiles[ scrParser_sourceFileCount++ ];
+	index = scrParser_sourceFileCount;
+	newFiles = &scrParser_sourceFiles[ index ];
+	scrParser_sourceFileCount = index + 1;
+	return newFiles;
 }
 
 char *Scr_AddSourceBuffer( const char *filename, const char *codeStart,
@@ -316,6 +320,7 @@ char *Scr_AddSourceBuffer( const char *filename, const char *codeStart,
 	int i;
 	char c;
 	scrSourceFile_t *record;
+	int size;
 
 	if ( scrParser_savedSource ) {
 		scrParser_savedSourceCount--;
@@ -329,10 +334,11 @@ char *Scr_AddSourceBuffer( const char *filename, const char *codeStart,
 		dest = sourceBuf;
 		for ( i = 0; i < sourceLen; i++ ) {
 			c = *source++;
+			*dest = c;
 			if ( !c ) {
-				c = '\n';
+				*dest = '\n';
 			}
-			*dest++ = c;
+			dest++;
 		}
 		*dest = '\0';
 
@@ -356,17 +362,23 @@ char *Scr_AddSourceBuffer( const char *filename, const char *codeStart,
 		return sourceBuf;
 	}
 
-	nameLen = strlen( filename );
-	tracked = (char *)Z_MallocInternal( (int)( sourceLen + nameLen + 3 ) );
+	/* nameLen counts the terminator; the size is worked out before the call */
+	nameLen = strlen( filename ) + 1;
+	size = nameLen + sourceLen + 2;
+	tracked = (char *)Z_MallocInternal( size );
 	strcpy( tracked, filename );
-	trackedSource = tracked + nameLen + 1;
+	trackedSource = tracked + nameLen;
 
 	source = sourceBuf;
 	dest = trackedSource;
 	for ( i = 0; i <= sourceLen; i++ ) {
 		c = *source++;
-		c = ( c == '\n' ) ? '\0' : c;
-		*dest++ = c;
+		if ( c != '\n' ) {
+			*dest = c;
+		} else {
+			*dest = '\0';
+		}
+		dest++;
 	}
 
 	record = Scr_GetNewSourceBuffer();
@@ -442,7 +454,6 @@ static void PrintSourcePos( const char *filename, const char *source,
 void Scr_PrintPrevCodePos( const char *codePos, int offset ) {
 	int                 isDeveloper;
 	int                 i;
-	const char         *start;
 
 	if ( !scrCompilePub_scriptsAvailable ) {
 		Com_Printf( "@ %d\n", (int)( codePos - (const char *)scrVarPub_programBuffer ) );
@@ -452,8 +463,8 @@ void Scr_PrintPrevCodePos( const char *codePos, int offset ) {
 	isDeveloper = !Scr_IsInOpcodeMemory( codePos );
 
 	for ( i = (int)scrParser_sourceFileCount - 1; i > 0; i-- ) {
-		start = scrParser_sourceFiles[i].codeStart[isDeveloper];
-		if ( start && start < codePos ) {
+		if ( scrParser_sourceFiles[i].codeStart[isDeveloper]
+			 && scrParser_sourceFiles[i].codeStart[isDeveloper] < codePos ) {
 			break;
 		}
 	}

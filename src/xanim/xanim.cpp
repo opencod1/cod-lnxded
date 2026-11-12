@@ -724,10 +724,14 @@ void __cdecl XAnimCalcPartsLargeIndices( const XAnimParts *parts, const unsigned
 
 void __cdecl XAnimCalcNonLoopEnd( XAnimParts *parts, const unsigned char *remap, float weight, DObjAnimMat *matArray )
 {
-    const char *rot2Bits      = (const char *)parts->compressedRotationBits;
-    float       rotScale      = weight * 0.000030518509f;
-    int         animPartCount = *(const short *)parts->partNameHandles;
+    float       rotScale;
+    int         animPartCount;
+    const char *rot2Bits;
     int         i;
+
+    rot2Bits      = (const char *)parts->compressedRotationBits;
+    rotScale      = weight * 0.000030518509f;
+    animPartCount = *(const short *)parts->partNameHandles;
 
     for ( i = 0; i < animPartCount; ++i )
     {
@@ -809,12 +813,11 @@ void __cdecl XAnimCalcNonLoopEnd( XAnimParts *parts, const unsigned char *remap,
 
 static DObjAnimMat *__cdecl XAnimClearData( DObjAnimMat *mats )
 {
-    int partCount = xanim_evalPartCount;
     int i;
 
-    for ( i = 0; i < partCount; ++i, ++mats )
+    for ( i = 0; i < xanim_evalPartCount; ++i, ++mats )
     {
-        if ( ( (1 << (i & 7)) & *((const char *)xanim_evalSkipBits + (i >> 3)) ) == 0 )
+        if ( ( ((const char *)xanim_evalSkipBits)[i >> 3] & ( 1 << ( i & 7 ) ) ) == 0 )
         {
             mats->quat[0]  = 0.0f;
             mats->quat[1]  = 0.0f;
@@ -833,20 +836,10 @@ static void __cdecl XAnimCalcData( unsigned int *remapBitset, DObjAnimMat *animM
                         void *leafAsset, float weight, float frameFrac )
 {
     XAnimParts    *parts;
- unsigned int bits;
+    int            i;
 
-    bits=remapBitset[0];
- bits &= ~xanim_evalSkipBits[0];
- xanim_evalPosedBits[0] |= bits;
-    bits=remapBitset[1];
- bits &= ~xanim_evalSkipBits[1];
- xanim_evalPosedBits[1] |= bits;
-    bits=remapBitset[2];
- bits &= ~xanim_evalSkipBits[2];
- xanim_evalPosedBits[2] |= bits;
-    bits=remapBitset[3];
- bits &= ~xanim_evalSkipBits[3];
- xanim_evalPosedBits[3] |= bits;
+    for ( i = 0; i < 4; ++i )
+        xanim_evalPosedBits[i] |= remapBitset[i] & ~xanim_evalSkipBits[i];
 
     parts = *(XAnimParts **)( (char *)leafAsset + 4 );
 
@@ -1168,8 +1161,8 @@ float __cdecl XAnimGetAverageRateFrequency( int nodeIndex )
     if ( !childCount )
         return ( *(XAnimParts **)( (char *)entry->u.leafAsset + 4 ) )->frequency;
 
-    freqSum   = 0.0f;
     weightSum = 0.0f;
+    freqSum   = 0.0f;
     for ( i = 0; i < childCount; ++i )
     {
         childHandle = ((XAnimTree *)xanim_currentTree)->poolNodeHandles[entry->u.parent.firstChildIndex + i];
@@ -1189,9 +1182,7 @@ float __cdecl XAnimGetAverageRateFrequency( int nodeIndex )
         }
     }
 
-    if ( weightSum != 0.0f )
-        return freqSum / weightSum;
-    return 0.0f;
+    return weightSum != 0.0f ? freqSum / weightSum : 0.0f;
 }
 
 bool __cdecl XAnimUpdateInfoNoWeightClient( int nodeIndex )
@@ -1289,15 +1280,14 @@ static float __cdecl XAnimGetNotifyFracLeaf(float notifyTime)
       cycles = ( (short)xanim_evalWindowFrame - (short)xanim_evalStartFrame );
       return ( cycles + ( notifyTime - xanim_evalStartTime ) ) / xanim_evalTimeStep;
     }
+    return 1.0f;
   }
-  else
+
+  if ( ( xanim_evalCurrentTime > notifyTime || xanim_evalCurrentTime == 1.0f )
+    && xanim_evalWindowTime <= notifyTime )
   {
-    if ( ( xanim_evalCurrentTime > notifyTime || xanim_evalCurrentTime == 1.0f )
-      && xanim_evalWindowTime <= notifyTime )
-    {
-      cycles = ( (short)xanim_evalWindowFrame - (short)xanim_evalStartFrame );
-      return ( cycles + ( notifyTime - xanim_evalStartTime ) ) / xanim_evalTimeStep;
-    }
+    cycles = ( (short)xanim_evalWindowFrame - (short)xanim_evalStartFrame );
+    return ( cycles + ( notifyTime - xanim_evalStartTime ) ) / xanim_evalTimeStep;
   }
   return 1.0f;
 }
@@ -1338,13 +1328,8 @@ static void __cdecl XAnimAddClientNotify_m( unsigned short name, int a2, int a3,
   (void)a2;
   (void)a3;
 
-  for ( i = xanim_numDeferredNotifies - 1; i >= 0; i-- )
-  {
-    XAnimDeferredNotify *src = &xanim_deferredNotifies[i];
-    if ( timeFrac >= src->timeFrac )
-      break;
-    src[1] = *src;
-  }
+  for ( i = xanim_numDeferredNotifies - 1; i >= 0 && !( timeFrac >= xanim_deferredNotifies[i].timeFrac ); i-- )
+    xanim_deferredNotifies[i + 1] = xanim_deferredNotifies[i];
   slot = &xanim_deferredNotifies[i + 1];
 
   slot->name         = SL_ConvertToString( name );
@@ -1409,8 +1394,11 @@ void __cdecl XAnimSetClientTime( XAnimInfo *node, XAnimEntry *entry, unsigned sh
             ++cursor;
         }
         while ( cursor->name );
-        for ( cursor = parts->notify; xanim_evalCurrentTime > cursor->frameFrac; cursor += 2 )
+        for ( cursor = parts->notify; xanim_evalCurrentTime > cursor->frameFrac; ++cursor )
+        {
             XAnimAddClientNotify_m( cursor->name, (int)node, (int)entry, XAnimGetNotifyFracLeaf( cursor->frameFrac ), notify );
+            ++cursor;
+        }
         return;
     }
 
@@ -2220,18 +2208,19 @@ void __cdecl XAnimUpdateServerInfoInternal( int nodeIndex, float dtime, bool not
 void __cdecl XAnimCalc( int nodeIndex, float weight, DObjAnimMat *part,
                          bool clear, bool normalize )
 {
-    XAnim          *source = ((XAnimTree *)xanim_currentTree)->sourceTree;
+    int             firstChild;
+    int             childCount;
     XAnimEntry     *entry;
     DObjAnimMat    *blendParts;
-    int             childCount;
-    int             firstChild;
+    rfloat          lengthSq;
+    rfloat          scale;
     int             secondChild;
     float           firstWeight;
     float           secondWeight;
     unsigned short  handle;
     int             i;
 
-    entry      = &source->entries[nodeIndex];
+    entry      = &((XAnimTree *)xanim_currentTree)->sourceTree->entries[nodeIndex];
     childCount = entry->childCount;
 
     if ( !childCount ) {
@@ -2267,118 +2256,105 @@ void __cdecl XAnimCalc( int nodeIndex, float weight, DObjAnimMat *part,
     }
 
     for ( firstChild = 0; firstChild < childCount; ++firstChild ) {
-        handle = ((XAnimTree *)xanim_currentTree)->poolNodeHandles[firstChild + entry->u.parent.firstChildIndex];
-        if ( handle && ( firstWeight = XANIM_LANE( handle ).currentWeight ) != 0.0f )
-            goto foundFirst;
+        handle = ((XAnimTree *)xanim_currentTree)->poolNodeHandles[entry->u.parent.firstChildIndex + firstChild];
+        if ( handle && ( firstWeight = XANIM_LANE( handle ).currentWeight ) != 0.0f ) {
+            for ( secondChild = firstChild + 1; secondChild < childCount; ++secondChild ) {
+                handle = ((XAnimTree *)xanim_currentTree)->poolNodeHandles[entry->u.parent.firstChildIndex + secondChild];
+                if ( handle && ( secondWeight = XANIM_LANE( handle ).currentWeight ) != 0.0f ) {
+                    if ( clear )
+                        blendParts = part;
+                    else
+                        blendParts = (DObjAnimMat *)_alloca( xanim_evalPartBytes );
+
+                    XAnimCalc( entry->u.parent.firstChildIndex + firstChild, firstWeight, blendParts, 1, 1 );
+                    XAnimCalc( entry->u.parent.firstChildIndex + secondChild, secondWeight, blendParts, 0, 1 );
+
+                    for ( ++secondChild; secondChild < childCount; ++secondChild ) {
+                        handle = ((XAnimTree *)xanim_currentTree)->poolNodeHandles[entry->u.parent.firstChildIndex + secondChild];
+                        if ( handle && ( secondWeight = XANIM_LANE( handle ).currentWeight ) != 0.0f )
+                            XAnimCalc( entry->u.parent.firstChildIndex + secondChild, secondWeight, blendParts, 0, 1 );
+                    }
+
+                    if ( !normalize ) {
+                        for ( firstChild = 0; firstChild < xanim_evalPartCount; ++firstChild, ++part ) {
+                            if ( XANIM_EVAL_SKIP( firstChild ) ) {
+                                continue;
+                            }
+
+                            if ( part->weight != 0.0f ) {
+                                scale = 1.0f / part->weight;
+
+                                part->quat[0]  *= scale;
+                                part->quat[1]  *= scale;
+                                part->quat[2]  *= scale;
+                                part->quat[3]  *= scale;
+                                part->trans[0] *= scale;
+                                part->trans[1] *= scale;
+                                part->trans[2] *= scale;
+                            }
+                        }
+                    } else if ( clear ) {
+                        for ( firstChild = 0; firstChild < xanim_evalPartCount; ++firstChild, ++part ) {
+                            if ( XANIM_EVAL_SKIP( firstChild ) ) {
+                                continue;
+                            }
+
+                            lengthSq = part->quat[0] * part->quat[0] + part->quat[1] * part->quat[1]
+                                     + part->quat[2] * part->quat[2] + part->quat[3] * part->quat[3];
+                            if ( lengthSq != 0.0f ) {
+                                scale = weight / (float)sqrt( lengthSq );
+
+                                part->quat[0] *= scale;
+                                part->quat[1] *= scale;
+                                part->quat[2] *= scale;
+                                part->quat[3] *= scale;
+                            }
+
+                            if ( part->weight != 0.0f ) {
+                                scale = weight / part->weight;
+
+                                part->weight    = weight;
+                                part->trans[0] *= scale;
+                                part->trans[1] *= scale;
+                                part->trans[2] *= scale;
+                            }
+                        }
+                    } else {
+                        for ( firstChild = 0; firstChild < xanim_evalPartCount; ++firstChild, ++part, ++blendParts ) {
+                            if ( XANIM_EVAL_SKIP( firstChild ) ) {
+                                continue;
+                            }
+
+                            lengthSq = blendParts->quat[0] * blendParts->quat[0] + blendParts->quat[1] * blendParts->quat[1]
+                                     + blendParts->quat[2] * blendParts->quat[2] + blendParts->quat[3] * blendParts->quat[3];
+                            if ( lengthSq != 0.0f ) {
+                                scale = weight / (float)sqrt( lengthSq );
+
+                                part->quat[0] += blendParts->quat[0] * scale;
+                                part->quat[1] += blendParts->quat[1] * scale;
+                                part->quat[2] += blendParts->quat[2] * scale;
+                                part->quat[3] += blendParts->quat[3] * scale;
+                            }
+
+                            if ( blendParts->weight != 0.0f ) {
+                                scale = weight / blendParts->weight;
+
+                                part->weight   += weight;
+                                part->trans[0] += blendParts->trans[0] * scale;
+                                part->trans[1] += blendParts->trans[1] * scale;
+                                part->trans[2] += blendParts->trans[2] * scale;
+                            }
+                        }
+                    }
+                    return;
+                }
+            }
+            XAnimCalc( entry->u.parent.firstChildIndex + firstChild, weight, part, clear, normalize );
+            return;
+        }
     }
     if ( clear )
         XAnimClearData( part );
-    return;
-
-foundFirst:
-    for ( secondChild = firstChild + 1; secondChild < childCount; ++secondChild ) {
-        handle = ((XAnimTree *)xanim_currentTree)->poolNodeHandles[secondChild + entry->u.parent.firstChildIndex];
-        if ( handle && ( secondWeight = XANIM_LANE( handle ).currentWeight ) != 0.0f )
-            goto blend;
-    }
-
-    XAnimCalc( firstChild + entry->u.parent.firstChildIndex, weight, part, clear, normalize );
-    return;
-
-blend:
-    if ( clear )
-        blendParts = part;
-    else
-        blendParts = (DObjAnimMat *)_alloca( xanim_evalPartBytes );
-
-    XAnimCalc( firstChild + entry->u.parent.firstChildIndex, firstWeight, blendParts, 1, 1 );
-    XAnimCalc( secondChild + entry->u.parent.firstChildIndex, secondWeight, blendParts, 0, 1 );
-
-    for ( ++secondChild; secondChild < childCount; ++secondChild ) {
-        handle = ((XAnimTree *)xanim_currentTree)->poolNodeHandles[secondChild + entry->u.parent.firstChildIndex];
-        if ( handle && ( secondWeight = XANIM_LANE( handle ).currentWeight ) != 0.0f )
-            XAnimCalc( secondChild + entry->u.parent.firstChildIndex, secondWeight, blendParts, 0, 1 );
-    }
-
-    if ( !normalize ) {
-        for ( i = 0; i < xanim_evalPartCount; ++i, ++part ) {
-            if ( !XANIM_EVAL_SKIP( i ) && part->weight != 0.0f ) {
-                rfloat scale = 1.0f / part->weight;
-
-                part->quat[0]  = (float)( scale * part->quat[0] );
-                part->quat[1]  = (float)( scale * part->quat[1] );
-                part->quat[2]  = (float)( scale * part->quat[2] );
-                part->quat[3]  = (float)( scale * part->quat[3] );
-                part->trans[0] = (float)( scale * part->trans[0] );
-                part->trans[1] = (float)( scale * part->trans[1] );
-                part->trans[2] = (float)( scale * part->trans[2] );
-            }
-        }
-    } else if ( clear ) {
-        for ( i = 0; i < xanim_evalPartCount; ++i, ++part ) {
-            rfloat lengthSq;
-
-            if ( XANIM_EVAL_SKIP( i ) ) {
-                continue;
-            }
-
-            {
-                float w = part->quat[3], z = part->quat[2], y = part->quat[1], x = part->quat[0];
-
-                lengthSq = w * w;
-                lengthSq += y * y;
-                lengthSq += x * x;
-                lengthSq += z * z;
-            }
-            if ( lengthSq != 0.0f ) {
-                rfloat scale = weight / (float)sqrt( lengthSq );
-
-                part->quat[0] = (float)( scale * part->quat[0] );
-                part->quat[1] = (float)( scale * part->quat[1] );
-                part->quat[2] = (float)( scale * part->quat[2] );
-                part->quat[3] = (float)( scale * part->quat[3] );
-            }
-
-            if ( part->weight != 0.0f ) {
-                rfloat scale = weight / part->weight;
-
-                part->weight   = weight;
-                part->trans[0] = (float)( scale * part->trans[0] );
-                part->trans[1] = (float)( scale * part->trans[1] );
-                part->trans[2] = (float)( scale * part->trans[2] );
-            }
-        }
-    } else {
-        for ( i = 0; i < xanim_evalPartCount; ++i, ++part, ++blendParts ) {
-            rfloat lengthSq;
-
-            if ( XANIM_EVAL_SKIP( i ) ) {
-                continue;
-            }
-
-            lengthSq = blendParts->quat[3] * blendParts->quat[3]
-                     + blendParts->quat[1] * blendParts->quat[1]
-                     + blendParts->quat[0] * blendParts->quat[0]
-                     + blendParts->quat[2] * blendParts->quat[2];
-            if ( lengthSq != 0.0f ) {
-                rfloat scale = weight / (float)sqrt( lengthSq );
-
-                part->quat[0] = (float)( scale * blendParts->quat[0] + part->quat[0] );
-                part->quat[1] = (float)( scale * blendParts->quat[1] + part->quat[1] );
-                part->quat[2] = (float)( scale * blendParts->quat[2] + part->quat[2] );
-                part->quat[3] = (float)( scale * blendParts->quat[3] + part->quat[3] );
-            }
-
-            if ( blendParts->weight != 0.0f ) {
-                rfloat scale = weight / blendParts->weight;
-
-                part->weight  += weight;
-                part->trans[0] = (float)( scale * blendParts->trans[0] + part->trans[0] );
-                part->trans[1] = (float)( scale * blendParts->trans[1] + part->trans[1] );
-                part->trans[2] = (float)( scale * blendParts->trans[2] + part->trans[2] );
-            }
-        }
-    }
 }
 
 int XAnimIsLeafNode_m( const XAnim *tree, unsigned int index );
@@ -2485,9 +2461,9 @@ void __cdecl XAnimDisplay( XAnimTree *tree, int nodeIndex, int depth )
 void __cdecl XAnimCalcTreeDelta_m( XAnimTree *tree, int nodeIndex, float weight,
                          float *delta, bool isFirst, bool isChild )
 {
-    XAnimEntry *entry      = &tree->sourceTree->entries[nodeIndex];
-    int         childCount = entry->childCount;
     int         first;
+    int         childCount;
+    XAnimEntry *entry;
     int         second;
     float       firstWeight;
     float       secondWeight;
@@ -2496,10 +2472,13 @@ void __cdecl XAnimCalcTreeDelta_m( XAnimTree *tree, int nodeIndex, float weight,
     rfloat      scale;      /* rounded to float only on each delta store  */
     float       scratch[6];
 
+    entry      = &tree->sourceTree->entries[nodeIndex];
+    childCount = entry->childCount;
     if ( childCount == 0 ) {
         XAnimParts     *parts;
         XAnimState     *state;
         unsigned short  handle;
+        XAnimInfo      *node;
 
         if ( isFirst ) {
             delta[0] = 0.0f;
@@ -2519,7 +2498,8 @@ void __cdecl XAnimCalcTreeDelta_m( XAnimTree *tree, int nodeIndex, float weight,
         if ( handle == 0 ) {
             return;
         }
-        state = &XANIM_LANE( handle );
+        node  = &xanim_pool[handle];
+        state = &node->states[xanim_activePoolSlot];
 
         if ( xanim_evalLeafOutputMode ) {
             XAnimCalcAbsDeltaParts( (unsigned short *)parts, weight, delta, state->time );
@@ -2538,7 +2518,84 @@ void __cdecl XAnimCalcTreeDelta_m( XAnimTree *tree, int nodeIndex, float weight,
 
             firstWeight = !xanim_evalPoolWeightSelector ? state->currentWeight : state->targetWeight;
             if ( firstWeight != 0.0f ) {
-                goto foundFirst;
+                for ( second = first + 1; second < childCount; ++second ) {
+                    handle = tree->poolNodeHandles[entry->u.parent.firstChildIndex + second];
+                    if ( handle ) {
+                        state = &XANIM_LANE( handle );
+
+                        secondWeight = !xanim_evalPoolWeightSelector ? state->currentWeight : state->targetWeight;
+                        if ( secondWeight != 0.0f ) {
+                            out = isFirst ? delta : scratch;
+
+                            XAnimCalcTreeDelta_m( tree, entry->u.parent.firstChildIndex + first,  firstWeight,  out, 1, 1 );
+                            XAnimCalcTreeDelta_m( tree, entry->u.parent.firstChildIndex + second, secondWeight, out, 0, 1 );
+
+                            for ( ++second; second < childCount; ++second ) {
+                                handle = tree->poolNodeHandles[entry->u.parent.firstChildIndex + second];
+
+                                if ( handle ) {
+                                    state = &XANIM_LANE( handle );
+
+                                    secondWeight = !xanim_evalPoolWeightSelector ? state->currentWeight : state->targetWeight;
+                                    if ( secondWeight != 0.0f ) {
+                                        XAnimCalcTreeDelta_m( tree, entry->u.parent.firstChildIndex + second, secondWeight, out, 0, 1 );
+                                    }
+                                }
+                            }
+
+                            if ( !isChild ) {
+                                if ( delta[2] == 0.0f ) {
+                                    return;
+                                }
+                                scale     = 1.0f / delta[2];
+                                delta[3] *= scale;
+                                delta[4] *= scale;
+                                delta[5] *= scale;
+                                return;
+                            }
+
+                            if ( isFirst ) {
+                                lengthSq = delta[0] * delta[0] + delta[1] * delta[1];
+                                if ( lengthSq != 0.0f ) {
+                                    scale = weight / (float)sqrt( lengthSq );
+
+                                    delta[0] *= scale;
+                                    delta[1] *= scale;
+                                }
+
+                                if ( delta[2] == 0.0f ) {
+                                    return;
+                                }
+                                scale     = weight / delta[2];
+                                delta[2]  = weight;
+                                delta[3] *= scale;
+                                delta[4] *= scale;
+                                delta[5] *= scale;
+                                return;
+                            }
+
+                            lengthSq = out[0] * out[0] + out[1] * out[1];
+                            if ( lengthSq != 0.0f ) {
+                                scale = weight / (float)sqrt( lengthSq );
+
+                                delta[0] += out[0] * scale;
+                                delta[1] += out[1] * scale;
+                            }
+
+                            if ( out[2] == 0.0f ) {
+                                return;
+                            }
+                            scale     = weight / out[2];
+                            delta[2] += weight;
+                            delta[3] += out[3] * scale;
+                            delta[4] += out[4] * scale;
+                            delta[5] += out[5] * scale;
+                            return;
+                        }
+                    }
+                }
+                XAnimCalcTreeDelta_m( tree, entry->u.parent.firstChildIndex + first, weight, delta, isFirst, isChild );
+                return;
             }
         }
     }
@@ -2550,95 +2607,6 @@ void __cdecl XAnimCalcTreeDelta_m( XAnimTree *tree, int nodeIndex, float weight,
         delta[4] = 0.0f;
         delta[5] = 0.0f;
     }
-    return;
-
-foundFirst:
-
-    for ( second = first + 1; second < childCount; ++second ) {
-        unsigned short handle;
-
-        handle = tree->poolNodeHandles[entry->u.parent.firstChildIndex + second];
-        if ( handle ) {
-            XAnimState *state = &XANIM_LANE( handle );
-
-            secondWeight = !xanim_evalPoolWeightSelector ? state->currentWeight : state->targetWeight;
-            if ( secondWeight != 0.0f ) {
-                goto foundSecond;
-            }
-        }
-    }
-    XAnimCalcTreeDelta_m( tree, entry->u.parent.firstChildIndex + first, weight, delta, isFirst, isChild );
-    return;
-
-foundSecond:
-
-    out = isFirst ? delta : scratch;
-
-    XAnimCalcTreeDelta_m( tree, entry->u.parent.firstChildIndex + first,  firstWeight,  out, 1, 1 );
-    XAnimCalcTreeDelta_m( tree, entry->u.parent.firstChildIndex + second, secondWeight, out, 0, 1 );
-
-    for ( ++second; second < childCount; ++second ) {
-        unsigned short handle;
-
-        handle = tree->poolNodeHandles[entry->u.parent.firstChildIndex + second];
-
-        if ( handle ) {
-            XAnimState *state = &XANIM_LANE( handle );
-
-            secondWeight = !xanim_evalPoolWeightSelector ? state->currentWeight : state->targetWeight;
-            if ( secondWeight != 0.0f ) {
-                XAnimCalcTreeDelta_m( tree, entry->u.parent.firstChildIndex + second, secondWeight, out, 0, 1 );
-            }
-        }
-    }
-
-    if ( !isChild ) {
-        if ( delta[2] == 0.0f ) {
-            return;
-        }
-        scale    = 1.0f / delta[2];
-        delta[3] = (float)( scale * delta[3] );
-        delta[4] = (float)( scale * delta[4] );
-        delta[5] = (float)( scale * delta[5] );
-        return;
-    }
-
-    if ( isFirst ) {
-        lengthSq = (double)delta[0] * delta[0] + (double)delta[1] * delta[1];
-        if ( lengthSq != 0.0f ) {
-            scale = weight / (float)sqrt( lengthSq );
-
-            delta[0] = (float)( scale * delta[0] );
-            delta[1] = (float)( scale * delta[1] );
-        }
-
-        if ( delta[2] == 0.0f ) {
-            return;
-        }
-        scale    = (double)weight / delta[2];
-        delta[2] = weight;
-        delta[3] = (float)( scale * delta[3] );
-        delta[4] = (float)( scale * delta[4] );
-        delta[5] = (float)( scale * delta[5] );
-        return;
-    }
-
-    lengthSq = (double)out[0] * out[0] + (double)out[1] * out[1];
-    if ( lengthSq != 0.0f ) {
-        scale = weight / (float)sqrt( lengthSq );
-
-        delta[0] = (float)( scale * out[0] + delta[0] );
-        delta[1] = (float)( scale * out[1] + delta[1] );
-    }
-
-    if ( out[2] == 0.0f ) {
-        return;
-    }
-    scale     = (double)weight / out[2];
-    delta[2] += weight;
-    delta[3]  = (float)( scale * out[3] + delta[3] );
-    delta[4]  = (float)( scale * out[4] + delta[4] );
-    delta[5]  = (float)( scale * out[5] + delta[5] );
 }
 
 float __cdecl XAnimGetLength( const XAnim *sourceTree, int nodeIndex )

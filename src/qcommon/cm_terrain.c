@@ -45,13 +45,12 @@ typedef struct terrainCollide_t
 	unsigned short facetCount;
 	byte capsuleOffsetSign;
 	byte pad_0x03;
+	terrainFacet_t facets[1];
 } terrainCollide_t;
 
 #define CM_TC( p )          ( ( const terrainCollide_t * ) (const void *) (p) )
-#define CM_TC_FACETS( p )   ( ( const terrainFacet_t * ) (const void *) \
-							  ( ( const char * ) (p) + 4 ) )
-#define CM_TC_FACETS_W( p ) ( ( terrainFacet_t * ) (void *) \
-							  ( ( char * ) (p) + 4 ) )
+#define CM_TC_FACETS( p )   ( CM_TC( p )->facets )
+#define CM_TC_FACETS_W( p ) ( ( ( terrainCollide_t * ) (void *) (p) )->facets )
 
 #define TERRAIN_CLIP_EPSILON    0.125f
 #define TERRAIN_BARY_MIN        ( -0.001f )
@@ -296,67 +295,34 @@ void *__cdecl CM_GenerateTerrainCollide( int numIndexes, const short *indexes,
 	return tc;
 }
 
-void __cdecl CM_TracePointThroughTerrainCollide(traceWork_t *tw, void *tcVoid)
+void __cdecl CM_TracePointThroughTerrainCollide(traceWork_t *tw, const terrainCollide_t *tc)
 {
-	const terrainCollide_t *tc = CM_TC( tcVoid );
-	const terrainFacet_t *facet;
 	int i;
-	float d1, d2, frac, e0;
-	rfloat d1u, d2u, fracU, hitFrac, e0u, e1;
-	rfloat hitZ;
+	float d1, d2, frac, e0, e1;
 	vec3_t hit;
 
 	for ( i = 0; i < tc->facetCount; i++ ) {
-		facet = &CM_TC_FACETS( tc )[i];
-
-		d2u = ( rfloat ) tw->end[2] * facet->surfacePlane.normal[2]
-			  + ( ( rfloat ) tw->end[1] * facet->surfacePlane.normal[1]
-				  + ( rfloat ) tw->end[0] * facet->surfacePlane.normal[0] )
-			  - facet->surfacePlane.dist;
-		d2 = d2u;
-		if ( d2u >= 0.0f ) {
+		d2 = DotProduct( tw->end, tc->facets[i].surfacePlane.normal ) - tc->facets[i].surfacePlane.dist;
+		if ( d2 >= 0.0f ) {
 			continue;
 		}
-
-		d1u = ( ( rfloat ) tw->start[2] * facet->surfacePlane.normal[2]
-				+ ( rfloat ) tw->start[1] * facet->surfacePlane.normal[1] )
-			  + ( rfloat ) tw->start[0] * facet->surfacePlane.normal[0]
-			  - facet->surfacePlane.dist;
-		d1 = d1u;
-		if ( d1u <= 0.0f ) {
+		d1 = DotProduct( tw->start, tc->facets[i].surfacePlane.normal ) - tc->facets[i].surfacePlane.dist;
+		if ( d1 <= 0.0f ) {
 			continue;
 		}
-
-		fracU = ( ( rfloat ) d1 - TERRAIN_CLIP_EPSILON ) / ( ( rfloat ) d1 - d2 );
-		frac = fracU;
-		if ( fracU >= tw->trace.fraction ) {
+		frac = ( d1 - TERRAIN_CLIP_EPSILON ) / ( d1 - d2 );
+		if ( frac >= tw->trace.fraction ) {
 			continue;
 		}
-
-		hitFrac = ( rfloat ) d1 / ( ( rfloat ) d1 - d2 );
-		hit[0] = tw->start[0] + ( rfloat ) tw->delta[0] * hitFrac;
-		hit[1] = tw->start[1] + ( rfloat ) tw->delta[1] * hitFrac;
-		hitZ = tw->start[2] + ( rfloat ) tw->delta[2] * hitFrac;
-		hit[2] = hitZ;
-		e0u = ( hitZ * facet->edgePlanes[0].normal[2]
-				+ ( rfloat ) hit[1] * facet->edgePlanes[0].normal[1] )
-			  + ( rfloat ) hit[0] * facet->edgePlanes[0].normal[0]
-			  - facet->edgePlanes[0].dist;
-		/* The low-bound test reads the unrounded e0, the high-bound test
-		 * the stored float. */
-		e0 = e0u;
-		if ( e0u < TERRAIN_BARY_MIN ) {
+		VectorMA( tw->start, d1 / ( d1 - d2 ), tw->delta, hit );
+		e0 = DotProduct( hit, tc->facets[i].edgePlanes[0].normal ) - tc->facets[i].edgePlanes[0].dist;
+		if ( e0 < TERRAIN_BARY_MIN ) {
 			continue;
 		}
 		if ( e0 > TERRAIN_BARY_MAX ) {
 			continue;
 		}
-
-		/* e1 = (z+y)+x with the stored float hit.z, never rounded. */
-		e1 = ( ( rfloat ) hit[2] * facet->edgePlanes[1].normal[2]
-			   + ( rfloat ) hit[1] * facet->edgePlanes[1].normal[1] )
-			 + ( rfloat ) hit[0] * facet->edgePlanes[1].normal[0]
-			 - facet->edgePlanes[1].dist;
+		e1 = DotProduct( hit, tc->facets[i].edgePlanes[1].normal ) - tc->facets[i].edgePlanes[1].dist;
 		if ( e1 < TERRAIN_BARY_MIN ) {
 			continue;
 		}
@@ -365,7 +331,7 @@ void __cdecl CM_TracePointThroughTerrainCollide(traceWork_t *tw, void *tcVoid)
 		}
 
 		tw->trace.fraction = frac;
-		VectorCopy( facet->surfacePlane.normal, tw->trace.normal );
+		VectorCopy( tc->facets[i].surfacePlane.normal, tw->trace.normal );
 	}
 }
 
@@ -891,14 +857,12 @@ startSolid:
 qboolean __cdecl CM_PositionTestSphereWithTerrainCollide( traceWork_t *tw,
 														  const terrainCollide_t *tc )
 {
-#ifdef COD1_X87_LOCALS
-	const terrainFacet_t *facets;
 	const terrainEdgeCylinder_t *cyl;
 	const terrainVertexSphere_t *vert;
 	int i, e;
 	unsigned int outside;
-	rfloat capOffset, capDist, off, e0, distSq;
-	float capDelta, radius, negRadius, surfDist, invNz, baseE0, baseE1, e1, along;
+	float capOffset, negRadius, radius, capDist, capDelta, surfDist, off;
+	float baseE0, baseE1, e0, e1, along, distSq;
 	vec3_t proj, d;
 
 	capOffset = tw->sphere.halfheight - tw->sphere.radius;
@@ -915,28 +879,23 @@ qboolean __cdecl CM_PositionTestSphereWithTerrainCollide( traceWork_t *tw,
 	radius = tw->sphere.radius;
 	negRadius = -radius;
 
-	facets = CM_TC_FACETS( tc );
 	for ( i = 0; i < tc->facetCount; i++ ) {
-		surfDist = ( ( ( tw->start[2] ) * ( facets[i].surfacePlane.normal[2] ) ) + tw->start[1] * ( ( facets[i].surfacePlane.normal[1] ) ) ) + tw->start[0] * facets[i].surfacePlane.normal[0]
-				   - facets[i].surfacePlane.dist;
+		surfDist = DotProduct( tw->start, tc->facets[i].surfacePlane.normal ) - tc->facets[i].surfacePlane.dist;
 		if ( surfDist >= radius ) {
 			continue;
 		}
 
 		if ( surfDist <= negRadius ) {
-			capDist = capDelta * facets[i].surfacePlane.normal[2] + surfDist;
+			capDist = capDelta * tc->facets[i].surfacePlane.normal[2] + surfDist;
 			if ( capDist <= negRadius ) {
 				continue;
 			}
-			invNz = 1.0f / facets[i].surfacePlane.normal[2];
-			off = ( negRadius - surfDist ) * invNz;
-			baseE0 = DotProduct( tw->start, facets[i].edgePlanes[0].normal )
-					 - facets[i].edgePlanes[0].dist;
-			baseE1 = DotProduct( tw->start, facets[i].edgePlanes[1].normal )
-					 - facets[i].edgePlanes[1].dist;
-			e0 = off * facets[i].edgePlanes[0].normal[2] + baseE0;
+			off = ( negRadius - surfDist ) / tc->facets[i].surfacePlane.normal[2];
+			baseE0 = DotProduct( tw->start, tc->facets[i].edgePlanes[0].normal ) - tc->facets[i].edgePlanes[0].dist;
+			baseE1 = DotProduct( tw->start, tc->facets[i].edgePlanes[1].normal ) - tc->facets[i].edgePlanes[1].dist;
+			e0 = baseE0 + off * tc->facets[i].edgePlanes[0].normal[2];
 			if ( e0 >= 0.0f ) {
-				e1 = off * facets[i].edgePlanes[1].normal[2] + baseE1;
+				e1 = baseE1 + off * tc->facets[i].edgePlanes[1].normal[2];
 				if ( e1 >= 0.0f && e0 + e1 <= 1.0f ) {
 					return qtrue;
 				}
@@ -944,13 +903,13 @@ qboolean __cdecl CM_PositionTestSphereWithTerrainCollide( traceWork_t *tw,
 			if ( capDist < radius ) {
 				off = capDelta;
 			} else {
-				off = ( radius - surfDist ) * invNz;
+				off = ( radius - surfDist ) / tc->facets[i].surfacePlane.normal[2];
 			}
-			e0 = off * facets[i].edgePlanes[0].normal[2] + baseE0;
+			e0 = baseE0 + off * tc->facets[i].edgePlanes[0].normal[2];
 			if ( e0 < 0.0f ) {
 				continue;
 			}
-			e1 = off * facets[i].edgePlanes[1].normal[2] + baseE1;
+			e1 = baseE1 + off * tc->facets[i].edgePlanes[1].normal[2];
 			if ( e1 < 0.0f ) {
 				continue;
 			}
@@ -960,31 +919,31 @@ qboolean __cdecl CM_PositionTestSphereWithTerrainCollide( traceWork_t *tw,
 			return qtrue;
 		}
 
-		VectorMA( tw->start, -surfDist, facets[i].surfacePlane.normal, proj );
-		e0 = ( proj[2] * facets[i].edgePlanes[0].normal[2]
-			   + proj[1] * facets[i].edgePlanes[0].normal[1] )
-			 + proj[0] * facets[i].edgePlanes[0].normal[0]
-			 - facets[i].edgePlanes[0].dist;
-		e1 = ( proj[2] * facets[i].edgePlanes[1].normal[2]
-			   + proj[1] * facets[i].edgePlanes[1].normal[1] )
-			 + proj[0] * facets[i].edgePlanes[1].normal[0]
-			 - facets[i].edgePlanes[1].dist;
 		outside = 0;
-		outside |= ( e1 + e0 > 1.0f );
-		outside |= ( e0 < 0.0f ) << 1;
-		outside |= ( e1 < 0.0f ) << 2;
+		VectorMA( tw->start, -surfDist, tc->facets[i].surfacePlane.normal, proj );
+		e0 = DotProduct( proj, tc->facets[i].edgePlanes[0].normal ) - tc->facets[i].edgePlanes[0].dist;
+		e1 = DotProduct( proj, tc->facets[i].edgePlanes[1].normal ) - tc->facets[i].edgePlanes[1].dist;
+		if ( e0 + e1 > 1.0f ) {
+			outside = 1;
+		}
+		if ( e0 < 0.0f ) {
+			outside |= 2;
+		}
+		if ( e1 < 0.0f ) {
+			outside |= 4;
+		}
 		if ( !outside ) {
 			return qtrue;
 		}
 
 		for ( e = 0; e < 3; e++ ) {
 			if ( outside & ( 1 << e ) ) {
-				cyl = CM_TC_FACETS( tc )[i].edgeCylinders[e];
+				cyl = tc->facets[i].edgeCylinders[e];
 				if ( !cyl ) {
 					continue;
 				}
 				VectorSubtract( tw->start, cyl->origin, d );
-				along = ( d[2] * cyl->axis[2] + d[1] * cyl->axis[1] ) + d[0] * cyl->axis[0];
+				along = DotProduct( d, cyl->axis );
 				if ( !( along >= 0.0f ) ) {
 					continue;
 				}
@@ -992,17 +951,17 @@ qboolean __cdecl CM_PositionTestSphereWithTerrainCollide( traceWork_t *tw,
 					continue;
 				}
 				VectorMA( d, -along, cyl->axis, d );
-				distSq = ( d[2] * d[2] + d[1] * d[1] ) + d[0] * d[0];
+				distSq = DotProduct( d, d );
 				if ( distSq < tw->sphere.radius * tw->sphere.radius ) {
 					return qtrue;
 				}
 			} else {
-				vert = CM_TC_FACETS( tc )[i].vertexSpheres[e];
+				vert = tc->facets[i].vertexSpheres[e];
 				if ( !vert ) {
 					continue;
 				}
 				VectorSubtract( tw->start, vert->origin, d );
-				distSq = ( d[2] * d[2] + d[1] * d[1] ) + d[0] * d[0];
+				distSq = DotProduct( d, d );
 				if ( distSq < tw->sphere.radius * tw->sphere.radius ) {
 					return qtrue;
 				}
@@ -1011,170 +970,6 @@ qboolean __cdecl CM_PositionTestSphereWithTerrainCollide( traceWork_t *tw,
 	}
 
 	return qfalse;
-#else
-	const terrainFacet_t *facets = CM_TC_FACETS( tc );
-	int numFacets = ( int ) tc->facetCount;
-	float radius = tw->sphere.radius;
-	float negRadius = -radius;
-	double capOffset = ( double ) tw->sphere.halfheight - radius;
-	float capDelta;
-	int i;
-
-	if ( tc->capsuleOffsetSign ) {
-		capDelta = ( float ) ( capOffset * -2.0 );
-		tw->start[2] = ( float ) ( capOffset + tw->start[2] );
-		tw->end[2] = ( float ) ( capOffset + tw->end[2] );
-	} else {
-		capDelta = ( float ) ( capOffset + capOffset );
-		tw->start[2] = ( float ) ( tw->start[2] - capOffset );
-		tw->end[2] = ( float ) ( tw->end[2] - capOffset );
-	}
-
-	for ( i = 0; i < numFacets; i++ ) {
-		const terrainFacet_t *facet = &facets[i];
-		const terrainPlane_t *surf = &facet->surfacePlane;
-		double sd;
-		float surfDist;
-
-		sd = ( ( double ) tw->start[2] * surf->normal[2]
-			   + ( double ) tw->start[1] * surf->normal[1] )
-			 + ( double ) tw->start[0] * surf->normal[0] - surf->dist;
-		surfDist = ( float ) sd;
-
-		if ( sd >= radius ) {
-			continue;
-		}
-
-		if ( surfDist <= negRadius ) {
-			double capDist, enterOffset, leaveOffset, e0u, e1u;
-			float invNormalZ, baseE0, baseE1, e0;
-
-			capDist = ( double ) capDelta * surf->normal[2] + surfDist;
-			if ( negRadius >= capDist ) {
-				continue;
-			}
-
-			invNormalZ = 1.0f / surf->normal[2];
-			enterOffset = ( ( double ) negRadius - surfDist ) * invNormalZ;
-
-			baseE0 = ( tw->start[0] * facet->edgePlanes[0].normal[0]
-					   + tw->start[1] * facet->edgePlanes[0].normal[1] )
-					 + tw->start[2] * facet->edgePlanes[0].normal[2]
-					 - facet->edgePlanes[0].dist;
-			baseE1 = ( tw->start[0] * facet->edgePlanes[1].normal[0]
-					   + tw->start[1] * facet->edgePlanes[1].normal[1] )
-					 + tw->start[2] * facet->edgePlanes[1].normal[2]
-					 - facet->edgePlanes[1].dist;
-
-			e0u = enterOffset * facet->edgePlanes[0].normal[2] + baseE0;
-			e0 = ( float ) e0u;
-			if ( e0u >= 0.0 ) {
-				e1u = enterOffset * facet->edgePlanes[1].normal[2] + baseE1;
-				if ( e1u >= 0.0 && e0 + e1u <= 1.0 ) {
-					return qtrue;
-				}
-			}
-
-			if ( radius > capDist ) {
-				leaveOffset = capDelta;
-			} else {
-				leaveOffset = ( ( double ) radius - surfDist ) * invNormalZ;
-			}
-
-			e0u = leaveOffset * facet->edgePlanes[0].normal[2] + baseE0;
-			e0 = ( float ) e0u;
-			if ( !( 0.0 > e0u ) ) {
-				e1u = leaveOffset * facet->edgePlanes[1].normal[2] + baseE1;
-				if ( !( 0.0 > e1u ) && !( e0 + e1u > 1.0 ) ) {
-					return qtrue;
-				}
-			}
-		} else {
-			float px, py, pz, e1;
-			double pzu, e0u, e1u;
-			unsigned int outside;
-			int e;
-
-			px = tw->start[0] - surfDist * surf->normal[0];
-			py = tw->start[1] - surfDist * surf->normal[1];
-			pzu = tw->start[2] - ( double ) surfDist * surf->normal[2];
-			pz = ( float ) pzu;
-
-			e0u = ( pzu * facet->edgePlanes[0].normal[2]
-					+ ( double ) py * facet->edgePlanes[0].normal[1] )
-				  + ( double ) px * facet->edgePlanes[0].normal[0]
-				  - facet->edgePlanes[0].dist;
-			e1u = ( ( double ) pz * facet->edgePlanes[1].normal[2]
-					+ ( double ) py * facet->edgePlanes[1].normal[1] )
-				  + ( double ) px * facet->edgePlanes[1].normal[0]
-				  - facet->edgePlanes[1].dist;
-			e1 = ( float ) e1u;
-
-			outside = 0;
-			if ( e1u + e0u > 1.0 ) {
-				outside |= 1;
-			}
-			if ( e0u < 0.0 ) {
-				outside |= 2;
-			}
-			if ( e1 < 0.0f ) {
-				outside |= 4;
-			}
-
-			if ( !outside ) {
-				return qtrue;
-			}
-
-			for ( e = 0; e < 3; e++ ) {
-				double distSq;
-
-				if ( ( outside >> e ) & 1 ) {
-					const terrainEdgeCylinder_t *cyl = facet->edgeCylinders[e];
-					float dx, dy, dz, along;
-					double dzu, alongU, r0, r1, r2;
-
-					if ( !cyl ) {
-						continue;
-					}
-
-					dx = tw->start[0] - cyl->origin[0];
-					dy = tw->start[1] - cyl->origin[1];
-					dzu = ( double ) tw->start[2] - cyl->origin[2];
-					dz = ( float ) dzu;
-					alongU = ( dzu * cyl->axis[2] + ( double ) dy * cyl->axis[1] )
-							 + ( double ) dx * cyl->axis[0];
-					along = ( float ) alongU;
-					if ( !( alongU >= 0.0 ) || !( along <= cyl->length ) ) {
-						continue;
-					}
-
-					r0 = -along * ( double ) cyl->axis[0] + dx;
-					r1 = -along * ( double ) cyl->axis[1] + dy;
-					r2 = -along * ( double ) cyl->axis[2] + dz;
-					distSq = ( r2 * r2 + r1 * r1 ) + r0 * r0;
-				} else {
-					const terrainVertexSphere_t *vert = facet->vertexSpheres[e];
-					double dx, dy, dz;
-
-					if ( !vert ) {
-						continue;
-					}
-
-					dx = ( double ) tw->start[0] - vert->origin[0];
-					dy = ( double ) tw->start[1] - vert->origin[1];
-					dz = ( double ) tw->start[2] - vert->origin[2];
-					distSq = ( dz * dz + dy * dy ) + dx * dx;
-				}
-
-				if ( distSq < ( double ) radius * radius ) {
-					return qtrue;
-				}
-			}
-		}
-	}
-
-	return qfalse;
-#endif
 }
 
 /* decl order: cm_terrain.c */

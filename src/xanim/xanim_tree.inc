@@ -420,20 +420,22 @@ void __cdecl XAnimClearAnimChildren_m( unsigned int *treePtr, int node, float bl
 
 void __cdecl XAnimClearTree_r( unsigned int *treePtr, int node )
 {
-  XAnimTree     *tree   = (XAnimTree *)treePtr;
-  unsigned short handle = tree->poolNodeHandles[node];
+  XAnimEntry    *entry;
+  int            childCount;
+  int            i;
+  unsigned short handle;
 
+  handle = ((XAnimTree *)treePtr)->poolNodeHandles[node];
   if ( handle )
   {
-    XAnimEntry *entry      = &tree->sourceTree->entries[node];
-    int         childCount = entry->childCount;
-    int         i;
+    entry      = &((XAnimTree *)treePtr)->sourceTree->entries[node];
+    childCount = entry->childCount;
 
     for ( i = 0; i < childCount; ++i )
       XAnimClearTree_r( treePtr, entry->u.parent.firstChildIndex + i );
 
     XAnimFreeInfo( handle );
-    tree->poolNodeHandles[node] = 0;
+    ((XAnimTree *)treePtr)->poolNodeHandles[node] = 0;
   }
 }
 

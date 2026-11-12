@@ -688,9 +688,9 @@ static void __cdecl XModelCreateDefaultSurface(XSurface *surface)
     surface->texCoords = xmodel_defaultTexCoords;
     surface->weightedPoints = 0;
     surface->triangles = xmodel_defaultTriangle;
-    surface->triangles[0][0] = 0;
-    surface->triangles[0][1] = 1;
-    surface->triangles[0][2] = 2;
+    xmodel_defaultTriangle[0][0] = 0;
+    xmodel_defaultTriangle[0][1] = 1;
+    xmodel_defaultTriangle[0][2] = 2;
 
     verts = (XSurfaceRigidVert *)surface->vertexData;
     texCoords = surface->texCoords;

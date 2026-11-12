@@ -1114,7 +1114,7 @@ void CM_TracePointThroughPatchCollide( cmPatchTrace_t *tw,
 	int i, j, k;
 	rfloat offset;
 	float d1;
-	rfloat d2, dist, q;
+	rfloat d2;
 
 	if ( !CM_PLAYER_CURVE_CLIP()->integer || !tw->isPoint ) {
 		return;
@@ -1134,9 +1134,8 @@ void CM_TracePointThroughPatchCollide( cmPatchTrace_t *tw,
 		if ( d1 == d2 ) {
 			intersection[i] = 99999;
 		} else {
-			q = d1 / ( d1 - d2 );
-			intersection[i] = q;
-			if ( q <= 0 ) {
+			intersection[i] = d1 / ( d1 - d2 );
+			if ( intersection[i] <= 0 ) {
 				intersection[i] = 99999;
 			}
 		}
@@ -1173,12 +1172,11 @@ void CM_TracePointThroughPatchCollide( cmPatchTrace_t *tw,
 
 			// calculate intersection with a slight pushoff
 			offset = CM_DOT( tw->offsets[planes->signbits], planes->plane, 2, 1, 0 );
-			dist = CM_DOT( tw->start, planes->plane, 1, 2, 0 ) - planes->plane[3] + offset;
+			d1 = CM_DOT( tw->start, planes->plane, 1, 2, 0 ) - planes->plane[3] + offset;
 			d2 = CM_DOT( tw->end, planes->plane, 0, 1, 2 ) - planes->plane[3] + offset;
-			q = ( dist - SURFACE_CLIP_EPSILON ) / ( dist - d2 );
-			tw->trace.fraction = q;
+			tw->trace.fraction = ( d1 - SURFACE_CLIP_EPSILON ) / ( d1 - d2 );
 
-			if ( q < 0 ) {
+			if ( tw->trace.fraction < 0 ) {
 				tw->trace.fraction = 0;
 			}
 
@@ -1198,7 +1196,7 @@ qboolean CM_SightTracePointThroughPatchCollide( cmPatchTrace_t *tw,
 	int i, j, k;
 	rfloat offset;
 	float d1;
-	rfloat d2, q;
+	rfloat d2;
 
 	if ( !CM_PLAYER_CURVE_CLIP()->integer || !tw->isPoint ) {
 		return qtrue;
@@ -1218,9 +1216,8 @@ qboolean CM_SightTracePointThroughPatchCollide( cmPatchTrace_t *tw,
 		if ( d1 == d2 ) {
 			intersection[i] = 99999;
 		} else {
-			q = d1 / ( d1 - d2 );
-			intersection[i] = q;
-			if ( q <= 0 ) {
+			intersection[i] = d1 / ( d1 - d2 );
+			if ( intersection[i] <= 0 ) {
 				intersection[i] = 99999;
 			}
 		}

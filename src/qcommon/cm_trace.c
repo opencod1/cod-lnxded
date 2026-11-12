@@ -1060,6 +1060,7 @@ void CM_Trace( trace_t *results, const vec3_t start, const vec3_t end,
 	cmodel_t *cmod;
 	traceWork_t tw;
 	vec3_t offset;
+	vec3_t unused;
 	int i;
 
 	( void )origin;
@@ -1144,7 +1145,7 @@ void CM_Trace( trace_t *results, const vec3_t start, const vec3_t end,
 	if ( start[0] == end[0] && start[1] == end[1] && start[2] == end[2] ) {
 		if ( model ) {
 			if ( model == CM_TEMP_CAPSULE_HANDLE ) {
-				if ( tw.contents & box_brush->contents ) {
+				if ( box_brush->contents & tw.contents ) {
 					if ( tw.sphere.use ) {
 						CM_TestCapsuleInCapsule( &tw );
 					} else {
@@ -1162,14 +1163,13 @@ void CM_Trace( trace_t *results, const vec3_t start, const vec3_t end,
 
 		if ( tw.sphere.use ) {
 			for ( i = 0; i < 3; i++ ) {
-				tw.sphereExtents[i] = tw.sphere.radius +
-									  CM_Q_fabs( tw.sphere.offset[i] );
+				tw.sphereExtents[i] = tw.sphere.radius + fabs( tw.sphere.offset[i] );
 			}
 		}
 
 		if ( model ) {
 			if ( model == CM_TEMP_CAPSULE_HANDLE ) {
-				if ( tw.contents & box_brush->contents ) {
+				if ( box_brush->contents & tw.contents ) {
 					if ( tw.sphere.use ) {
 						CM_TraceCapsuleThroughCapsule( &tw );
 					} else {
@@ -1577,21 +1577,19 @@ static qboolean CM_SightTraceCylinderThroughCylinder( const traceWork_t *tw,
 													  float radiusIn ) {
 	vec3_t delta, normal;
 	float radiusSquared, startDist;
-	float deltaDot, deltaLenSq, disc, dist, epsNum, epsFrac, hit;
-	rfloat hitSum, hh, z;
+	float halfheight, deltaDot, lengthSquared, disc;
+	float dist, epsFrac, baseFrac, hitFrac, z;
 
-	delta[0] = tw->start[0] - origin[0];
-	delta[1] = tw->start[1] - origin[1];
-	z = ( double )tw->start[2] - origin[2];
+	VectorSubtract( tw->start, origin, delta );
 
 	radiusSquared = ( radiusIn + tw->sphere.radius ) *
 					( radiusIn + tw->sphere.radius );
 	startDist = ( delta[0] * delta[0] + delta[1] * delta[1] ) - radiusSquared;
 
 	if ( startDist <= 0.0f ) {
-		hh = ( double )tw->sphere.halfheight - tw->sphere.radius + halfheightIn;
+		halfheight = tw->sphere.halfheight - tw->sphere.radius + halfheightIn;
 
-		if ( z > hh || z < -hh ) {
+		if ( delta[2] > halfheight || delta[2] < -halfheight ) {
 			return qtrue;
 		}
 		return qfalse;
@@ -1602,32 +1600,26 @@ static qboolean CM_SightTraceCylinderThroughCylinder( const traceWork_t *tw,
 		return qtrue;
 	}
 
-	deltaLenSq = tw->deltaLengthSquared;
-	disc = deltaDot * deltaDot - deltaLenSq * startDist;
+	lengthSquared = tw->deltaLengthSquared;
+	disc = deltaDot * deltaDot - lengthSquared * startDist;
 	if ( disc < 0.0f ) {
 		return qtrue;
 	}
 
-	epsNum = deltaDot * SURFACE_CLIP_EPSILON;
 	delta[2] = 0.0f;
 	dist = VectorNormalize2( delta, normal );
-	epsFrac = epsNum / dist;
+	epsFrac = ( deltaDot * SURFACE_CLIP_EPSILON ) / dist;
+	baseFrac = ( -deltaDot - sqrt( disc ) ) / lengthSquared;
+	hitFrac = baseFrac + epsFrac;
 
-	hitSum = ( -deltaDot - sqrt( ( double )disc ) ) / deltaLenSq + epsFrac;
-	hit = FCAST( hitSum );
-	if ( !( hitSum < tw->trace.fraction ) ) {
-		return qtrue;
+	if ( hitFrac < tw->trace.fraction ) {
+		halfheight = tw->sphere.halfheight - tw->sphere.radius + halfheightIn;
+		z = ( ( hitFrac - epsFrac ) * tw->delta[2] + tw->start[2] ) - origin[2];
+
+		return z > halfheight || z < -halfheight;
 	}
 
-	hh = ( double )tw->sphere.halfheight - tw->sphere.radius + halfheightIn;
-	z = ( ( double )hit - epsFrac ) * tw->delta[2] + tw->start[2] -
-		origin[2];
-
-	if ( z > hh || z < -hh ) {
-		return qtrue;
-	}
-
-	return qfalse;
+	return qtrue;
 }
 
 int CM_SightTraceCapsuleThroughCapsule( const traceWork_t *tw ) {

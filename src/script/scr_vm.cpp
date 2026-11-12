@@ -2241,12 +2241,12 @@ void VM_Notify( unsigned short objectId, unsigned short name, VariableValue *par
 	VariableValue          *p;
 	VariableValue           archived;
 	VariableValue           supplied;
-	const unsigned char    *pat;
-	unsigned char          *out;
+	unsigned char          *pat;
 	int                     size;
 	int                     newCount;
 	int                     len;
 	int                     bufSize;
+	int                     newSize;
 	unsigned short          self;
 	unsigned short          pauseBucket;
 	unsigned char           noParams;
@@ -2368,10 +2368,10 @@ next:
 			} while ( p->type != VAR_CODEPOS );
 
 			len = SCR_STACK_ENTRY_SIZE * size;
+			newSize = SCR_STACK_BUFFER_SIZE( newCount );
 			bufSize = len + SCR_STACK_HEADER_SIZE;
-			if ( !MT_Realloc( bufSize, SCR_STACK_BUFFER_SIZE( newCount ) ) ) {
-				grown = (VariableStackBuffer *)MT_Alloc( SCR_STACK_BUFFER_SIZE( newCount ),
-														 SCR_STACK_MT_TYPE );
+			if ( !MT_Realloc( bufSize, newSize ) ) {
+				grown = (VariableStackBuffer *)MT_Alloc( newSize, SCR_STACK_MT_TYPE );
 				grown->time    = buf->time;
 				grown->codePos = buf->codePos;
 				grown->thread  = buf->thread;
@@ -2382,15 +2382,15 @@ next:
 			}
 			buf->valueCount = (unsigned short)newCount;
 
-			out = (unsigned char *)buf + bufSize;
+			pat = buf->values + len;
 			newCount -= size;
 			do {
 				p++;
 				AddRefToValue__FP13VariableValue( p );
-				*out = (unsigned char)p->type;
-				out++;
-				*(VariableUnion *)out = p->u;
-				out += 4;
+				*pat = (unsigned char)p->type;
+				pat++;
+				*(VariableUnion *)pat = p->u;
+				pat += 4;
 			} while ( --newCount );
 		}
 		continue;

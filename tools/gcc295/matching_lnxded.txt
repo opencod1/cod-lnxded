@@ -202,9 +202,11 @@ qcommon/cm_patch.c:CM_PlaneEqual
 qcommon/cm_patch.c:CM_PositionTestInPatchCollide
 qcommon/cm_patch.c:CM_RemoveDegenerateColumns
 qcommon/cm_patch.c:CM_SetBorderInward
+qcommon/cm_patch.c:CM_SightTracePointThroughPatchCollide
 qcommon/cm_patch.c:CM_SightTraceThroughPatchCollide
 qcommon/cm_patch.c:CM_SnapVector
 qcommon/cm_patch.c:CM_SubdivideGridColumns
+qcommon/cm_patch.c:CM_TracePointThroughPatchCollide
 qcommon/cm_patch.c:CM_TraceThroughPatchCollide
 qcommon/cm_patch.c:CM_TransposeGrid
 qcommon/cm_patch.c:CM_ValidateFacet
@@ -231,7 +233,9 @@ qcommon/cm_staticmodel.c:CM_Hunk_AllocXModelMesh
 qcommon/cm_staticmodel.c:CM_LoadStaticModels
 qcommon/cm_staticmodel.c:CM_TraceStaticModel
 qcommon/cm_terrain.c:CM_PositionTestInTerrainCollide
+qcommon/cm_terrain.c:CM_PositionTestSphereWithTerrainCollide
 qcommon/cm_terrain.c:CM_SightTraceThroughTerrainCollide
+qcommon/cm_terrain.c:CM_TracePointThroughTerrainCollide
 qcommon/cm_terrain.c:CM_TraceSquareThroughTerrainCollide
 qcommon/cm_terrain.c:CM_TraceThroughTerrainCollide
 qcommon/cm_test.c:CM_AreasConnected
@@ -255,6 +259,7 @@ qcommon/cm_trace.c:CM_PositionTest
 qcommon/cm_trace.c:CM_ProjectPointOntoVector
 qcommon/cm_trace.c:CM_SightTraceBoundingBoxThroughCapsule
 qcommon/cm_trace.c:CM_SightTraceCapsuleThroughCapsule
+qcommon/cm_trace.c:CM_SightTraceCylinderThroughCylinder
 qcommon/cm_trace.c:CM_SightTraceSphereThroughSphere
 qcommon/cm_trace.c:CM_SightTraceThroughBrush
 qcommon/cm_trace.c:CM_SightTraceThroughLeaf
@@ -264,6 +269,7 @@ qcommon/cm_trace.c:CM_TestBoundingBoxInCapsule
 qcommon/cm_trace.c:CM_TestBoxInBrush
 qcommon/cm_trace.c:CM_TestCapsuleInCapsule
 qcommon/cm_trace.c:CM_TestInLeaf
+qcommon/cm_trace.c:CM_Trace
 qcommon/cm_trace.c:CM_TraceBoundingBoxThroughCapsule
 qcommon/cm_trace.c:CM_TraceCapsuleThroughCapsule
 qcommon/cm_trace.c:CM_TraceSphereThroughSphere
@@ -287,6 +293,8 @@ qcommon/cm_world.c:CM_ClipMoveToEntities_r
 qcommon/cm_world.c:CM_ClipSightTraceToEntities
 qcommon/cm_world.c:CM_ClipSightTraceToEntities_r
 qcommon/cm_world.c:CM_GetPlaneNum
+qcommon/cm_world.c:CM_LinkEntity
+qcommon/cm_world.c:CM_LinkStaticModel
 qcommon/cm_world.c:CM_PointSightTraceToEntities
 qcommon/cm_world.c:CM_PointSightTraceToEntities_r
 qcommon/cm_world.c:CM_PointTraceStaticModels
@@ -296,6 +304,7 @@ qcommon/cm_world.c:CM_PointTraceToEntities_r
 qcommon/cm_world.c:CM_SightTraceStaticModels
 qcommon/cm_world.c:CM_SightTraceStaticModels_r
 qcommon/cm_world.c:CM_SortNode
+qcommon/cm_world.c:CM_TraceBox
 qcommon/cm_world.c:CM_UnlinkEntity
 qcommon/cmd.c:Cbuf_AddText
 qcommon/cmd.c:Cbuf_Execute
@@ -654,8 +663,10 @@ script/scr_parser.cpp:CompileError2
 script/scr_parser.cpp:InitOpcodeLookup
 script/scr_parser.cpp:PrintSourcePos
 script/scr_parser.cpp:RuntimeError
+script/scr_parser.cpp:Scr_AddSourceBuffer
 script/scr_parser.cpp:Scr_HasSourceFiles
 script/scr_parser.cpp:Scr_LoadSource
+script/scr_parser.cpp:Scr_PrintPrevCodePos
 script/scr_parser.cpp:Scr_SaveSource
 script/scr_parser.cpp:Scr_SkipSource
 script/scr_parser.cpp:ShutdownOpcodeLookup
@@ -680,6 +691,7 @@ script/scr_stringlist.cpp:SL_AddRefToString__FUs
 script/scr_stringlist.cpp:SL_ConvertFromString__FPCc
 script/scr_stringlist.cpp:SL_ConvertToString__FUs
 script/scr_stringlist.cpp:SL_FindLowercaseString__FPCc
+script/scr_stringlist.cpp:SL_FindStringOfLen__FPCcUi
 script/scr_stringlist.cpp:SL_FindString__FPCc
 script/scr_stringlist.cpp:SL_GetLowercaseStringOfLen__FPCcUcUii
 script/scr_stringlist.cpp:SL_GetLowercaseString__FPCcUc
@@ -757,6 +769,7 @@ script/scr_variable.cpp:GetVariableValueAddress
 script/scr_variable.cpp:InitVariables
 script/scr_variable.cpp:IsFieldObject
 script/scr_variable.cpp:IsValidArrayIndex
+script/scr_variable.cpp:KillThread
 script/scr_variable.cpp:MakeVariableExternal
 script/scr_variable.cpp:ReadBuffer
 script/scr_variable.cpp:ReadByte
@@ -779,6 +792,7 @@ script/scr_variable.cpp:SafeRemoveVariable
 script/scr_variable.cpp:SafeWriteString
 script/scr_variable.cpp:Scr_AddClassField
 script/scr_variable.cpp:Scr_AddFields
+script/scr_variable.cpp:Scr_AddFieldsForFile
 script/scr_variable.cpp:Scr_AllocArray
 script/scr_variable.cpp:Scr_AllocGameVariable
 script/scr_variable.cpp:Scr_ConvertThreadFromLoad
@@ -791,10 +805,12 @@ script/scr_variable.cpp:Scr_FreeGameVariable
 script/scr_variable.cpp:Scr_FreeValue
 script/scr_variable.cpp:Scr_GetChecksum
 script/scr_variable.cpp:Scr_GetEndonUsage
+script/scr_variable.cpp:Scr_GetEntityId
 script/scr_variable.cpp:Scr_GetNumScriptVars
 script/scr_variable.cpp:Scr_GetOffset
 script/scr_variable.cpp:Scr_GetThreadUsage
 script/scr_variable.cpp:Scr_IsThreadAlive
+script/scr_variable.cpp:Scr_LoadPre
 script/scr_variable.cpp:Scr_LoadShutdown
 script/scr_variable.cpp:Scr_MakeValuePrimitive
 script/scr_variable.cpp:Scr_RemoveClassMap
@@ -884,6 +900,7 @@ script/scr_vm.cpp:VM_ArchiveStack
 script/scr_vm.cpp:VM_CancelNotify
 script/scr_vm.cpp:VM_ConcatenateStrings
 script/scr_vm.cpp:VM_Execute
+script/scr_vm.cpp:VM_Notify
 script/scr_vm.cpp:VM_Terminate
 script/scr_vm.cpp:VM_TerminateNotifyList
 script/scr_vm.cpp:VM_TerminateStack
@@ -1069,6 +1086,7 @@ server_mp/sv_snapshot_mp.c:SV_WriteSnapshotToClient
 server_mp/sv_world_mp.c:SV_ClipHandleForEntity
 server_mp/sv_world_mp.c:SV_ClipMoveToEntity
 server_mp/sv_world_mp.c:SV_ClipSightToEntity
+server_mp/sv_world_mp.c:SV_LinkEntity
 server_mp/sv_world_mp.c:SV_PointContents
 server_mp/sv_world_mp.c:SV_PointSightTraceToEntity
 server_mp/sv_world_mp.c:SV_PointTraceToEntity
@@ -1114,6 +1132,7 @@ universal/com_files.c:FS_InitFilesystem
 universal/com_files.c:FS_Initialized
 universal/com_files.c:FS_LanguageHasAssets
 universal/com_files.c:FS_ListFiles
+universal/com_files.c:FS_ListFilteredFiles
 universal/com_files.c:FS_LoadStack
 universal/com_files.c:FS_LoadZipFile
 universal/com_files.c:FS_MakeReadOnly
@@ -1130,6 +1149,7 @@ universal/com_files.c:FS_Restart
 universal/com_files.c:FS_ReturnPath
 universal/com_files.c:FS_Seek
 universal/com_files.c:FS_ShiftedStrStr
+universal/com_files.c:FS_ShortOSFilePath
 universal/com_files.c:FS_Shutdown
 universal/com_files.c:FS_ShutdownServerPakNames
 universal/com_files.c:FS_ShutdownServerReferencedPaks
@@ -1140,6 +1160,7 @@ universal/com_files.c:FS_UseSearchPath
 universal/com_files.c:FS_Write
 universal/com_files.c:FS_WriteFile
 universal/com_files.c:FS_filelength
+universal/com_files.c:paksort
 universal/com_math.c:AddPointToBounds
 universal/com_math.c:AngleDelta
 universal/com_math.c:AngleEigenTrace
@@ -1304,6 +1325,8 @@ universal/com_sndalias.c:Com_GetSoundAlias
 universal/com_sndalias.c:Com_GetSubtitleStringEdReference
 universal/com_sndalias.c:Com_LoadSoundAliasDefaults
 universal/com_sndalias.c:Com_LoadSoundAliasField
+universal/com_sndalias.c:Com_LoadSoundAliasFile
+universal/com_sndalias.c:Com_MakeSoundAliasesPermanent
 universal/com_sndalias.c:Com_PickSoundAlias
 universal/com_sndalias.c:Com_SoundAliasChannelForName
 universal/com_sndalias.c:Com_SoundAliasChecksum
@@ -1503,6 +1526,7 @@ unix/unix_shared.c:Sys_SetDefaultCDPath
 unix/unix_shared.c:Sys_SetDefaultHomePath
 unix/unix_shared.c:Sys_SetDefaultInstallPath
 unix/unix_shared.c:Sys_ShowConsole
+xanim/dobj.cpp:DObjBackfillParentPartBits
 xanim/dobj.cpp:DObjBasePoseForChild
 xanim/dobj.cpp:DObjBindEvalStorage
 xanim/dobj.cpp:DObjBuildPartCollisionTable
@@ -1512,6 +1536,7 @@ xanim/dobj.cpp:DObjEvalStorageIsCurrent
 xanim/dobj.cpp:DObjEvalStorageSeedOutput
 xanim/dobj.cpp:DObjEvalStorageSize
 xanim/dobj.cpp:DObjFree
+xanim/dobj.cpp:DObjGetBoneIndex
 xanim/dobj.cpp:DObjGetBoneName
 xanim/dobj.cpp:DObjGetBoneName_m
 xanim/dobj.cpp:DObjGetBounds
@@ -1541,13 +1566,17 @@ xanim/xanim.cpp:DObjUpdateServerInfo
 xanim/xanim.cpp:XAnimAllocRuntimeTree
 xanim/xanim.cpp:XAnimAllocTree
 xanim/xanim.cpp:XAnimBeginLoadFiles
+xanim/xanim.cpp:XAnimCalc
 xanim/xanim.cpp:XAnimCalcAbsDeltaParts
+xanim/xanim.cpp:XAnimCalcNonLoopEnd
+xanim/xanim.cpp:XAnimCalcTreeDelta_m
 xanim/xanim.cpp:XAnimCheckSyncNodes_r
 xanim/xanim.cpp:XAnimClearAnimChildSubtrees_m
 xanim/xanim.cpp:XAnimClearAnimChildren_m
 xanim/xanim.cpp:XAnimClearAnimNode_m
 xanim/xanim.cpp:XAnimClearAnimSubtree_m
 xanim/xanim.cpp:XAnimClearAnim_m
+xanim/xanim.cpp:XAnimClearTree_r
 xanim/xanim.cpp:XAnimCopyRuntimeTree
 xanim/xanim.cpp:XAnimCopyTree
 xanim/xanim.cpp:XAnimDisplay
@@ -1558,9 +1587,11 @@ xanim/xanim.cpp:XAnimGetAbsDelta_m
 xanim/xanim.cpp:XAnimGetAnimName
 xanim/xanim.cpp:XAnimGetAnimTreeDebugName_m
 xanim/xanim.cpp:XAnimGetAnimTreeSize
+xanim/xanim.cpp:XAnimGetAverageRateFrequency
 xanim/xanim.cpp:XAnimGetChildIndex_m
 xanim/xanim.cpp:XAnimGetClientNotifies_m
 xanim/xanim.cpp:XAnimGetLength
+xanim/xanim.cpp:XAnimGetNotifyFracServer
 xanim/xanim.cpp:XAnimGetNumChildren_m
 xanim/xanim.cpp:XAnimGetPoolHighWaterBytes
 xanim/xanim.cpp:XAnimGetPoolUsedBytes
@@ -1590,6 +1621,7 @@ xanim/xanim.cpp:XAnimSetAnimKnobInternal_m
 xanim/xanim.cpp:XAnimSetAnimKnob_m
 xanim/xanim.cpp:XAnimSetAnimLimited_m
 xanim/xanim.cpp:XAnimSetAnimRate_m
+xanim/xanim.cpp:XAnimSetClientTime
 xanim/xanim.cpp:XAnimSetGoalWeight_m
 xanim/xanim.cpp:XAnimSetLeafNode
 xanim/xanim.cpp:XAnimSetModel
@@ -1618,6 +1650,7 @@ xanim/xmodel.cpp:ReadQuat2
 xanim/xmodel.cpp:XModelBad
 xanim/xmodel.cpp:XModelBoneNames
 xanim/xmodel.cpp:XModelClearData
+xanim/xmodel.cpp:XModelCreateDefault
 xanim/xmodel.cpp:XModelEnforceExist
 xanim/xmodel.cpp:XModelExists
 xanim/xmodel.cpp:XModelFree
