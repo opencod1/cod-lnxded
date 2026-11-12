@@ -1392,14 +1392,14 @@ void XSurfaceGetTris( XSurface *surface, unsigned int *out, unsigned short index
 
 typedef struct XSurfaceBlendInfoArray_s
 {
-    void           *data;
+    const char     *data;
 } XSurfaceBlendInfoArray;
 
 XSurfaceBlendInfoArray __cdecl XSurfaceGetBlendInfoArray(const XSurface *surface)
 {
     XSurfaceBlendInfoArray array;
 
-    array.data = surface->vertexData;
+    array.data = (const char *)surface->vertexData;
     return array;
 }
 
@@ -1492,19 +1492,14 @@ static void __cdecl XSurfaceTransformVectorRows43(const float *vector,
            + matrix->axis[2][2] * vector[2];
 }
 
-static __inline void XSurfaceAdvance( const char **data, int size )
-{
-    *data += size;
-}
-
 void __cdecl XSurfaceGetVerts( const XSurface *surface, const char *matrixBase, float *positionsOut,
                                float *texCoordsOut, float *normalsOut )
 {
-    const char *vertexData;
-    int         boneMatrixOffset;
-    int         vertIndex;
+    XSurfaceBlendInfoArray blendInfo;
+    int                    boneMatrixOffset;
+    int                    vertIndex;
 
-    vertexData       = (const char *)XSurfaceGetBlendInfoArray( surface ).data;
+    blendInfo        = XSurfaceGetBlendInfoArray( surface );
     boneMatrixOffset = XSurfaceGetBoneIndex( surface );
     if ( texCoordsOut )
         memcpy( texCoordsOut, XSurfaceGetTexCoordArray( surface ), 8 * XSurfaceGetNumVerts( surface ) );
@@ -1517,11 +1512,11 @@ void __cdecl XSurfaceGetVerts( const XSurface *surface, const char *matrixBase, 
         {
             if ( normalsOut )
             {
-                XSurfaceTransformNormal43( ((const XSurfaceRigidVert *)vertexData)->normal, mat, normalsOut );
+                XSurfaceTransformNormal43( ((const XSurfaceRigidVert *)blendInfo.data)->normal, mat, normalsOut );
                 normalsOut += 3;
             }
-            XSurfaceTransformPoint43( ((const XSurfaceRigidVert *)vertexData)->position, mat, positionsOut );
-            XSurfaceAdvance( &vertexData, sizeof( XSurfaceRigidVert ) );
+            XSurfaceTransformPoint43( ((const XSurfaceRigidVert *)blendInfo.data)->position, mat, positionsOut );
+            blendInfo.data += sizeof( XSurfaceRigidVert );
         }
     }
     else
@@ -1530,7 +1525,7 @@ void __cdecl XSurfaceGetVerts( const XSurface *surface, const char *matrixBase, 
 
         for ( vertIndex = XSurfaceGetNumVerts( surface ); vertIndex; --vertIndex, positionsOut += 3 )
         {
-            const XSurfaceBlendVert *vert = (const XSurfaceBlendVert *)vertexData;
+            const XSurfaceBlendVert *vert = (const XSurfaceBlendVert *)blendInfo.data;
             int                      additiveCount;
 
             if ( normalsOut )
@@ -1544,7 +1539,7 @@ void __cdecl XSurfaceGetVerts( const XSurface *surface, const char *matrixBase, 
             additiveCount = vert->additiveWeightCount;
             if ( !additiveCount )
             {
-                XSurfaceAdvance( &vertexData, sizeof( XSurfaceBlendVert ) - sizeof( float ) );
+                blendInfo.data += sizeof( XSurfaceBlendVert ) - sizeof( float );
             }
             else
             {
@@ -1558,7 +1553,7 @@ void __cdecl XSurfaceGetVerts( const XSurface *surface, const char *matrixBase, 
                     ++weighted;
                 }
                 while ( additiveCount );
-                XSurfaceAdvance( &vertexData, sizeof( XSurfaceBlendVert ) );
+                blendInfo.data += sizeof( XSurfaceBlendVert );
             }
         }
     }

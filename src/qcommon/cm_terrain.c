@@ -90,12 +90,12 @@ void *__cdecl CM_GenerateTerrainCollide( int numIndexes, const short *indexes,
 	terrainCollide_t *tc;
 	terrainVertexSphere_t *vertSpheres;
 	terrainEdgeCylinder_t *edgeCylinders;
-	int numFacets;
 	int numEdges;
 	float lenSq[2];
+	float len2, cosAngle, scale;
 	int numSpheres;
 	int edge;
-	int i, j, f, k;
+	int f, k;
 	float len1;
 	byte hasDownFacing;
 	byte hasUpFacing;
@@ -184,7 +184,6 @@ void *__cdecl CM_GenerateTerrainCollide( int numIndexes, const short *indexes,
 		short i0;
 		short i1;
 		short i2;
-		float len2, cosAngle, scale;
 
 		i0 = indexes[3 * f];
 		i1 = indexes[3 * f + 1];

@@ -1284,12 +1284,12 @@ void Com_SetStringEdReference( const char *referenceTag, const char *englishText
 
 static void Com_ProcessSoundAliasFileLocalization( const char *filename, const char *stringEdPath ) {
 	void                *buffer;
-	FILE                *probe = NULL;
+	FILE                *probe;
 	char                *data_p;
 	int                 i;
 	int                 columnCount;
 	int                 localized;
-	char                *lineStart = NULL;
+	char                *lineStart;
 	char                *token;
 	fileHandle_t        f;
 	char                osPath[MAX_OSPATH];
@@ -1351,7 +1351,7 @@ static void Com_ProcessSoundAliasFileLocalization( const char *filename, const c
 			if ( !data_p ) {
 				break;
 			}
-			Q_stricmp( token, "#Chateau" );
+			translate = !Q_stricmp( token, "#Chateau" );
 
 			if ( !token[0] || token[0] == '#' ) {
 				Com_SkipRestOfLine( &data_p );
