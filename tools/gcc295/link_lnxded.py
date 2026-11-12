@@ -30,10 +30,15 @@ many of the differing bytes are outside the fields ld relocated: those are diffe
 itself, the rest are addresses that moved.
 
 usage:
-    python tools/gcc295/link_lnxded.py [-v] [--no-compile] [--no-stand-in] [--jobs N]
+    python tools/gcc295/link_lnxded.py [-v] [--no-compile] [--no-stand-in] [--jobs N] [--ld LD] [-m EMULATION]
         -v            list every differing object, and the first differing ranges of each
         --no-compile  reuse the engine objects from the last run
         --no-stand-in don't add the object that names the imports retail has and nothing of ours mentions
+        --ld LD       the linker for the final link: a path, or rh71 for Red Hat 7.1's ld 2.10.91.0.2
+                      (build_rh_ld.py). The default is ld 2.9.1. crt1.o's -r and the library stubs stay
+                      ld 2.9.1's either way: they stand in for files built elsewhere. Another ld writes
+                      cod_lnxded.<name> (and its .map) beside cod_lnxded.
+        -m EMULATION  the final link's emulation (default elf_i386; rh71 also has elf_i386_glibc21)
 """
 import argparse
 import concurrent.futures
@@ -54,6 +59,8 @@ OUT = os.path.join(M.OUT, "link_lnxded")
 ML.OUT = os.path.join(OUT, "obj")
 K.OUT = os.path.join(OUT, "rt")
 LD = K.LD
+# tools/gcc295/build_rh_ld.py's
+LD_RH71 = os.path.join(M.REPO, "toolchain", "gcc295", "bin", "i686-pc-linux-gnu-ld-rh71.exe")
 GSRC = K.GSRC
 GLIBC = K.GLIBC
 GCCINC = K.GCCINC
@@ -643,7 +650,17 @@ def main():
     ap.add_argument("--no-compile", action="store_true", help="reuse the engine objects from the last run")
     ap.add_argument("--jobs", type=int, default=4)
     ap.add_argument("--no-stand-in", action="store_true", help="don't name retail's unreferenced imports")
+    ap.add_argument("--ld", default=None, help="the final link's ld: a path, or rh71 (default: ld 2.9.1)")
+    ap.add_argument("-m", dest="emulation", default="elf_i386", help="the final link's emulation")
     a = ap.parse_args()
+    final_ld, suffix = LD, ""
+    if a.ld:
+        final_ld = LD_RH71 if a.ld == "rh71" else os.path.abspath(a.ld)
+        suffix = "." + ("rh71" if a.ld == "rh71" else os.path.splitext(os.path.basename(a.ld))[0])
+        if not os.path.isfile(final_ld):
+            raise SystemExit("no linker at %s%s" % (final_ld, " (run tools/gcc295/build_rh_ld.py)" if a.ld == "rh71" else ""))
+    if a.emulation != "elf_i386":
+        suffix += "." + a.emulation
     low_priority()
     os.makedirs(K.OUT, exist_ok=True)
     os.makedirs(ML.OUT, exist_ok=True)
@@ -671,11 +688,11 @@ def main():
     retail_names = {s[1] for s in imports(retail.e)}
     extra = sorted(referenced - defined - retail_names - {"_GLOBAL_OFFSET_TABLE_"})
     libs = stubs(retail.e)
-    out = os.path.join(OUT, "cod_lnxded")
-    mapfile = os.path.join(OUT, "cod_lnxded.map")
+    out = os.path.join(OUT, "cod_lnxded" + suffix)
+    mapfile = os.path.join(OUT, "cod_lnxded%s.map" % suffix)
 
     def link(more):
-        cmd = ([LD, "-m", "elf_i386", "-dynamic-linker", "/lib/ld-linux.so.2", "-s", "-o", out, "-Map", mapfile]
+        cmd = ([final_ld, "-m", a.emulation, "-dynamic-linker", "/lib/ld-linux.so.2", "-s", "-o", out, "-Map", mapfile]
                + ["--defsym=%s=0" % n for n in extra] + [first, crti, begin] + libs[:3]
                + [o for l, o in order] + asm + [gcclib, libs[3], gcclib] + more + [end, crtn])
         r = subprocess.run(cmd, stderr=subprocess.PIPE, stdout=subprocess.PIPE, text=True, cwd=OUT)
@@ -694,6 +711,8 @@ def main():
         s = os.path.join(K.OUT, "stand_in.s")
         open(s, "w", newline="\n").write("".join("\t.globl %s\n" % n for n in missing))
         link([assemble(s, os.path.join(K.OUT, "stand_in.o"))])
+    if final_ld != LD:
+        print("final link with %s -m %s" % (final_ld, a.emulation))
     print("linked %s: %d engine objects (%d files failed to compile)" % (out, len(order), len(failed)))
     for n in notes:
         print("  note:", n)
