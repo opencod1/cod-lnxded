@@ -162,6 +162,135 @@ def gsrc(o):
     return os.path.join(GSRC, o[:-2] + ".c")
 
 
+# Retail's cc1 was built by GCC on i386 Linux, which evaluates a call's arguments last to first
+# (PUSH_ARGS_REVERSED). zig's clang goes first to last. Where two or more arguments emit insns or
+# create pseudos, that order shows in the output: expr.c's inline strcmp expanding arg2's address
+# first is what gives Sys_ParseArgs retail's registers. These copies spell out the original
+# host's order at every such call in the back end (found by scanning for calls with two or more
+# argument calls that may emit; most of the others can't emit, but all are patched alike).
+ARG_ORDER = {
+    "expr.c": [
+        ("""		  htem = expand_mult_highpart_adjust (innermode,
+						      gen_highpart (innermode, temp),
+						      op0, op1,
+						      gen_highpart (innermode, temp),
+						      unsignedp);
+""", """		  {
+		    rtx h2_ = gen_highpart (innermode, temp);
+		    rtx h1_ = gen_highpart (innermode, temp);
+		    htem = expand_mult_highpart_adjust (innermode, h1_, op0, op1, h2_,
+							unsignedp);
+		  }
+"""),
+        ("""  emit_move_insn (validize_mem
+		  (gen_rtx_MEM (Pmode,
+				plus_constant (buf_addr,
+					       GET_MODE_SIZE (Pmode)))),
+		  force_reg (Pmode, gen_rtx_LABEL_REF (Pmode, lab1)));
+""", """  {
+    rtx y_ = force_reg (Pmode, gen_rtx_LABEL_REF (Pmode, lab1));
+    rtx x_ = validize_mem (gen_rtx_MEM (Pmode,
+					plus_constant (buf_addr,
+						       GET_MODE_SIZE (Pmode))));
+    emit_move_insn (x_, y_);
+  }
+"""),
+        ("""	emit_insn (gen_cmpstrsi (result, get_memory_rtx (arg1),
+				 get_memory_rtx (arg2),
+				 expand_expr (len, NULL_RTX, VOIDmode, 0),
+				 GEN_INT (MIN (arg1_align, arg2_align))));
+""", """	{
+	  rtx l_ = expand_expr (len, NULL_RTX, VOIDmode, 0);
+	  rtx m2_ = get_memory_rtx (arg2);
+	  rtx m1_ = get_memory_rtx (arg1);
+	  emit_insn (gen_cmpstrsi (result, m1_, m2_, l_,
+				   GEN_INT (MIN (arg1_align, arg2_align))));
+	}
+"""),
+        ("""  emit_move_insn (change_address (registers, Pmode, XEXP (registers, 0)),
+		  copy_to_reg (virtual_incoming_args_rtx));
+""", """  {
+    rtx y_ = copy_to_reg (virtual_incoming_args_rtx);
+    emit_move_insn (change_address (registers, Pmode, XEXP (registers, 0)), y_);
+  }
+"""),
+        ("""      emit_move_insn (change_address (registers, Pmode,
+				      plus_constant (XEXP (registers, 0),
+						     size)),
+		      copy_to_reg (struct_value_incoming_rtx));
+""", """      {
+	rtx y_ = copy_to_reg (struct_value_incoming_rtx);
+	emit_move_insn (change_address (registers, Pmode,
+					plus_constant (XEXP (registers, 0),
+						       size)), y_);
+      }
+"""),
+    ],
+    "function.c": [
+        ("""		  push_to_sequence (conversion_insns);
+		  emit_move_insn (validize_mem (stack_parm),
+				  validize_mem (entry_parm));
+""", """		  push_to_sequence (conversion_insns);
+		  {
+		    rtx y_ = validize_mem (entry_parm);
+		    emit_move_insn (validize_mem (stack_parm), y_);
+		  }
+"""),
+        ("""	      else
+		emit_move_insn (validize_mem (stack_parm),
+				validize_mem (entry_parm));
+""", """	      else
+		{
+		  rtx y_ = validize_mem (entry_parm);
+		  emit_move_insn (validize_mem (stack_parm), y_);
+		}
+"""),
+    ],
+    "integrate.c": [
+        ("""	return gen_rtx_CALL (GET_MODE (orig),
+			     gen_rtx_MEM (GET_MODE (XEXP (orig, 0)),
+					  copy_rtx_and_substitute (XEXP (XEXP (orig, 0), 0), map)),
+			copy_rtx_and_substitute (XEXP (orig, 1), map));
+""", """	{
+	  rtx a1_ = copy_rtx_and_substitute (XEXP (orig, 1), map);
+	  rtx a0_ = gen_rtx_MEM (GET_MODE (XEXP (orig, 0)),
+				 copy_rtx_and_substitute (XEXP (XEXP (orig, 0), 0), map));
+	  return gen_rtx_CALL (GET_MODE (orig), a0_, a1_);
+	}
+"""),
+    ],
+    "optabs.c": [
+        ("""	      if (expand_twoval_binop (binoptab,
+				       convert_modes (wider_mode, mode, op0,
+						      unsignedp),
+				       convert_modes (wider_mode, mode, op1,
+						      unsignedp),
+				       t0, t1, unsignedp))
+""", """	      rtx w1_ = convert_modes (wider_mode, mode, op1, unsignedp);
+	      rtx w0_ = convert_modes (wider_mode, mode, op0, unsignedp);
+
+	      if (expand_twoval_binop (binoptab, w0_, w1_, t0, t1, unsignedp))
+"""),
+    ],
+}
+
+
+def arg_order_source(name):
+    """The back end source NAME with ARG_ORDER's calls in the original host's order, as a
+    copy in GBLD/argorder/ (quoted includes all resolve through -I, as in the source dir)."""
+    src = gsrc(name[:-2] + ".o")
+    t = open(src, encoding="latin1", newline="").read()
+    for old, new in ARG_ORDER[name]:
+        assert t.count(old) == 1, (name, old[:60])
+        t = t.replace(old, new)
+    d = os.path.join(GBLD, "argorder")
+    os.makedirs(d, exist_ok=True)
+    out = os.path.join(d, name)
+    if not os.path.exists(out) or open(out, encoding="latin1", newline="").read() != t:
+        open(out, "w", encoding="latin1", newline="").write(t)
+    return out
+
+
 def build_gcc(libiberty):
     mk = os.path.join(GBLD, "Makefile")
     os.chdir(GBLD)
@@ -248,6 +377,8 @@ def build_gcc(libiberty):
             return os.path.join(GSRC, "config", "i386", "i386.c")
         if o == "splay-tree.o":
             return os.path.join(SRC, "libiberty", "splay-tree.c")
+        if o[:-2] + ".c" in ARG_ORDER:
+            return arg_order_source(o[:-2] + ".c")
         return gsrc(o)
 
     drv = ["gcc.o", "gccspec.o", "cccp.o", "cexp.o", "mbchar.o", "prefix.o", "intl.o", "version.o"]

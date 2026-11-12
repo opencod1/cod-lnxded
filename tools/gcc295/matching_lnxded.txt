@@ -1493,6 +1493,7 @@ unix/unix_main.c:Sys_LoadingKeepAlive
 unix/unix_main.c:Sys_LowPhysicalMemory
 unix/unix_main.c:Sys_OpenURL
 unix/unix_main.c:Sys_OutOfMemoryError
+unix/unix_main.c:Sys_ParseArgs
 unix/unix_main.c:Sys_Print
 unix/unix_main.c:Sys_PrintBinVersion
 unix/unix_main.c:Sys_QueEvent
