@@ -421,48 +421,43 @@ void ReadQuat2(const short *packed, short *out)
 
 __inline void __cdecl XModelExpandQuatToAxis(float *quat)
 {
+    float scale, xx, yy, zz, x, y, xy, xz, xw, yz, yw, zw;
 
-    float x2, y2, z2;
-    float lengthSq, scale, xx, yy, zz, x, y, xy, zw;
-    float xz, xw, yz, yw;
-
-    x2 = quat[0] * quat[0];
-    y2 = quat[1] * quat[1];
-    z2 = quat[2] * quat[2];
-    lengthSq = quat[3] * quat[3] + z2 + y2 + x2;
-    if (lengthSq != 0.0f)
+    xx = quat[0] * quat[0];
+    yy = quat[1] * quat[1];
+    zz = quat[2] * quat[2];
+    scale = xx + yy + zz + quat[3] * quat[3];
+    if (scale != 0.0f)
     {
-    scale = 2.0f / lengthSq;
-    xx = x2 * scale;
-    yy = scale * y2;
-    zz = scale * z2;
-    x  = scale * quat[0];
-    xy = x * quat[1];
-    xz = (float)(x * quat[2]);
-    xw = (float)(x * quat[3]);
-    y  = scale * quat[1];
-    yz = (float)(y * quat[2]);
-    yw = (float)(y * quat[3]);
-    zw = quat[3] * quat[2] * scale;
+        scale = 2.0f / scale;
+        xx *= scale;
+        yy *= scale;
+        zz *= scale;
+        x  = quat[0] * scale;
+        xy = x * quat[1];
+        xz = x * quat[2];
+        xw = x * quat[3];
+        y  = quat[1] * scale;
+        yz = y * quat[2];
+        yw = y * quat[3];
+        zw = quat[3] * quat[2] * scale;
 
-    quat[0]  = (float)(1.0f - (zz + yy));
-    quat[1]  = (float)(zw + xy);
-    quat[2]  = xz - yw;
-    quat[4]  = (float)(xy - zw);
-    quat[5]  = (float)(1.0f - (zz + xx));
-    quat[6]  = yz + xw;
-    quat[8]  = yw + xz;
-    quat[9]  = yz - xw;
-    quat[10] = (float)(1.0f - (yy + xx));
+        quat[0]  = 1.0f - (yy + zz);
+        quat[1]  = xy + zw;
+        quat[2]  = xz - yw;
+        quat[4]  = xy - zw;
+        quat[5]  = 1.0f - (xx + zz);
+        quat[6]  = yz + xw;
+        quat[8]  = xz + yw;
+        quat[9]  = yz - xw;
+        quat[10] = 1.0f - (xx + yy);
     }
     else
     {
-
         quat[0]  = 1.0f; quat[1] = 0.0f; quat[2]  = 0.0f;
         quat[4]  = 0.0f; quat[5] = 1.0f; quat[6]  = 0.0f;
         quat[8]  = 0.0f; quat[9] = 0.0f; quat[10] = 1.0f;
-
-        }
+    }
 }
 
 void XModelSurfsFree(XModelSurfs *entry)
@@ -501,7 +496,7 @@ void __cdecl XModelFree(XModel *entry)
 static void ReadBlend(XSurface *surface, XSimpleBlendInfo *blend,
                       const unsigned char **pos)
 {
-    short boneIndex;
+    int boneIndex;
 
     boneIndex = *(const short *)*pos;
 
@@ -540,19 +535,19 @@ if(vertices[0]!=vertices[1]&&vertices[0]!=vertices[2]&&vertices[1]!=vertices[2])
 static void XModelReadSurface(XSurface *surface, const unsigned char **pos,
                               XModelAllocFn alloc)
 {
-    int singleBoneIndex;
-    int weightedPointCount;
-    short compactWeightedVertexCount;
-    int totalStripIndices;
-    int stripScan;
+    int i;
     unsigned short *stripIndexOut;
+    int weightedPointCount;
+    float (*texCoords)[2];
+    int totalStripIndices;
+    int singleBoneIndex;
+    short compactWeightedVertexCount;
+    int stripScan;
+    unsigned char n;
     unsigned char *blendCursor;
     XSurfaceRigidVert *rigidVertex;
-    float (*texCoords)[2];
     XSurfaceWeightedPoint *weighted;
     XStripInfo strips;
-    short triangleAllocCount;
-    int i;
     int j;
 
     surface->tileMode = *(*pos);              (*pos) += 1;
@@ -569,18 +564,18 @@ static void XModelReadSurface(XSurface *surface, const unsigned char **pos,
         compactWeightedVertexCount = *(const short *)(*pos); (*pos) += 2;
         surface->boneMatrixOffset = XMODEL_NO_SINGLE_BONE;
         surface->vertexData =
-            alloc(4 * (9 * (int)surface->vertexCount - (int)compactWeightedVertexCount));
+            alloc(36 * (surface->vertexCount - compactWeightedVertexCount) + 32 * compactWeightedVertexCount);
         surface->weightedPoints =
             (XSurfaceWeightedPoint *)alloc(20 * (int)weightedPointCount);
         surface->texCoords = (float (*)[2])alloc(8 * (int)surface->vertexCount);
     }
     else
     {
+        weightedPointCount = 0;
         surface->boneMatrixOffset =
             (short)(singleBoneIndex << XMODEL_BONE_MATRIX_SHIFT);
         ((unsigned char *)surface->boneUsage)[singleBoneIndex >> 3] |=
             (unsigned char)(1u << (singleBoneIndex & 7));
-        weightedPointCount = 0;
         surface->vertexData = alloc(24 * (int)surface->vertexCount);
         surface->weightedPoints = 0;
         surface->texCoords = (float (*)[2])alloc(8 * (int)surface->vertexCount);
@@ -590,10 +585,9 @@ static void XModelReadSurface(XSurface *surface, const unsigned char **pos,
     stripScan = 0;
     for ( j = 0; j < strips.stripCount; ++j )
     {
-        unsigned char n = (*pos)[stripScan];
-
+        n = (*pos)[stripScan];
         totalStripIndices += n;
-        stripScan += 1 + 2 * (int)n;
+        stripScan += 1 + 2 * n;
     }
 
     strips.stripVertexCounts = (unsigned char *)alloca((size_t)strips.stripCount);
@@ -602,17 +596,15 @@ static void XModelReadSurface(XSurface *surface, const unsigned char **pos,
     stripIndexOut = (unsigned short *)strips.stripIndices;
     for ( j = 0; j < strips.stripCount; ++j )
     {
-        unsigned char n = *(*pos);
-
+        n = *(*pos);
         ((unsigned char *)strips.stripVertexCounts)[j] = n;
-        (*pos) += 1;
-        memcpy(stripIndexOut, (*pos), (size_t)(2 * (int)n));
-        (*pos) += 2 * (int)n;
+        memcpy(stripIndexOut, ++(*pos), 2 * n);
+        (*pos) += 2 * n;
         stripIndexOut += n;
     }
 
-    texCoords   = surface->texCoords;
     blendCursor = (unsigned char *)surface->vertexData;
+    texCoords   = surface->texCoords;
     for ( i = 0; i < surface->vertexCount; ++i )
     {
         XSurfaceBlendVert *vert = (XSurfaceBlendVert *)blendCursor;
@@ -660,17 +652,19 @@ static void XModelReadSurface(XSurface *surface, const unsigned char **pos,
         ++weighted;
     }
 
-    triangleAllocCount=surface->triangleCount;
-    if ((triangleAllocCount & 1)!=0){
-      surface->triangleCount=++triangleAllocCount;
-      surface->triangles=(unsigned short (*)[3])alloc(6*(int)triangleAllocCount);
-      XSurfaceUnstrip(&strips,surface->triangles);
-      surface->triangles[surface->triangleCount-1][0]=surface->triangles[surface->triangleCount-2][2];
-      surface->triangles[surface->triangleCount-1][1]=surface->triangles[surface->triangleCount-2][2];
-      surface->triangles[surface->triangleCount-1][2]=surface->triangles[surface->triangleCount-2][2];
-    }else{
-      surface->triangles=(unsigned short (*)[3])alloc(6*(int)triangleAllocCount);
-      XSurfaceUnstrip(&strips,surface->triangles);
+    if ( surface->triangleCount & 1 )
+    {
+        ++surface->triangleCount;
+        surface->triangles = (unsigned short (*)[3])alloc(6 * surface->triangleCount);
+        XSurfaceUnstrip(&strips, surface->triangles);
+        ((unsigned short *)surface->triangles)[3 * surface->triangleCount - 3] = ((unsigned short *)surface->triangles)[3 * surface->triangleCount - 4];
+        ((unsigned short *)surface->triangles)[3 * surface->triangleCount - 2] = ((unsigned short *)surface->triangles)[3 * surface->triangleCount - 4];
+        ((unsigned short *)surface->triangles)[3 * surface->triangleCount - 1] = ((unsigned short *)surface->triangles)[3 * surface->triangleCount - 4];
+    }
+    else
+    {
+        surface->triangles = (unsigned short (*)[3])alloc(6 * surface->triangleCount);
+        XSurfaceUnstrip(&strips, surface->triangles);
     }
 }
 
@@ -1638,15 +1632,23 @@ int __cdecl XModelGetLodForDist(const XModel *model, float distance)
 void __cdecl XModelGetBasePose(XModel *model, DObjSkelMat *basePose)
 {
     extern void QuatMultiply(const float *,const float *,float *);
-    const XModelPartsData *parts = model->info->parts->data;
-    const XModelPartNameTableSlot *slot = parts->partNameTableSlot;
-    const unsigned char *deltas = slot->parentPartDeltas;
-    const short (*rotation)[4] = parts->baseRotations;
-    const float (*translation)[3] = parts->baseTranslations;
-    int totalPartCount = slot->partNameTable->count;
-    float *row = (float *)basePose;
+    const XModelPartsData *parts;
+    const short (*rotation)[4];
+    const float (*translation)[3];
+    int totalPartCount;
+    const unsigned char *deltas;
+    const XModelPartNameTableSlot *slot;
+    float *row;
     int i;
     float q[4];
+
+    parts = model->info->parts->data;
+    slot = parts->partNameTableSlot;
+    deltas = slot->parentPartDeltas;
+    totalPartCount = slot->partNameTable->count;
+    row = (float *)basePose;
+    rotation = parts->baseRotations;
+    translation = parts->baseTranslations;
 
     for ( i = parts->rootPartCount; i; --i )
     {
@@ -1657,16 +1659,13 @@ void __cdecl XModelGetBasePose(XModel *model, DObjSkelMat *basePose)
         row += 16;
     }
 
-    for ( i = totalPartCount - parts->rootPartCount; i; --i )
+    for ( i = totalPartCount - parts->rootPartCount; i; --i, ++rotation, row += 16, ++deltas )
     {
         q[0] = (float)(*rotation)[0] * 0.000030518509f;
         q[1] = (float)(*rotation)[1] * 0.000030518509f;
         q[2] = (float)(*rotation)[2] * 0.000030518509f;
         q[3] = (float)(*rotation)[3] * 0.000030518509f;
         QuatMultiply( q, &row[-16 * *deltas], row );
-        ++rotation;
-        row += 16;
-        ++deltas;
     }
 
     for ( i = parts->rootPartCount; i; --i )
@@ -1684,14 +1683,15 @@ void __cdecl XModelGetBasePose(XModel *model, DObjSkelMat *basePose)
     for ( i = totalPartCount - parts->rootPartCount; i; --i )
     {
         const DObjSkelMat *parent;
+        float *origin;
 
         XModelExpandQuatToAxis( (float *)basePose );
         parent = basePose - *deltas;
 
-        row = basePose->origin;
-        row[0] = parent->axis[2][0] * (*translation)[2] + parent->axis[1][0] * (*translation)[1] + (*translation)[0] * parent->axis[0][0] + parent->origin[0];
-        row[1] = ( parent->axis[2][1] * (*translation)[2] + parent->axis[1][1] * (*translation)[1] ) + parent->axis[0][1] * (*translation)[0] + parent->origin[1];
-        row[2] = ( parent->axis[2][2] * (*translation)[2] + parent->axis[1][2] * (*translation)[1] ) + parent->axis[0][2] * (*translation)[0] + parent->origin[2];
+        origin = basePose->origin;
+        origin[0] = (*translation)[0] * parent->axis[0][0] + (*translation)[1] * parent->axis[1][0] + (*translation)[2] * parent->axis[2][0] + parent->origin[0];
+        origin[1] = (*translation)[0] * parent->axis[0][1] + (*translation)[1] * parent->axis[1][1] + (*translation)[2] * parent->axis[2][1] + parent->origin[1];
+        origin[2] = (*translation)[0] * parent->axis[0][2] + (*translation)[1] * parent->axis[1][2] + (*translation)[2] * parent->axis[2][2] + parent->origin[2];
         ++basePose;
         ++translation;
         ++deltas;

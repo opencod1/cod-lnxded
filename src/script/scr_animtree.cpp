@@ -459,9 +459,11 @@ unsigned int Scr_CreateAnimationTree( unsigned short sourceHandle,
 	unsigned int     childCount = 0;
 	unsigned short   properties;
 	unsigned short   propertyHandle;
+	unsigned int     name;
 
 	for ( child = FindNextSibling( sourceHandle ); child != 0; child = FindNextSibling( child ) ) {
-		if ( GetVariableName( child ) < VAR_NAME_OBJECT_BASE ) {
+		name = GetVariableName( child );
+		if ( name < VAR_NAME_OBJECT_BASE ) {
 			childCount++;
 		}
 	}
@@ -473,8 +475,10 @@ unsigned int Scr_CreateAnimationTree( unsigned short sourceHandle,
 		properties = 0;
 	}
 
-	scrAnimPub_checksum = properties + 31u * ( childCount + 31u *
-						  ( firstChildIndex + 31u * ( nodeIndex + 31u * scrAnimPub_checksum ) ) );
+	scrAnimPub_checksum = 31u * scrAnimPub_checksum + nodeIndex;
+	scrAnimPub_checksum = 31u * scrAnimPub_checksum + firstChildIndex;
+	scrAnimPub_checksum = 31u * scrAnimPub_checksum + childCount;
+	scrAnimPub_checksum = 31u * scrAnimPub_checksum + properties;
 
 	XAnimSetParentNode( tree, (unsigned short)nodeIndex, nodeName, (unsigned short)firstChildIndex,
 						(unsigned short)childCount, properties );
@@ -483,25 +487,23 @@ unsigned int Scr_CreateAnimationTree( unsigned short sourceHandle,
 	firstChildIndex += childCount;
 
 	for ( child = FindNextSibling( sourceHandle ); child != 0; child = FindNextSibling( child ) ) {
-		unsigned int    name = GetVariableName( child );
-		unsigned short  animName;
+		name = GetVariableName( child );
 
 		if ( name >= VAR_NAME_OBJECT_BASE ) {
 			continue;
 		}
-		animName = (unsigned short)name;
 
-		ConnectScriptToAnim( unresolvedRoot, (int)nodeIndex, treeName, animName,
+		ConnectScriptToAnim( unresolvedRoot, (int)nodeIndex, treeName, name,
 							 treeIndex );
 
 		if ( GetVarType( child ) == VAR_OBJECT ) {
 			firstChildIndex = Scr_CreateAnimationTree(
 									FindObject( child ), unresolvedRoot, tree,
-									firstChildIndex, SL_ConvertToString( animName ),
+									firstChildIndex, SL_ConvertToString( name ),
 									nodeIndex, treeName, treeIndex );
 		} else {
 			scrAnimPub_checksum = nodeIndex + 31u * scrAnimPub_checksum;
-			XAnimSetLeafNode( tree, (unsigned short)nodeIndex, SL_ConvertToString( animName ) );
+			XAnimSetLeafNode( tree, (unsigned short)nodeIndex, SL_ConvertToString( name ) );
 		}
 		nodeIndex++;
 	}

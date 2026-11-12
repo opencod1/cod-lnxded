@@ -237,7 +237,6 @@ void SV_DirectConnect( netadr_t from ) {
 	int protocol;
 	int i;
 	int clientNum;
-	int ping;
 	int count;
 	int startIndex;
 	client_t    *cl;
@@ -262,8 +261,7 @@ void SV_DirectConnect( netadr_t from ) {
 	challengeNum = atoi( Info_ValueForKey( userinfo, "challenge" ) );
 	qport = atoi( Info_ValueForKey( userinfo, "qport" ) );
 
-	cl = svs.clients;
-	for ( i = 0 ; i < sv_maxclients->integer ; i++, cl++ ) {
+	for ( i = 0, cl = svs.clients ; i < sv_maxclients->integer ; i++, cl++ ) {
 		if ( NET_CompareBaseAdr( from, cl->netchan.remoteAddress )
 			 && ( cl->netchan.qport == qport
 				  || from.port == cl->netchan.remoteAddress.port ) ) {
@@ -278,6 +276,8 @@ void SV_DirectConnect( netadr_t from ) {
 	}
 
 	if ( !NET_IsLocalAddress( from ) ) {
+		int ping;
+
 		for ( i = 0 ; i < MAX_CHALLENGES ; i++ ) {
 			if ( NET_CompareAdr( from, svs.challenges[i].adr )
 				 && challengeNum == svs.challenges[i].challenge ) {
@@ -291,11 +291,11 @@ void SV_DirectConnect( netadr_t from ) {
 
 		Info_SetValueForKey( userinfo, "ip", NET_AdrToString( from ) );
 
-		if ( svs.challenges[i].firstPing ) {
-			ping = svs.challenges[i].firstPing;
-		} else {
+		if ( !svs.challenges[i].firstPing ) {
 			ping = svs.time - svs.challenges[i].pingTime;
 			svs.challenges[i].firstPing = ping;
+		} else {
+			ping = svs.challenges[i].firstPing;
 		}
 		Com_Printf( "Client %i connecting with %i challenge ping\n", i, ping );
 		svs.challenges[i].connected = qtrue;
@@ -319,7 +319,8 @@ void SV_DirectConnect( netadr_t from ) {
 		Info_SetValueForKey( userinfo, "ip", "localhost" );
 	}
 
-	memset( &emptyClient, 0, sizeof( emptyClient ) );
+	newcl = &emptyClient;
+	memset( newcl, 0, sizeof( client_t ) );
 
 	for ( i = 0, cl = svs.clients ; i < sv_maxclients->integer ; i++, cl++ ) {
 		if ( cl->state == CS_FREE ) {
@@ -329,10 +330,10 @@ void SV_DirectConnect( netadr_t from ) {
 			 && ( cl->netchan.qport == qport
 				  || from.port == cl->netchan.remoteAddress.port ) ) {
 			Com_Printf( "%s:reconnect\n", NET_AdrToString( from ) );
-			newcl = cl;
 			if ( cl->state >= CS_CONNECTED ) {
 				SV_FreeClientScriptId( cl );
 			}
+			newcl = cl;
 			goto gotnewcl;
 		}
 	}
@@ -396,7 +397,7 @@ gotnewcl:
 	newcl->gamestateMessageNum = -1;
 
 	count = 0;
-	for ( i = 0 ; i < sv_maxclients->integer ; i++ ) {
+	for ( i = 0, cl = svs.clients ; i < sv_maxclients->integer ; i++, cl++ ) {
 		if ( svs.clients[i].state >= CS_CONNECTED ) {
 			count++;
 		}

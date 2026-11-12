@@ -389,12 +389,13 @@ void CM_PositionTest( traceWork_t *tw ) {
 
 qboolean CM_TraceMayIntersectBox( const traceWork_t *tw, const vec3_t mins,
 								  const vec3_t maxs ) {
-	vec3_t traceSize;
-	vec3_t size;
-	vec3_t delta;
-	vec3_t center;
 	vec3_t traceCenter;
-	float cross, projected;
+	vec3_t center;
+	vec3_t delta;
+	vec3_t cross;
+	vec3_t size;
+	vec3_t traceSize;
+	float projected;
 
 	if ( tw->bounds[0][0] > maxs[0] || tw->bounds[1][0] < mins[0] ) {
 		return qfalse;
@@ -416,21 +417,22 @@ qboolean CM_TraceMayIntersectBox( const traceWork_t *tw, const vec3_t mins,
 	VectorSubtract( traceCenter, center, delta );
 	VectorSubtract( tw->bounds[1], tw->bounds[0], traceSize );
 
-	cross = delta[2] * tw->delta[1] - delta[1] * tw->delta[2];
-	projected = traceSize[1] * size[2] + traceSize[2] * size[1];
-	if ( cross * cross > projected * projected ) {
+	/* cross = tw->delta x delta, one axis at a time */
+	cross[0] = tw->delta[1] * delta[2] - tw->delta[2] * delta[1];
+	projected = size[1] * traceSize[2] + size[2] * traceSize[1];
+	if ( cross[0] * cross[0] > projected * projected ) {
 		return qfalse;
 	}
 
-	cross = delta[0] * tw->delta[2] - delta[2] * tw->delta[0];
-	projected = traceSize[0] * size[2] + traceSize[2] * size[0];
-	if ( cross * cross > projected * projected ) {
+	cross[1] = tw->delta[2] * delta[0] - tw->delta[0] * delta[2];
+	projected = size[0] * traceSize[2] + size[2] * traceSize[0];
+	if ( cross[1] * cross[1] > projected * projected ) {
 		return qfalse;
 	}
 
-	cross = delta[1] * tw->delta[0] - delta[0] * tw->delta[1];
-	projected = traceSize[0] * size[1] + traceSize[1] * size[0];
-	if ( cross * cross > projected * projected ) {
+	cross[2] = tw->delta[0] * delta[1] - tw->delta[1] * delta[0];
+	projected = size[0] * traceSize[1] + size[1] * traceSize[0];
+	if ( cross[2] * cross[2] > projected * projected ) {
 		return qfalse;
 	}
 
@@ -845,22 +847,21 @@ static qboolean CM_TraceCylinderThroughCylinder( traceWork_t *tw,
 	baseFrac = ( -deltaDot - sqrt( disc ) ) / lengthSquared;
 	hitFrac = baseFrac + epsFrac;
 
-	if ( !( hitFrac < tw->trace.fraction ) ) {
-		return qtrue;
+	if ( hitFrac < tw->trace.fraction ) {
+		halfheight = tw->sphere.halfheight - tw->sphere.radius + cylinderHalfHeight;
+		z = tw->start[2] + ( hitFrac - epsFrac ) * tw->delta[2] - cylinderOrigin[2];
+
+		if ( z > halfheight || z < -halfheight ) {
+			return qtrue;
+		}
+
+		tw->trace.fraction = hitFrac > 0.0f ? hitFrac : 0.0f;
+		VectorCopy( normal, tw->trace.normal );
+		tw->trace.contents = CM_SetTempBoxModelContents();
+		return qfalse;
 	}
 
-	halfheight = tw->sphere.halfheight - tw->sphere.radius + cylinderHalfHeight;
-	z = ( ( hitFrac - epsFrac ) * tw->delta[2] + tw->start[2] ) -
-		cylinderOrigin[2];
-
-	if ( z > halfheight || z < -halfheight ) {
-		return qtrue;
-	}
-
-	tw->trace.fraction = hitFrac > 0.0f ? hitFrac : 0.0f;
-	VectorCopy( normal, tw->trace.normal );
-	tw->trace.contents = CM_SetTempBoxModelContents();
-	return qfalse;
+	return qtrue;
 }
 
 void CM_TraceCapsuleThroughCapsule( traceWork_t *tw ) {
@@ -1815,7 +1816,8 @@ int CM_SightTrace( int oldHitNum, const vec3_t start, const vec3_t end,
 	cmodel_t *cmod;
 	traceWork_t tw;
 	vec3_t offset;
-	int i, hit, index;
+	vec3_t unused;
+	int i, hit;
 
 	( void )origin;
 
@@ -1880,8 +1882,8 @@ int CM_SightTrace( int oldHitNum, const vec3_t start, const vec3_t end,
 								  ( float )fabs( tw.sphere.offset[i] ) -
 								  tw.sphere.radius;
 				tw.bounds[1][i] = tw.start[i] +
-								  ( ( float )fabs( tw.sphere.offset[i] ) +
-									tw.sphere.radius );
+								  ( float )fabs( tw.sphere.offset[i] ) +
+								  tw.sphere.radius;
 			}
 		}
 	} else {
@@ -1896,44 +1898,48 @@ int CM_SightTrace( int oldHitNum, const vec3_t start, const vec3_t end,
 		}
 	}
 
-	tw.isPoint = ( tw.maxs[1] + tw.maxs[2] + tw.maxs[0] == 0.0f );
+	tw.isPoint = ( tw.maxs[0] + tw.maxs[1] + tw.maxs[2] == 0.0f );
 
 	if ( tw.sphere.use ) {
 		for ( i = 0; i < 3; i++ ) {
-			tw.sphereExtents[i] = tw.sphere.radius +
-								  CM_Q_fabs( tw.sphere.offset[i] );
+			tw.sphereExtents[i] = tw.sphere.radius + fabs( tw.sphere.offset[i] );
 		}
 	}
 
 	if ( model ) {
 		if ( model == CM_TEMP_CAPSULE_HANDLE ) {
-			if ( tw.contents & box_brush->contents ) {
+			if ( box_brush->contents & tw.contents ) {
 				if ( tw.sphere.use ) {
-					return CM_SightTraceCapsuleThroughCapsule( &tw );
+					hit = CM_SightTraceCapsuleThroughCapsule( &tw );
+				} else {
+					hit = CM_SightTraceBoundingBoxThroughCapsule( &tw );
 				}
-				return CM_SightTraceBoundingBoxThroughCapsule( &tw );
+			} else {
+				hit = 0;
 			}
-			return 0;
+		} else {
+			hit = CM_SightTraceThroughLeaf( &tw, &cmod->leaf );
 		}
-		return CM_SightTraceThroughLeaf( &tw, &cmod->leaf );
+		return hit;
 	}
 
 	hit = 0;
 
 	if ( oldHitNum > 0 ) {
-		index = oldHitNum - 1;
+		oldHitNum--;
 
-		if ( index < cm_numBrushes ) {
-			hit = CM_SightTraceThroughBrush( &tw, &cm_brushes[index] );
-		} else if ( index - cm_numBrushes < cm_numPatches ) {
-			hit = CM_SightTraceThroughPatch(
-					  &tw, &cm_patches[index - cm_numBrushes] );
+		if ( oldHitNum < cm_numBrushes ) {
+			hit = CM_SightTraceThroughBrush( &tw, &cm_brushes[oldHitNum] );
+		} else {
+			oldHitNum -= cm_numBrushes;
+			if ( oldHitNum < cm_numPatches ) {
+				hit = CM_SightTraceThroughPatch( &tw, &cm_patches[oldHitNum] );
+			}
 		}
 	}
 
 	if ( !hit ) {
-		hit = CM_SightTraceThroughTree( &tw, 0, 0.0f, 1.0f,
-										tw.start, tw.end );
+		hit = CM_SightTraceThroughTree( &tw, 0, 0.0f, 1.0f, tw.start, tw.end );
 	}
 	return hit;
 }

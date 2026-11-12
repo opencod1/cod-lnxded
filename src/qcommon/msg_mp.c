@@ -773,6 +773,7 @@ int MSG_ReadDeltaKeyShort( msg_t *msg, int key, int oldV ) {
 
 void MSG_WriteReliableCommandToBuffer( const char *pszCommand, char *pszBuffer, int iBufferSize ) {
 	int len, i;
+	char *out;
 
 	len = strlen( pszCommand );
 	if ( len >= iBufferSize ) {
@@ -783,10 +784,11 @@ void MSG_WriteReliableCommandToBuffer( const char *pszCommand, char *pszBuffer, 
 		Com_Printf( "WARNING: Empty reliable command\n" );
 	}
 
-	for ( i = 0; i < iBufferSize && pszCommand[i] != '\0'; i++ ) {
-		pszBuffer[i] = Q_CleanCharacter( pszCommand[i] );
-		if ( pszBuffer[i] == '%' ) {
-			pszBuffer[i] = '.';
+	out = pszBuffer;
+	for ( i = 0; i < iBufferSize && pszCommand[i] != '\0'; i++, out++ ) {
+		*out = Q_CleanCharacter( pszCommand[i] );
+		if ( *out == '%' ) {
+			*out = '.';
 		}
 	}
 

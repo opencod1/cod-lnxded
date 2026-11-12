@@ -751,6 +751,10 @@ unsigned int GetInternalVariableIndex( unsigned int index ) {
 	return ( index + VAR_NAME_INDEX_BIAS ) & VAR_NAME_INDEX_MASK;
 }
 
+inline unsigned short FindArrayVariableIndex( unsigned short parentId, unsigned int index ) {
+	return FindVariableIndexInternal( parentId, GetInternalVariableIndex( index ) );
+}
+
 unsigned short FindArrayVariable( unsigned short parentId, int index ) {
 	return scrVarIndirections[ FindVariableIndexInternal( parentId, GetInternalVariableIndex( (unsigned int)index ) ) ].id;
 }
@@ -1318,27 +1322,22 @@ unsigned short Scr_EvalArrayIndex_m( unsigned short id, VariableValue *index ) {
 	VariableValueInternal  *arrayValue;
 	VariableValue           resolvedArray;
 	unsigned short          handle;
-	unsigned short          name;
 
 	entryValue = &scrVarNodes[id];
 	resolvedArray.type = VAR_TYPE( entryValue );
 	resolvedArray.u = entryValue->u;
-	for ( ;; ) {
-		if ( resolvedArray.type == VAR_OBJECT ) {
-			goto found;
-		}
+next:
+	if ( resolvedArray.type != VAR_OBJECT ) {
 		if ( resolvedArray.type == VAR_KEYVALUE ) {
 			GetEntityFieldValue__FUiiiP13VariableValue( VAR_NAME( entryValue ), VAR_KVENTNUM( entryValue ),
 														 VAR_KVOFFSET( entryValue ), index + 1 );
 			resolvedArray = index[1];
 			RemoveRefToValue__FP13VariableValue( &resolvedArray );
-			continue;
+			goto next;
 		}
 		scrVarPub_error_index = 1;
 		Scr_Error( va( "%s is not an array", var_typename[resolvedArray.type] ) );
-		break;
 	}
-found:
 
 	arrayValue = &scrVarNodes[resolvedArray.u.halfword.lo];
 	if ( VAR_TYPE( arrayValue ) != VAR_ARRAY ) {
@@ -1348,7 +1347,7 @@ found:
 
 	if ( index->type == VAR_INTEGER ) {
 		if ( IsValidArrayIndex( index->u.uintValue ) ) {
-			handle = FindVariableIndexInternal( resolvedArray.u.halfword.lo, GetInternalVariableIndex( index->u.uintValue ) );
+			handle = FindArrayVariableIndex( resolvedArray.u.halfword.lo, index->u.uintValue );
 			if ( handle ) {
 				return scrVarIndirections[handle].id;
 			}
@@ -1356,10 +1355,9 @@ found:
 			Scr_Error( va( "array index %d out of range", index->u.intValue ) );
 		}
 	} else if ( index->type == VAR_STRING ) {
-		name = index->u.stringValue;
-		handle = FindVariableIndexInternal( resolvedArray.u.halfword.lo, name );
+		handle = FindVariableIndexInternal( resolvedArray.u.halfword.lo, index->u.stringValue );
 		if ( handle ) {
-			SL_RemoveRefToString( name );
+			SL_RemoveRefToString( index->u.stringValue );
 			return scrVarIndirections[handle].id;
 		}
 	} else {

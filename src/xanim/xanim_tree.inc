@@ -444,14 +444,22 @@ void __cdecl XAnimClearTree( XAnimTree *tree )
     unsigned short *table;
     int             nodeCount;
     int             tableIndex;
-    int             size;
+    struct {
+        int headerSize;
+        int remapCount;
+    } layout;
     int             i;
 
     XAnimClearTree_r( (unsigned int *)tree, 0 );
 
     nodeCount = tree->sourceTree->nodeCount;
-    table     = (unsigned short *)( (char *)tree + 8 + 2 * nodeCount );
-    size      = 3 * nodeCount + 1;
+    layout.headerSize = 2 * nodeCount + 8;
+    {
+        int oddCount = 2 * nodeCount + 1;
+
+        layout.remapCount = oddCount + nodeCount;
+    }
+    table = (unsigned short *)( (char *)tree + layout.headerSize );
 
     for ( tableIndex = 2; tableIndex != 0; --tableIndex ) {
         for ( i = tree->sourceTree->nodeCount - 1; i >= 0; --i ) {
@@ -467,7 +475,7 @@ void __cdecl XAnimClearTree( XAnimTree *tree )
                 table[i] = 0;
             }
         }
-        table = (unsigned short *)( (char *)&tree->poolNodeHandles[nodeCount] + size );
+        table = (unsigned short *)( (char *)tree + layout.headerSize + layout.remapCount );
     }
 }
 

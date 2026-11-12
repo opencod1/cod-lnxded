@@ -1197,6 +1197,7 @@ void __cdecl DObjGetSurfaces( DObj *dobj, DObjSurfaceRef *out, unsigned int *par
                         const int *lodIndices )
 {
     int childCount;
+    int i;
     int childIndex;
 
     Com_Memset( partBits, 0, 16 );
@@ -1215,7 +1216,6 @@ void __cdecl DObjGetSurfaces( DObj *dobj, DObjSurfaceRef *out, unsigned int *par
         int           shift;
         int           carryShift;
         int           destWord;
-        int           i;
         int           k;
         int           dest;
 
@@ -1327,24 +1327,20 @@ int __cdecl DObjNumBones(DObj *dobj)
 
 static float *__cdecl DObjMatrixTransformVector43( const float *vec, float *mat, float *out )
 {
-  out[0] = mat[8] * vec[2] + mat[4] * vec[1] + vec[0] * mat[0] + mat[12];
-  out[1] = mat[1] * vec[0] + mat[9] * vec[2] + mat[5] * vec[1] + mat[13];
-  out[2] = mat[2] * vec[0] + mat[10] * vec[2] + mat[6] * vec[1] + mat[14];
+  out[0] = vec[0] * mat[0] + vec[1] * mat[4] + vec[2] * mat[8] + mat[12];
+  out[1] = vec[0] * mat[1] + vec[1] * mat[5] + vec[2] * mat[9] + mat[13];
+  out[2] = vec[0] * mat[2] + vec[1] * mat[6] + vec[2] * mat[10] + mat[14];
   return mat;
 }
 
 static float *__cdecl DObjMatrixInverseTransformVector43( float *mat, float *point, float *out )
 {
-  rfloat dx;
-  rfloat dy;
-  rfloat dz;
+  float diff[3];
 
-  dx = point[0] - mat[12];
-  dy = point[1] - mat[13];
-  dz = point[2] - mat[14];
-  out[0] = dz * mat[2] + dy * mat[1] + dx * mat[0];
-  out[1] = dz * mat[6] + dy * mat[5] + dx * mat[4];
-  out[2] = dz * mat[10] + dy * mat[9] + dx * mat[8];
+  VectorSubtract( point, mat + 12, diff );
+  out[0] = DotProduct( diff, mat );
+  out[1] = DotProduct( diff, mat + 4 );
+  out[2] = DotProduct( diff, mat + 8 );
   return mat;
 }
 
@@ -1362,6 +1358,207 @@ typedef struct DObjTrace_s {
 #ifdef COD1_X87_LOCALS
 void DObjTraceParts( DObj *dobj, const float *start, const float *end,
                      const unsigned char *partState, DObjTrace *trace )
+{
+    float                delta[3];
+    float                center[3];
+    float                startToCenter[3];
+    float                endToCenter[3];
+    float                offset[3];
+    float                localStart[3];
+    float                localEnd[3];
+    unsigned short       remappedPartStateIndices[128];
+    float                invLenSq;
+    XModelPartsData     *parts;
+    int                  numParts;
+    unsigned char        startInside;
+    unsigned char        endInside;
+    int                  localPart;
+    float                hitSign;
+    int                  hitAxis;
+    int                  globalPart;
+    int                  childIndex;
+    unsigned int         bestPriority;
+    unsigned int         partPriority;
+    XModelPartNameTable *names;
+    const unsigned char *remapPair;
+    DObjSkelMat         *basePose;
+    unsigned short       partStateIndex;
+    unsigned char        parentIndex;
+    XModelPartColl      *part;
+    float                projection;
+    float                distSq;
+    float                radiusDelta;
+    float                enter;
+    float                exitFrac;
+    float                sign;
+    const float         *bounds;
+    int                  axis;
+
+    VectorSubtract( end, start, delta );
+    invLenSq = 1.0f / DotProduct( delta, delta );
+
+    basePose = DObjBasePoseForChild( dobj, 0 );
+
+    trace->surfaceFlags = 0;
+    trace->startsolid   = 0;
+    trace->allsolid     = 0;
+    trace->partName     = 0;
+    trace->partGroup    = 0;
+    VectorClear( trace->normal );
+
+    bestPriority = 2;
+    remapPair = (const unsigned char *)
+                    SL_ConvertToString( dobj->tracePartRemapHandle )
+              + DOBJ_TRACE_REMAP_PREFIX;
+    globalPart = 0;
+    hitAxis    = -1;
+    hitSign    = 0.0f;
+
+    for ( childIndex = 0; childIndex < (int)dobj->childCount; ++childIndex ) {
+        parts    = (*DOBJ_CHILD_MODEL( dobj, childIndex )->info)->data;
+        names    = parts->partNameTableSlot->partNameTable;
+        numParts = names->count;
+
+        for ( localPart = 0; localPart < numParts; ++localPart, ++basePose, ++globalPart ) {
+            partStateIndex = parts->partStateIndices[localPart];
+            partPriority   = partState[partStateIndex];
+
+            if ( globalPart == remapPair[0] - 1 ) {
+                remapPair += 2;
+                if ( partPriority == 1 ) {
+                    partStateIndex = remappedPartStateIndices[remapPair[-1] - 1];
+                    partPriority   = partState[partStateIndex];
+                }
+            } else if ( partPriority == 1 ) {
+                if ( localPart < parts->rootPartCount ) {
+                    parentIndex = dobj->childParentPartIndices[childIndex];
+                    if ( parentIndex != DOBJ_CHILD_PARENT_NONE ) {
+                        partStateIndex = remappedPartStateIndices[parentIndex];
+                    } else {
+                        partStateIndex = 0;
+                    }
+                } else {
+                    partStateIndex = remappedPartStateIndices[
+                        globalPart - parts->partNameTableSlot->parentPartDeltas[localPart - parts->rootPartCount]];
+                }
+                partPriority = partState[partStateIndex];
+            }
+
+            remappedPartStateIndices[globalPart] = partStateIndex;
+
+            part = &parts->partCollisions[localPart];
+            if ( part->radiusSq == 0.0f ) {
+                continue;
+            }
+            if ( bestPriority > partPriority ) {
+                continue;
+            }
+
+            DObjMatrixTransformVector43( part->center, (float *)basePose, center );
+            VectorSubtract( start, center, startToCenter );
+            projection = -DotProduct( startToCenter, delta ) * invLenSq;
+            if ( projection < 1.0f ) {
+                if ( projection > 0.0f ) {
+                    VectorMA( startToCenter, projection, delta, offset );
+                    distSq = DotProduct( offset, offset );
+                } else {
+                    distSq = DotProduct( startToCenter, startToCenter );
+                }
+            } else {
+                VectorSubtract( end, center, endToCenter );
+                distSq = DotProduct( endToCenter, endToCenter );
+            }
+
+            radiusDelta = part->radiusSq - distSq;
+            if ( radiusDelta <= 0.0f ) {
+                continue;
+            }
+            if ( bestPriority == partPriority
+              && projection - (float)sqrt( radiusDelta * invLenSq ) >= trace->fraction ) {
+                continue;
+            }
+
+            DObjMatrixInverseTransformVector43( (float *)basePose, (float *)start, localStart );
+            DObjMatrixInverseTransformVector43( (float *)basePose, (float *)end, localEnd );
+
+            enter       = 0.0f;
+            exitFrac    = trace->fraction;
+            startInside = 1;
+            endInside   = 1;
+            sign        = -1.0f;
+            bounds      = part->mins;
+
+            for ( ;; ) {
+                for ( axis = 0; axis < 3; ++axis ) {
+                    float startDist = ( localStart[axis] - bounds[axis] ) * sign;
+                    float endDist   = ( localEnd[axis] - bounds[axis] ) * sign;
+                    float denom;
+
+                    if ( startDist > 0.0f ) {
+                        if ( endDist > 0.0f ) {
+                            goto nextPart;
+                        }
+                        startInside = 0;
+                        denom = startDist - endDist;
+                        if ( enter * denom < startDist ) {
+                            enter = startDist / denom;
+                            if ( enter >= exitFrac ) {
+                                goto nextPart;
+                            }
+                            hitSign = sign;
+                            hitAxis = axis;
+                        }
+                    } else if ( endDist > 0.0f ) {
+                        endInside = 0;
+                        denom = startDist - endDist;
+                        if ( exitFrac * denom < startDist ) {
+                            exitFrac = startDist / denom;
+                            if ( enter >= exitFrac ) {
+                                goto nextPart;
+                            }
+                        }
+                    }
+                }
+                if ( sign == 1.0f ) {
+                    break;
+                }
+                sign   = 1.0f;
+                bounds += 3;
+            }
+
+            if ( startInside ) {
+                trace->startsolid = 1;
+                if ( endInside ) {
+                    trace->allsolid  = 1;
+                    trace->fraction  = 0.0f;
+                    trace->partName  = names->handles[localPart];
+                    trace->partGroup = partStateIndex;
+                    VectorClear( trace->normal );
+                    return;
+                }
+                continue;
+            }
+
+            if ( bestPriority == partPriority ) {
+                if ( enter >= trace->fraction ) {
+                    continue;
+                }
+            } else {
+                bestPriority = partPriority;
+            }
+
+            trace->fraction  = enter;
+            trace->partName  = names->handles[localPart];
+            trace->partGroup = partStateIndex;
+            VectorScale( basePose->axis[hitAxis], hitSign, trace->normal );
+nextPart:
+            ;
+        }
+    }
+}
+#elif defined( COD1_X87_LOCALS )
+void __cdecl DObjTraceParts( DObjTrace *trace, DObj *dobj, const float *start,
+                         const float *end, const unsigned char *partState )
 {
     unsigned short       remappedPartStateIndices[128];
     float                delta[3];

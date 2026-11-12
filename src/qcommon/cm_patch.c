@@ -692,13 +692,13 @@ static qboolean CM_ValidateFacet( const facet_t *facet )
 
 void CM_AddFacetBevels( facet_t *facet )
 {
-	vec4_t plane, newplane;
-	vec3_t mins, maxs, vec, vec2;
-	winding_t *w, *w2;
-	qboolean flipped, hasBack;
-	float d;
-	int i, j, k, l, next;
+	int i, j, k, l;
 	int axis, dir;
+	qboolean flipped, hasBack;
+	vec4_t plane, newplane;
+	float d;
+	winding_t *w, *w2;
+	vec3_t mins, maxs, vec, vec2;
 
 	plane[0] = cm_patchPlanes[facet->surfacePlane].plane[0];
 	plane[1] = cm_patchPlanes[facet->surfacePlane].plane[1];
@@ -766,8 +766,8 @@ void CM_AddFacetBevels( facet_t *facet )
 	}
 
 	for ( j = 0; j < w->numpoints; j++ ) {
-		next = ( j + 1 ) % w->numpoints;
-		VectorSubtract( w->p[j], w->p[next], vec );
+		k = ( j + 1 ) % w->numpoints;
+		VectorSubtract( w->p[j], w->p[k], vec );
 
 		if ( VectorNormalize( vec ) < CM_BEVEL_MIN_LENGTH ) {
 			continue;
@@ -825,9 +825,9 @@ void CM_AddFacetBevels( facet_t *facet )
 				facet->borderPlanes[facet->numBorders] =
 					CM_FindPlane2( plane, &flipped );
 
-				for ( i = 0; i < facet->numBorders; i++ ) {
+				for ( k = 0; k < facet->numBorders; k++ ) {
 					if ( facet->borderPlanes[facet->numBorders]
-						 == facet->borderPlanes[i] ) {
+						 == facet->borderPlanes[k] ) {
 						Com_Printf( "WARNING: bevel plane already used\n" );
 					}
 				}
@@ -836,19 +836,15 @@ void CM_AddFacetBevels( facet_t *facet )
 				facet->borderInward[facet->numBorders] = flipped;
 
 				w2 = CopyWinding( w );
-				{
-					int planeNum = facet->borderPlanes[facet->numBorders];
-					qboolean inward = facet->borderInward[facet->numBorders];
-					newplane[0] = cm_patchPlanes[planeNum].plane[0];
-					newplane[1] = cm_patchPlanes[planeNum].plane[1];
-					newplane[2] = cm_patchPlanes[planeNum].plane[2];
-					newplane[3] = cm_patchPlanes[planeNum].plane[3];
-					if ( !inward ) {
-						newplane[0] = -newplane[0];
-						newplane[1] = -newplane[1];
-						newplane[2] = -newplane[2];
-						newplane[3] = -newplane[3];
-					}
+				newplane[0] = cm_patchPlanes[facet->borderPlanes[facet->numBorders]].plane[0];
+				newplane[1] = cm_patchPlanes[facet->borderPlanes[facet->numBorders]].plane[1];
+				newplane[2] = cm_patchPlanes[facet->borderPlanes[facet->numBorders]].plane[2];
+				newplane[3] = cm_patchPlanes[facet->borderPlanes[facet->numBorders]].plane[3];
+				if ( !facet->borderInward[facet->numBorders] ) {
+					newplane[0] = -newplane[0];
+					newplane[1] = -newplane[1];
+					newplane[2] = -newplane[2];
+					newplane[3] = -newplane[3];
 				}
 				ChopWindingInPlace( &w2, newplane, newplane[3],
 									0.1f );

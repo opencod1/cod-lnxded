@@ -192,6 +192,7 @@ qcommon/cm_load.c:CMod_LoadNodes
 qcommon/cm_load.c:CMod_LoadPlanes
 qcommon/cm_load.c:CMod_LoadShaders
 qcommon/cm_load.c:CMod_LoadSubmodels
+qcommon/cm_patch.c:CM_AddFacetBevels
 qcommon/cm_patch.c:CM_CheckFacetPlane
 qcommon/cm_patch.c:CM_EdgePlaneNum
 qcommon/cm_patch.c:CM_FindPlane
@@ -257,6 +258,7 @@ qcommon/cm_trace.c:CM_BoxTrace
 qcommon/cm_trace.c:CM_DistanceFromLineSquared
 qcommon/cm_trace.c:CM_PositionTest
 qcommon/cm_trace.c:CM_ProjectPointOntoVector
+qcommon/cm_trace.c:CM_SightTrace
 qcommon/cm_trace.c:CM_SightTraceBoundingBoxThroughCapsule
 qcommon/cm_trace.c:CM_SightTraceCapsuleThroughCapsule
 qcommon/cm_trace.c:CM_SightTraceCylinderThroughCylinder
@@ -272,6 +274,8 @@ qcommon/cm_trace.c:CM_TestInLeaf
 qcommon/cm_trace.c:CM_Trace
 qcommon/cm_trace.c:CM_TraceBoundingBoxThroughCapsule
 qcommon/cm_trace.c:CM_TraceCapsuleThroughCapsule
+qcommon/cm_trace.c:CM_TraceCylinderThroughCylinder
+qcommon/cm_trace.c:CM_TraceMayIntersectBox
 qcommon/cm_trace.c:CM_TraceSphereThroughSphere
 qcommon/cm_trace.c:CM_TraceThroughBrush
 qcommon/cm_trace.c:CM_TraceThroughLeaf
@@ -514,6 +518,7 @@ qcommon/msg_mp.c:MSG_WriteDeltaStruct
 qcommon/msg_mp.c:MSG_WriteDeltaUsercmdKey
 qcommon/msg_mp.c:MSG_WriteKey
 qcommon/msg_mp.c:MSG_WriteLong
+qcommon/msg_mp.c:MSG_WriteReliableCommandToBuffer
 qcommon/msg_mp.c:MSG_WriteShort
 qcommon/msg_mp.c:MSG_WriteString
 qcommon/msg_mp.c:MSG_initHuffman
@@ -548,6 +553,7 @@ qcommon/vm.c:VM_Restart
 script/scr_animtree.cpp:AnimTreeParseInternal
 script/scr_animtree.cpp:Hunk_AllocXAnimPrecache
 script/scr_animtree.cpp:Scr_CheckAnimsDefined
+script/scr_animtree.cpp:Scr_CreateAnimationTree
 script/scr_animtree.cpp:Scr_EmitAnimation
 script/scr_animtree.cpp:Scr_FindAnim
 script/scr_animtree.cpp:Scr_FindAnimTree
@@ -799,6 +805,7 @@ script/scr_variable.cpp:Scr_ConvertThreadFromLoad
 script/scr_variable.cpp:Scr_ConvertThreadToSave
 script/scr_variable.cpp:Scr_CopyEntityNum
 script/scr_variable.cpp:Scr_DumpScriptVariables
+script/scr_variable.cpp:Scr_EvalArrayIndex_m
 script/scr_variable.cpp:Scr_FindField
 script/scr_variable.cpp:Scr_FreeEntityNum
 script/scr_variable.cpp:Scr_FreeGameVariable
@@ -959,6 +966,7 @@ server_mp/sv_client_mp.c:SV_ClientEnterWorld
 server_mp/sv_client_mp.c:SV_ClientThink
 server_mp/sv_client_mp.c:SV_CloseDownload
 server_mp/sv_client_mp.c:SV_DelayDropClient
+server_mp/sv_client_mp.c:SV_DirectConnect
 server_mp/sv_client_mp.c:SV_Disconnect_f
 server_mp/sv_client_mp.c:SV_DoneDownload_f
 server_mp/sv_client_mp.c:SV_DropClient
@@ -1326,8 +1334,10 @@ universal/com_sndalias.c:Com_GetSubtitleStringEdReference
 universal/com_sndalias.c:Com_LoadSoundAliasDefaults
 universal/com_sndalias.c:Com_LoadSoundAliasField
 universal/com_sndalias.c:Com_LoadSoundAliasFile
+universal/com_sndalias.c:Com_LoadSoundAliases
 universal/com_sndalias.c:Com_MakeSoundAliasesPermanent
 universal/com_sndalias.c:Com_PickSoundAlias
+universal/com_sndalias.c:Com_SortTempSoundAliases_r
 universal/com_sndalias.c:Com_SoundAliasChannelForName
 universal/com_sndalias.c:Com_SoundAliasChecksum
 universal/com_sndalias.c:Com_SoundAliasIndex
@@ -1545,6 +1555,7 @@ xanim/dobj.cpp:DObjGetChildRef
 xanim/dobj.cpp:DObjGetLodForDist_m
 xanim/dobj.cpp:DObjGetNumSurfaces
 xanim/dobj.cpp:DObjGetSurface
+xanim/dobj.cpp:DObjGetSurfaces
 xanim/dobj.cpp:DObjGetTree
 xanim/dobj.cpp:DObjHasContents
 xanim/dobj.cpp:DObjHasDefaultModel
@@ -1556,6 +1567,7 @@ xanim/dobj.cpp:DObjRefreshEvalStorageKey
 xanim/dobj.cpp:DObjSkelAreBonesUpToDate
 xanim/dobj.cpp:DObjSkelIsBoneUpToDate
 xanim/dobj.cpp:DObjTraceModelParts
+xanim/dobj.cpp:DObjTraceParts
 xanim/dobj.cpp:Scr_FreeGameStringRef_m
 xanim/dobj.cpp:XAnimInitSmallTreePool
 xanim/xanim.cpp:DObjDisplayAnim
@@ -1576,6 +1588,7 @@ xanim/xanim.cpp:XAnimClearAnimChildren_m
 xanim/xanim.cpp:XAnimClearAnimNode_m
 xanim/xanim.cpp:XAnimClearAnimSubtree_m
 xanim/xanim.cpp:XAnimClearAnim_m
+xanim/xanim.cpp:XAnimClearTree
 xanim/xanim.cpp:XAnimClearTree_r
 xanim/xanim.cpp:XAnimCopyRuntimeTree
 xanim/xanim.cpp:XAnimCopyTree
@@ -1654,6 +1667,7 @@ xanim/xmodel.cpp:XModelCreateDefault
 xanim/xmodel.cpp:XModelEnforceExist
 xanim/xmodel.cpp:XModelExists
 xanim/xmodel.cpp:XModelFree
+xanim/xmodel.cpp:XModelGetBasePose
 xanim/xmodel.cpp:XModelGetBoneIndex
 xanim/xmodel.cpp:XModelGetBounds
 xanim/xmodel.cpp:XModelGetContents
@@ -1668,6 +1682,7 @@ xanim/xmodel.cpp:XModelLoadCollData
 xanim/xmodel.cpp:XModelLoadConfigFile
 xanim/xmodel.cpp:XModelNumBones
 xanim/xmodel.cpp:XModelPartsFree
+xanim/xmodel.cpp:XModelReadSurface
 xanim/xmodel.cpp:XModelSetTestLodDist
 xanim/xmodel.cpp:XModelSetTestLods
 xanim/xmodel.cpp:XModelSurfsFree

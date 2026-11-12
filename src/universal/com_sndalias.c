@@ -647,12 +647,9 @@ int Com_LoadSoundAliasFile( const char *sourceName, const char *csvPath,
 
 static snd_aliasBuild_t *Com_SortTempSoundAliases_r( snd_aliasBuild_t *head, int *count ) {
 	int                 leftCount, rightCount;
-	int                 i;
-	snd_aliasBuild_t    *rightHead;
 	snd_aliasBuild_t    *left, *right;
 	snd_aliasBuild_t    **tail;
 	int                 cmp;
-	int                 fileCmp;
 
 	if ( *count == 1 ) {
 		head->next = NULL;
@@ -662,13 +659,13 @@ static snd_aliasBuild_t *Com_SortTempSoundAliases_r( snd_aliasBuild_t *head, int
 	leftCount  = *count / 2;
 	rightCount = *count - leftCount;
 
-	rightHead = head;
-	for ( i = 0 ; i < leftCount ; i++ ) {
-		rightHead = rightHead->next;
+	right = head;
+	for ( cmp = 0 ; leftCount > cmp ; cmp++ ) {
+		right = right->next;
 	}
 
 	left  = Com_SortTempSoundAliases_r( head, &leftCount );
-	right = Com_SortTempSoundAliases_r( rightHead, &rightCount );
+	right = Com_SortTempSoundAliases_r( right, &rightCount );
 
 	/* the merged list reuses head */
 	*count = 0;
@@ -680,14 +677,14 @@ static snd_aliasBuild_t *Com_SortTempSoundAliases_r( snd_aliasBuild_t *head, int
 		if ( !cmp ) {
 			cmp = left->sequence - right->sequence;
 			if ( !cmp ) {
-				fileCmp = Q_stricmp( left->sourceFile, right->sourceFile );
-				cmp = fileCmp;
-				if ( !fileCmp ) {
+				/* different files: drop one copy */
+				cmp = Q_stricmp( left->sourceFile, right->sourceFile );
+				if ( !cmp ) {
 					Com_Error( ERR_DROP,
 						   "\x15sound alias file %s: duplicate alias '%s'\n",
 						   left->sourceFile, left->name );
 				} else {
-					if ( fileCmp < 0 ) {
+					if ( cmp < 0 ) {
 						left = left->next;
 						leftCount--;
 					} else {
@@ -919,7 +916,7 @@ void Com_UnloadSoundAliasSounds( int source ) {
 
 void Com_LoadSoundAliases( const char *name, int source ) {
 	char    normalized[64];
-	char    **files;
+	char    **files = NULL;
 	int     numFiles;
 	int     i;
 	int     count;
@@ -948,7 +945,7 @@ void Com_LoadSoundAliases( const char *name, int source ) {
 		Hunk_SetLowTempMark();
 		for ( i = 0 ; i < numFiles ; i++ ) {
 			snd_currentFile = files[i];
-			count = Com_LoadSoundAliasFile( normalized, va( "soundaliases/%s", files[i] ),
+			count = Com_LoadSoundAliasFile( normalized, va( "soundaliases/%s", snd_currentFile ),
 											count, source );
 		}
 		if ( count ) {
