@@ -882,7 +882,9 @@ ZEXTERN int ZEXPORT inflateInit2_ OF((z_streamp strm, int  windowBits,
     struct internal_state {int dummy;}; /* hack for buggy compilers */
 #endif
 
-ZEXTERN const char   * ZEXPORT zError           OF((int err));
+/* id's change to zlib: no zError prototype, as in id's copy of zlib.h in qcommon/unzip.c. cod_lnxded
+   emits zError after zcfree: GCC 2.95 writes deferred functions in their first declaration's order */
+/* ZEXTERN const char   * ZEXPORT zError           OF((int err)); */
 ZEXTERN int            ZEXPORT inflateSyncPoint OF((z_streamp z));
 ZEXTERN const uLongf * ZEXPORT get_crc_table    OF((void));
 
