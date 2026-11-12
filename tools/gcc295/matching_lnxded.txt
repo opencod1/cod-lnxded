@@ -187,6 +187,7 @@ qcommon/cm_load.c:CM_SaveLump
 qcommon/cm_load.c:CM_SetTempBoxModelContents
 qcommon/cm_load.c:CM_TempBoxModel
 qcommon/cm_load.c:CMod_LoadBrushes
+qcommon/cm_load.c:CMod_LoadLeafCurvesAndTerrain
 qcommon/cm_load.c:CMod_LoadLeafs
 qcommon/cm_load.c:CMod_LoadNodes
 qcommon/cm_load.c:CMod_LoadPlanes
@@ -876,6 +877,7 @@ script/scr_vm.cpp:Scr_ExecEntThreadNum
 script/scr_vm.cpp:Scr_ExecThread
 script/scr_vm.cpp:Scr_FreeThread
 script/scr_vm.cpp:Scr_GetAnim
+script/scr_vm.cpp:Scr_GetAnimTree
 script/scr_vm.cpp:Scr_GetBool
 script/scr_vm.cpp:Scr_GetConstIString
 script/scr_vm.cpp:Scr_GetConstString
@@ -913,6 +915,7 @@ script/scr_vm.cpp:VM_CancelNotify
 script/scr_vm.cpp:VM_ConcatenateStrings
 script/scr_vm.cpp:VM_Execute
 script/scr_vm.cpp:VM_Notify
+script/scr_vm.cpp:VM_Resume
 script/scr_vm.cpp:VM_Terminate
 script/scr_vm.cpp:VM_TerminateNotifyList
 script/scr_vm.cpp:VM_TerminateStack
@@ -1343,6 +1346,7 @@ universal/com_sndalias.c:Com_LoadSoundAliasFile
 universal/com_sndalias.c:Com_LoadSoundAliases
 universal/com_sndalias.c:Com_MakeSoundAliasesPermanent
 universal/com_sndalias.c:Com_PickSoundAlias
+universal/com_sndalias.c:Com_ProcessSoundAliasFileLocalization
 universal/com_sndalias.c:Com_SetStringEdReference
 universal/com_sndalias.c:Com_SortTempSoundAliases_r
 universal/com_sndalias.c:Com_SoundAliasChannelForName
@@ -1547,6 +1551,7 @@ xanim/dobj.cpp:DObjBackfillParentPartBits
 xanim/dobj.cpp:DObjBasePoseForChild
 xanim/dobj.cpp:DObjBindEvalStorage
 xanim/dobj.cpp:DObjBuildPartCollisionTable
+xanim/dobj.cpp:DObjCalcSkel
 xanim/dobj.cpp:DObjCreate
 xanim/dobj.cpp:DObjDumpInfo
 xanim/dobj.cpp:DObjEvalStorageIsCurrent
@@ -1590,6 +1595,7 @@ xanim/xanim.cpp:XAnimBeginLoadFiles
 xanim/xanim.cpp:XAnimCalc
 xanim/xanim.cpp:XAnimCalcAbsDeltaParts
 xanim/xanim.cpp:XAnimCalcNonLoopEnd
+xanim/xanim.cpp:XAnimCalcRelDeltaParts
 xanim/xanim.cpp:XAnimCalcTreeDelta_m
 xanim/xanim.cpp:XAnimCheckSyncNodes_r
 xanim/xanim.cpp:XAnimClearAnimChildSubtrees_m
@@ -1698,6 +1704,7 @@ xanim/xmodel.cpp:XModelSetTestLodDist
 xanim/xmodel.cpp:XModelSetTestLods
 xanim/xmodel.cpp:XModelSurfsFree
 xanim/xmodel.cpp:XModelSurfsPrecache
+xanim/xmodel.cpp:XModelTraceLine
 xanim/xmodel.cpp:XModel_SetAnimCheck
 xanim/xmodel.cpp:XSurfaceCloneSurface
 xanim/xmodel.cpp:XSurfaceGetBlendInfoArray

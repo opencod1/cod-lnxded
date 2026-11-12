@@ -384,6 +384,10 @@ static void CMod_LoadLeafSurfaces( lump_t *l ) {
 	}
 }
 
+static __inline short CM_LittleShort( short l ) {
+	return l;
+}
+
 #define MAX_TERRAIN_VERTS       0x2000
 #define MAX_TERRAIN_INDEXES     0xC000
 
@@ -414,71 +418,72 @@ static void CMod_LoadLeafCurvesAndTerrain( lump_t *surfLump, lump_t *vertLump,
 	}
 
 	cm_numPatches = count;
-	cm_patches = (cPatch_t *)Hunk_AllocInternal( count * sizeof( cPatch_t ) );
+	cm_patches = (cPatch_t *)Hunk_AllocInternal( cm_numPatches * sizeof( cPatch_t ) );
 
 	out = cm_patches;
 	for ( i = 0; i < count; i++, in++, out++ ) {
-		n = ( in->materialIndex );
+		int materialNum;
+
+		materialNum = CM_LittleShort( in->materialIndex );
 		out->checkcount = 0;
-		out->materialNum = n;
-		out->contents = cm_materials[n].contentFlags;
+		out->materialNum = materialNum;
+		out->contents = cm_materials[materialNum].contentFlags;
 
 		if ( in->isTerrain ) {
 			const float *src;
 			int numVerts;
+			int numIndexes;
 
-			numVerts = in->a;
-			if ( (unsigned int)numVerts > MAX_TERRAIN_VERTS ) {
+			n = numVerts = CM_LittleShort( in->a );
+			if ( (unsigned int)n > MAX_TERRAIN_VERTS ) {
 				Com_Error( ERR_DROP,
 						   "\x15" "CMod_LoadLeafpatchesAndTerrain: more than %i verts in terrain\n",
 						   MAX_TERRAIN_VERTS );
 			}
-			src = verts + 3 * in->firstIndex;
-			for ( j = 0; j < numVerts; j++, src += 3 ) {
-				points[j][0] = ( src[0] );
-				points[j][1] = ( src[1] );
-				points[j][2] = ( src[2] );
+			src = verts + 3 * LittleLong( in->firstIndex );
+			for ( j = 0; j < n; j++, src += 3 ) {
+				points[j][0] = LittleFloat( src[0] );
+				points[j][1] = LittleFloat( src[1] );
+				points[j][2] = LittleFloat( src[2] );
 			}
 
-			n = in->b;
-			if ( (unsigned int)n > MAX_TERRAIN_INDEXES ) {
+			numIndexes = CM_LittleShort( in->b );
+			if ( (unsigned int)numIndexes > MAX_TERRAIN_INDEXES ) {
 				Com_Error( ERR_DROP,
 						   "\x15" "CMod_LoadLeafpatchesAndTerrain: more than %i indexes in terrain\n",
 						   MAX_TERRAIN_INDEXES );
 			}
 			{
-				const short *isrc = indexes + in->secondIndex;
-				for ( j = 0; j < n; j++ ) {
-					heightIndexes[j] = ( isrc[j] );
+				const short *isrc = indexes + LittleLong( in->secondIndex );
+				for ( j = 0; j < numIndexes; j++, isrc++ ) {
+					heightIndexes[j] = CM_LittleShort( *isrc );
 				}
 			}
 
 			out->pc = NULL;
-			out->tc = CM_GenerateTerrainCollide( n, heightIndexes,
+			out->tc = CM_GenerateTerrainCollide( numIndexes, heightIndexes,
 												 numVerts, points,
 												 &out->mins );
 		} else {
 			const float *src;
 			int width, height;
-			int maxError;
 
-			width = in->a;
-			height = in->b;
+			width = CM_LittleShort( in->a );
+			height = CM_LittleShort( in->b );
 			n = width * height;
 			if ( (unsigned int)n > MAX_TERRAIN_VERTS ) {
 				Com_Error( ERR_DROP,
 						   "\x15" "CMod_LoadLeafpatchesAndTerrain: more than %i verts in curve\n",
 						   MAX_TERRAIN_VERTS );
 			}
-			src = verts + 3 * in->secondIndex;
+			src = verts + 3 * LittleLong( in->secondIndex );
 			for ( j = 0; j < n; j++, src += 3 ) {
-				points[j][0] = ( src[0] );
-				points[j][1] = ( src[1] );
-				points[j][2] = ( src[2] );
+				points[j][0] = LittleFloat( src[0] );
+				points[j][1] = LittleFloat( src[1] );
+				points[j][2] = LittleFloat( src[2] );
 			}
 
-			maxError = in->firstIndex;
-			out->pc = CM_GeneratePatchCollide( width, height, maxError,
+			out->pc = CM_GeneratePatchCollide( width, height, LittleLong( in->firstIndex ),
 												   points, &out->mins );
 			out->tc = NULL;
 		}

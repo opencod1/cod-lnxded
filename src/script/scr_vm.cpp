@@ -2504,14 +2504,17 @@ void VM_Resume( unsigned short timeId ) {
 	VariableValue              *top;
 	const unsigned char        *buf;
 	int                         size;
-	unsigned short               owner = timeId;
 
 	scrVmGlob_loopTick = Scr_ReadTsc();
-	AddRefToObject( owner );
+	AddRefToObject( timeId );
 
-	while ( ( id = FindNextSibling( owner ) ) != 0 ) {
+	for ( ;; ) {
+		id = FindNextSibling( timeId );
+		if ( !id ) {
+			break;
+		}
 		startLocalId = GetVariableKeyObject( id );
-		RemoveObjectVariable( owner, startLocalId );
+		RemoveObjectVariable( timeId, startLocalId );
 
 		stackValue = (const VariableStackBuffer *)
 			GetVariableValueAddress( FindVariable( startLocalId, SCR_NAME_STACK ) )->u.pointerValue;
@@ -2519,8 +2522,8 @@ void VM_Resume( unsigned short timeId ) {
 
 		buf = stackValue->values;
 		top = scrVmPub_stack;
-		pos = stackValue->codePos;
 		size = stackValue->valueCount;
+		pos = stackValue->codePos;
 		localId = stackValue->thread;
 
 		while ( size ) {
@@ -2540,28 +2543,23 @@ void VM_Resume( unsigned short timeId ) {
 
 		MT_Free( (void *)stackValue, SCR_STACK_BUFFER_SIZE( stackValue->valueCount ) );
 
-		goto check_self;
+		while ( !IsFieldObject( GetSelf( localId ) ) ) {
+			for ( ;; ) {
+				KillThread( localId );
+				RemoveRefToObject( localId );
 
-	kill_thread:
-		KillThread( localId );
-		RemoveRefToObject( localId );
-
-		while ( top->type != VAR_CODEPOS ) {
-			RemoveRefToValue__FP13VariableValue( top );
-			top--;
-		}
-		scrVmGlob_funcCount--;
-		if ( top == scrVmPub_stack ) {
-			goto next_time;
-		}
-		top--;
-		localId = top->u.halfword.lo;
-		top--;
-		goto kill_thread;
-
-	check_self:
-		if ( !IsFieldObject( GetSelf( localId ) ) ) {
-			goto kill_thread;
+				while ( top->type != VAR_CODEPOS ) {
+					RemoveRefToValue__FP13VariableValue( top );
+					top--;
+				}
+				scrVmGlob_funcCount--;
+				if ( top == scrVmPub_stack ) {
+					goto next_time;
+				}
+				top--;
+				localId = top->u.halfword.lo;
+				top--;
+			}
 		}
 		RemoveRefToObject( VM_Execute( top, pos, localId, startLocalId, scrVmPub_stack ) );
 		RemoveRefToValue__FP13VariableValue( &scrVmPub_stack[1] );
@@ -2569,7 +2567,7 @@ void VM_Resume( unsigned short timeId ) {
 		;
 	}
 
-	RemoveRefToObject( owner );
+	RemoveRefToObject( timeId );
 	ClearVariableValue( scrVarPub_tempVariable );
 }
 
@@ -2816,13 +2814,15 @@ scr_animtree_t Scr_GetAnimTree( unsigned int index ) SCR_RAISES {
 	VariableValue  *value;
 	int             type;
 	scr_animtree_t  result;
+	unsigned int    treeIndex;
 
 	if ( index < (unsigned int)scrVmPub_outparamcount ) {
 		value = scrVmPub_top - index;
 		type = value->type;
 		if ( type == VAR_INTEGER ) {
-			if ( value->u.uintValue <= (unsigned int)scrAnimPub_treeCount[ xanim_activePoolSlot ] ) {
-				result = ( (scr_animtree_pool_t *)scrAnimPub_trees )[ xanim_activePoolSlot ][ value->u.intValue ];
+			treeIndex = value->u.uintValue;
+			if ( treeIndex <= (unsigned int)scrAnimPub_treeCount[ xanim_activePoolSlot ] ) {
+				result = ( (scr_animtree_pool_t *)scrAnimPub_trees )[ xanim_activePoolSlot ][ treeIndex ];
 				if ( result.anims ) {
 					return result;
 				}

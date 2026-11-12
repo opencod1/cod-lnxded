@@ -1043,26 +1043,25 @@ void __cdecl XAnimCalcDeltaParts( const XAnimParts *parts, float *rotDelta, floa
 
 static void __cdecl TransformToQuatRefFrame( const float *quat, float *vec )
 {
-    rfloat q0sq = (rfloat)quat[0] * quat[0];
-    rfloat q1sq = (rfloat)quat[1] * quat[1];
-    rfloat len2 = q1sq + q0sq;
+    float zz = quat[0] * quat[0];
+    float r = zz + quat[1] * quat[1];
+    float zw;
+    float temp;
 
-    if ( len2 != 0.0f )
+    if ( r != 0.0f )
     {
-        rfloat s     = 2.0f / len2;
-        float  sq0sq = s * q0sq;
-        rfloat sq0q1 = (rfloat)quat[1] * quat[0] * s;
-        rfloat v0new = ( 1.0f - (rfloat)sq0sq ) * vec[0] + sq0q1 * vec[1];
-
-        vec[1] = vec[1] - (sq0q1 * vec[0] + sq0sq * vec[1]);
-        vec[0] = v0new;
+        r = 2.0f / r;
+        zw = quat[0] * quat[1] * r;
+        zz *= r;
+        temp = ( 1.0f - zz ) * vec[0] + zw * vec[1];
+        vec[1] = vec[1] - ( zw * vec[0] + zz * vec[1] );
+        vec[0] = temp;
     }
 }
 
 void __cdecl XAnimCalcRelDeltaParts(int parts, float weight, float *result, float time0, float time1)
 {
   const XAnimDeltaKeys *trans;
-  rfloat transZ;
   rfloat scale;
   float rot0[2];
   float rot1[2];
@@ -1091,13 +1090,12 @@ void __cdecl XAnimCalcRelDeltaParts(int parts, float weight, float *result, floa
       trans1[2] += last[2];
     }
   }
-  transZ = trans1[2];
   scale = (rfloat)weight * 9.3137942e-10f;
-  result[0] += (rot1[0] * rot0[1] - rot1[1] * rot0[0]) * scale;
-  result[1] += (rot0[1] * rot1[1] + rot1[0] * rot0[0]) * scale;
+  result[0] += scale * (rot1[0] * rot0[1] - rot1[1] * rot0[0]);
+  result[1] += (rot1[1] * rot0[1] + rot1[0] * rot0[0]) * scale;
   delta[0] = trans1[0] - trans0[0];
   delta[1] = trans1[1] - trans0[1];
-  delta[2] = transZ - trans0[2];
+  delta[2] = trans1[2] - trans0[2];
   TransformToQuatRefFrame(rot1, delta);
   result[2] += weight;
   result[3] += delta[0] * weight;

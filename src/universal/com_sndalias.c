@@ -1284,9 +1284,12 @@ void Com_SetStringEdReference( const char *referenceTag, const char *englishText
 
 static void Com_ProcessSoundAliasFileLocalization( const char *filename, const char *stringEdPath ) {
 	void                *buffer;
-	FILE                *probe;
+	FILE                *probe = NULL;
 	char                *data_p;
-	char                *lineStart;
+	int                 i;
+	int                 columnCount;
+	int                 localized;
+	char                *lineStart = NULL;
 	char                *token;
 	fileHandle_t        f;
 	char                osPath[MAX_OSPATH];
@@ -1297,17 +1300,11 @@ static void Com_ProcessSoundAliasFileLocalization( const char *filename, const c
 	byte                seen[SND_COL_COUNT];
 	int                 columnMap[SND_ALIAS_MAX_COLUMNS];
 	snd_aliasBuild_t    node;
-	const char          *existing;
-	const char          *cell;
-	char                *formatted;
-	int                 columnCount;
 	int                 column;
-	int                 i;
-	int                 localized;
 	qboolean            hasName, hasFile;
 	qboolean            translate;
 	const char          *tempFile = "soundaliases/temp.csv";
-	int                 len, k;
+	int                 len;
 	char                c;
 
 	FS_BuildOSPath( fs_basepath->string, fs_gamedir, filename, osPath );
@@ -1369,12 +1366,12 @@ static void Com_ProcessSoundAliasFileLocalization( const char *filename, const c
 
 					for ( ;; ) {
 						columnMap[columnCount] = SND_COL_UNKNOWN;
-						for ( column = SND_COL_NAME ; column < SND_COL_COUNT ; column++ ) {
-							if ( !Q_stricmp( snd_aliasColumnNames[column], token ) ) {
-								columnMap[columnCount] = column;
-								if ( column == SND_COL_NAME ) {
+						for ( i = SND_COL_NAME ; i < SND_COL_COUNT ; i++ ) {
+							if ( !Q_stricmp( snd_aliasColumnNames[i], token ) ) {
+								columnMap[columnCount] = i;
+								if ( i == SND_COL_NAME ) {
 									hasName = qtrue;
-								} else if ( column == SND_COL_FILE ) {
+								} else if ( i == SND_COL_FILE ) {
 									hasFile = qtrue;
 								}
 								break;
@@ -1400,15 +1397,16 @@ static void Com_ProcessSoundAliasFileLocalization( const char *filename, const c
 					}
 					FS_Write( lineStart, (int) ( data_p - lineStart ), f );
 				} else {
+					/* clears only seen[]; cells[] is never cleared, every cell read below
+					   belongs to a column filled on this row */
 					memset( seen, 0, sizeof( seen ) );
 					Com_LoadSoundAliasDefaults( &node, qfalse );
 
 					i = 0;
 					for ( ;; ) {
-						column = columnMap[i];
-						strcpy( cells[column], token );
+						strcpy( cells[columnMap[i]], token );
 						if ( token[0] ) {
-							Com_LoadSoundAliasField( "", token, column, seen, &node );
+							Com_LoadSoundAliasField( "", token, columnMap[i], seen, &node );
 						}
 						if ( ++i == columnCount ) {
 							break;
@@ -1425,13 +1423,13 @@ static void Com_ProcessSoundAliasFileLocalization( const char *filename, const c
 					translate = qfalse;
 					if ( seen[SND_COL_SUBTITLE] ) {
 						len = (int) strlen( cells[SND_COL_SUBTITLE] );
-						for ( k = 0 ; k < len ; k++ ) {
-							c = cells[SND_COL_SUBTITLE][k];
+						for ( i = 0 ; i < len ; i++ ) {
+							c = cells[SND_COL_SUBTITLE][i];
 							if ( ( c < 'A' || c > 'Z' ) && ( c < '0' || c > '9' ) && c != '_' ) {
 								break;
 							}
 						}
-						if ( k < len || Q_strncmp( cells[SND_COL_SUBTITLE], SUBTITLE_PREFIX, SUBTITLE_PREFIX_LEN )
+						if ( i < len || Q_strncmp( cells[SND_COL_SUBTITLE], SUBTITLE_PREFIX, SUBTITLE_PREFIX_LEN )
 							 || !Com_StringEdReferenceExists( cells[SND_COL_SUBTITLE] ) ) {
 							translate = qtrue;
 						}
@@ -1443,10 +1441,10 @@ static void Com_ProcessSoundAliasFileLocalization( const char *filename, const c
 
 							if ( column && seen[column] ) {
 								if ( column == SND_COL_SUBTITLE ) {
-									existing = Com_GetSubtitleStringEdReference( cells[SND_COL_SUBTITLE] );
-									if ( existing ) {
-										Com_sprintf( tag, sizeof( tag ), "%s%s", SUBTITLE_PREFIX, existing );
-										formatted = Q_strupr( tag );
+									token = (char *)Com_GetSubtitleStringEdReference( cells[SND_COL_SUBTITLE] );
+									if ( token ) {
+										Com_sprintf( tag, sizeof( tag ), "%s%s", SUBTITLE_PREFIX, token );
+										token = Q_strupr( tag );
 									} else {
 										if ( seen[SND_COL_SEQUENCE] ) {
 											Com_sprintf( tag, sizeof( tag ), "%s%s_%s", SUBTITLE_PREFIX,
@@ -1455,28 +1453,31 @@ static void Com_ProcessSoundAliasFileLocalization( const char *filename, const c
 											Com_sprintf( tag, sizeof( tag ), "%s%s", SUBTITLE_PREFIX,
 														 cells[SND_COL_NAME] );
 										}
-										formatted = Q_strupr( tag );
+										token = Q_strupr( tag );
 										Com_SetStringEdReference( tag, cells[SND_COL_SUBTITLE] );
 										localized++;
 									}
-									FS_Write( formatted, strlen( formatted ), f );
+									len = strlen( token );
+									FS_Write( token, len, f );
 								} else {
+									/* re-reads cells[columnMap[i]] for every test: no cell local */
 									if ( i == columnCount - 1 ) {
 										if ( strchr( cells[columnMap[i]], ',' ) || strchr( cells[columnMap[i]], ' ' )
 											 || strchr( cells[columnMap[i]], '\n' ) || strchr( cells[columnMap[i]], '\r' ) ) {
-											formatted = va( "\"%s\"", cells[columnMap[i]] );
+											token = va( "\"%s\"", cells[columnMap[i]] );
 										} else {
-											formatted = va( "%s", cells[columnMap[i]] );
+											token = va( "%s", cells[columnMap[i]] );
 										}
 									} else {
 										if ( strchr( cells[columnMap[i]], ',' ) || strchr( cells[columnMap[i]], ' ' )
 											 || strchr( cells[columnMap[i]], '\n' ) || strchr( cells[columnMap[i]], '\r' ) ) {
-											formatted = va( "\"%s\",", cells[columnMap[i]] );
+											token = va( "\"%s\",", cells[columnMap[i]] );
 										} else {
-											formatted = va( "%s,", cells[columnMap[i]] );
+											token = va( "%s,", cells[columnMap[i]] );
 										}
 									}
-									FS_Write( formatted, strlen( formatted ), f );
+									len = strlen( token );
+									FS_Write( token, len, f );
 								}
 							} else if ( i != columnCount - 1 ) {
 								FS_Write( ",", 1, f );
@@ -1484,11 +1485,12 @@ static void Com_ProcessSoundAliasFileLocalization( const char *filename, const c
 						}
 
 						FS_Write( "\r\n", 2, f );
-						Com_SkipRestOfLine( &data_p );
 					} else {
 						Com_SkipRestOfLine( &data_p );
 						FS_Write( lineStart, (int) ( data_p - lineStart ), f );
+						continue;
 					}
+					Com_SkipRestOfLine( &data_p );
 				}
 			}
 		} while ( data_p );

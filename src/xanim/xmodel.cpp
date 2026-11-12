@@ -1473,12 +1473,12 @@ static void __cdecl XSurfaceAccumulateWeightedPoint43(const float *point, float 
 static void __cdecl XSurfaceTransformNormal43(const float *normal,
                                        const DObjSkelMat *matrix, float *out)
 {
-    out[0] = matrix->axis[2][0] * normal[2] + matrix->axis[1][0] * normal[1]
-           + normal[0] * matrix->axis[0][0];
-    out[1] = matrix->axis[0][1] * normal[0] + matrix->axis[2][1] * normal[2]
-           + matrix->axis[1][1] * normal[1];
-    out[2] = matrix->axis[0][2] * normal[0] + matrix->axis[2][2] * normal[2]
-           + matrix->axis[1][2] * normal[1];
+    out[0] = normal[0] * matrix->axis[0][0] + normal[1] * matrix->axis[1][0]
+           + normal[2] * matrix->axis[2][0];
+    out[1] = normal[0] * matrix->axis[0][1] + normal[1] * matrix->axis[1][1]
+           + normal[2] * matrix->axis[2][1];
+    out[2] = normal[0] * matrix->axis[0][2] + normal[1] * matrix->axis[1][2]
+           + normal[2] * matrix->axis[2][2];
 }
 
 static void __cdecl XSurfaceTransformVectorRows43(const float *vector,
@@ -1710,23 +1710,21 @@ int __cdecl XModelTraceLine(
         const float *end,
         int          contentmask)
 {
+  float          temp[3];
+  float          localEnd[3];
+  float          localStart[3];
+  float          delta[3];
+  float          mid[3];
+  float          normal[3];
+  int            boneIndex;
+  int            hitBone;
   unsigned char *collLod;
   unsigned char *surf;
-  const float   *tris;
   const float   *tri;
   const float   *m;
   int            surfIndex;
-  int            numTris, triIndex;
-  int            boneIndex, hitBone;
-  float          localStart[3];
-  float          localEnd[3];
-  float          delta[3];
-  float          mid[3];
-  float         dEndX, dStartX, denom, fracX, t, mid2X, uX, vX;
-  float          dStart, dEnd, frac, u;
-  float          fraction;
-  float          normal[3];
-  float         *normalOut;
+  int            triIndex;
+  float          dStart, dEnd, frac, t, u, v;
 
   hitBone  = -1;
   collLod  = *(unsigned char **)(model + 4);
@@ -1734,28 +1732,24 @@ int __cdecl XModelTraceLine(
   {
     surf = *(unsigned char **)(collLod + 0x40) + 44 * surfIndex;
 
-    if ( ( *(int *)(surf + 0x24) & contentmask ) == 0 )
+    if ( !( *(int *)(surf + 0x24) & contentmask ) )
       continue;
 
-    fraction  = *(float *)work;
     boneIndex = *(int *)(surf + 0x20);
     m         = basePose + ( boneIndex << 4 );
 
-    {
-      float dx, dy, dz;
-      dx = (float)start[0] - m[12];
-      dy = (float)start[1] - m[13];
-      dz = (float)start[2] - m[14];
-      localStart[0] = dx * m[0] + dz * m[2]  + dy * m[1];
-      localStart[1] = dx * m[4] + ( dy * m[5] + dz * m[6] );
-      localStart[2] = dx * m[8] + dz * m[10] + dy * m[9];
-      dx = (float)end[0] - m[12];
-      dy = (float)end[1] - m[13];
-      dz = (float)end[2] - m[14];
-      localEnd[0] = ( dx * m[0] ) + dz * m[2] + dy * m[1];
-      localEnd[1] = dz * m[6] + dy * m[5]  + dx * m[4];
-      localEnd[2] = dx * m[8] + dz * m[10] + dy * m[9];
-    }
+    temp[0] = start[0] - m[12];
+    temp[1] = start[1] - m[13];
+    temp[2] = start[2] - m[14];
+    localStart[0] = temp[0] * m[0] + temp[1] * m[1] + temp[2] * m[2];
+    localStart[1] = temp[0] * m[4] + temp[1] * m[5] + temp[2] * m[6];
+    localStart[2] = temp[0] * m[8] + temp[1] * m[9] + temp[2] * m[10];
+    temp[0] = end[0] - m[12];
+    temp[1] = end[1] - m[13];
+    temp[2] = end[2] - m[14];
+    localEnd[0] = temp[0] * m[0] + temp[1] * m[1] + temp[2] * m[2];
+    localEnd[1] = temp[0] * m[4] + temp[1] * m[5] + temp[2] * m[6];
+    localEnd[2] = temp[0] * m[8] + temp[1] * m[9] + temp[2] * m[10];
 
     delta[0] = localEnd[0] - localStart[0];
     delta[1] = localEnd[1] - localStart[1];
@@ -1764,74 +1758,55 @@ int __cdecl XModelTraceLine(
     if ( CM_TraceBox( localStart, localEnd,
                       (const float *)( surf + 0x08 ),
                       (const float *)( surf + 0x14 ),
-                      fraction ) != qfalse )
+                      *(float *)work ) )
       continue;
 
-    numTris = *(int *)(surf + 4);
-    tris    = *(const float **)surf;
-
-    for(triIndex=0;triIndex<*(int *)(surf+4);++triIndex)
+    for ( triIndex = 0; triIndex < *(int *)(surf + 4); triIndex++ )
     {
       tri = *(const float **)surf + 12 * triIndex;
 
-      dEndX = localEnd[0] * tri[0] + localEnd[2] * tri[2] + localEnd[1] * tri[1] - tri[3];
-      if ( dEndX >= 0.0f )
+      dEnd = localEnd[0] * tri[0] + localEnd[1] * tri[1] + localEnd[2] * tri[2] - tri[3];
+      if ( dEnd >= 0.0f )
         continue;
-      dEnd = (float)dEndX;
 
-      dStartX = localStart[0] * tri[0] + localStart[2] * tri[2] + localStart[1] * tri[1] - tri[3];
-      if ( dStartX <= 0.0f )
+      dStart = localStart[0] * tri[0] + localStart[1] * tri[1] + localStart[2] * tri[2] - tri[3];
+      if ( dStart <= 0.0f )
         continue;
-      dStart = (float)dStartX;
 
-      fracX = ( dStart - 0.125f ) / ( dStart - dEnd );
-      if ( fracX >= *(float *)work )
+      frac = ( dStart - 0.125f ) / ( dStart - dEnd );
+      if ( frac >= *(float *)work )
         continue;
-      frac = (float)fracX;
 
       t      = dStart / ( dStart - dEnd );
-      mid[0] = (float)( delta[0] * t + localStart[0] );
-      mid[1] = (float)( delta[1] * t + localStart[1] );
-      mid2X  = t * delta[2] + localStart[2];
-      mid[2] = (float)mid2X;
+      mid[0] = localStart[0] + delta[0] * t;
+      mid[1] = localStart[1] + delta[1] * t;
+      mid[2] = localStart[2] + delta[2] * t;
 
-      uX = mid[2] * tri[6] + (float)mid[1] * tri[5] + (float)mid[0] * tri[4]
-           - tri[7];
-      if ( uX < -0.001f )
-        continue;
-      u = (float)uX;
-      if ( u > 1.001f )
+      u = mid[0] * tri[4] + mid[1] * tri[5] + mid[2] * tri[6] - tri[7];
+      if ( u < -0.001f || u > 1.001f )
         continue;
 
-      /* never stored; uses the float mid[2] */
-      vX = (float)mid[2] * tri[10] + (float)mid[1] * tri[9]
-           + (float)mid[0] * tri[8] - tri[11];
-      if ( vX < -0.001f || u + vX > 1.001f )
+      v = mid[0] * tri[8] + mid[1] * tri[9] + mid[2] * tri[10] - tri[11];
+      if ( v < -0.001f || u + v > 1.001f )
         continue;
 
+      hitBone = boneIndex;
+      *(float *)work = frac;
       *(unsigned char *)( (unsigned char *)work + 47 ) = 0;
       *(unsigned char *)( (unsigned char *)work + 46 ) = 0;
-      *(float *)work                  = frac;
-      *(int *)( (unsigned char *)work + 28 )           = *(int *)( surf + 0x28 );
-      *(int *)( (unsigned char *)work + 32 )           = *(int *)( surf + 0x24 );
-      hitBone                         = boneIndex;
-      *(float *)( (unsigned char *)work + 16 )         = tri[0];
-      *(float *)( (unsigned char *)work + 20 )         = tri[1];
-      *(float *)( (unsigned char *)work + 24 )         = tri[2];
+      *(int *)( (unsigned char *)work + 28 ) = *(int *)( surf + 0x28 );
+      *(int *)( (unsigned char *)work + 32 ) = *(int *)( surf + 0x24 );
+      *(float *)( (unsigned char *)work + 16 ) = tri[0];
+      *(float *)( (unsigned char *)work + 20 ) = tri[1];
+      *(float *)( (unsigned char *)work + 24 ) = tri[2];
     }
   }
 
   if ( hitBone < 0 )
     return -1;
 
-  m  = basePose + ( hitBone << 4 );
-  normalOut = normal;
-  normalOut[0] = m[8]  * *(float *)( (unsigned char *)work + 24 ) + m[4] * *(float *)( (unsigned char *)work + 20 )
-       + m[0] * *(float *)( (unsigned char *)work + 16 );
-  normalOut[1] = m[9]  * *(float *)( (unsigned char *)work + 24 ) + m[5] * *(float *)( (unsigned char *)work + 20 )
-       + m[1] * *(float *)( (unsigned char *)work + 16 );
-  normalOut[2] = m[10] * *(float *)( (unsigned char *)work + 24 ) + m[6] * *(float *)( (unsigned char *)work + 20 )
-       + m[2] * *(float *)( (unsigned char *)work + 16 );
+  m = basePose + ( hitBone << 4 );
+  XSurfaceTransformNormal43( (const float *)( (unsigned char *)work + 16 ), (const DObjSkelMat *)m, normal );
   VectorCopy( normal, ((float *)( (unsigned char *)work + 16 )) );
 
   return hitBone;
