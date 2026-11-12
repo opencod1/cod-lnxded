@@ -419,6 +419,7 @@ qcommon/files.c:FS_LoadedPakChecksums
 qcommon/files.c:FS_LoadedPakNames
 qcommon/files.c:FS_LoadedPakPureChecksums
 qcommon/files.c:FS_NewDir_f
+qcommon/files.c:FS_PureServerSetLoadedPaks
 qcommon/files.c:FS_PureServerSetReferencedPaks
 qcommon/files.c:FS_Read2
 qcommon/files.c:FS_ReferencedPakChecksums

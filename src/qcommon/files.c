@@ -832,24 +832,27 @@ void FS_PureServerSetLoadedPaks( const char *pakSums, const char *pakNames ) {
 		for ( i = 0 ; i < c ; i++ ) {
 			for ( j = 0 ; j < fs_numServerPaks ; j++ ) {
 				if ( newPaks[i] == fs_serverPaks[j] && !Q_stricmp( newPakNames[i], fs_serverPakNames[j] ) ) {
-					break;
+					goto next;
 				}
 			}
-			if ( j == fs_numServerPaks ) {
-				FS_ShutdownServerPakNames();
-				fs_numServerPaks = c;
-				if ( fs_numServerPaks ) {
-					Com_DPrintf( "Connected to a pure server.\n" );
-					Com_Memcpy( fs_serverPaks, newPaks, 4 * fs_numServerPaks );
-					Com_Memcpy( fs_serverPakNames, newPakNames, 4 * fs_numServerPaks );
-				}
-				return;
-			}
+			goto changed;
+next:
+			;
 		}
 	}
 
 	for ( i = 0 ; i < d ; i++ ) {
 		Z_Free( newPakNames[i] );
+	}
+	return;
+
+changed:
+	FS_ShutdownServerPakNames();
+	fs_numServerPaks = c;
+	if ( fs_numServerPaks ) {
+		Com_DPrintf( "Connected to a pure server.\n" );
+		Com_Memcpy( fs_serverPaks, newPaks, 4 * fs_numServerPaks );
+		Com_Memcpy( fs_serverPakNames, newPakNames, 4 * fs_numServerPaks );
 	}
 }
 
