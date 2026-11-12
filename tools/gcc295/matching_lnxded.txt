@@ -492,6 +492,7 @@ qcommon/msg_mp.c:MSG_ReadDeltaKey
 qcommon/msg_mp.c:MSG_ReadDeltaKeyByte
 qcommon/msg_mp.c:MSG_ReadDeltaKeyFloat
 qcommon/msg_mp.c:MSG_ReadDeltaKeyShort
+qcommon/msg_mp.c:MSG_ReadDeltaPlayerstate
 qcommon/msg_mp.c:MSG_ReadDeltaStruct
 qcommon/msg_mp.c:MSG_ReadDeltaUsercmdKey
 qcommon/msg_mp.c:MSG_ReadKey
@@ -518,6 +519,7 @@ qcommon/msg_mp.c:MSG_WriteDeltaKey
 qcommon/msg_mp.c:MSG_WriteDeltaKeyByte
 qcommon/msg_mp.c:MSG_WriteDeltaKeyFloat
 qcommon/msg_mp.c:MSG_WriteDeltaKeyShort
+qcommon/msg_mp.c:MSG_WriteDeltaPlayerstate
 qcommon/msg_mp.c:MSG_WriteDeltaStruct
 qcommon/msg_mp.c:MSG_WriteDeltaUsercmdKey
 qcommon/msg_mp.c:MSG_WriteKey

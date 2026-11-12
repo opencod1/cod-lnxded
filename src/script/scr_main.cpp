@@ -85,15 +85,13 @@ int Scr_GetFunctionHandle( const char *filename, const char *funcname ) {
 	}
 
 	funcId = FindVariable( fileObj, nameId );
-	if ( !funcId ) {
-		return 0;
+	if ( funcId ) {
+		codePos = GetVariableValueAddress( funcId )->u.uintValue;
+		if ( Scr_IsInOpcodeMemory( (const char *)codePos ) ) {
+			return (int)( codePos - (unsigned int)scrVarPub_programBuffer );
+		}
 	}
-
-	codePos = GetVariableValueAddress( funcId )->u.uintValue;
-	if ( !Scr_IsInOpcodeMemory( (const char *)codePos ) ) {
-		return 0;
-	}
-	return (int)( codePos - (unsigned int)scrVarPub_programBuffer );
+	return 0;
 }
 
 void SL_BeginLoadScripts( void ) {

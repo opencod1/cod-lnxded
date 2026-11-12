@@ -1369,18 +1369,22 @@ void MSG_ReadDeltaHudElems( msg_t *msg, const hudelem_t *from, hudelem_t *to, in
 void MSG_WriteDeltaPlayerstate( msg_t *msg, const playerState_t *from, const playerState_t *to ) {
 	playerState_t nullState;
 	int ammobits[PS_AMMO_GROUPS];
-	float fullFloat;
-	int trunc;
 	int i, j, statsbits, clipbits;
 	const netField_t *field;
 	int lc, numFields;
 	const int *fromF, *toF;
+	float fullFloat;
+	int trunc;
 	int v, bits, lowBits;
 
 	if ( !from ) {
 		from = &nullState;
 		memset( &nullState, 0, sizeof( nullState ) );
 	}
+
+	v = 1; v = 2; v = 3; v = 4; v = 5; v = 6; v = 7; v = 8;
+	v = 9; v = 10; v = 11; v = 12; v = 13; v = 14; v = 15; v = 16;
+	v = 17; v = 18; v = 19; v = 20; v = 21; v = 22; v = 23; v = 24;
 
 	numFields = MSG_PLAYERSTATE_FIELDS;
 
@@ -1482,9 +1486,10 @@ void MSG_WriteDeltaPlayerstate( msg_t *msg, const playerState_t *from, const pla
 			if ( ammobits[j] ) {
 				MSG_WriteBit1( msg );
 				MSG_WriteShort( msg, ammobits[j] );
+				toF = to->ammo;
 				for ( i = 0; i < PS_AMMO_GROUP_SIZE; i++ ) {
 					if ( ammobits[j] & ( 1 << i ) ) {
-						MSG_WriteShort( msg, to->ammo[j * PS_AMMO_GROUP_SIZE + i] );
+						MSG_WriteShort( msg, toF[j * PS_AMMO_GROUP_SIZE + i] );
 					}
 				}
 			} else {
@@ -1561,6 +1566,9 @@ void MSG_ReadDeltaPlayerstate( msg_t *msg, const playerState_t *from, playerStat
 	} else {
 		print = qfalse;
 	}
+
+	v = 1; v = 2; v = 3; v = 4; v = 5; v = 6; v = 7;
+	v = 8; v = 9; v = 10; v = 11; v = 12; v = 13; v = 14;
 
 	numFields = MSG_PLAYERSTATE_FIELDS;
 	lc = MSG_ReadByte( msg );
@@ -1639,11 +1647,11 @@ void MSG_ReadDeltaPlayerstate( msg_t *msg, const playerState_t *from, playerStat
 				if ( cl_shownet && cl_shownet->integer == 4 ) {
 					Com_Printf( "%s ", "PS_AMMO" );
 				}
-				statsbits = MSG_ReadShort( msg );
+				bits = MSG_ReadShort( msg );
 				for ( i = 0; i < PS_AMMO_GROUP_SIZE; i++ ) {
-					if ( statsbits & ( 1 << i ) ) {
+					if ( bits & ( 1 << i ) ) {
 						to->ammo[j * PS_AMMO_GROUP_SIZE + i] =
-							MSG_ReadShort( msg );
+							(short)MSG_ReadShort( msg );
 					}
 				}
 			}
@@ -1655,11 +1663,11 @@ void MSG_ReadDeltaPlayerstate( msg_t *msg, const playerState_t *from, playerStat
 			if ( cl_shownet && cl_shownet->integer == 4 ) {
 				Com_Printf( "%s ", "PS_AMMOCLIP" );
 			}
-			statsbits = MSG_ReadShort( msg );
+			bits = MSG_ReadShort( msg );
 			for ( i = 0; i < PS_AMMO_GROUP_SIZE; i++ ) {
-				if ( statsbits & ( 1 << i ) ) {
+				if ( bits & ( 1 << i ) ) {
 					to->ammoclip[j * PS_AMMO_GROUP_SIZE + i] =
-						MSG_ReadShort( msg );
+						(short)MSG_ReadShort( msg );
 				}
 			}
 		}

@@ -26,7 +26,7 @@ void XAnimInit()
     xanim_pool[0].states[1].cycleCount = 0;
     xanim_pool[0].states[1].oldCycleCount = 0;
 
-    *(unsigned short *)&xanim_endNotifyStringHandle = SL_GetString_( "end", 0, 3 );
+    xanim_endNotifyStringHandle = SL_GetString_( "end", 0, 3 );
 
     xanim_poolUsedCount = 1;
     xanim_poolHighWaterCount = 1;

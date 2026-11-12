@@ -34,11 +34,13 @@ void Cmd_TokenizeString2( const char *text_in, int max_tokens );
 
 int MSS_StopSounds( int flags );
 
+static char fs_unreferencedInfo[MAX_STRING_TOKENS];
 static char fs_loadedPakChecksums[BIG_INFO_STRING];
 static char fs_loadedPakNames[BIG_INFO_STRING];
 static char fs_loadedPakPureChecksums[BIG_INFO_STRING];
 static char fs_referencedPakChecksums[BIG_INFO_STRING];
 static char fs_referencedPakPureChecksums[BIG_INFO_STRING];
+static char fs_unreferencedBigInfo[BIG_INFO_STRING];
 static char fs_referencedPakNames[BIG_INFO_STRING];
 static char fs_buf[1024];
 

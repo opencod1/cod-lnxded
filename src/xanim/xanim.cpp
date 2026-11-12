@@ -1644,7 +1644,7 @@ void __cdecl XAnimUpdateClientInfoInternal( int nodeIndex, float dtime, bool not
     }
 }
 
-void __cdecl XAnimUpdateOldServerTime( int nodeIndex )
+static void __cdecl XAnimUpdateOldServerTime( int nodeIndex )
 {
     XAnimTree        *tree   = (XAnimTree *)xanim_currentTree;
     unsigned short    handle = tree->poolNodeHandles[nodeIndex];

@@ -41,7 +41,6 @@ cvar_t  *com_hunkused;      // Ridah
 
 int com_frameTime;
 int com_frameNumber;
-int com_lastStatmonTime;
 qboolean com_errorEntered;
 qboolean com_fullyInitialized;
 char com_errorMessage[MAXPRINTMSG];
@@ -1029,6 +1028,7 @@ extern void SetAnimCheck( int result );
 void Com_Frame( void ) {
 	int msec, minMsec;
 	static int com_lastFrameTime;
+	static int com_lastStatmonTime;
 	int timeBeforeFirstEvents, timeBeforeServer, timeBeforeEvents, timeBeforeClient, timeAfter;
 
 	if ( setjmp( abortframe ) ) {
