@@ -349,13 +349,15 @@ static int __cdecl XAnimFindByteKey( float frameFrac, const unsigned char *keys,
         goto upper;
     keyCount = mid;
 lower:
-    mid = ( lo + keyCount ) / 2;
-    if ( targetKey < keys[mid] ) {
-        keyCount = mid;
-        goto lower;
+    for ( ;; ) {
+        mid = ( lo + keyCount ) / 2;
+        if ( targetKey < keys[mid] )
+            keyCount = mid;
+        else if ( targetKey < keys[mid + 1] )
+            goto found;
+        else
+            break;
     }
-    if ( targetKey < keys[mid + 1] )
-        goto found;
     lo = mid + 1;
     --keyCount;
     if ( targetKey < keys[keyCount] )
@@ -367,17 +369,14 @@ upper:
     if ( targetKey < keys[mid + 1] )
         goto found;
     lo = mid + 1;
-    for ( ;; ) {
+    do {
         mid = ( lo + keyCount ) / 2;
         if ( targetKey >= keys[mid] )
             goto upper;
         keyCount = mid;
         ++lo;
-        if ( targetKey < keys[lo] ) {
-            mid = lo - 1;
-            goto found;
-        }
-    }
+    } while ( targetKey >= keys[lo] );
+    mid = lo - 1;
 found:
     return mid;
 }
@@ -391,13 +390,15 @@ static int __cdecl XAnimFindShortKey( float frameFrac, const unsigned short *key
         goto upper;
     keyCount = mid;
 lower:
-    mid = ( lo + keyCount ) / 2;
-    if ( targetKey < keys[mid] ) {
-        keyCount = mid;
-        goto lower;
+    for ( ;; ) {
+        mid = ( lo + keyCount ) / 2;
+        if ( targetKey < keys[mid] )
+            keyCount = mid;
+        else if ( targetKey < keys[mid + 1] )
+            goto found;
+        else
+            break;
     }
-    if ( targetKey < keys[mid + 1] )
-        goto found;
     lo = mid + 1;
     --keyCount;
     if ( targetKey < keys[keyCount] )
@@ -409,17 +410,14 @@ upper:
     if ( targetKey < keys[mid + 1] )
         goto found;
     lo = mid + 1;
-    for ( ;; ) {
+    do {
         mid = ( lo + keyCount ) / 2;
         if ( targetKey >= keys[mid] )
             goto upper;
         keyCount = mid;
         ++lo;
-        if ( targetKey < keys[lo] ) {
-            mid = lo - 1;
-            goto found;
-        }
-    }
+    } while ( targetKey >= keys[lo] );
+    mid = lo - 1;
 found:
     return mid;
 }
@@ -876,168 +874,34 @@ static void __cdecl XAnimCalcData( unsigned int *remapBitset, DObjAnimMat *animM
 
 void __cdecl XAnimCalcDeltaParts( const XAnimParts *parts, float *rotDelta, float *transDelta, float time )
 {
-    int                   numFrames = parts->frameCountMinusOne;
-    rfloat                frameTime;
+    const XAnimDeltaPart *deltaPart;
+    int                   numFrames;
     float                 frameFrac;
     int                   frameIndex;
-    const XAnimDeltaPart *deltaPart;
     const XAnimDeltaKeys *quat;
     const XAnimDeltaKeys *trans;
-    const short         (*quatFrames)[2];
+    float                 quatFrac;
+    int                   key;
+    float                 transFrac;
+    const short          *frame0;
+    const short          *frame1;
+    const float         (*transFrames)[3];
+    const float          *transFrame0;
+    const float          *transFrame1;
 
-    if ( time != 1.0f && numFrames ) {
-        frameTime  = (rfloat)numFrames * time;
-        frameFrac  = frameTime;
-        frameIndex = (int)frameTime;
-        deltaPart  = (const XAnimDeltaPart *)parts->deltaMotion;
-        if ( numFrames < 256 ) {
-            const XAnimDeltaKeys *quat;
-            const XAnimDeltaKeys *trans;
-            int                   quatSize;
-            int                   quatKey;
-            rfloat                quatFrac;
-            int                   transSize;
-            int                   transKey;
-            rfloat                transFrac;
-            const short         (*quatFrames)[2];
-            const float         (*transFrames)[3];
-
-            quat = deltaPart->quat;
-            if ( quat ) {
-                quatSize = quat->size;
-                if ( !quatSize ) {
-                    rotDelta[0] = ( (const short *)&quat->frames )[0];
-                    rotDelta[1] = ( (const short *)&quat->frames )[1];
-                } else {
-                    if ( quatSize < numFrames ) {
-                        quatKey  = XAnimFindByteKey( time, quat->keys, frameIndex, quatSize );
-                        quatFrac = ( (rfloat)frameFrac - quat->keys[quatKey] )
-                                 / ( quat->keys[quatKey + 1] - quat->keys[quatKey] );
-                    } else {
-                        quatKey  = frameIndex;
-                        quatFrac = (rfloat)frameFrac - frameIndex;
-                    }
-                    quatFrames  = (const short (*)[2])quat->frames;
-                    rotDelta[0] = ( quatFrames[quatKey + 1][0] - quatFrames[quatKey][0] ) * quatFrac
-                                + quatFrames[quatKey][0];
-                    rotDelta[1] = ( quatFrames[quatKey + 1][1] - quatFrames[quatKey][1] ) * quatFrac
-                                + quatFrames[quatKey][1];
-                }
-            } else {
-                rotDelta[0] = 0.0f;
-                rotDelta[1] = 32767.0f;
-            }
-
-            trans = deltaPart->trans;
-            if ( trans ) {
-                transSize = trans->size;
-                if ( !transSize ) {
-                    transDelta[0] = ( (const float *)trans )[0];
-                    transDelta[1] = ( (const float *)trans )[2];
-                    transDelta[2] = ( (const float *)trans )[3];
-                } else {
-                    if ( transSize < numFrames ) {
-                        transKey  = XAnimFindByteKey( time, trans->keys, frameIndex, transSize );
-                        transFrac = ( (rfloat)frameFrac - trans->keys[transKey] )
-                                  / ( trans->keys[transKey + 1] - trans->keys[transKey] );
-                    } else {
-                        transKey  = frameIndex;
-                        transFrac = (rfloat)frameFrac - frameIndex;
-                    }
-                    transFrames   = (const float (*)[3])trans->frames;
-                    transDelta[0] = ( transFrames[transKey + 1][0] - transFrames[transKey][0] ) * transFrac
-                                  + transFrames[transKey][0];
-                    transDelta[1] = ( transFrames[transKey + 1][1] - transFrames[transKey][1] ) * transFrac
-                                  + transFrames[transKey][1];
-                    transDelta[2] = ( transFrames[transKey + 1][2] - transFrames[transKey][2] ) * transFrac
-                                  + transFrames[transKey][2];
-                }
-            } else {
-                transDelta[0] = transDelta[1] = transDelta[2] = 0.0f;
-            }
-        }
-        else {
-            const XAnimDeltaKeys *quat;
-            const XAnimDeltaKeys *trans;
-            int                   quatSize;
-            int                   quatKey;
-            rfloat                quatFrac;
-            int                   transSize;
-            int                   transKey;
-            rfloat                transFrac;
-            const short         (*quatFrames)[2];
-            const float         (*transFrames)[3];
-
-            quat = deltaPart->quat;
-            if ( quat ) {
-                quatSize = quat->size;
-                if ( !quatSize ) {
-                    rotDelta[0] = ( (const short *)&quat->frames )[0];
-                    rotDelta[1] = ( (const short *)&quat->frames )[1];
-                } else {
-                    if ( quatSize < numFrames ) {
-                        quatKey  = XAnimFindShortKey( time, (const unsigned short *)quat->keys, frameIndex, quatSize );
-                        quatFrac = ( (rfloat)frameFrac - ( (const unsigned short *)quat->keys )[quatKey] )
-                                 / ( ( (const unsigned short *)quat->keys )[quatKey + 1]
-                                   - ( (const unsigned short *)quat->keys )[quatKey] );
-                    } else {
-                        quatKey  = frameIndex;
-                        quatFrac = (rfloat)frameFrac - frameIndex;
-                    }
-                    quatFrames  = (const short (*)[2])quat->frames;
-                    rotDelta[0] = ( quatFrames[quatKey + 1][0] - quatFrames[quatKey][0] ) * quatFrac
-                                + quatFrames[quatKey][0];
-                    rotDelta[1] = ( quatFrames[quatKey + 1][1] - quatFrames[quatKey][1] ) * quatFrac
-                                + quatFrames[quatKey][1];
-                }
-            } else {
-                rotDelta[0] = 0.0f;
-                rotDelta[1] = 32767.0f;
-            }
-
-            trans = deltaPart->trans;
-            if ( trans ) {
-                transSize = trans->size;
-                if ( !transSize ) {
-                    transDelta[0] = ( (const float *)trans )[0];
-                    transDelta[1] = ( (const float *)trans )[2];
-                    transDelta[2] = ( (const float *)trans )[3];
-                } else {
-                    if ( transSize < numFrames ) {
-                        transKey  = XAnimFindShortKey( time, (const unsigned short *)trans->keys, frameIndex, transSize );
-                        transFrac = ( (rfloat)frameFrac - ( (const unsigned short *)trans->keys )[transKey] )
-                                  / ( ( (const unsigned short *)trans->keys )[transKey + 1]
-                                    - ( (const unsigned short *)trans->keys )[transKey] );
-                    } else {
-                        transKey  = frameIndex;
-                        transFrac = (rfloat)frameFrac - frameIndex;
-                    }
-                    transFrames   = (const float (*)[3])trans->frames;
-                    transDelta[0] = ( transFrames[transKey + 1][0] - transFrames[transKey][0] ) * transFrac
-                                  + transFrames[transKey][0];
-                    transDelta[1] = ( transFrames[transKey + 1][1] - transFrames[transKey][1] ) * transFrac
-                                  + transFrames[transKey][1];
-                    transDelta[2] = ( transFrames[transKey + 1][2] - transFrames[transKey][2] ) * transFrac
-                                  + transFrames[transKey][2];
-                }
-            } else {
-                transDelta[0] = transDelta[1] = transDelta[2] = 0.0f;
-            }
-        }
-    } else {
+    numFrames = parts->frameCountMinusOne;
+    if ( time == 1.0f || !numFrames ) {
         /* time 1.0, or a single-frame animation: the last key of each part */
         deltaPart = (const XAnimDeltaPart *)parts->deltaMotion;
-        quat      = deltaPart->quat;
+        quat = deltaPart->quat;
         if ( quat ) {
-            unsigned short lastKey = quat->size;
-
-            if ( !lastKey ) {
+            if ( !quat->size ) {
                 rotDelta[0] = ( (const short *)&quat->frames )[0];
                 rotDelta[1] = ( (const short *)&quat->frames )[1];
             } else {
-                quatFrames  = (const short (*)[2])quat->frames;
-                rotDelta[0] = quatFrames[lastKey][0];
-                rotDelta[1] = quatFrames[lastKey][1];
+                frame0 = ( (const short (*)[2])quat->frames )[quat->size];
+                rotDelta[0] = frame0[0];
+                rotDelta[1] = frame0[1];
             }
         } else {
             rotDelta[0] = 0.0f;
@@ -1046,21 +910,133 @@ void __cdecl XAnimCalcDeltaParts( const XAnimParts *parts, float *rotDelta, floa
 
         trans = deltaPart->trans;
         if ( trans ) {
-            unsigned short lastKey = trans->size;
-
-            if ( !lastKey ) {
+            if ( !trans->size ) {
                 transDelta[0] = ( (const float *)trans )[0];
                 transDelta[1] = ( (const float *)trans )[2];
                 transDelta[2] = ( (const float *)trans )[3];
             } else {
-                const float *last = ( (const float (*)[3])trans->frames )[lastKey];
-
-                transDelta[0] = last[0];
-                transDelta[1] = last[1];
-                transDelta[2] = last[2];
+                transFrame0 = ( (const float (*)[3])trans->frames )[trans->size];
+                transDelta[0] = transFrame0[0];
+                transDelta[1] = transFrame0[1];
+                transDelta[2] = transFrame0[2];
             }
         } else {
             transDelta[0] = transDelta[1] = transDelta[2] = 0.0f;
+        }
+    } else {
+        frameFrac  = time * numFrames;
+        frameIndex = (int)frameFrac;
+        deltaPart  = (const XAnimDeltaPart *)parts->deltaMotion;
+        if ( numFrames < 256 ) {
+            quat = deltaPart->quat;
+            if ( quat ) {
+                int quatSize = quat->size;
+
+                if ( !quatSize ) {
+                    rotDelta[0] = ( (const short *)&quat->frames )[0];
+                    rotDelta[1] = ( (const short *)&quat->frames )[1];
+                } else {
+                    const short (*frames)[2];
+
+                    if ( quatSize < numFrames ) {
+                        key = XAnimFindByteKey( time, quat->keys, frameIndex, quatSize );
+                        quatFrac = ( frameFrac - quat->keys[key] ) / ( quat->keys[key + 1] - quat->keys[key] );
+                    } else {
+                        key = frameIndex;
+                        quatFrac = frameFrac - key;
+                    }
+                    frames = (const short (*)[2])quat->frames;
+                    frame0 = frames[key];
+                    frame1 = frames[key + 1];
+                    rotDelta[0] = frame0[0] + ( frame1[0] - frame0[0] ) * quatFrac;
+                    rotDelta[1] = frame0[1] + ( frame1[1] - frame0[1] ) * quatFrac;
+                }
+            } else {
+                rotDelta[0] = 0.0f;
+                rotDelta[1] = 32767.0f;
+            }
+
+            trans = deltaPart->trans;
+            if ( trans ) {
+                int transSize = trans->size;
+
+                if ( !transSize ) {
+                    transDelta[0] = ( (const float *)trans )[0];
+                    transDelta[1] = ( (const float *)trans )[2];
+                    transDelta[2] = ( (const float *)trans )[3];
+                } else {
+                    if ( transSize < numFrames ) {
+                        key = XAnimFindByteKey( time, trans->keys, frameIndex, transSize );
+                        transFrac = ( frameFrac - trans->keys[key] ) / ( trans->keys[key + 1] - trans->keys[key] );
+                    } else {
+                        key = frameIndex;
+                        transFrac = frameFrac - key;
+                    }
+                    transFrames = (const float (*)[3])trans->frames;
+                    transFrame0 = transFrames[key];
+                    transFrame1 = transFrames[key + 1];
+                    transDelta[0] = transFrame0[0] + ( transFrame1[0] - transFrame0[0] ) * transFrac;
+                    transDelta[1] = transFrame0[1] + ( transFrame1[1] - transFrame0[1] ) * transFrac;
+                    transDelta[2] = transFrame0[2] + ( transFrame1[2] - transFrame0[2] ) * transFrac;
+                }
+            } else {
+                transDelta[0] = transDelta[1] = transDelta[2] = 0.0f;
+            }
+        } else {
+            quat = deltaPart->quat;
+            if ( quat ) {
+                int quatSize = quat->size;
+
+                if ( !quatSize ) {
+                    rotDelta[0] = ( (const short *)&quat->frames )[0];
+                    rotDelta[1] = ( (const short *)&quat->frames )[1];
+                } else {
+                    const short (*frames)[2];
+
+                    if ( quatSize < numFrames ) {
+                        key = XAnimFindShortKey( time, (const unsigned short *)quat->keys, frameIndex, quatSize );
+                        quatFrac = ( frameFrac - ( (const XAnimDeltaKeysLarge *)quat )->keys[key] ) / ( ( (const XAnimDeltaKeysLarge *)quat )->keys[key + 1] - ( (const XAnimDeltaKeysLarge *)quat )->keys[key] );
+                    } else {
+                        key = frameIndex;
+                        quatFrac = frameFrac - key;
+                    }
+                    frames = (const short (*)[2])quat->frames;
+                    frame0 = frames[key];
+                    frame1 = frames[key + 1];
+                    rotDelta[0] = frame0[0] + ( frame1[0] - frame0[0] ) * quatFrac;
+                    rotDelta[1] = frame0[1] + ( frame1[1] - frame0[1] ) * quatFrac;
+                }
+            } else {
+                rotDelta[0] = 0.0f;
+                rotDelta[1] = 32767.0f;
+            }
+
+            trans = deltaPart->trans;
+            if ( trans ) {
+                int transSize = trans->size;
+
+                if ( !transSize ) {
+                    transDelta[0] = ( (const float *)trans )[0];
+                    transDelta[1] = ( (const float *)trans )[2];
+                    transDelta[2] = ( (const float *)trans )[3];
+                } else {
+                    if ( transSize < numFrames ) {
+                        key = XAnimFindShortKey( time, (const unsigned short *)trans->keys, frameIndex, transSize );
+                        transFrac = ( frameFrac - ( (const XAnimDeltaKeysLarge *)trans )->keys[key] ) / ( ( (const XAnimDeltaKeysLarge *)trans )->keys[key + 1] - ( (const XAnimDeltaKeysLarge *)trans )->keys[key] );
+                    } else {
+                        key = frameIndex;
+                        transFrac = frameFrac - key;
+                    }
+                    transFrames = (const float (*)[3])trans->frames;
+                    transFrame0 = transFrames[key];
+                    transFrame1 = transFrames[key + 1];
+                    transDelta[0] = transFrame0[0] + ( transFrame1[0] - transFrame0[0] ) * transFrac;
+                    transDelta[1] = transFrame0[1] + ( transFrame1[1] - transFrame0[1] ) * transFrac;
+                    transDelta[2] = transFrame0[2] + ( transFrame1[2] - transFrame0[2] ) * transFrac;
+                }
+            } else {
+                transDelta[0] = transDelta[1] = transDelta[2] = 0.0f;
+            }
         }
     }
 }

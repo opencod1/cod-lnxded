@@ -239,6 +239,7 @@ qcommon/cm_terrain.c:CM_PositionTestInTerrainCollide
 qcommon/cm_terrain.c:CM_PositionTestSphereWithTerrainCollide
 qcommon/cm_terrain.c:CM_SightTraceThroughTerrainCollide
 qcommon/cm_terrain.c:CM_TracePointThroughTerrainCollide
+qcommon/cm_terrain.c:CM_TraceSphereThroughTerrainCollide
 qcommon/cm_terrain.c:CM_TraceSquareThroughTerrainCollide
 qcommon/cm_terrain.c:CM_TraceThroughTerrainCollide
 qcommon/cm_test.c:CM_AreasConnected
@@ -512,6 +513,7 @@ qcommon/msg_mp.c:MSG_WriteDeltaArchivedEntity
 qcommon/msg_mp.c:MSG_WriteDeltaClient
 qcommon/msg_mp.c:MSG_WriteDeltaEntity
 qcommon/msg_mp.c:MSG_WriteDeltaField
+qcommon/msg_mp.c:MSG_WriteDeltaHudElems
 qcommon/msg_mp.c:MSG_WriteDeltaKey
 qcommon/msg_mp.c:MSG_WriteDeltaKeyByte
 qcommon/msg_mp.c:MSG_WriteDeltaKeyFloat
@@ -1207,6 +1209,7 @@ universal/com_math.c:ClearBounds
 universal/com_math.c:ColorBytes3
 universal/com_math.c:ColorBytes4
 universal/com_math.c:ColorNormalize
+universal/com_math.c:ConvertQuatToMat
 universal/com_math.c:CrossProduct
 universal/com_math.c:CrossProductUp
 universal/com_math.c:DObjSkel2MatrixMultiply43
@@ -1601,6 +1604,7 @@ xanim/xanim.cpp:XAnimAllocTree
 xanim/xanim.cpp:XAnimBeginLoadFiles
 xanim/xanim.cpp:XAnimCalc
 xanim/xanim.cpp:XAnimCalcAbsDeltaParts
+xanim/xanim.cpp:XAnimCalcDeltaParts
 xanim/xanim.cpp:XAnimCalcNonLoopEnd
 xanim/xanim.cpp:XAnimCalcPartsLargeIndices
 xanim/xanim.cpp:XAnimCalcPartsSmallIndices

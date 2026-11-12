@@ -1299,6 +1299,7 @@ qboolean MSG_ReadDeltaClient( msg_t *msg, const byte *from, byte *to, int number
 
 void MSG_WriteDeltaHudElems( msg_t *msg, const hudelem_t *from, const hudelem_t *to, int count ) {
 	int elem, used, i, lastChanged;
+	const int *fromF, *toF;
 
 	for ( used = 0; used < count && *(const int *)&to[used] != 0; used++ ) {
 	}
@@ -1308,8 +1309,9 @@ void MSG_WriteDeltaHudElems( msg_t *msg, const hudelem_t *from, const hudelem_t 
 	for ( elem = 0; elem < used; elem++ ) {
 		lastChanged = 0;
 		for ( i = 0; (unsigned int)i < MSG_HUDELEM_FIELDS; i++ ) {
-			if ( *(const int *)( (const byte *)&from[elem] + msg_hudElemFields[i].offset )
-				 != *(const int *)( (const byte *)&to[elem] + msg_hudElemFields[i].offset ) ) {
+			fromF = (const int *)( (const byte *)&from[elem] + msg_hudElemFields[i].offset );
+			toF = (const int *)( (const byte *)&to[elem] + msg_hudElemFields[i].offset );
+			if ( *fromF != *toF ) {
 				lastChanged = i;
 			}
 		}

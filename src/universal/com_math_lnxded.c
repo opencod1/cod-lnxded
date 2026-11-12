@@ -574,14 +574,15 @@ inverseReciprocal:
 }
 
 void ConvertQuatToMat( float quatAndMatrix[9] ) {
-	float xx, yy, zz, s;
-	float xs, ys;
-	float xy, xz, xw, yz, yw, zw;
+	float s, xs, ys;
+	float xx, xy, xz, xw;
+	float yy, yz, yw;
+	float zz, zw;
 
 	xx = quatAndMatrix[0] * quatAndMatrix[0];
 	yy = quatAndMatrix[1] * quatAndMatrix[1];
 	zz = quatAndMatrix[2] * quatAndMatrix[2];
-	s = quatAndMatrix[3] * quatAndMatrix[3] + zz + yy + xx;
+	s = xx + yy + zz + quatAndMatrix[3] * quatAndMatrix[3];
 
 	if ( s != 0.0f ) {
 		s = 2.0f / s;
@@ -590,26 +591,26 @@ void ConvertQuatToMat( float quatAndMatrix[9] ) {
 		yy *= s;
 		zz *= s;
 
-		xs = s * quatAndMatrix[0];
+		xs = quatAndMatrix[0] * s;
 		xy = xs * quatAndMatrix[1];
 		xz = xs * quatAndMatrix[2];
 		xw = xs * quatAndMatrix[3];
 
-		ys = s * quatAndMatrix[1];
+		ys = quatAndMatrix[1] * s;
 		yz = ys * quatAndMatrix[2];
 		yw = ys * quatAndMatrix[3];
 
 		zw = quatAndMatrix[3] * quatAndMatrix[2] * s;
 
-		quatAndMatrix[0] = 1.0f - ( zz + yy );
-		quatAndMatrix[1] = zw + xy;
+		quatAndMatrix[0] = 1.0f - ( yy + zz );
+		quatAndMatrix[1] = xy + zw;
 		quatAndMatrix[2] = xz - yw;
 		quatAndMatrix[3] = xy - zw;
-		quatAndMatrix[4] = 1.0f - ( zz + xx );
+		quatAndMatrix[4] = 1.0f - ( xx + zz );
 		quatAndMatrix[5] = yz + xw;
-		quatAndMatrix[6] = yw + xz;
+		quatAndMatrix[6] = xz + yw;
 		quatAndMatrix[7] = yz - xw;
-		quatAndMatrix[8] = 1.0f - ( yy + xx );
+		quatAndMatrix[8] = 1.0f - ( xx + yy );
 	} else {
 		quatAndMatrix[0] = 1.0f;
 		quatAndMatrix[1] = 0.0f;

@@ -240,6 +240,7 @@ ConcatArgs
 Concussive_fx
 Concussive_think
 ConsoleCommand
+ConvertQuatToMat
 CrossProduct
 CrossProductUp
 DObjSkel2MatrixMultiply43
