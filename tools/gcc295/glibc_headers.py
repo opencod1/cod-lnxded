@@ -174,11 +174,20 @@ def main():
     os.makedirs(os.path.join(OUT, "rpc"), exist_ok=True)
     for h in os.listdir(os.path.join(SRC, "sunrpc", "rpc")):
         shutil.copy2(os.path.join(SRC, "sunrpc", "rpc", h), os.path.join(OUT, "rpc", h))
-    # kernel headers, as /usr/include/linux and /usr/include/asm
-    import ziglang
-    zinc = os.path.join(os.path.dirname(ziglang.__file__), "lib", "libc", "include")
-    for d, sub in (("any-linux-any", "linux"), ("any-linux-any", "asm-generic"), ("any-linux-any", "asm"), ("x86-linux-any", "asm")):
-        shutil.copytree(os.path.join(zinc, d, sub), os.path.join(OUT, sub), dirs_exist_ok=True)
+    # kernel headers, as /usr/include/linux and /usr/include/asm: Red Hat 6.2's kernel-headers-2.2.14-5.0 when
+    # it has been extracted (tools/gcc295/rpm.py), else zig's modern ones
+    rh = os.path.join(REPO, "toolchain", "src", "rh62-kernel-headers", "usr", "src", "linux-2.2.14", "include")
+    if os.path.isdir(rh):
+        for src, sub in (("linux", "linux"), ("asm-i386", "asm"), ("asm-generic", "asm-generic")):
+            shutil.copytree(os.path.join(rh, src), os.path.join(OUT, sub), dirs_exist_ok=True)
+        print("kernel headers: Red Hat 6.2's linux-2.2.14")
+    else:
+        import ziglang
+        zinc = os.path.join(os.path.dirname(ziglang.__file__), "lib", "libc", "include")
+        for d, sub in (("any-linux-any", "linux"), ("any-linux-any", "asm-generic"), ("any-linux-any", "asm"),
+                       ("x86-linux-any", "asm")):
+            shutil.copytree(os.path.join(zinc, d, sub), os.path.join(OUT, sub), dirs_exist_ok=True)
+        print("kernel headers: zig's (modern)")
     n = sum(len(f) for _, _, f in os.walk(OUT))
     print("installed %d headers to %s" % (n, OUT))
     if missing:

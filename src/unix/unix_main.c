@@ -23,6 +23,7 @@
 #include <fpu_control.h>
 
 #if __GNUC__ == 2
+#include <linux/posix_types.h>	/* __kernel_fd_set, which the matching build's 2.2 headers have */
 #undef __FD_ZERO
 #define __FD_ZERO( fdsetp ) \
 	do { \
