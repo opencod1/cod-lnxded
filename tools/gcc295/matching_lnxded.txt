@@ -718,6 +718,7 @@ script/scr_variable.cpp:ClearVariableField
 script/scr_variable.cpp:ClearVariableValue
 script/scr_variable.cpp:CopyArray
 script/scr_variable.cpp:CopyEntity
+script/scr_variable.cpp:DoLoadEntry
 script/scr_variable.cpp:DoLoadEntryInternal
 script/scr_variable.cpp:DoLoadObjectInfo
 script/scr_variable.cpp:DoSaveEntry
@@ -773,6 +774,7 @@ script/scr_variable.cpp:RemoveRefToObject
 script/scr_variable.cpp:RemoveRefToValue
 script/scr_variable.cpp:RemoveRefToVector
 script/scr_variable.cpp:RemoveVariable
+script/scr_variable.cpp:SafeReadString
 script/scr_variable.cpp:SafeRemoveVariable
 script/scr_variable.cpp:SafeWriteString
 script/scr_variable.cpp:Scr_AddClassField

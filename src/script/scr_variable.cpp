@@ -1545,10 +1545,9 @@ void WriteByte( unsigned char value ) {
 }
 
 unsigned char ReadByte( void ) {
-	unsigned char  *pos = (unsigned char *)scrSave_readPos;
-	unsigned char   value = *pos;
+	unsigned char value = *(unsigned char *)scrSave_readPos;
 
-	scrSave_readPos = (char *)( pos + 1 );
+	scrSave_readPos++;
 	return value;
 }
 
