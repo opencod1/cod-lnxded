@@ -1450,24 +1450,24 @@ int __cdecl XModelGetContents(const XModel *model)
 static void __cdecl XSurfaceTransformPoint43(const float *point,
                                       const DObjSkelMat *matrix, float *out)
 {
-    out[0] = matrix->axis[2][0] * point[2] + matrix->axis[1][0] * point[1]
-           + point[0] * matrix->axis[0][0] + matrix->origin[0];
-    out[1] = matrix->axis[0][1] * point[0] + matrix->axis[2][1] * point[2]
-           + matrix->axis[1][1] * point[1] + matrix->origin[1];
-    out[2] = matrix->axis[0][2] * point[0] + matrix->axis[2][2] * point[2]
-           + matrix->axis[1][2] * point[1] + matrix->origin[2];
+    out[0] = point[0] * matrix->axis[0][0] + point[1] * matrix->axis[1][0]
+           + point[2] * matrix->axis[2][0] + matrix->origin[0];
+    out[1] = point[0] * matrix->axis[0][1] + point[1] * matrix->axis[1][1]
+           + point[2] * matrix->axis[2][1] + matrix->origin[1];
+    out[2] = point[0] * matrix->axis[0][2] + point[1] * matrix->axis[1][2]
+           + point[2] * matrix->axis[2][2] + matrix->origin[2];
 }
 
 static void __cdecl XSurfaceAccumulateWeightedPoint43(const float *point, float *out,
                                                const DObjSkelMat *matrix,
                                                float weight)
 {
-    out[0] += (( matrix->axis[1][0] * point[1] + matrix->axis[2][0] * point[2] )
-             + point[0] * matrix->axis[0][0] + matrix->origin[0]) * weight;
-    out[1] += (matrix->axis[1][1] * point[1] + matrix->axis[2][1] * point[2]
-             + matrix->axis[0][1] * point[0] + matrix->origin[1]) * weight;
-    out[2] += (matrix->axis[1][2] * point[1] + matrix->axis[2][2] * point[2]
-             + matrix->axis[0][2] * point[0] + matrix->origin[2]) * weight;
+    out[0] += weight * (point[0] * matrix->axis[0][0] + point[1] * matrix->axis[1][0]
+             + point[2] * matrix->axis[2][0] + matrix->origin[0]);
+    out[1] += weight * (point[0] * matrix->axis[0][1] + point[1] * matrix->axis[1][1]
+             + point[2] * matrix->axis[2][1] + matrix->origin[1]);
+    out[2] += weight * (point[0] * matrix->axis[0][2] + point[1] * matrix->axis[1][2]
+             + point[2] * matrix->axis[2][2] + matrix->origin[2]);
 }
 
 static void __cdecl XSurfaceTransformNormal43(const float *normal,
@@ -1492,6 +1492,11 @@ static void __cdecl XSurfaceTransformVectorRows43(const float *vector,
            + matrix->axis[2][2] * vector[2];
 }
 
+static __inline void XSurfaceAdvance( const char **data, int size )
+{
+    *data += size;
+}
+
 void __cdecl XSurfaceGetVerts( const XSurface *surface, const char *matrixBase, float *positionsOut,
                                float *texCoordsOut, float *normalsOut )
 {
@@ -1508,7 +1513,7 @@ void __cdecl XSurfaceGetVerts( const XSurface *surface, const char *matrixBase, 
     {
         const DObjSkelMat       *mat  = (const DObjSkelMat *)( matrixBase + boneMatrixOffset );
 
-        for ( vertIndex = XSurfaceGetNumVerts( surface ); vertIndex; --vertIndex )
+        for ( vertIndex = XSurfaceGetNumVerts( surface ); vertIndex; --vertIndex, positionsOut += 3 )
         {
             if ( normalsOut )
             {
@@ -1516,64 +1521,45 @@ void __cdecl XSurfaceGetVerts( const XSurface *surface, const char *matrixBase, 
                 normalsOut += 3;
             }
             XSurfaceTransformPoint43( ((const XSurfaceRigidVert *)vertexData)->position, mat, positionsOut );
-            vertexData += sizeof( XSurfaceRigidVert );
-            positionsOut += 3;
+            XSurfaceAdvance( &vertexData, sizeof( XSurfaceRigidVert ) );
         }
     }
     else
     {
         const XSurfaceWeightedPoint *weighted = XSurfaceGetVertexInfoArray( surface );
 
-        for ( vertIndex = XSurfaceGetNumVerts( surface ); vertIndex; --vertIndex )
+        for ( vertIndex = XSurfaceGetNumVerts( surface ); vertIndex; --vertIndex, positionsOut += 3 )
         {
             const XSurfaceBlendVert *vert = (const XSurfaceBlendVert *)vertexData;
             int                      additiveCount;
 
             if ( normalsOut )
             {
-                {
-                const DObjSkelMat *nm = (const DObjSkelMat *)( matrixBase + vert->blend.boneMatrixOffset );
-                XSurfaceTransformNormal43( vert->normal, nm, normalsOut );
-                }
+                XSurfaceTransformNormal43( vert->normal,
+                    (const DObjSkelMat *)( matrixBase + vert->blend.boneMatrixOffset ), normalsOut );
                 normalsOut += 3;
             }
-            {
-            const DObjSkelMat *pm = (const DObjSkelMat *)( matrixBase + vert->blend.boneMatrixOffset );
-            const float *pp = vert->blend.position;
-            positionsOut[0] = ( pm->axis[1][0] * pp[1] + pm->axis[2][0] * pp[2] ) + *(volatile const float *)&pp[0] * pm->axis[0][0] + pm->origin[0];
-            positionsOut[1] = ( pm->axis[0][1] * pp[0] + pm->axis[1][1] * pp[1] ) + pm->axis[2][1] * pp[2] + pm->origin[1];
-            positionsOut[2] = ( pm->axis[0][2] * pp[0] + pm->axis[1][2] * pp[1] ) + pm->axis[2][2] * pp[2] + pm->origin[2];
-            }
+            XSurfaceTransformPoint43( vert->blend.position,
+                (const DObjSkelMat *)( matrixBase + vert->blend.boneMatrixOffset ), positionsOut );
             additiveCount = vert->additiveWeightCount;
             if ( !additiveCount )
             {
-                vertexData += sizeof( XSurfaceBlendVert ) - sizeof( float );
+                XSurfaceAdvance( &vertexData, sizeof( XSurfaceBlendVert ) - sizeof( float ) );
             }
             else
             {
-                {
-                float *out = positionsOut;
-                out[0] *= vert->primaryWeight;
-                out[1] *= vert->primaryWeight;
-                out[2] *= vert->primaryWeight;
-                }
+                VectorScale( positionsOut, vert->primaryWeight, positionsOut );
                 do
                 {
-                    {
-                    const DObjSkelMat *am = (const DObjSkelMat *)( matrixBase + weighted->blend.boneMatrixOffset );
-                    const float *ap = weighted->blend.position;
-                    float aw = weighted->weight;
-                    positionsOut[0] += ( ( am->axis[1][0] * ap[1] + am->axis[2][0] * ap[2] ) + ap[0] * am->axis[0][0] + am->origin[0] ) * aw;
-                    positionsOut[1] += ( ( am->axis[0][1] * ap[0] + am->axis[2][1] * ap[2] ) + am->axis[1][1] * ap[1] + am->origin[1] ) * aw;
-                    positionsOut[2] += ( ( am->axis[0][2] * ap[0] + am->axis[2][2] * ap[2] ) + am->axis[1][2] * ap[1] + am->origin[2] ) * aw;
-                    }
+                    XSurfaceAccumulateWeightedPoint43( weighted->blend.position, positionsOut,
+                        (const DObjSkelMat *)( matrixBase + weighted->blend.boneMatrixOffset ),
+                        weighted->weight );
                     --additiveCount;
                     ++weighted;
                 }
                 while ( additiveCount );
-                vertexData += sizeof( XSurfaceBlendVert );
+                XSurfaceAdvance( &vertexData, sizeof( XSurfaceBlendVert ) );
             }
-            positionsOut += 3;
         }
     }
 }

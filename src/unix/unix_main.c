@@ -22,6 +22,19 @@
 #include <sys/select.h>
 #include <fpu_control.h>
 
+#if __GNUC__ == 2
+#undef __FD_ZERO
+#define __FD_ZERO( fdsetp ) \
+	do { \
+		int __d0, __d1; \
+		__asm__ __volatile__ ( "cld ; rep ; stosl" \
+							   : "=m" ( *(__kernel_fd_set *)( fdsetp ) ), \
+								 "=&c" ( __d0 ), "=&D" ( __d1 ) \
+							   : "a" ( 0 ), "1" ( __FD_SETSIZE / __NFDBITS ), \
+								 "2" ( (__kernel_fd_set *)( fdsetp ) ) : "memory" ); \
+	} while ( 0 )
+#endif
+
 #include "unix_local.h"
 
 #ifndef FNDELAY

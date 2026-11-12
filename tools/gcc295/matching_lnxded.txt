@@ -1473,6 +1473,7 @@ unix/unix_main.c:Sys_CheckCrashOrRerun
 unix/unix_main.c:Sys_Chmod
 unix/unix_main.c:Sys_ConfigureChecksumChanged
 unix/unix_main.c:Sys_ConfigureFPU
+unix/unix_main.c:Sys_ConsoleInput
 unix/unix_main.c:Sys_ConsoleInputInit
 unix/unix_main.c:Sys_ConsoleInputShutdown
 unix/unix_main.c:Sys_DeleteInstanceMarker
@@ -1596,6 +1597,8 @@ xanim/xanim.cpp:XAnimBeginLoadFiles
 xanim/xanim.cpp:XAnimCalc
 xanim/xanim.cpp:XAnimCalcAbsDeltaParts
 xanim/xanim.cpp:XAnimCalcNonLoopEnd
+xanim/xanim.cpp:XAnimCalcPartsLargeIndices
+xanim/xanim.cpp:XAnimCalcPartsSmallIndices
 xanim/xanim.cpp:XAnimCalcRelDeltaParts
 xanim/xanim.cpp:XAnimCalcTreeDelta_m
 xanim/xanim.cpp:XAnimCheckSyncNodes_r
@@ -1715,6 +1718,7 @@ xanim/xmodel.cpp:XSurfaceGetNumVerts
 xanim/xmodel.cpp:XSurfaceGetTexCoordArray
 xanim/xmodel.cpp:XSurfaceGetTris
 xanim/xmodel.cpp:XSurfaceGetVertexInfoArray
+xanim/xmodel.cpp:XSurfaceGetVerts
 xanim/xmodel.cpp:XSurfaceRemapTextureCoordinates
 xanim/xmodel.cpp:XSurfaceTileMode
 xanim/xmodel.cpp:XSurfaceUnstrip
