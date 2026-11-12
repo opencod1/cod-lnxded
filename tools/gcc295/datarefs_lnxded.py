@@ -9,6 +9,8 @@ object's distance is printed. References to another object's data are then check
 
 usage:
     python tools/gcc295/datarefs_lnxded.py [files] [--section .data] [-v]
+    python tools/gcc295/datarefs_lnxded.py [files] --at LO HI    (name our symbol for each retail address in [LO, HI))
+    python tools/gcc295/datarefs_lnxded.py [files] --layout [--section .bss]   (each object's symbols in retail's order)
 """
 import os
 import struct
@@ -44,7 +46,7 @@ def data_refs(path, funcs, externs=None):
         if info & 255 != R_386_32:
             continue
         sn, sv, ssz, sinfo, sshndx = syms[info >> 8]
-        if sshndx == 0 and sn and externs is not None:
+        if sshndx in (0, 0xfff2) and sn and externs is not None:   # undefined, or common (ld places it)
             add = struct.unpack_from("<i", e.d, code[4] + off)[0]
             for v, size, n in starts:
                 if v <= off < v + size:
@@ -72,7 +74,13 @@ def main():
     if "--section" in sys.argv:
         only = sys.argv[sys.argv.index("--section") + 1]
         args = [a for a in args if a != only]
+    at_range = None
+    if "--at" in sys.argv:
+        i = sys.argv.index("--at")
+        at_range = (int(sys.argv[i + 1], 16), int(sys.argv[i + 2], 16))
+        args = [a for a in args if a not in sys.argv[i + 1:i + 3]]
     files = [os.path.abspath(a) for a in args] or ML.sources()
+    seen = {}       # retail address: {(symbol, its object, section, offset in the symbol)}
     retail = ML.Retail()
     word = lambda a: struct.unpack_from("<I", retail.e.d, retail.e.sec(".text")[4] + a - retail.e.sec(".text")[3])[0]
     units = ML.analyse(files, ML.FLAGS, retail, None)
@@ -87,8 +95,9 @@ def main():
                 defined[n] = (u.rel, e.names[shndx], v)
     for u in units:
         matched = {name: pc for name, body, mask, pc, state in u.rows if state == "match"}
-        # each function as compiled at retail's alignment: the variants' internal padding differs
-        variant = {n: (pc % 16 if pc % 16 in u.objs else "nat") for n, pc in matched.items()}
+        # each function from the variant that matched: the variants' internal padding differs
+        bodies = {name: body for name, body, mask, pc, state in u.rows if state == "match"}
+        variant = {n: next((k for k in u.objs if u.funcs[k].get(n, (None,))[0] == bodies[n]), 0) for n in matched}
         refs = {}
         ext = {}
         for k in set(variant.values()):
@@ -96,14 +105,19 @@ def main():
                 refs[fn] = lst
         for fn, lst in ext.items():
             for off, sym, add in lst:
+                r = word(matched[fn] + off)
                 if sym in defined:
-                    pending.append((u.rel, fn, sym, add, word(matched[fn] + off)))
+                    pending.append((u.rel, fn, sym, add, r))
+                owner = defined.get(sym, ("common", "", 0))
+                seen.setdefault(r - add, set()).add((sym, owner[0] + (" " + owner[1] if owner[1] else ""), add))
         per = {}
         for fn, lst in refs.items():
             for off, sec, at, sym in lst:
                 if only and sec != only:
                     continue
-                per.setdefault(sec, []).append((sym, at, word(matched[fn] + off), fn))
+                r = word(matched[fn] + off)
+                per.setdefault(sec, []).append((sym, at, r, fn))
+                seen.setdefault(r, set()).add((sym, u.rel + " " + sec, 0))
         for sec, lst in sorted(per.items()):
             deltas = Counter(r - at for sym, at, r, fn in lst)
             delta, n = deltas.most_common(1)[0]
@@ -112,12 +126,34 @@ def main():
             for sym, at, r, fn in lst:
                 if r - at != delta:
                     wrong.setdefault(sym, set()).add((at, r))
+            if "--layout" in sys.argv:
+                sizes = {}
+                e = M.Elf(u.objs[0])
+                for n, v, size, info, shndx in e.symbols(".symtab"):
+                    if 0 < shndx < len(e.secs) and e.names[shndx] == sec and size:
+                        sizes[v] = (n, size)
+                first = {}
+                for sym, at, r, fn in lst:
+                    if at in sizes:
+                        first.setdefault(at, r - at + at)
+                print("%s %s" % (u.rel, sec))
+                prev = None
+                for at, r in sorted(first.items(), key=lambda x: x[1]):
+                    sname, size = sizes[at]
+                    gap = "" if prev is None else "%+d" % (r - prev)
+                    print("    %#10x  %-40s ours %#8x  size %#7x  %s" % (r, sname, at, size, gap))
+                    prev = r + size
             if verbose or wrong:
                 print("%-34s %-8s at %#x  (%d references, %d agree)" % (u.rel, sec, delta, len(lst), n))
             for sym, pairs in sorted(wrong.items()):
                 bad += 1
                 for at, r in sorted(pairs):
                     print("    %-36s ours %#8x  retail %#x (expected %#x)" % (sym, at, r, delta + at))
+    if at_range:
+        for r in sorted(a for a in seen if at_range[0] <= a < at_range[1]):
+            print("%#x  %s" % (r, ", ".join(sorted("%s (%s%s)" % (sym, rel, " +%d" % add if add else "")
+                                                     for sym, rel, add in seen[r]))))
+        return
     away = {}
     for rel, fn, sym, add, r in pending:
         owner, sec, v = defined[sym]

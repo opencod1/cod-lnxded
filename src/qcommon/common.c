@@ -3,8 +3,8 @@
 
 #include <setjmp.h>
 
-int com_weaponInfoBlockPtr;
-int com_weaponInfoBlockOwner;
+extern int com_weaponInfoBlockPtr;
+extern int com_weaponInfoBlockOwner;
 #include <time.h>
 
 #define MAX_NUM_ARGVS       50
@@ -41,7 +41,6 @@ cvar_t  *com_hunkused;      // Ridah
 
 int com_frameTime;
 int com_frameNumber;
-int com_lastFrameTime;
 int com_lastStatmonTime;
 qboolean com_errorEntered;
 qboolean com_fullyInitialized;
@@ -62,12 +61,25 @@ fileHandle_t com_journalDataFile;
 const char *com_quitReason;
 #endif
 
-static jmp_buf abortframe;
+#define DOBJ_SIZE 88
 static int com_errorCode;
+static jmp_buf abortframe;
+static fileHandle_t logfile;
+static sysEvent_t com_pushedEvents[MAX_PUSHED_EVENTS];
+static const char *completionString;
+static char shortestMatch[MAX_TOKEN_CHARS];
+static int matchCount;
+static field_t  *completionField;
+static byte com_dobjPool[MAX_DOBJS * DOBJ_SIZE];
+static byte com_dobjAllocBits[MAX_DOBJS / 4];
+static unsigned short com_clientDObjHandles[MAX_CLIENT_DOBJS];
+static unsigned short com_serverDObjHandles[MAX_DOBJS];
+static int com_dobjLastIndex;
+static char     *rd_buffer;
+static int rd_buffersize;
+static void ( *rd_flush )( char *buffer );
 extern int scr_updatingScreen;
 
-/* Com_SafeMode/Com_ForceSafeMode state. */
-int com_safemode;
 int com_hunkMeminfoRunningTotal;
 
 extern void Scr_Abort( void );
@@ -78,28 +90,16 @@ extern void MSS_ErrorCleanup( void );
 #endif
 #include "../client_mp/cl_refapi.h"
 
-static char     *com_consoleLines[MAX_CONSOLE_LINES];
-static int com_numConsoleLines;
+char     *com_consoleLines[MAX_CONSOLE_LINES];
+int com_numConsoleLines;
 
-static sysEvent_t com_pushedEvents[MAX_PUSHED_EVENTS];
-static int com_pushedEventsHead;
-static int com_pushedEventsTail;
-static qboolean com_eventOverflowWarned;
-
-static char     *rd_buffer;
-static int rd_buffersize;
-static void ( *rd_flush )( char *buffer );
-
-static fileHandle_t logfile;
-static qboolean opening_qconsole;
-
-static int lastErrorTime;
-static int errorCount;
-
-static field_t  *completionField;
-static const char *completionString;
-static char shortestMatch[MAX_TOKEN_CHARS];
-static int matchCount;
+static int com_pushedEventsHead = 0;
+static int com_pushedEventsTail = 0;
+int com_dobjInited = 0;
+int com_safemode = 0;
+static qboolean opening_qconsole = qfalse;
+static int com_unreferencedWord = 0;
+static qboolean com_eventOverflowWarned = qfalse;
 
 void Com_BeginRedirect( char *buffer, int buffersize, void ( *flush )( char * ) ) {
 	if ( !buffer || !buffersize || !flush ) {
@@ -247,7 +247,8 @@ void Com_SetErrorMessage( const char *errorMessage ) {
 void __cdecl Com_FreeWeaponInfoMemory( int owner, int iSource );
 void QDECL Com_Error( int code, const char *fmt, ... ) {
 	va_list argptr;
-	static int lastErrorTimeLocal;
+	static int lastErrorTime;
+	static int errorCount;
 	int currentTime;
 	char errorMessageCopy[MAXPRINTMSG];
 
@@ -683,6 +684,8 @@ static void Com_Crash_f( void ) {
 
 char cl_cdkey[34] = "123456789";
 char cl_cdkeychecksum[10] = "0";
+int com_weaponInfoBlockPtr = 0;
+int com_weaponInfoBlockOwner = 0;
 
 void Com_ReadCDKey( const char *filename ) {
 	fileHandle_t f;
@@ -1025,6 +1028,7 @@ int Com_ModifyMsec( int msec ) {
 extern void SetAnimCheck( int result );
 void Com_Frame( void ) {
 	int msec, minMsec;
+	static int com_lastFrameTime;
 	int timeBeforeFirstEvents, timeBeforeServer, timeBeforeEvents, timeBeforeClient, timeAfter;
 
 	if ( setjmp( abortframe ) ) {
@@ -1261,14 +1265,6 @@ void Field_CompleteCommand( field_t *field ) {
 }
 
 #define DOBJ_SIZE 88
-
-unsigned short com_clientDObjHandles[MAX_CLIENT_DOBJS];
-unsigned short com_serverDObjHandles[MAX_DOBJS];
-byte com_dobjAllocBits[MAX_DOBJS / 4];
-byte com_dobjPool[MAX_DOBJS * DOBJ_SIZE];
-int com_dobjLastIndex;
-
-int com_dobjInited;
 
 extern int Scr_FreeGameStringRef_m( void );
 extern void XAnimShutdown( void );

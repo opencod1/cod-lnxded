@@ -13,12 +13,12 @@
 #define DEMOGAME            "demomain"
 #define MAX_ZIPPED_FILES    16384
 
-searchpath_t        *fs_searchpaths;
+searchpath_t        *fs_searchpaths = NULL;
 fileHandleData_t fsh[MAX_FILE_HANDLES];
 
-fs_dirFileList_t    *fs_dirFileLists;
-searchpath_t        *fs_savedSearchpaths;
-fs_dirFileList_t    *fs_savedDirFileLists;
+fs_dirFileList_t    *fs_dirFileLists = NULL;
+searchpath_t        *fs_savedSearchpaths = NULL;
+fs_dirFileList_t    *fs_savedDirFileLists = NULL;
 
 cvar_t  *fs_debug;
 #define NUM_LANGUAGES  14
@@ -35,10 +35,10 @@ cvar_t  *fs_restrict;
 cvar_t  *fs_ignoreLocalized;
 cvar_t  *fs_copyfiles;
 
-static int fs_loadStack;
+int fs_loadStack;
 static int fs_readCount;
 static int fs_loadCount;
-static int fs_packFiles;
+static int fs_packFiles = 0;
 
 int fs_checksumFeed;
 int fs_fakeChkSum;
@@ -54,8 +54,8 @@ char        *fs_serverReferencedPakNames[MAX_SEARCH_PATHS];
 
 char fs_gamedir[MAX_OSPATH];
 
-static char lastValidBase[MAX_OSPATH];
-static char lastValidGame[MAX_OSPATH];
+char lastValidBase[MAX_OSPATH];
+char lastValidGame[MAX_OSPATH];
 
 const char *SEH_GetLanguageName( int language );
 int  SEH_InitLanguage( void );
@@ -1624,7 +1624,7 @@ void FS_Path_f( void ) {
 
 static char *PakFileLanguage( const char *pakName ) {
 	static char buffers[CODUO_FS_LANGUAGE_NAME_BUFFER_COUNT][CODUO_FS_LANGUAGE_NAME_BUFFER_SIZE];
-	static int index;
+	static int index = 0;
 	int i;
 
 	index ^= 1;

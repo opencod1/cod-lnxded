@@ -6,9 +6,9 @@ extern cmdServerView_t sv;
 
 #define MAX_CMD_BUFFER  16384
 
-static int cmd_wait;
+int cmd_wait;
 cmd_t cmd_text;
-static byte cmd_text_buf[MAX_CMD_BUFFER];
+byte cmd_text_buf[MAX_CMD_BUFFER];
 
 static int cmd_argc;
 static char *cmd_argv[MAX_STRING_TOKENS];
@@ -22,6 +22,7 @@ typedef struct cmd_function_s
 } cmd_function_t;
 
 static cmd_function_t  *cmd_functions;
+static char cmd_args[MAX_STRING_CHARS];
 
 void Cmd_Wait_f( void ) {
 	if ( Cmd_Argc() == 2 ) {
@@ -210,7 +211,6 @@ void    Cmd_ArgvBuffer( int arg, char *buffer, int bufferLength ) {
 }
 
 char    *Cmd_Args( void ) {
-	static char cmd_args[MAX_STRING_CHARS];
 	int i;
 
 	cmd_args[0] = 0;

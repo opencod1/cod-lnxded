@@ -478,11 +478,6 @@ void Com_InitDObj( void );
  * index, and frees/recreates one of them on every weapon change. */
 #define MAX_DOBJS 1024
 #define MAX_CLIENT_DOBJS ( MAX_GENTITIES + 64 )
-extern unsigned short com_clientDObjHandles[MAX_CLIENT_DOBJS];
-extern unsigned short com_serverDObjHandles[MAX_DOBJS];
-extern byte com_dobjAllocBits[MAX_DOBJS / 4];
-extern int com_dobjLastIndex;
-extern byte com_dobjPool[];
 
 extern cvar_t   *com_developer;
 extern cvar_t   *com_dedicated;

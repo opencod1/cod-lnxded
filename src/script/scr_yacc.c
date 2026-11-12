@@ -7,20 +7,20 @@
 #include "scr_local.h"
 /* ---- module-owned globals ---- */
 extern FILE *yyout;
-int yy_last_accepting_cpos;
-int g_parseTreeRoot;
-int g_sourceCharPos;
-int g_scriptText;
-int yy_last_accepting_state;
-int g_sourcePos;
+static int g_parseTreeRoot;
+static int g_sourceCharPos;
+static int g_scriptText;
+static int g_sourcePos;
+static unsigned char yy_hold_char;
+static int yy_n_chars;
+static int yy_did_buffer_switch_on_eof;
+static int yy_last_accepting_state;
+static int yy_last_accepting_cpos;
 extern int yy_c_buf_p;	/* defined with flex's initialiser after the byacc tables */
 extern int yy_current_buffer;
-int yy_did_buffer_switch_on_eof;
-int yy_n_chars;
 int yychar;
 extern int yyin;
 int yytext_ptr;
-unsigned char yy_hold_char;
 extern int yy_start;
 int yyleng;
 int yynerrs;

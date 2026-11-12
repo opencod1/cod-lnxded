@@ -47,7 +47,6 @@ void Hunk_ClearTempMemory( void );
 playerState_t   *SV_GameClientNum( int clientNum );
 void SV_Netchan_AddOOBProfilePacket( int iSize );
 
-netadr_t sv_masterAdr[MAX_MASTER_SERVERS];
 static netadr_t sv_masterGcsAdr[MAX_MASTER_SERVERS];
 
 char *SV_ExpandNewlines( const char *string ) {
@@ -229,6 +228,7 @@ void QDECL SV_SendServerCommand( client_t *client, int isReliable, const char *f
 }
 
 void SV_MasterHeartbeat( const char *hbname ) {
+	static netadr_t sv_masterAdr[MAX_MASTER_SERVERS];
 	int i;
 
 	if ( !com_dedicated || com_dedicated->integer != 2 ) {

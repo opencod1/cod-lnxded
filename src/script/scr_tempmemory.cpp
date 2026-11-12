@@ -4,7 +4,7 @@ extern "C" {
 
 #include "scr_local.h"
 
-int currentPos;
+int currentPos = 0;
 #define scrTempMemory_currentPos currentPos
 
 extern void *Hunk_ReallocateTempMemory( int size );

@@ -3,7 +3,7 @@
 void ClearBounds( vec3_t mins, vec3_t maxs );
 void AddPointToBounds( const vec3_t v, vec3_t mins, vec3_t maxs );
 
-int cm_boxOnTerrainWarned;
+int cm_boxOnTerrainWarned = 0;
 
 extern void *Hunk_AllocAlignInternal( int size, int align );
 extern void PerpendicularVector( vec3_t dst, const vec3_t src );

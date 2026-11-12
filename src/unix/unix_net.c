@@ -23,7 +23,7 @@ static cvar_t   *noudp;
 
 netadr_t net_local_adr;
 
-int ip_socket;
+int ip_socket = 0;
 int ipx_socket;     /* never opened */
 
 #define MAX_IPS     16

@@ -145,13 +145,21 @@ static const char *snd_aliasChannelNames[] = {
 	"body", "local", "music",     "announcer", "shellshock"
 };
 
-const char          *snd_currentFile;
-byte                snd_aliasSetLoaded[SND_ALIAS_LOADED_SLOTS];
-snd_aliasGlobals_t  snd_aliasGlobals;
-snd_aliasBuild_t    *snd_aliasBuildHead;
-char                snd_aliasLocalizedName[64];
-int                 snd_aliasTableChecksum[SND_ALIAS_LOCALE_COUNT];
-char                snd_subtitleReference[1024];
+static char                snd_subtitleReference[1024];
+static struct {
+	const char          *currentFile;
+	byte                aliasSetLoaded[SND_ALIAS_LOADED_SLOTS];
+	snd_aliasGlobals_t  aliasGlobals;
+	snd_aliasBuild_t    *aliasBuildHead;
+	char                aliasLocalizedName[64];
+	int                 aliasTableChecksum[SND_ALIAS_LOCALE_COUNT];
+} snd_aliasState;
+#define snd_currentFile         snd_aliasState.currentFile
+#define snd_aliasSetLoaded      snd_aliasState.aliasSetLoaded
+#define snd_aliasGlobals        snd_aliasState.aliasGlobals
+#define snd_aliasBuildHead      snd_aliasState.aliasBuildHead
+#define snd_aliasLocalizedName  snd_aliasState.aliasLocalizedName
+#define snd_aliasTableChecksum  snd_aliasState.aliasTableChecksum
 
 static void  Com_LoadedSoundList( int source );
 static void  Com_StreamedSoundList( int source );

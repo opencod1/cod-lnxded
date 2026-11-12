@@ -626,10 +626,10 @@ EVENT LOOP
 #define MAX_QUED_EVENTS     256
 #define MASK_QUED_EVENTS    ( MAX_QUED_EVENTS - 1 )
 
-static sysEvent_t eventQue[MAX_QUED_EVENTS];
-static int eventHead = 0;
-static int eventTail = 0;
-static byte sys_packetReceived[MAX_MSGLEN];
+sysEvent_t eventQue[MAX_QUED_EVENTS];
+int eventHead = 0;
+int eventTail = 0;
+byte sys_packetReceived[MAX_MSGLEN];
 
 /*
 ================

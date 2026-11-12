@@ -6,7 +6,7 @@ scrStringHashSlot_t     scrStringHashSlots[SCR_STRING_HASH_SLOT_COUNT];
 scrStringHashSlot_t    *scrString_freedHashSlot;
 
 unsigned short         *scrString_canonicalMap;
-unsigned short          scrString_canonicalCount = 0;
+unsigned short          scrString_canonicalCount;
 
 static scrStringEntry_t *GetRefString( unsigned short handle ) {
 	return (scrStringEntry_t *)( (scrMemBlock_t *)GetRefString_var + handle );

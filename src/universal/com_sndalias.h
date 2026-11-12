@@ -18,23 +18,15 @@ struct snd_aliasBuild_s;
 #define SND_LOCALE_INGAME           1
 #define SND_LOCALE_LOCALIZED        2
 
-extern const char   *snd_currentFile;
-extern byte          snd_aliasSetLoaded[SND_ALIAS_LOADED_SLOTS];
 typedef struct snd_aliasGlobals_s {
 	struct snd_alias_s *aliasHashTable[SND_ALIAS_LOCALE_COUNT][SND_ALIAS_HASH_SIZE];
 	struct snd_alias_s *aliasTable[SND_ALIAS_LOCALE_COUNT];
 	int                 aliasTableCount[SND_ALIAS_LOCALE_COUNT];
 } snd_aliasGlobals_t;
 
-extern snd_aliasGlobals_t snd_aliasGlobals;
-
 #define snd_aliasHashTable      snd_aliasGlobals.aliasHashTable
 #define snd_aliasTable          snd_aliasGlobals.aliasTable
 #define snd_aliasTableCount     snd_aliasGlobals.aliasTableCount
-extern struct snd_aliasBuild_s *snd_aliasBuildHead;
-extern char         snd_aliasLocalizedName[64];
-extern int          snd_aliasTableChecksum[SND_ALIAS_LOCALE_COUNT];
-extern char         snd_subtitleReference[1024];
 
 /* ---- generated spellings -> the one real object ------------------------- */
 

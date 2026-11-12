@@ -17,9 +17,8 @@ cvar_t  *net_profile;
 cvar_t  *net_showprofile;
 cvar_t  *net_lanauthorize;
 
-int net_iProfilingOn;
-
 const char *netsrcString[2] = { "client", "server" };
+int net_iProfilingOn = 0;
 
 enum
 {
