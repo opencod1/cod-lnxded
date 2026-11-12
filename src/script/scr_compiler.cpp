@@ -287,14 +287,9 @@ int scrCompilePub_programLen = 0;
 int scrCompileGlob_loadCursor;
 int scrCompileGlob_codePos;
 int scrCompileGlob_codeRelocStart;
-int scrCompileGlob_lastOpcodePos;
-int scrCompileGlob_animTreeValue;
 int developer_script_int;
 char *developerCodeStart;
-int scrCompilePub_scriptCount;
 unsigned short scrCompileGlob_currentFuncRoot;
-unsigned short scrCompilePub_loadedScripts;
-unsigned short scrCompilePub_scriptsPos;
 
 typedef struct scrCodeOffsetPatch_s {
 	char                           *codePos;

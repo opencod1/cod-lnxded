@@ -70,13 +70,7 @@ int scrCompilePub_checksum = 0;
 scrClassMapEntry_t     *scrVarPub_classMap;
 unsigned int            scrVarPub_classNum;
 
-int                     scrVarPub_error_index;
-
 char                   *scrVarPub_fieldBuffer;
-int scrVarPub_developer;
-int scrVarPub_developerScript;
-unsigned char scrVarPub_loadingScripts;
-unsigned char scrVarPub_loadingAnims;
 
 const char *var_typename[VAR_TYPE_COUNT] = {
 	"undefined",

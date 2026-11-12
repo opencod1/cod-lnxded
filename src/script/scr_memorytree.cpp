@@ -19,11 +19,9 @@ int             scrMemTree_constLen;
 
 int             GetRefString_var;
 
-static unsigned char    mt_popcount[SCR_MT_LOOKUP_COUNT];
-static unsigned char    mt_trailingZeroBits[SCR_MT_LOOKUP_COUNT];
-#pragma bss_seg(push, ".bss$mt1")
-static unsigned char    mt_bitWidth[SCR_MT_LOOKUP_COUNT];
-#pragma bss_seg(pop)
+unsigned char    mt_popcount[SCR_MT_LOOKUP_COUNT];
+unsigned char    mt_trailingZeroBits[SCR_MT_LOOKUP_COUNT];
+unsigned char    mt_bitWidth[SCR_MT_LOOKUP_COUNT];
 
 static void MT_InitBits( void ) {
 	int             value;

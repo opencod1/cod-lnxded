@@ -323,31 +323,33 @@ typedef struct XModelDefaultData_s
     XSurfaceRigidVert           rigidVerts[3];
     float                       texCoords[3][2];
     unsigned short              unreferenced;
-    unsigned short              triangle[3];
+    unsigned short              triangle[1][3];
     unsigned char               partStateIndices[1];
     unsigned short              surfaceNames[1];
 } XModelDefaultData;
 
-static XModelPartNameTable      xmodel_defaultPartNameTable;
-static XModelPartNameTableSlot  xmodel_defaultPartNameTableSlot;
-static XSurface                 xmodel_defaultSurfaces[1];
-static XSurface                *xmodel_defaultSurfacePtrs[1];
-static XModelInfo               xmodel_defaultCollision;
-static XModelPartsData          xmodel_defaultParts;
-static XModelSurfsData          xmodel_defaultSurfs;
-static XModelPartColl           xmodel_defaultPartColl;
-static XModel                   xmodel_defaultModelEntry;
-static XModelPartsEntry         xmodel_defaultPartsEntry;
-static XModelSurfs              xmodel_defaultSurfsEntry;
-static XSurfaceRigidVert        xmodel_defaultRigidVerts[3];
-static float                    xmodel_defaultTexCoords[3][2];
-static unsigned short           xmodel_defaultTriangle[1][3];
-static unsigned char            xmodel_defaultPartStateIndices[1];
-static unsigned short           xmodel_defaultSurfaceNames[1];
+XModelDefaultData               xmodel_default;
 
-float                           xmodel_testLodDist;
-unsigned char                   xmodel_testLodsEnabled;
+#define xmodel_defaultPartNameTable     xmodel_default.partNameTable
+#define xmodel_defaultPartNameTableSlot xmodel_default.partNameTableSlot
+#define xmodel_defaultSurfaces          xmodel_default.surfaces
+#define xmodel_defaultSurfacePtrs       xmodel_default.surfacePtrs
+#define xmodel_defaultCollision         xmodel_default.collision
+#define xmodel_defaultParts             xmodel_default.parts
+#define xmodel_defaultSurfs             xmodel_default.surfs
+#define xmodel_defaultPartColl          xmodel_default.partColl
+#define xmodel_defaultModelEntry        xmodel_default.modelEntry
+#define xmodel_defaultPartsEntry        xmodel_default.partsEntry
+#define xmodel_defaultSurfsEntry        xmodel_default.surfsEntry
+#define xmodel_defaultRigidVerts        xmodel_default.rigidVerts
+#define xmodel_defaultTexCoords         xmodel_default.texCoords
+#define xmodel_defaultTriangle          xmodel_default.triangle
+#define xmodel_defaultPartStateIndices  xmodel_default.partStateIndices
+#define xmodel_defaultSurfaceNames      xmodel_default.surfaceNames
+
 XModelLodInfo                   xmodel_testLodDistances[XMODEL_LOD_COUNT];
+unsigned char                   xmodel_testLodsEnabled;
+float                           xmodel_testLodDist;
 
 static XModelSurfsData         *xmodel_surfsCloneList = NULL;
 int                             xmodel_enforceExist = 1;        /* the cl_xmodelcheck latch */

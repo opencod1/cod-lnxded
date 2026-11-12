@@ -8,8 +8,6 @@ extern "C" {
 #include "xanim_local.h"
 /* ---- module-owned globals ---- */
 int dobj_defaultTracePartRemapHandle = 0;
-int xanim_poolUsedCount;
-int xanim_poolHighWaterCount;
 
 typedef struct DObjSkelMat_s {
     float axis[3][4];
@@ -183,7 +181,7 @@ typedef struct XModel_s {
 #define DOBJ_BIT_TEST(bits,i)   ( ( ((const unsigned char *)(bits))[(i) >> 3] \
                                     & (1 << ((i) & 7)) ) != 0 )
 
-XAnimInfo xanim_pool[2048];
+extern XAnimInfo xanim_pool[2048];
 
 extern int AllocVariable__Fv();
 extern int ClearObjectInternal__FUs();

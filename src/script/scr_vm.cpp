@@ -58,6 +58,7 @@ int                     scrVmPub_inparamcount;
 
 const char             *scrVarPub_error_message;
 const char             *scrVmGlob_dialog_error_message;
+int                     scrVarPub_error_index;
 
 int                     scrVmGlob_leftType;
 int                     scrVmGlob_rightType;

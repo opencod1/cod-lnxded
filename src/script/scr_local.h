@@ -38,12 +38,6 @@ typedef union scrMemBlock_u {
 	scrMemNode_t        node;
 } scrMemBlock_t;
 
-extern scrMemBlock_t    scrMemTree_blocks[SCR_MT_BLOCK_COUNT];
-extern int              GetRefString_var;
-extern unsigned short   scrMemTree_freeRoots[SCR_MT_BUCKET_COUNT];
-extern int              scrMemTree_allocBuckets;
-extern int              scrMemTree_allocInstances;
-
 void            MT_Init( void );
 unsigned short  MT_AllocIndex( int size, int type );
 void            MT_FreeIndex( unsigned short blockIndex, unsigned int size );
@@ -98,11 +92,6 @@ typedef struct scrStringHashSlot_s {
 	unsigned short  linkAndFlags;
 	unsigned short  stringHandle;
 } scrStringHashSlot_t;
-
-extern scrStringHashSlot_t  scrStringHashSlots[SCR_STRING_HASH_SLOT_COUNT];
-extern scrStringHashSlot_t *scrString_freedHashSlot;
-extern unsigned short      *scrString_canonicalMap;
-extern unsigned short       scrString_canonicalCount;
 
 void            SL_Init( void );
 const char     *SL_ConvertToString( unsigned short handle );
@@ -248,7 +237,7 @@ typedef union VariableUnion_u {
 
 /* Pause-root storage has a DWORD read view and a WORD handle write view. */
 typedef union ScriptArrayRootStorage_s {
-	unsigned int word;
+	unsigned short word;
 	unsigned short handle;
 } ScriptArrayRootStorage;
 
@@ -274,9 +263,6 @@ typedef struct scrClassMapEntry_s {
 	unsigned short      pad;
 	const char         *name;
 } scrClassMapEntry_t;
-
-extern Variable                 scrVarIndirections[VARIABLELIST_SIZE];
-extern VariableValueInternal    scrVarNodes[VARIABLELIST_SIZE];
 
 extern unsigned short           scrVarPub_tempVariable;
 
@@ -364,13 +350,8 @@ void            CopyArray( unsigned short sourceId, unsigned short destId );
 void            EvalArray( VariableValue *index, VariableValue *container );
 void            KillThread( unsigned short id );
 
-extern char    *scrVarPub_fieldBuffer;
-
 unsigned short  Scr_FindField( const char *name, int *typeOut );
 void            Scr_AddFields( const char *path, const char *extension );
-
-/* the `game` array, and value lifetime for the game module */
-extern ScriptArrayRootStorage scrVarPub_gameId;
 
 void            Scr_FreeValue( unsigned short id );
 int             Scr_MakeValuePrimitive( unsigned short arrayId );
@@ -406,21 +387,13 @@ void            VM_CancelNotify__FUsUs( unsigned short startLocalId,
 										unsigned short notifyListId );
 void            VM_TerminateNotifyList__FUs( unsigned short id );
 
-extern int scrCompileGlob_codeRelocStart;
-extern int scrCompileGlob_lastOpcodePos;
 extern void *scrCompileGlob_devOpBuffer;
 extern void *scrCompileGlob_devPatchTable;
 extern int scrCompileGlob_animTreeValue;
-extern int developer_script_int;
-extern char *developerCodeStart;
 extern int scrCompilePub_checksum;
 extern int scrCompilePub_programLen;
-extern int scrCompilePub_scriptCount;
 extern int scrCompilePub_scriptfilename;
 extern int scrCompilePub_sourceBuf;
-extern unsigned short scrCompileGlob_currentFuncRoot;
-extern unsigned short scrCompilePub_loadedScripts;
-extern unsigned short scrCompilePub_scriptsPos;
 extern unsigned char scrCompileGlob_breakAllowed;
 extern unsigned char scrCompileGlob_breakAllowedDev;
 extern unsigned char scrCompileGlob_contAllowed;
@@ -430,23 +403,10 @@ extern unsigned char scrCompileGlob_caseAllowedDev;
 
 extern int scrVarPub_programBuffer;
 extern int scrVarPub_endScriptBuffer;
-extern int scrVarPub_developer;
-extern int scrVarPub_developerScript;
-extern unsigned char scrVarPub_loadingScripts;
-extern unsigned char scrVarPub_loadingAnims;
 
 /*
  * Save-game read state (scr_variable.cpp)
  */
-extern unsigned short scrSave_numSaveObjects;
-extern unsigned short *scrSave_idToSaveId;
-extern unsigned short *scrSave_saveIdToId;
-extern char *scrSave_readPos;
-
-extern signed __int32 scrVmGlob_funcCount;
-extern unsigned char scrVmPub_terminal_error;
-extern const char *scrVmGlob_callStack[32];
-extern const char *scrVmGlob_devCallStack[32];
 
 typedef struct {
 	int ( *GetFunction )();
@@ -455,7 +415,6 @@ typedef struct {
 	int ( *GetObjectField )();
 	int ( *LoadRead )();
 } scrImport_t;
-extern scrImport_t scrImport;
 #define scrImport_GetFunction       scrImport.GetFunction
 #define scrImport_GetMethod         scrImport.GetMethod
 #define scrImport_SetObjectField    scrImport.SetObjectField
@@ -468,7 +427,81 @@ extern scrImport_t scrImport;
 extern int scrAnimPub_treeCount[2];
 extern int scrAnimPub_trees[2][128];
 extern unsigned short scrAnimPub_currentTreeRoot;
-extern unsigned short scrAnimPub_usingTreeNames;
+
+/* scr_compiler.cpp */
+extern int scrCompileGlob_codePos;
+extern unsigned short scrCompileGlob_currentFuncRoot;
+extern int scrCompileGlob_cumulOffset;
+extern int scrCompileGlob_maxOffset;
+extern int scrCompileGlob_maxCallOffset;
+extern unsigned char scrCompileGlob_bOwnsStrings;
+extern int developer_script_int;
+extern unsigned char scrCompileGlob_bDeferredCheck;
+extern int scrCompileGlob_codeRelocStart;
+extern char *developerCodeStart;
+extern int scrCompileGlob_loadCursor;
+/* scr_main.cpp */
+extern scrImport_t scrImport;
+extern int scrCompilePub_scriptCount;
+extern int scrVarPub_developer;
+extern int scrVarPub_developerScript;
+extern unsigned char scrVarPub_loadingScripts;
+extern unsigned char scrVarPub_loadingAnims;
+extern unsigned short scrCompilePub_scriptsPos;
+extern unsigned short scrCompilePub_loadedScripts;
 extern unsigned short scrAnimPub_treeRoot;
+extern unsigned short scrAnimPub_usingTreeNames;
+extern unsigned short *scrString_canonicalMap;
+extern unsigned short scrString_canonicalCount;
+/* scr_memorytree.cpp */
+extern int GetRefString_var;
+extern const char *scrMemTree_constBase;
+extern int scrMemTree_constLen;
+extern scrMemBlock_t scrMemTree_blocks[SCR_MT_BLOCK_COUNT];
+extern const char *scrMemTree_constEnd;
+extern unsigned short scrMemTree_freeRoots[SCR_MT_BUCKET_COUNT];
+extern unsigned char mt_trailingZeroBits[];
+extern unsigned char mt_popcount[];
+extern unsigned char mt_bitWidth[];
+extern int scrMemTree_allocInstances;
+extern int scrMemTree_allocBuckets;
+/* scr_parser.cpp */
+extern int scrCompileGlob_lastOpcodePos;
+/* scr_stringlist.cpp */
+extern scrStringHashSlot_t scrStringHashSlots[SCR_STRING_HASH_SLOT_COUNT];
+extern scrStringHashSlot_t *scrString_freedHashSlot;
+/* scr_variable.cpp */
+extern VariableValueInternal scrVarNodes[VARIABLELIST_SIZE];
+extern Variable scrVarIndirections[VARIABLELIST_SIZE];
+extern scrClassMapEntry_t *scrVarPub_classMap;
+extern unsigned int scrVarPub_classNum;
+extern unsigned short scrSave_numSaveObjects;
+extern unsigned short *scrSave_idToSaveId;
+extern unsigned short *scrSave_saveIdToId;
+extern char *scrSave_readPos;
+extern char *scrVarPub_fieldBuffer;
+/* scr_vm.cpp (g_script_error, defined last, follows) */
+extern VariableValue scrVmPub_stack[];
+extern VariableValue *scrVmPub_maxstack;
+extern signed __int32 scrVmGlob_funcCount;
+extern const char *scrVmGlob_callStack[32];
+extern const char *scrVarPub_error_message;
+extern const char *scrVmGlob_dialog_error_message;
+extern int scrVarPub_error_index;
+extern unsigned char scrVmPub_terminal_error;
+extern int scr_loading;
+extern int scrVmGlob_leftType;
+extern int scrVmGlob_rightType;
+extern const char *scrVmGlob_devCallStack[32];
+extern unsigned char scrVmGlob_devOpcode[];
+extern int scrVmPub_inparamcount;
+extern int scrVmPub_outparamcount;
+extern VariableValue *scrVmPub_top;
+extern unsigned int scrVarPub_time;
+extern unsigned short scrVarPub_pauseArrayId;
+extern unsigned short scrVarPub_levelId;
+extern ScriptArrayRootStorage scrVarPub_gameId;
+extern unsigned short scrVarPub_animId;
+extern int scrVmGlob_loopTick;
 
 #endif /* __SCR_LOCAL_H__ */

@@ -1249,7 +1249,9 @@ typedef enum { SS_DEAD, SS_LOADING, SS_GAME } serverState_t;
 extern cvar_t *sv_gametype;
 extern cvar_t *sv_hostname;
 extern cvar_t *sv_maxRate;
+#ifndef DECL_ORDER_XANIM
 extern int xanim_activePoolSlot;
+#endif
 extern int xmodel_animCheck;
 extern int xmodel_enforceExist;
 

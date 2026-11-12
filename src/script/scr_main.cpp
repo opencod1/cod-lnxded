@@ -4,6 +4,19 @@ extern "C" {
 
 #include "scr_local.h"
 
+scrImport_t scrImport;
+int scrCompilePub_scriptCount;
+int scrVarPub_developer;
+int scrVarPub_developerScript;
+unsigned char scrVarPub_loadingScripts;
+unsigned char scrVarPub_loadingAnims;
+unsigned short scrCompilePub_scriptsPos;
+unsigned short scrCompilePub_loadedScripts;
+unsigned short scrAnimPub_treeRoot;
+unsigned short scrAnimPub_usingTreeNames;
+unsigned short *scrString_canonicalMap;
+unsigned short scrString_canonicalCount;
+
 /* Canonical hunk counters owned by com_memory_core.c. */
 extern int s_hunkTotal;
 

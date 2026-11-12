@@ -1,7 +1,5 @@
 #include "scr_local.h"
 
-scrImport_t scrImport;
-
 #define SCR_IMPORT_TABLE_SIZE       0x14
 
 enum {

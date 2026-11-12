@@ -2,8 +2,41 @@
 extern "C" {
 #endif
 
+#define DECL_ORDER_XANIM
 #include "../qcommon/qcommon.h"
 #include <malloc.h>
+
+struct XAnimInfo_s;
+struct XAnimDeferredNotify_s;
+#ifdef __cplusplus	/* g++ takes an array of a type completed later; the working C build needs no order */
+extern struct XAnimInfo_s xanim_pool[2048];
+#endif
+extern float xanim_evalTimeStep;
+extern float xanim_evalStartTime;
+extern float xanim_evalCurrentTime;
+extern float xanim_evalWindowTime;
+extern unsigned short xanim_evalStartFrame;
+extern unsigned short xanim_evalCurrentFrame;
+extern unsigned short xanim_evalWindowFrame;
+extern int xanim_currentTree;
+extern int xanim_evalDObj;
+extern int xanim_evalPosedBits[4];
+extern int xanim_evalSkipBits[4];
+extern int xanim_activePoolSlot;
+extern int xanim_evalPartCount;
+extern int xanim_evalPartBytes;
+extern unsigned short xanim_notifyEntId;
+extern float xanim_currentTime;
+extern int xanim_evalChildRefs;
+extern int xanim_evalChildCount;
+extern unsigned char xanim_evalLeafOutputMode;
+extern int xanim_evalPoolWeightSelector;
+#ifdef __cplusplus	/* g++ takes an array of a type completed later; the working C build needs no order */
+extern struct XAnimDeferredNotify_s xanim_deferredNotifies[128];
+#endif
+extern int xanim_numDeferredNotifies;
+extern int xanim_poolUsedCount;
+extern int xanim_poolHighWaterCount;
 
 #include "xanim_local.h"
 /* ---- module-owned globals ---- */
@@ -96,7 +129,9 @@ typedef struct XAnimInfo_s {
     XAnimState     states[2];
 } XAnimInfo;
 
-extern XAnimInfo xanim_pool[2048];
+XAnimInfo xanim_pool[2048];
+int xanim_poolUsedCount;
+int xanim_poolHighWaterCount;
 
 #define XANIM_LANE(h)   ( xanim_pool[h].states[xanim_activePoolSlot] )
 

@@ -7,16 +7,17 @@ extern "C" {
 #include <ctype.h>
 #include <string.h>
 
-unsigned short  scrAnimPub_treeRoot;
-unsigned short  scrAnimPub_usingTreeNames;
-
 #define SCR_ANIMTREE_POOL_COUNT     2
 #define SCR_ANIMTREE_SLOTS          128
 
+unsigned short  scrAnimPub_currentTreeRoot;
+const char     *scrAnimPub_parseStart;
+char           *scrAnimPub_parseState;
+int             scrCompileGlob_animTreeValue;
+int             scrAnimPub_trees[SCR_ANIMTREE_POOL_COUNT][SCR_ANIMTREE_SLOTS];
+unsigned short  scrAnimPub_treeNames[SCR_ANIMTREE_POOL_COUNT][SCR_ANIMTREE_SLOTS];
 int             scrAnimPub_treeCount[SCR_ANIMTREE_POOL_COUNT];
 qboolean        com_animCheckCached = qfalse;
-unsigned short  scrAnimPub_treeNames[SCR_ANIMTREE_POOL_COUNT][SCR_ANIMTREE_SLOTS];
-int             scrAnimPub_trees[SCR_ANIMTREE_POOL_COUNT][SCR_ANIMTREE_SLOTS];
 
 #define scrAnimPub_treeCount    scrAnimPub_treeCount
 #define scrAnimPub_treeNames    scrAnimPub_treeNames
@@ -80,14 +81,10 @@ void __cdecl XAnimSetParentNode( scrXAnim_t *tree, unsigned short index, const c
 
 #define SCR_HANDLE( g )     ( *(unsigned short *)&(g) )
 
-unsigned short scrAnimPub_currentTreeRoot;
 #define scrAnimPub_currentUsingTree scrAnimPub_usingTreeNames
 #define scrAnimPub_checksum         scrCompilePub_checksum
 #define scrCompilePub_sourceBuf     scrCompilePub_sourceBuf
 #define scrCompilePub_scriptfilename scrCompilePub_scriptfilename
-
-static const char  *scrAnimPub_parseStart;
-static char        *scrAnimPub_parseState;
 
 #define SCR_ANIM_PROP_LOOPSYNC      0x01
 #define SCR_ANIM_PROP_NONLOOPSYNC   0x02
