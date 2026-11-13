@@ -360,7 +360,7 @@ int G_GetActivateEnt( gentity_t *ent, activateEnt_t *activateEnts ) {
 	int numListedEntities;
 	int entNum;
 	int i, count, numHidden, numBlocked;
-	float dist, dot;
+	float dist, dot, frac;
 	float maxScore;
 	const float minDot = 0.76f;
 
@@ -406,7 +406,8 @@ int G_GetActivateEnt( gentity_t *ent, activateEnt_t *activateEnts ) {
 		}
 
 		maxScore = 256.0f;
-		activateEnts[count].score = ( 1.0f - ( dot - minDot ) / ( 1.0f - minDot ) ) * maxScore;
+		frac = 1.0f - ( dot - minDot ) / ( 1.0f - minDot );
+		activateEnts[count].score = maxScore * frac;
 		if ( other->s.eType == ET_ITEM && !BG_CanItemBeGrabbed( &other->s, &ent->client->ps, 0 ) ) {
 			activateEnts[count].score += 10000.0f;
 			numHidden++;
