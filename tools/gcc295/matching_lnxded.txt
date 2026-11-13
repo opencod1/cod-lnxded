@@ -819,6 +819,7 @@ script/scr_variable.cpp:Scr_AllocGameVariable
 script/scr_variable.cpp:Scr_ConvertThreadFromLoad
 script/scr_variable.cpp:Scr_ConvertThreadToSave
 script/scr_variable.cpp:Scr_CopyEntityNum
+script/scr_variable.cpp:Scr_DumpScriptThreads
 script/scr_variable.cpp:Scr_DumpScriptVariables
 script/scr_variable.cpp:Scr_EvalArrayIndex_m
 script/scr_variable.cpp:Scr_FindField
@@ -1494,8 +1495,7 @@ unix/unix_main.c:Sys_EndStreamedFile
 unix/unix_main.c:Sys_Error
 unix/unix_main.c:Sys_Exit
 unix/unix_main.c:Sys_FileTime
-unix/unix_main.c:Sys_GetBotAIAPI
-unix/unix_main.c:Sys_GetBotLibAPI
+unix/unix_main.c:Sys_FunctionCheckSum
 unix/unix_main.c:Sys_GetClipboardData
 unix/unix_main.c:Sys_GetEvent
 unix/unix_main.c:Sys_In_Restart_f
@@ -1504,6 +1504,7 @@ unix/unix_main.c:Sys_InitStreamThread
 unix/unix_main.c:Sys_LoadDll
 unix/unix_main.c:Sys_LoadingKeepAlive
 unix/unix_main.c:Sys_LowPhysicalMemory
+unix/unix_main.c:Sys_MonkeyShouldBeSpanked
 unix/unix_main.c:Sys_OpenURL
 unix/unix_main.c:Sys_OutOfMemoryError
 unix/unix_main.c:Sys_ParseArgs

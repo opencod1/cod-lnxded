@@ -11,7 +11,7 @@
 #include "l_memory.h"
 #include "l_libvar.h"
 
-libvar_t *libvarlist = NULL;
+libvar_t *libvarlist;
 
 /*
 =================

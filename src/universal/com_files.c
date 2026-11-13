@@ -1020,7 +1020,7 @@ int FS_Seek( fileHandle_t f, int offset, int origin ) {
 
 int FS_ReadFile( const char *qpath, void **buffer ) {
 	extern cvar_t *com_journal;
-	extern fileHandle_t com_journalFile;
+	extern fileHandle_t com_journalDataFile;
 	fileHandle_t h;
 	byte *buf;
 	int len;
@@ -1036,7 +1036,7 @@ int FS_ReadFile( const char *qpath, void **buffer ) {
 		isConfig = qtrue;
 		if ( com_journal && com_journal->integer == 2 ) {
 			Com_DPrintf( "Loading %s from journal file.\n", qpath );
-			if ( FS_Read( &len, sizeof( len ), com_journalFile ) != sizeof( len ) ) {
+			if ( FS_Read( &len, sizeof( len ), com_journalDataFile ) != sizeof( len ) ) {
 				if ( buffer ) {
 					*buffer = NULL;
 				}
@@ -1054,7 +1054,7 @@ int FS_ReadFile( const char *qpath, void **buffer ) {
 			}
 			buf = Hunk_AllocateTempMemoryInternal( len + 1 );
 			*buffer = buf;
-			if ( FS_Read( buf, len, com_journalFile ) != len ) {
+			if ( FS_Read( buf, len, com_journalDataFile ) != len ) {
 				Com_Error( ERR_FATAL, "EXE_ERR_JOURNAL_FILE_READ" );
 			}
 			fs_loadStack++;
@@ -1073,8 +1073,8 @@ int FS_ReadFile( const char *qpath, void **buffer ) {
 		if ( isConfig && com_journal && com_journal->integer == 1 ) {
 			Com_DPrintf( "Writing zero for %s to journal file.\n", qpath );
 			len = 0;
-			FS_Write( &len, sizeof( len ), com_journalFile );
-			FS_Flush( com_journalFile );
+			FS_Write( &len, sizeof( len ), com_journalDataFile );
+			FS_Flush( com_journalDataFile );
 		}
 		return -1;
 	}
@@ -1082,8 +1082,8 @@ int FS_ReadFile( const char *qpath, void **buffer ) {
 	if ( !buffer ) {
 		if ( isConfig && com_journal && com_journal->integer == 1 ) {
 			Com_DPrintf( "Writing len for %s to journal file.\n", qpath );
-			FS_Write( &len, sizeof( len ), com_journalFile );
-			FS_Flush( com_journalFile );
+			FS_Write( &len, sizeof( len ), com_journalDataFile );
+			FS_Flush( com_journalDataFile );
 		}
 		FS_FCloseFile( h );
 		return len;
@@ -1098,9 +1098,9 @@ int FS_ReadFile( const char *qpath, void **buffer ) {
 
 	if ( isConfig && com_journal && com_journal->integer == 1 ) {
 		Com_DPrintf( "Writing %s to journal file.\n", qpath );
-		FS_Write( &len, sizeof( len ), com_journalFile );
-		FS_Write( buf, len, com_journalFile );
-		FS_Flush( com_journalFile );
+		FS_Write( &len, sizeof( len ), com_journalDataFile );
+		FS_Write( buf, len, com_journalDataFile );
+		FS_Flush( com_journalDataFile );
 	}
 	return len;
 }

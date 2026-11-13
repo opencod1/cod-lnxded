@@ -358,8 +358,8 @@ void Com_ServerDObjCreate( void *models, unsigned short modelCount, void *tree, 
 void Com_SafeClientDObjFree( int handle, unsigned int releaseTree );
 void Com_SafeServerDObjFree( int handle, unsigned int releaseTree );
 void Com_InitDObj( void );
-void * __attribute__(( cdecl )) Hunk_AllocXModelPrecache(unsigned int size);
 void * __attribute__(( cdecl )) Hunk_AllocXAnimCreateTree(int size);
+void * __attribute__(( cdecl )) Hunk_AllocXModelPrecache(unsigned int size);
 void * __attribute__(( cdecl )) Hunk_AllocXModelPrecacheMesh(unsigned int size);
 void * __attribute__(( cdecl )) Com_XAnimCreateTree( void *anims, void *tag );
 void * __attribute__(( cdecl )) MT_AllocAnimTree(int size);
@@ -688,8 +688,8 @@ void FS_BuildOSPath( const char *base, const char *game, const char *qpath, char
 void FS_Remove( const char *osPath );
 qboolean FS_PakIsPure( struct pack_s *pack );
 void FS_ConvertPath( char *s );
-void FS_Path_f( void );
 void FS_FullPath_f( void );
+void FS_Path_f( void );
 FILE *FS_FileForHandle( fileHandle_t f );
 char *FS_ShiftedStrStr( const char *string, const char *substring, int shift );
 int FS_PathCmp( const char *s1, const char *s2 );

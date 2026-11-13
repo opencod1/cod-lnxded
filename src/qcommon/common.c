@@ -455,18 +455,18 @@ void Com_InitJournaling( void ) {
 
 	if ( com_journal->integer == 1 ) {
 		Com_Printf( "Journaling events\n" );
-		com_journalDataFile = FS_FOpenFileWrite( "journal.dat" );
-		com_journalFile = FS_FOpenFileWrite( "journaldata.dat" );
+		com_journalFile = FS_FOpenFileWrite( "journal.dat" );
+		com_journalDataFile = FS_FOpenFileWrite( "journaldata.dat" );
 	} else if ( com_journal->integer == 2 ) {
 		Com_Printf( "Replaying journaled events\n" );
-		FS_FOpenFileRead( "journal.dat", &com_journalDataFile, qtrue );
-		FS_FOpenFileRead( "journaldata.dat", &com_journalFile, qtrue );
+		FS_FOpenFileRead( "journal.dat", &com_journalFile, qtrue );
+		FS_FOpenFileRead( "journaldata.dat", &com_journalDataFile, qtrue );
 	}
 
-	if ( !com_journalDataFile || !com_journalFile ) {
+	if ( !com_journalFile || !com_journalDataFile ) {
 		Cvar_Set( "com_journal", "0" );
-		com_journalDataFile = 0;
 		com_journalFile = 0;
+		com_journalDataFile = 0;
 		Com_Printf( "Couldn't open journal files\n" );
 	}
 }
@@ -476,13 +476,13 @@ sysEvent_t Com_GetRealEvent( void ) {
 	sysEvent_t ev;
 
 	if ( com_journal->integer == 2 ) {
-		r = FS_Read( &ev, sizeof( ev ), com_journalDataFile );
+		r = FS_Read( &ev, sizeof( ev ), com_journalFile );
 		if ( r != sizeof( ev ) ) {
 			Com_Error( ERR_FATAL, "EXE_ERR_JOURNAL_FILE_READ" );
 		}
 		if ( ev.evPtrLength ) {
 			ev.evPtr = Z_MallocInternal( ev.evPtrLength );
-			r = FS_Read( ev.evPtr, ev.evPtrLength, com_journalDataFile );
+			r = FS_Read( ev.evPtr, ev.evPtrLength, com_journalFile );
 			if ( r != ev.evPtrLength ) {
 				Com_Error( ERR_FATAL, "EXE_ERR_JOURNAL_FILE_READ" );
 			}
@@ -491,12 +491,12 @@ sysEvent_t Com_GetRealEvent( void ) {
 		ev = Sys_GetEvent();
 
 		if ( com_journal->integer == 1 ) {
-			r = FS_Write( &ev, sizeof( ev ), com_journalDataFile );
+			r = FS_Write( &ev, sizeof( ev ), com_journalFile );
 			if ( r != sizeof( ev ) ) {
 				Com_Error( ERR_FATAL, "EXE_ERR_JOURNAL_FILE_WRITE" );
 			}
 			if ( ev.evPtrLength ) {
-				r = FS_Write( ev.evPtr, ev.evPtrLength, com_journalDataFile );
+				r = FS_Write( ev.evPtr, ev.evPtrLength, com_journalFile );
 				if ( r != ev.evPtrLength ) {
 					Com_Error( ERR_FATAL, "EXE_ERR_JOURNAL_FILE_WRITE" );
 				}
@@ -1138,9 +1138,9 @@ void Com_Close( void ) {
 		logfile = 0;
 	}
 
-	if ( com_journalDataFile ) {
-		FS_FCloseFile( com_journalDataFile );
-		com_journalDataFile = 0;
+	if ( com_journalFile ) {
+		FS_FCloseFile( com_journalFile );
+		com_journalFile = 0;
 	}
 }
 
@@ -1420,12 +1420,12 @@ void Com_SyncClientDObjsFromServer_m( void ) {
 
 void *__cdecl Hunk_AllocXAnimCreateTree(int size)
 {
-  return Hunk_AllocInternal(size);
+  return Hunk_AllocLowInternal(size );
 }
 
 void *__cdecl Hunk_AllocXModelPrecache(unsigned int size)
 {
-  return Hunk_AllocLowInternal(size );
+  return Hunk_AllocInternal(size);
 }
 
 void *__cdecl Hunk_AllocXModelPrecacheMesh(unsigned int size)

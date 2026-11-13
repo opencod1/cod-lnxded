@@ -136,52 +136,53 @@ int __cdecl ThreadInfoCompare( const void *a, const void *b ) {
 	int i;
 
 	for ( i = 0; ; i++ ) {
+		const char *left;
+		const char *right;
 		if ( i >= ta->callStackCount || i >= tb->callStackCount ) {
 			return ta->callStackCount - tb->callStackCount;
 		}
-		if ( ta->callStack[i] != tb->callStack[i] ) {
-			return (int)( ta->callStack[i] - tb->callStack[i] );
+		left = ta->callStack[i];
+		right = tb->callStack[i];
+		if ( left != right ) {
+			return (int)( left - right );
 		}
 	}
 }
 
 void Scr_DumpScriptThreads( void ) {
-	scrThreadInfo_t            *threadInfo;
-	scrThreadInfo_t            *nextInfo;
-	scrThreadInfo_t            *pInfo;
-	scrThreadInfo_t             info;
-	VariableValueInternal      *node;
-	const VariableStackBuffer  *stackBuf;
-	const unsigned char        *buf;
-	const char                 *pos;
-	unsigned char               type;
-	const char                 *codePos;
-	int                         size;
-	int                         numThreads;
-	int                         count;
-	int                         t;
-	int                         j;
-	unsigned int                i;
-	unsigned short              child;
-	float                       threadVarUsage;
-	float                       endonUsage;
+	scrThreadInfo_t *threadInfo;
+	int numThreads;
+	scrThreadInfo_t *pInfo;
+	int t;
+	int count;
+	scrThreadInfo_t info;
+	VariableValueInternal *node;
+	const VariableStackBuffer *stackBuf;
+	const unsigned char *buf;
+	const char *pos;
+	unsigned char type;
+	const char *codePos;
+	int size;
+	int j;
+	unsigned int i;
+	unsigned short child;
+	unsigned int classIndex;
 
 	threadInfo = (scrThreadInfo_t *)Z_MallocInternal( sizeof( scrThreadInfo_t ) * VARIABLELIST_SIZE );
 
 	numThreads = 0;
-	nextInfo = threadInfo;
 	for ( i = 1; i < VARIABLELIST_SIZE; i++ ) {
 		node = &scrVarNodes[i];
 		if ( VAR_STAT( node ) == VAR_STAT_FREE || VAR_TYPE( node ) != VAR_STACK ) {
 			continue;
 		}
-		stackBuf = (const VariableStackBuffer *)node->u.pointerValue;
-		pos = stackBuf->codePos;
+		pInfo = &threadInfo[numThreads];
 		numThreads++;
-		size = stackBuf->size;
-		pInfo = nextInfo++;
-
 		info.callStackCount = 0;
+		stackBuf = (const VariableStackBuffer *)node->u.pointerValue;
+		size = stackBuf->size;
+		pos = stackBuf->codePos;
+
 		buf = (const unsigned char *)stackBuf + SCR_STACKBUFFER_HEADER;
 		while ( size ) {
 			size--;
@@ -206,19 +207,20 @@ void Scr_DumpScriptThreads( void ) {
 	Com_Printf( "********************************\n" );
 	t = 0;
 	while ( t < numThreads ) {
-		pInfo          = &threadInfo[t];
-		threadVarUsage = 0;
-		endonUsage     = 0;
-		count          = 0;
+		/* each group's sums are info's own fields (-8/-4, the top of info's frame slot) */
+		pInfo           = &threadInfo[t];
+		info.varUsage   = 0;
+		info.endonUsage = 0;
+		count           = 0;
 		do {
 			count++;
-			threadVarUsage += threadInfo[t].varUsage;
-			endonUsage     += threadInfo[t].endonUsage;
+			info.varUsage   += threadInfo[t].varUsage;
+			info.endonUsage += threadInfo[t].endonUsage;
 			t++;
 		} while ( t < numThreads && !ThreadInfoCompare( pInfo, &threadInfo[t] ) );
 
 		Com_Printf( "count: %d, var usage: %d, endon usage: %d\n",
-					count, (int)threadVarUsage, (int)endonUsage );
+					count, (int)info.varUsage, (int)info.endonUsage );
 		Scr_PrintPrevCodePos( pInfo->callStack[0], 0 );
 		for ( j = 1; j < pInfo->callStackCount; j++ ) {
 			Com_Printf( "called from:\n" );
@@ -228,19 +230,19 @@ void Scr_DumpScriptThreads( void ) {
 	Z_Free( threadInfo );
 
 	Com_Printf( "********************************\n" );
-	for ( i = 0; i < scrVarPub_classNum; i++ ) {
-		if ( !FindVariable( scrVarPub_entId, i ) ) {
+	for ( classIndex = 0; classIndex < scrVarPub_classNum; classIndex++ ) {
+		if ( !FindVariable( scrVarPub_entId, classIndex ) ) {
 			continue;
 		}
 		info.varUsage = 0;
 		count    = 0;
-		for ( child = FindNextSibling( FindObject( FindVariable( scrVarPub_entId, i ) ) ); child;
+		for ( child = FindNextSibling( FindObject( FindVariable( scrVarPub_entId, classIndex ) ) ); child;
 		      child = FindNextSibling( child ) ) {
 			count++;
 			info.varUsage += Scr_GetObjectUsage( VAR_OBJECTID( &scrVarNodes[child] ) );
 		}
 		Com_Printf( "ent type '%s'... count: %d, var usage: %d\n",
-					scrVarPub_classMap[i].name, count, (int)info.varUsage );
+					scrVarPub_classMap[classIndex].name, count, (int)info.varUsage );
 	}
 	Com_Printf( "********************************\n" );
 }
@@ -970,10 +972,6 @@ void GetVariableValue( unsigned short id, VariableValue *value ) {
 	value->u = entry->u;
 }
 
-int GetVarType( unsigned short id ) {
-	return VAR_TYPE( &scrVarNodes[id] );
-}
-
 void GetVariableFieldValue( unsigned short id, VariableValue *value ) {
 	VariableValueInternal *node = &scrVarNodes[id];
 	unsigned int type = node->status & VAR_STATUS_TYPE_MASK;
@@ -1102,6 +1100,10 @@ unsigned short CastFieldObject( VariableValue *value ) {
 	return 0;
 }
 
+int GetVarType( unsigned short id ) {
+	return VAR_TYPE( &scrVarNodes[id] );
+}
+
 void Scr_FreeEntityNum( int entnum, int classnum ) {
 	unsigned short          classRoot;
 	unsigned short          childId;
@@ -1167,7 +1169,8 @@ void Scr_AddClassField( unsigned short classId, const char *name, unsigned short
 	if ( canonical ) {
 		childId = GetArrayVariable( classId, canonical );
 		node = &scrVarNodes[childId];
-		node->status = ( node->status & ~VAR_STATUS_TYPE_MASK ) | VAR_INTEGER;
+		node->status &= ~VAR_STATUS_TYPE_MASK;
+		node->status |= VAR_INTEGER;
 		VAR_KVOFFSET( node ) = offset;
 	}
 
@@ -1176,8 +1179,10 @@ void Scr_AddClassField( unsigned short classId, const char *name, unsigned short
 	SL_RemoveRefToString( handle );
 
 	node = &scrVarNodes[childId];
-	node->status = ( node->status & ~VAR_STATUS_TYPE_MASK ) | VAR_INTEGER;
+	node->status &= ~VAR_STATUS_TYPE_MASK;
+	node->status |= VAR_INTEGER;
 	VAR_KVOFFSET( node ) = offset;
+	return;
 }
 
 int Scr_GetOffset( unsigned short classId, const char *name ) {
