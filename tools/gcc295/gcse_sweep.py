@@ -67,7 +67,9 @@ def build():
     for var, div in (("set_hash_table_size", 4), ("expr_hash_table_size", 2)):
         old = "  %s = n_insns / %d;\n" % (var, div)
         assert t.count(old) == 1, old
-        t = t.replace(old, "  %s = (n_insns + gcse_delta ()) / %d;\n" % (var, div))
+        log = ('  if (getenv ("GCSE_LOG") && gcse_on ())\n    fprintf (stderr, "%s: %%d insns@@", n_insns);\n'
+               % var.replace("_size", ""))
+        t = t.replace(old, log + "  %s = (n_insns + gcse_delta ()) / %d;\n" % (var, div))
     old = ("\t\t  if (expr->reaching_reg == NULL)\n\t\t    expr->reaching_reg\n"
            "\t\t      = gen_reg_rtx (GET_MODE (SET_DEST (set)));\n")
     assert t.count(old) == 1
@@ -106,7 +108,8 @@ def main():
     if a.log:
         sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
         import match_lnxded as ML
-        cmd = ([M.GCC, "-B" + D + "/"] + ML.FLAGS.split() + ["-I" + os.path.join(M.REPO, "src", "qcommon"),
+        rel = os.path.relpath(os.path.join(M.REPO, a.file), ML.SRC).replace("\\", "/")
+        cmd = ([M.GCC, "-B" + D + "/"] + ML.FLAGS.split() + ML.file_flags(rel) + ["-I" + os.path.join(M.REPO, "src", "qcommon"),
                "-S", os.path.join(M.REPO, a.file), "-o", os.path.join(D, "out.s")])
         r = subprocess.run(cmd, capture_output=True, text=True,
                            env=dict(os.environ, GCSE_FUNC=a.func, GCSE_ADD=str(a.add), GCSE_LOG="1"))

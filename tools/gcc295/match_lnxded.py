@@ -44,6 +44,15 @@ ASSEMBLY = {"unix/matha.s": 0x80c861c, "unix/snapvector.nasm": 0x80c8810}
 NASM = os.path.join(M.REPO, "toolchain", "gcc295", "bin", "nasm.exe")
 # retail built these the same for both binaries, so they get the game's define here too
 AS_IN_GAME = ("universal/com_math.c", "universal/q_shared.c", "universal/q_parse.c")
+# retail compiled zlib with debug information (-g), the rest without. -g leaves code alone except where line
+# notes change the RTL the passes see: huft_build has one insn fewer before GCSE with it (335, so 167 buckets),
+# which only gives retail's code; FS_AddPakFilesForGameDirectory keeps a copy with it that retail doesn't have.
+DEBUG_DIRS = ("zlib/",)
+
+
+def file_flags(rel):
+    """The flags retail added for the file REL (relative to src/) to FLAGS."""
+    return (["-DGAMEDLL"] if rel in AS_IN_GAME else []) + (["-g"] if rel.startswith(DEBUG_DIRS) else [])
 # not part of retail, or included by another file
 EXCLUDE = ("qcommon/statmonitor.c", "universal/com_math_lnxded.c", "universal/memorytree.cpp", "qcommon/crt_thunks.c",
            "universal/q_noise.c", "universal/surfaceflags.c")
@@ -64,7 +73,7 @@ def compile_one(src, flags):
     obj = os.path.join(OUT, base + ".o")
     lang = (["-xc"] if rel not in REAL_CXX else ["-fpermissive"]) if src.endswith(".cpp") else []
     inc = ["-I" + os.path.join(SRC, "qcommon")]
-    extra = ["-DGAMEDLL"] if rel in AS_IN_GAME else []
+    extra = file_flags(rel)
     r = subprocess.run([M.GCC] + flags.split() + extra + inc + lang + ["-S", src, "-o", asm], stderr=subprocess.PIPE, text=True)
     if r.returncode:
         errs = [l for l in r.stderr.splitlines() if "warning:" not in l and "In file included" not in l

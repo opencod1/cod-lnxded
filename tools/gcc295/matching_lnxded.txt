@@ -1774,6 +1774,7 @@ zlib/zlib-1.1.4/inflate.c:inflateReset
 zlib/zlib-1.1.4/inflate.c:inflateSetDictionary
 zlib/zlib-1.1.4/inflate.c:inflateSync
 zlib/zlib-1.1.4/inflate.c:inflateSyncPoint
+zlib/zlib-1.1.4/inftrees.c:huft_build
 zlib/zlib-1.1.4/inftrees.c:inflate_trees_bits
 zlib/zlib-1.1.4/inftrees.c:inflate_trees_dynamic
 zlib/zlib-1.1.4/inftrees.c:inflate_trees_fixed

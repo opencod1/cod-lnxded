@@ -55,8 +55,8 @@ def compile_as(tmp, rel):
     real_cxx = ML.REAL_CXX
     try:
         ML.REAL_CXX = real_cxx + (os.path.relpath(tmp, ML.SRC).replace("\\", "/"),) if rel in real_cxx else real_cxx
-        flags = ML.FLAGS + (" -DGAMEDLL" if rel in ML.AS_IN_GAME else "")
-        return ML.compile_one(tmp, flags)
+        # TMP sits beside REL under another name, so REL's per-file flags are passed (a repeated -g is harmless)
+        return ML.compile_one(tmp, " ".join([ML.FLAGS] + ML.file_flags(rel)))
     finally:
         ML.REAL_CXX = real_cxx
 
@@ -66,8 +66,7 @@ def first_declarations(src):
     rel = os.path.relpath(src, ML.SRC).replace("\\", "/")
     out = os.path.join(ML.OUT, "layout_decl.i")
     lang = (["-xc"] if rel not in ML.REAL_CXX else ["-xc++", "-fpermissive"]) if src.endswith(".cpp") else []
-    flags = ML.FLAGS + (" -DGAMEDLL" if rel in ML.AS_IN_GAME else "")
-    subprocess.run([M.GCC] + flags.split() + ["-I" + os.path.join(ML.SRC, "qcommon")] + lang + ["-E", src, "-o", out],
+    subprocess.run([M.GCC] + ML.FLAGS.split() + ML.file_flags(rel) + ["-I" + os.path.join(ML.SRC, "qcommon")] + lang + ["-E", src, "-o", out],
                    stderr=subprocess.PIPE)
     sites = {}
     depth = 0
