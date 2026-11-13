@@ -1153,7 +1153,7 @@ void InitMover( gentity_t *ent ) {
 
 	// calculate time to reach second position from speed
 	VectorSubtract( ent->pos2, ent->pos1, move );
-	distance = sqrt( move[0] * move[0] + move[1] * move[1] + move[2] * move[2] );
+	distance = VectorLength( move );
 	if ( !ent->speed ) {
 		ent->speed = 100;
 	}
@@ -1982,7 +1982,7 @@ void SP_func_door_rotating( gentity_t *ent ) {
 		ent->rotate[1] = 1;
 	}
 
-	if ( FCAST( sqrt( ent->rotate[0] * ent->rotate[0] + ent->rotate[1] * ent->rotate[1] + ent->rotate[2] * ent->rotate[2] ) ) > 1 ) { // check that rotation is only set for one axis
+	if ( VectorLength( ent->rotate ) > 1 ) { // check that rotation is only set for one axis
 		G_Error( "Too many axis marked in func_door_rotating entity.  Only choose one axis of rotation. (defaulting to standard door rotation)" );
 		VectorClear( ent->rotate );
 		ent->rotate[1] = 1;

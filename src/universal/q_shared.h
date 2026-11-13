@@ -118,7 +118,11 @@ typedef struct {
 #endif
 
 void CrossProduct( const vec3_t v1, const vec3_t v2, vec3_t cross );
+#ifdef GAMEDLL
+#define VectorLength( v )           ( (vec_t)sqrt( DotProduct( (v), (v) ) ) )
+#else
 vec_t VectorLength( const vec3_t v );
+#endif
 vec_t VectorNormalize( vec3_t v );
 void AngleVectors( const vec3_t angles, vec3_t forward, vec3_t right, vec3_t up );
 static __inline__ void SinCos( float radians, float *sinOut, float *cosOut ) {

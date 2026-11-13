@@ -643,7 +643,7 @@ void BG_FinalizePlayerAnims( void ) {
 		anim->duration = trap_XAnimGetLength( (void *)tree, (unsigned short)i );
 		if ( anim->duration ) {
 			trap_XAnimGetRelDelta( treeAnim, deltaRot, deltaPos, 0.0f, 1.0f );
-			len = (int)(float)sqrt( deltaPos[0] * deltaPos[0] + deltaPos[1] * deltaPos[1] + deltaPos[2] * deltaPos[2] );
+			len = (int)VectorLength( deltaPos );
 			if ( len ) {
 				anim->moveSpeed = 1000 * len / anim->duration;
 			} else {

@@ -451,8 +451,7 @@ void BG_EvaluateTrajectory( const trajectory_t *tr, int atTime, vec3_t result ) 
 		}
 		deltaTime = (rfloat)( atTime - tr->trTime ) * 0.001f;    // milliseconds to seconds
 		// phase is the acceleration constant
-		length = sqrt( tr->trDelta[0] * tr->trDelta[0] + tr->trDelta[1] * tr->trDelta[1]
-					   + tr->trDelta[2] * tr->trDelta[2] );
+		length = VectorLength( tr->trDelta );
 		phase = length / ( (rfloat)tr->trDuration * 0.001f );
 		// trDelta at least gives us the acceleration direction
 		VectorNormalize2( tr->trDelta, result );
@@ -465,8 +464,7 @@ void BG_EvaluateTrajectory( const trajectory_t *tr, int atTime, vec3_t result ) 
 		}
 		deltaTime = (rfloat)( atTime - tr->trTime ) * 0.001f;    // milliseconds to seconds
 		// phase is the breaking constant
-		length = sqrt( tr->trDelta[0] * tr->trDelta[0] + tr->trDelta[1] * tr->trDelta[1]
-					   + tr->trDelta[2] * tr->trDelta[2] );
+		length = VectorLength( tr->trDelta );
 		phase = length / ( (rfloat)tr->trDuration * 0.001f );
 		// trDelta at least gives us the acceleration direction
 		VectorNormalize2( tr->trDelta, result );
@@ -568,7 +566,7 @@ void BG_GetMarkDir( const vec3_t dir, const vec3_t normal, vec3_t out ) {
 
 	minDot = 0.3f;
 
-	length = sqrt( (rfloat)normal[0] * normal[0] + (rfloat)normal[1] * normal[1] + (rfloat)normal[2] * normal[2] );
+	length = VectorLength( normal );
 	if ( length < 1.0 ) {
 		VectorSet( ndir, 0, 0, 1 );
 	} else {

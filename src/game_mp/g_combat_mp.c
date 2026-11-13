@@ -633,7 +633,7 @@ qboolean G_RadiusDamage( const vec3_t origin, gentity_t *inflictor, gentity_t *a
 			}
 		}
 
-		dist = sqrt( v[0] * v[0] + v[1] * v[1] + v[2] * v[2] );
+		dist = VectorLength( v );
 		if ( dist >= radius ) {
 			continue;
 		}
@@ -668,7 +668,7 @@ qboolean G_RadiusDamage( const vec3_t origin, gentity_t *inflictor, gentity_t *a
 			}
 
 			VectorSubtract( dest, origin, dest );
-			dist = sqrt( dest[0] * dest[0] + dest[1] * dest[1] + dest[2] * dest[2] );
+			dist = VectorLength( dest );
 			if ( !( dist < radius * 0.2f ) ) {
 				continue;
 			}

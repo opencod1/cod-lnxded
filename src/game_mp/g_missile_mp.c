@@ -142,9 +142,7 @@ qboolean G_BounceMissile( gentity_t *ent, trace_t *trace ) {
 		}
 
 		if ( trace->normal[2] > 0.7 ) {
-			speed = sqrt( ent->s.pos.trDelta[0] * ent->s.pos.trDelta[0]
-						  + ent->s.pos.trDelta[1] * ent->s.pos.trDelta[1]
-						  + ent->s.pos.trDelta[2] * ent->s.pos.trDelta[2] );
+			speed = VectorLength( ent->s.pos.trDelta );
 			if ( speed < 20 ) {
 				G_SetOrigin( ent, ent->r.currentOrigin );
 				G_MissileLandAngles( ent, trace, angles, qtrue );
@@ -171,7 +169,7 @@ qboolean G_BounceMissile( gentity_t *ent, trace_t *trace ) {
 	}
 
 	VectorSubtract( ent->s.pos.trDelta, velocity, velocity );
-	if ( FCAST( sqrt( velocity[0] * velocity[0] + velocity[1] * velocity[1] + velocity[2] * velocity[2] ) ) > 100 ) {
+	if ( VectorLength( velocity ) > 100 ) {
 		return qtrue;
 	}
 	return qfalse;
@@ -219,8 +217,7 @@ void G_MissileImpact( gentity_t *ent, trace_t *trace, vec3_t dir ) {
 			}
 
 			BG_EvaluateTrajectoryDelta( &ent->s.pos, level.time, velocity );
-			if ( FCAST( sqrt( velocity[0] * velocity[0] + velocity[1] * velocity[1]
-							  + velocity[2] * velocity[2] ) ) == 0 ) {
+			if ( VectorLength( velocity ) == 0 ) {
 				velocity[2] = 1;        // stepped on a grenade
 			}
 
@@ -471,9 +468,7 @@ void G_RunMissile( gentity_t *ent ) {
 			// the missile exploded and turned into something else
 			return;
 		}
-	} else if ( FCAST( sqrt( ent->s.pos.trDelta[0] * ent->s.pos.trDelta[0]
-							 + ent->s.pos.trDelta[1] * ent->s.pos.trDelta[1]
-							 + ent->s.pos.trDelta[2] * ent->s.pos.trDelta[2] ) ) != 0 ) {
+	} else if ( VectorLength( ent->s.pos.trDelta ) != 0 ) {
 		ent->s.groundEntityNum = ENTITYNUM_NONE;
 	}
 

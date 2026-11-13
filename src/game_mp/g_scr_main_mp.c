@@ -2924,7 +2924,7 @@ static void Scr_Length( void ) {
 	vec3_t v;
 
 	Scr_GetVector( 0, v );
-	Scr_AddFloat( (float)sqrt( v[0] * v[0] + v[1] * v[1] + v[2] * v[2] ) );
+	Scr_AddFloat( VectorLength( v ) );
 }
 
 /*

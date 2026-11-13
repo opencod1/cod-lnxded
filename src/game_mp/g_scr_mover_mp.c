@@ -165,7 +165,8 @@ static void ScriptMover_SetupMove( trajectory_t *tr, const vec3_t point, float t
 	*linearTime = time - accelTime - decelTime;
 	*decelTimeOut = decelTime;
 
-	dist = sqrt( (rfloat)delta[0] * delta[0] + (rfloat)delta[1] * delta[1] + (rfloat)delta[2] * delta[2] );
+	// cruise speed: the accel and decel phases each cover half their time's worth
+	dist = VectorLength( delta );
 	t = time;
 	t += time;
 	t -= accelTime;
@@ -243,7 +244,7 @@ static void ScriptMover_SetupMoveSpeed( trajectory_t *tr, const vec3_t velocity,
 	t -= decelTime;
 	*linearTime = t;
 	*decelTimeOut = decelTime;
-	*speed = ( (float)sqrt( velocity[0] * velocity[0] + velocity[1] * velocity[1] + velocity[2] * velocity[2] ) );
+	*speed = VectorLength( velocity );
 
 	if ( accelTime != 0 ) {
 		tr->trTime = level.time;

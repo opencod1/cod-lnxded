@@ -209,7 +209,7 @@ static void PM_Friction( void ) {
 		vec[2] = 0; // ignore slope movement
 	}
 
-	speed = (rfloat)sqrt( vec[0] * vec[0] + vec[1] * vec[1] + vec[2] * vec[2] );
+	speed = VectorLength( vec );
 	if ( speed < 1 ) {
 		vel[0] = 0;
 		vel[1] = 0;     // allow sinking underwater
@@ -464,7 +464,7 @@ static void PM_SetMovementDir( void ) {
 	if ( ( pm->cmd.forwardmove || pm->cmd.rightmove ) && pm->ps->groundEntityNum != ENTITYNUM_NONE ) {
 		float len;
 
-		len = sqrt( moved[0] * moved[0] + moved[1] * moved[1] + moved[2] * moved[2] );
+		len = VectorLength( moved );
 		if ( len != 0 && pml.frametime * 5.0f < len ) {
 			vec3_t dir;
 
@@ -779,9 +779,7 @@ static void PM_WalkMove( void ) {
 		pm->ps->velocity[2] -= (rfloat)pm->ps->gravity * pml.frametime;
 	}
 
-	vel = FCAST( sqrt( (rfloat)pm->ps->velocity[0] * pm->ps->velocity[0]
-					   + (rfloat)pm->ps->velocity[1] * pm->ps->velocity[1]
-					   + (rfloat)pm->ps->velocity[2] * pm->ps->velocity[2] ) );
+	vel = VectorLength( pm->ps->velocity );
 
 	VectorCopy( pm->ps->velocity, oldVel );
 
@@ -815,9 +813,8 @@ static void PM_DeadMove( void ) {
 		return;
 	}
 
-	speed = (rfloat)sqrt( (rfloat)pm->ps->velocity[0] * pm->ps->velocity[0]
-						  + (rfloat)pm->ps->velocity[1] * pm->ps->velocity[1]
-						  + (rfloat)pm->ps->velocity[2] * pm->ps->velocity[2] );
+	// extra friction
+	speed = VectorLength( pm->ps->velocity );
 	forward = (float)( speed - 20.0f );
 	if ( forward <= 0 ) {
 		VectorClear( pm->ps->velocity );
@@ -845,9 +842,8 @@ static void PM_NoclipMove( void ) {
 	pm->ps->viewHeightTarget = bg_viewheight_standing.integer;
 	pm->ps->standViewHeight = bg_viewheight_standing.integer;
 
-	speed = (rfloat)sqrt( (rfloat)pm->ps->velocity[0] * pm->ps->velocity[0]
-						  + (rfloat)pm->ps->velocity[1] * pm->ps->velocity[1]
-						  + (rfloat)pm->ps->velocity[2] * pm->ps->velocity[2] );
+	// friction
+	speed = VectorLength( pm->ps->velocity );
 	if ( speed < 1 ) {
 		VectorCopy( vec3_origin, pm->ps->velocity );
 	} else {
@@ -920,9 +916,7 @@ static void PM_UFOMove( void ) {
 			speed = 127.0f;
 		}
 	} else {
-		speed = FCAST( (float)sqrt( pm->ps->velocity[0] * pm->ps->velocity[0]
-							   + pm->ps->velocity[1] * pm->ps->velocity[1]
-							   + pm->ps->velocity[2] * pm->ps->velocity[2] ) );
+		speed = VectorLength( pm->ps->velocity );
 	}
 
 	if ( speed < 1 ) {
