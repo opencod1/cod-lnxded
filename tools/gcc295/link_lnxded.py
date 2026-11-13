@@ -40,6 +40,7 @@ usage:
         -v            list every differing object, and the first differing ranges of each
         --no-compile  reuse the engine objects from the last run
         --stubs       link against stubs of the libraries, not Red Hat 6.2's (the default when they're extracted)
+        --no-brand    leave EI_OSABI as ld writes it (0) instead of branding the file Linux (3), as retail's is
         --no-stand-in (stubs) don't add the object that names the imports retail has and nothing of ours mentions
         --all-exports (stubs) have the libc stub refer to everything retail exports (the old way: one PLT slot more)
         --ld LD       the linker for the final link: a path, or rh71 / rh62 for Red Hat 7.1's ld 2.10.91.0.2 /
@@ -294,6 +295,14 @@ def real_libs():
     data = open(os.path.join(dev, "libc_nonshared.a"), "rb").read()
     open(os.path.join(out, "libc_nonshared.a"), "wb").write(data)
     return [os.path.join(out, n) for n in LIBS], [os.path.join(out, "libc_nonshared.a")], out
+
+
+def brand_linux(path):
+    """`brandelf -t Linux`: retail's EI_OSABI is 3 (ELFOSABI_LINUX), which no ld of the time writes (FSF 2.9.1, Red Hat's
+    2.9.5.0.22 and 2.10.91.0.2 all leave 0), so retail's build branded the file after linking. Only e_ident[7] changes."""
+    with open(path, "r+b") as f:
+        f.seek(7)
+        f.write(bytes([3]))  # ELFOSABI_LINUX
 
 
 def symbols_of(path):
@@ -701,6 +710,7 @@ def main():
     ap.add_argument("--ld", default=None, help="the final link's ld: a path, rh71 or rh62 (default: ld 2.9.1)")
     ap.add_argument("-m", dest="emulation", default="elf_i386", help="the final link's emulation")
     ap.add_argument("--stubs", action="store_true", help="link against library stubs, not Red Hat 6.2's glibc")
+    ap.add_argument("--no-brand", action="store_true", help="don't set EI_OSABI to Linux after linking")
     a = ap.parse_args()
     final_ld, suffix = LD, ""
     if a.ld:
@@ -780,6 +790,8 @@ def main():
         libs = stubs(retail.e, set(wanted))
     if more or (wanted and not a.all_exports):
         link(more)
+    if not a.no_brand:
+        brand_linux(out)
     if final_ld != LD:
         print("final link with %s -m %s" % (final_ld, a.emulation))
     print("linked %s: %d engine objects (%d files failed to compile), against %s" % (
