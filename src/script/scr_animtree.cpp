@@ -27,6 +27,13 @@ qboolean        com_animCheckCached = qfalse;
 #define SCR_ANIMTREE_AT( slot )         scrAnimPub_trees[ scrAnimPub_pool ][ (slot) ]
 #define SCR_ANIMTREE_NAME_AT( slot )    scrAnimPub_treeNames[ scrAnimPub_pool ][ (slot) ]
 
+typedef struct scr_animtree_s {
+	void           *anims;
+} scr_animtree_t;
+typedef scr_animtree_t scr_animtree_pool_t[SCR_ANIMTREE_SLOTS];
+#define SCR_ANIMTREE_REC( slot ) \
+	( (scr_animtree_pool_t *)scrAnimPub_trees )[ scrAnimPub_pool ][ (slot) ]
+
 extern void *Hunk_AllocAlignInternal( int size, int align );
 extern int Scr_IsIdentifier__FPCc();
 extern void XAnimPrecacheAnimTree_m( const char *animName,
@@ -670,14 +677,14 @@ int Scr_LoadAnimTreeInternal__FPCcUsUs( const char *animTreeName,
 
 void Scr_LoadAnimTreeAtIndex( int treeIndex, void *(__cdecl *allocFn)( int ) )
 {
-	unsigned short   unresolvedRoot = 0;
-	unsigned short   treeRecord = 0;
-	unsigned short   treeName = 0;
-	unsigned short   treeData = 0;
-	unsigned short   rootName = 0;
+	unsigned short   unresolvedRoot;
+	unsigned short   treeRecord;
+	unsigned short   treeName;
+	unsigned short   treeData;
+	unsigned short   rootName;
 	int              nodeCount;
-	void            *asset = NULL;
-	scrXAnim_t      *tree = NULL;
+	void            *asset;
+	scr_animtree_t   animtree;
 	VariableValue    value;
 
 	treeRecord = SCR_ANIMTREE_NAME_AT( treeIndex );
@@ -690,10 +697,11 @@ void Scr_LoadAnimTreeAtIndex( int treeIndex, void *(__cdecl *allocFn)( int ) )
 
 	unresolvedRoot = FindVariable( treeData, SCR_ANIMTREE_CHILD_ANIMS );
 	if ( !unresolvedRoot ) {
-		SCR_ANIMTREE_AT( treeIndex ) = 0;
+		SCR_ANIMTREE_REC( treeIndex ).anims = NULL;
 		return;
 	}
 
+	animtree.anims = NULL;
 	unresolvedRoot = FindObject( unresolvedRoot );
 
 	scrAnimPub_currentTreeRoot = Scr_AllocArray();
@@ -703,7 +711,7 @@ void Scr_LoadAnimTreeAtIndex( int treeIndex, void *(__cdecl *allocFn)( int ) )
 		RemoveVariable( scrAnimPub_treeRoot, treeName );
 		RemoveRefToObject( scrAnimPub_currentTreeRoot );
 		scrAnimPub_currentTreeRoot = 0;
-		SCR_ANIMTREE_AT( treeIndex ) = 0;
+		SCR_ANIMTREE_REC( treeIndex ) = animtree;
 		return;
 	}
 
@@ -711,15 +719,16 @@ void Scr_LoadAnimTreeAtIndex( int treeIndex, void *(__cdecl *allocFn)( int ) )
 
 	asset = FS_GetDataForFile( "animtrees", SL_ConvertToString( treeName ), ".atr" );
 
-	tree = (scrXAnim_t *)XAnimAllocTree( asset ? *(const char **)asset : "(savegame)",
-										 nodeCount, allocFn );
+	animtree.anims = XAnimAllocTree( asset ? *(const char **)asset : "(savegame)",
+									 nodeCount, allocFn );
 
 	rootName = SL_GetString_( "root", 0, SCR_ANIMTREE_NAME_TYPE );
 	ConnectScriptToAnim( unresolvedRoot, SCR_ANIMTREE_CHILD_ANIMS, treeName, rootName,
 						 treeIndex );
 	SL_RemoveRefToString( rootName );
 
-	Scr_CreateAnimationTree( scrAnimPub_currentTreeRoot, unresolvedRoot, tree,
+	Scr_CreateAnimationTree( scrAnimPub_currentTreeRoot, unresolvedRoot,
+							 (scrXAnim_t *)animtree.anims,
 							 SCR_ANIMTREE_CHILD_TREE, "root", SCR_ANIMTREE_CHILD_ANIMS,
 							 treeName, treeIndex );
 	Scr_CheckAnimsDefined( unresolvedRoot, treeName );
@@ -730,12 +739,12 @@ void Scr_LoadAnimTreeAtIndex( int treeIndex, void *(__cdecl *allocFn)( int ) )
 	scrAnimPub_currentTreeRoot = 0;
 
 	value.type           = VAR_CODEPOS;
-	value.u.pointerValue = tree;
+	value.u.pointerValue = animtree.anims;
 	SetVariableValue( GetVariable( treeData, SCR_ANIMTREE_CHILD_TREE ), &value );
 
-	XAnimSetupSyncNodes( (unsigned int *)tree );
+	XAnimSetupSyncNodes( (unsigned int *)animtree.anims );
 
-	SCR_ANIMTREE_AT( treeIndex ) = (int)tree;
+	SCR_ANIMTREE_REC( treeIndex ) = animtree;
 }
 
 #ifndef __cplusplus
@@ -744,10 +753,6 @@ int Scr_LoadAnimTreeAtIndex__FiPFi_Pv( int treeIndex, void *(__cdecl *allocFn)( 
 	return 0;
 }
 #endif
-
-typedef struct scr_animtree_s {
-	void           *anims;
-} scr_animtree_t;
 
 scr_animtree_t __cdecl Scr_FindAnimTree( const char *name )
 {
