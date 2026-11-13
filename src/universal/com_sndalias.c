@@ -916,7 +916,7 @@ void Com_UnloadSoundAliasSounds( int source ) {
 
 void Com_LoadSoundAliases( const char *name, int source ) {
 	char    normalized[64];
-	char    **files = NULL;
+	char    **files;
 	int     numFiles;
 	int     i;
 	int     count;

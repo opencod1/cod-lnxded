@@ -628,19 +628,6 @@ int DObjSkelAreBonesUpToDate( DObj *dobj, const int *partBits )
     return 1;
 }
 
-static inline DObjSkelMat *BasePose_t( XAnimEvalStorage *s )
-{
-    return s->basePose;
-}
-
-static inline DObjSkelMat *BasePoseAt_t( XAnimEvalStorage *s, int index )
-{
-    DObjSkelMat *m = s->basePose;
-
-    m += index;
-    return m;
-}
-
 void __cdecl DObjCalcSkel( DObj *dobj, const unsigned int *partBits )
 {
     unsigned int         buildBits[4];
@@ -658,12 +645,14 @@ void __cdecl DObjCalcSkel( DObj *dobj, const unsigned int *partBits )
     const unsigned char *remapStart;
     XAnimEvalStorage    *storage;
     const unsigned int  *traceBits;
+    DObjSkelMat         *matrices;
     DObjSkelMat         *matrix;
     int                  childIndex;
     int                  byteIndex;
     int                  bit;
     DObjAnimMat         *srcPart;
     int                  duplicatePart;
+    const DObjSkelMat   *duplicateMatrix;
     unsigned char        parentPart;
     unsigned char        allBlocked;
 
@@ -696,7 +685,8 @@ void __cdecl DObjCalcSkel( DObj *dobj, const unsigned int *partBits )
     }
 
     childCount = dobj->childCount;
-    evalParts  = (DObjAnimMat *)&BasePose_t( storage )[dobj->partCount];
+    matrices   = storage->basePose;
+    evalParts  = (DObjAnimMat *)&matrices[dobj->partCount];
     evalPart   = evalParts;
     globalPart = 0;
 
@@ -765,7 +755,7 @@ void __cdecl DObjCalcSkel( DObj *dobj, const unsigned int *partBits )
 
     remapPair  = remapStart;
     evalPart   = evalParts;
-    matrix     = BasePose_t( storage );
+    matrix     = matrices;
     globalPart = 0;
 
     for ( childIndex = 0; childIndex < childCount; ++childIndex ) {
@@ -790,7 +780,8 @@ void __cdecl DObjCalcSkel( DObj *dobj, const unsigned int *partBits )
                         evalPart->trans[0] = srcPart->trans[0];
                         evalPart->trans[1] = srcPart->trans[1];
                         evalPart->trans[2] = srcPart->trans[2];
-                        *matrix = *BasePoseAt_t( storage, duplicatePart );
+                        duplicateMatrix = &matrices[duplicatePart];
+                        *matrix = *duplicateMatrix;
                     }
                 }
                 ++evalPart;
@@ -798,7 +789,7 @@ void __cdecl DObjCalcSkel( DObj *dobj, const unsigned int *partBits )
                 ++globalPart;
             }
         } else {
-            DObjSkelMat *parentMatrix = BasePoseAt_t( storage, parentPart );
+            DObjSkelMat *parentMatrix = &matrices[parentPart];
 
             for ( i = parts->rootPartCount; i; --i ) {
                 byteIndex = globalPart >> 3;
@@ -841,7 +832,8 @@ void __cdecl DObjCalcSkel( DObj *dobj, const unsigned int *partBits )
                     evalPart->trans[0] = srcPart->trans[0];
                     evalPart->trans[1] = srcPart->trans[1];
                     evalPart->trans[2] = srcPart->trans[2];
-                    *matrix = *BasePoseAt_t( storage, duplicatePart );
+                    duplicateMatrix = &matrices[duplicatePart];
+                    *matrix = *duplicateMatrix;
                 }
             }
             ++evalPart;
@@ -888,13 +880,11 @@ void __cdecl DObjCreate( const DObjModel *models, unsigned short modelCount, XAn
             int headerSize;
             int remapCount;
         } layout;
+        int            oddCount;
 
         layout.headerSize = 2 * nodeCount + 8;
-        {
-            int oddCount = 2 * nodeCount + 1;
-
-            layout.remapCount = oddCount + nodeCount;
-        }
+        oddCount          = 2 * nodeCount + 1;
+        layout.remapCount = oddCount + nodeCount;
         dobj->partRemapTable = (unsigned char *)tree + layout.headerSize + layout.remapCount * tree->partRemapTableSelector;
         generationSlot = &dobj->partRemapTable[2 * nodeCount];
         generation = *generationSlot + 1;

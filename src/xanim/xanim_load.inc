@@ -149,355 +149,395 @@ typedef struct XAnimPartStreamPair_s {
     void *rot;
 } XAnimPartStreamPair;
 
+static __inline short XAnimLittleShort( short l ) {
+    return l;
+}
 void __cdecl XAnimPrecacheAnimTree_m( const char *animName, int (__cdecl *alloc)(int) )
 {
-    XAnimFileEntry *fileData = (XAnimFileEntry *)FS_GetDataForFile( "xanim", animName, "" );
+    char                 Buffer[1024];
+    float                trans[3];
+    void                *Block;
+    short                quat[4];
+    unsigned short      *partNames;
+    XAnimParts          *parts;
+    short                partCount;
+    unsigned short       numFrames;
+    XAnimPartStreamPair *stream;
+    XAnimPartStreamPair *dm;
+    unsigned char       *pos;
+    const char          *negateBits;
+    int                  i;
+    XAnimFileEntry      *fileData;
+    int                  size;
+    unsigned char        looped;
+    unsigned char        hasDeltaMotion;
+    unsigned short       rotCount;
+    unsigned char        smallIndices;
+    char                *isSmallBits;
+    unsigned char        negateFirst;
+    unsigned char        smallRotation;
+    int                  version;
+    unsigned short       fileFrames;
+    unsigned short      *partNameHandles;
+    unsigned char        flags;
+    short                frameRate;
+    unsigned short       transCount;
+    int                  bitsetBytes;
+    int                  j;
+    XAnimTrackHeader    *header;
+    short               *cur;
+    short               *prev;
+    int                  dot;
 
+    fileData = (XAnimFileEntry *)FS_GetDataForFile( "xanim", animName, "" );
     if ( !fileData ) {
         Com_Error( ERR_DROP, "\025Cannot precache 'xanim/%s'.", animName );
         return;
     }
 
-    if ( !fileData->parts ) {
-        char                 Buffer[1024];
-        void                *Block;
-        unsigned char       *pos;
-        int                  version;
-        unsigned short       numFrames;
-        unsigned short       fileFrames;
-        short                partCount;
-        unsigned short      *partNameHandles;
-        unsigned short      *partNames;
-        unsigned char        flags;
-        short                frameRate;
-        unsigned char        looped;
-        unsigned char        hasDeltaMotion;
-        unsigned char        smallIndices;
-        XAnimParts          *parts;
-        XAnimPartStreamPair *stream;
-        int                  bitsetBytes;
-        const char          *negateBits;
-        char                *isSmallBits;
-        unsigned short       rotCount;
-        unsigned short       transCount;
-        int                  partIndex;
-        int                  i;
-        short                quat[4];
-        float                trans[3];
+    if ( fileData->parts )
+        return;
 
-        sprintf( Buffer, "xanim/%s", animName );
-        if ( FS_ReadFile( Buffer, &Block ) < 0 ) {
-            Com_Error( ERR_DROP, "\025Cannot find 'xanim/%s'.", animName );
-            return;
-        }
+    sprintf( Buffer, "xanim/%s", animName );
+    if ( FS_ReadFile( Buffer, &Block ) < 0 ) {
+        Com_Error( ERR_DROP, "\025Cannot find 'xanim/%s'.", animName );
+        return;
+    }
 
-        pos     = (unsigned char *)Block;
-        version = *(short *)pos;
-        pos    += 2;
-        if ( version != 14 ) {
-            FS_FreeFile( Block );
-            Com_Error( ERR_DROP, "\025xanim '%s' out of date (version %d, expecting %d)",
-                       animName, version, 14 );
-            return;
-        }
+    pos     = (unsigned char *)Block;
+    version = XAnimLittleShort( *(short *)pos );
+    pos    += 2;
+    if ( version != 14 ) {
+        FS_FreeFile( Block );
+        Com_Error( ERR_DROP, "\025xanim '%s' out of date (version %d, expecting %d)",
+                   animName, version, 14 );
+        return;
+    }
 
-        fileFrames = *(unsigned short *)pos;
-        pos      += 2;
-        partCount = *(short *)pos;
-        pos      += 2;
+    fileFrames = XAnimLittleShort( *(short *)pos );
+    pos      += 2;
+    partCount = XAnimLittleShort( *(short *)pos );
+    pos      += 2;
 
-        partNameHandles    = (unsigned short *)alloc( 2 * partCount + 2 );
-        partNames          = partNameHandles + 1;
-        partNameHandles[0] = (unsigned short)partCount;
+    partNameHandles    = (unsigned short *)alloc( 2 * partCount + 2 );
+    partNames          = partNameHandles + 1;
+    partNameHandles[0] = (unsigned short)partCount;
 
-        flags          = *pos;
-        pos           += 1;
-        looped         = flags & 1;
-        hasDeltaMotion = ( flags >> 1 ) & 1;
-        frameRate      = *(short *)pos;
-        pos           += 2;
+    flags          = *pos;
+    pos           += 1;
+    looped         = flags & 1;
+    hasDeltaMotion = ( flags >> 1 ) & 1;
+    frameRate      = XAnimLittleShort( *(short *)pos );
+    pos           += 2;
 
-        parts                  = (XAnimParts *)alloc( 32 );
-        parts->partNameHandles = partNameHandles;
-        parts->frameRate       = (float)frameRate;
-        parts->looped          = looped;
-        parts->hasDeltaMotion  = hasDeltaMotion;
+    parts                  = (XAnimParts *)alloc( 32 );
+    parts->partNameHandles = partNameHandles;
+    parts->frameRate       = (float)frameRate;
+    parts->looped          = looped;
+    parts->hasDeltaMotion  = hasDeltaMotion;
 
-        if ( looped )
-            numFrames = fileFrames + 1;
-        else
-            numFrames = fileFrames;
-        smallIndices              = numFrames <= 0x100;
-        parts->frameCountMinusOne = (unsigned short)( numFrames - 1 );
-        parts->frequency = parts->frameCountMinusOne ? parts->frameRate / parts->frameCountMinusOne : 0.0f;
+    if ( looped )
+        numFrames = fileFrames + 1;
+    else
+        numFrames = fileFrames;
+    numFrames += looped >> 1;
+    smallIndices              = numFrames <= 0x100;
+    parts->frameCountMinusOne = (unsigned short)( numFrames - 1 );
+    parts->frequency = parts->frameCountMinusOne ? parts->frameRate / parts->frameCountMinusOne : 0.0f;
 
-        if ( hasDeltaMotion ) {
-            XAnimPartStreamPair *dm = (XAnimPartStreamPair *)alloc( 8 );
+    if ( hasDeltaMotion ) {
+        dm = (XAnimPartStreamPair *)alloc( 8 );
+        parts->deltaMotion = dm;
 
-            parts->deltaMotion = dm;
-
-            rotCount = *(unsigned short *)pos;
-            pos     += 2;
-            if ( !rotCount ) {
-                dm->rot = 0;
-            } else if ( rotCount == 1 ) {
-                ReadQuat2( (const short *)pos, quat );
-                pos += 2;
-                dm->rot = (void *)alloc( 8 );
-                ( (short *)dm->rot )[0] = quat[0];
-                ( (short *)dm->rot )[1] = quat[1];
-                ( (XAnimTrackHeader *)dm->rot )->keyCountMinusOne = 0;
-            } else {
-                if ( rotCount < numFrames ) {
-                    if ( smallIndices ) {
-                        dm->rot = (void *)alloc( rotCount + 7 );
-                        memcpy( ( (XAnimTrackHeader *)dm->rot )->frameIndex, pos, rotCount );
-                        pos += rotCount;
-                    } else {
-                        dm->rot = (void *)alloc( 2 * rotCount + 6 );
-                        memcpy( ( (XAnimTrackHeader *)dm->rot )->frameIndex, pos, 2 * rotCount );
-                        pos += 2 * rotCount;
-                    }
+        rotCount = XAnimLittleShort( *(short *)pos );
+        pos     += 2;
+        if ( !rotCount ) {
+            dm->rot = 0;
+        } else if ( rotCount == 1 ) {
+            ReadQuat2( (const short *)pos, quat );
+            pos += 2;
+            dm->rot = (void *)alloc( 8 );
+            ( (short *)dm->rot )[0] = quat[0];
+            ( (short *)dm->rot )[1] = quat[1];
+            ( (XAnimTrackHeader *)dm->rot )->keyCountMinusOne = 0;
+        } else {
+            if ( rotCount < numFrames ) {
+                if ( smallIndices ) {
+                    size   = sizeof( XAnimTrackHeader ) + ( rotCount - 1 ) * sizeof( unsigned char );
+                    header = (XAnimTrackHeader *)alloc( size );
+                    dm->rot = header;
+                    size   = rotCount * sizeof( unsigned char );
+                    memcpy( header->frameIndex, pos, size );
+                    pos += size;
                 } else {
-                    dm->rot = (void *)alloc( 8 );
+                    size   = sizeof( XAnimTrackHeader ) + ( rotCount - 1 ) * sizeof( unsigned short );
+                    header = (XAnimTrackHeader *)alloc( size );
+                    dm->rot = header;
+                    size   = rotCount * sizeof( unsigned short );
+                    memcpy( header->frameIndex, pos, size );
+                    pos += size;
                 }
-                ( (XAnimTrackHeader *)dm->rot )->data = (void *)alloc( 4 * rotCount );
+            } else {
+                dm->rot = (void *)alloc( 8 );
+            }
+            size = 4 * rotCount;
+            ( (XAnimTrackHeader *)dm->rot )->data = (void *)alloc( size );
+            ReadQuat2( (const short *)pos, quat );
+            pos += 2;
+            ( (short (*)[2])( (XAnimTrackHeader *)dm->rot )->data )[0][0] = quat[0];
+            ( (short (*)[2])( (XAnimTrackHeader *)dm->rot )->data )[0][1] = quat[1];
+            for ( j = 1; j < rotCount; ++j ) {
                 ReadQuat2( (const short *)pos, quat );
-                ( (short (*)[2])( (XAnimTrackHeader *)dm->rot )->data )[0][0] = quat[0];
                 pos += 2;
-                ( (short (*)[2])( (XAnimTrackHeader *)dm->rot )->data )[0][1] = quat[1];
-                for ( i = 1; i < rotCount; ++i ) {
-                    ReadQuat2( (const short *)pos, quat );
-                    ( (short (*)[2])( (XAnimTrackHeader *)dm->rot )->data )[i][0] = quat[0];
-                    ( (short (*)[2])( (XAnimTrackHeader *)dm->rot )->data )[i][1] = quat[1];
-                    pos += 2;
-                }
-                for ( i = 1; i < rotCount; ++i ) {
-                    short *prev = ( (short (*)[2])( (XAnimTrackHeader *)dm->rot )->data )[i - 1];
-                    short *cur  = ( (short (*)[2])( (XAnimTrackHeader *)dm->rot )->data )[i];
+                ( (short (*)[2])( (XAnimTrackHeader *)dm->rot )->data )[j][0] = quat[0];
+                ( (short (*)[2])( (XAnimTrackHeader *)dm->rot )->data )[j][1] = quat[1];
+            }
+            for ( j = 1; j < rotCount; ++j ) {
+                cur = ( (short (*)[2])( (XAnimTrackHeader *)dm->rot )->data )[j];
+                prev = ( (short (*)[2])( (XAnimTrackHeader *)dm->rot )->data )[j - 1];
 
-                    if ( cur[0] * prev[0] + cur[1] * prev[1] < 0 ) {
+                dot = cur[0] * prev[0] + cur[1] * prev[1];
+                if ( dot < 0 ) {
+                    cur[0] = -cur[0];
+                    cur[1] = -cur[1];
+                }
+            }
+            ( (XAnimTrackHeader *)dm->rot )->keyCountMinusOne = rotCount - 1;
+        }
+
+        transCount = XAnimLittleShort( *(short *)pos );
+        pos     += 2;
+        if ( !transCount ) {
+            dm->trans = 0;
+        } else if ( transCount == 1 ) {
+            VectorCopy( (float *)pos, trans );
+            pos += 12;
+            dm->trans = (void *)alloc( 16 );
+            ( (float *)dm->trans )[0] = trans[0];
+            ( (float *)dm->trans )[2] = trans[1];
+            ( (float *)dm->trans )[3] = trans[2];
+            ( (XAnimTrackHeader *)dm->trans )->keyCountMinusOne = 0;
+        } else {
+            if ( transCount < numFrames ) {
+                if ( smallIndices ) {
+                    size   = sizeof( XAnimTrackHeader ) + ( transCount - 1 ) * sizeof( unsigned char );
+                    header = (XAnimTrackHeader *)alloc( size );
+                    dm->trans = header;
+                    size   = transCount * sizeof( unsigned char );
+                    memcpy( header->frameIndex, pos, size );
+                    pos += size;
+                } else {
+                    size   = sizeof( XAnimTrackHeader ) + ( transCount - 1 ) * sizeof( unsigned short );
+                    header = (XAnimTrackHeader *)alloc( size );
+                    dm->trans = header;
+                    size   = transCount * sizeof( unsigned short );
+                    memcpy( header->frameIndex, pos, size );
+                    pos += size;
+                }
+            } else {
+                dm->trans = (void *)alloc( 8 );
+            }
+            size = 12 * transCount;
+            ( (XAnimTrackHeader *)dm->trans )->data = (void *)alloc( size );
+            for ( j = 0; j < transCount; ++j ) {
+                ( (float (*)[3])( (XAnimTrackHeader *)dm->trans )->data )[j][0] = ( (float *)pos )[0];
+                ( (float (*)[3])( (XAnimTrackHeader *)dm->trans )->data )[j][1] = ( (float *)pos )[1];
+                ( (float (*)[3])( (XAnimTrackHeader *)dm->trans )->data )[j][2] = ( (float *)pos )[2];
+                pos += 12;
+            }
+            ( (XAnimTrackHeader *)dm->trans )->keyCountMinusOne = transCount - 1;
+        }
+    }
+
+    bitsetBytes = ( ( partCount - 1 ) >> 3 ) + 1;
+    negateBits  = (const char *)pos;
+    pos        += bitsetBytes;
+    isSmallBits = (char *)alloc( bitsetBytes );
+    memcpy( isSmallBits, pos, bitsetBytes );
+    pos += bitsetBytes;
+    parts->compressedRotationBits = (unsigned char *)isSmallBits;
+
+    for ( i = 0; i < partCount; ++i ) {
+        bitsetBytes  = strlen( (const char *)pos ) + 1;
+        partNames[i] = SL_GetStringOfLen( (const char *)pos, 0, bitsetBytes, 9 );
+        pos         += bitsetBytes;
+    }
+
+    _alloca( 8 * partCount );
+    _alloca( 12 * partCount );
+    parts->partStreams = (void *)alloc( 8 * partCount );
+
+    for ( i = 0; i < partCount; ++i ) {
+        negateFirst   = ( negateBits[i >> 3] >> ( i & 7 ) ) & 1;
+        smallRotation = ( isSmallBits[i >> 3] >> ( i & 7 ) ) & 1;
+        stream        = &( (XAnimPartStreamPair *)parts->partStreams )[i];
+        rotCount = XAnimLittleShort( *(short *)pos );
+        pos     += 2;
+        if ( !rotCount ) {
+            stream->rot = 0;
+        } else if ( rotCount == 1 ) {
+            if ( smallRotation ) {
+                ReadQuat2( (const short *)pos, quat );
+                pos    += 2;
+                if ( negateFirst ) {
+                    quat[0] = -quat[0];
+                    quat[1] = -quat[1];
+                }
+                stream->rot = (void *)alloc( 8 );
+                ( (short *)stream->rot )[0] = quat[0];
+                ( (short *)stream->rot )[1] = quat[1];
+            } else {
+                ReadQuat( (const short *)pos, quat );
+                pos += 6;
+                if ( negateFirst ) {
+                    quat[0] = -quat[0];
+                    quat[1] = -quat[1];
+                    quat[2] = -quat[2];
+                    quat[3] = -quat[3];
+                }
+                stream->rot = (void *)alloc( 10 );
+                ( (short *)stream->rot )[0] = quat[0];
+                ( (short *)stream->rot )[1] = quat[1];
+                ( (short *)stream->rot )[3] = quat[2];
+                ( (short *)stream->rot )[4] = quat[3];
+            }
+            ( (XAnimTrackHeader *)stream->rot )->keyCountMinusOne = 0;
+        } else {
+            if ( rotCount < numFrames ) {
+                if ( smallIndices ) {
+                    size   = sizeof( XAnimTrackHeader ) + ( rotCount - 1 ) * sizeof( unsigned char );
+                    header = (XAnimTrackHeader *)alloc( size );
+                    stream->rot = header;
+                    size   = rotCount * sizeof( unsigned char );
+                    memcpy( header->frameIndex, pos, size );
+                    pos += size;
+                } else {
+                    size   = sizeof( XAnimTrackHeader ) + ( rotCount - 1 ) * sizeof( unsigned short );
+                    header = (XAnimTrackHeader *)alloc( size );
+                    stream->rot = header;
+                    size   = rotCount * sizeof( unsigned short );
+                    memcpy( header->frameIndex, pos, size );
+                    pos += size;
+                }
+            } else {
+                stream->rot = (void *)alloc( 8 );
+            }
+            if ( smallRotation ) {
+                size = 4 * rotCount;
+                ( (XAnimTrackHeader *)stream->rot )->data = (void *)alloc( size );
+                ReadQuat2( (const short *)pos, quat );
+                pos    += 2;
+                if ( negateFirst ) {
+                    quat[0] = -quat[0];
+                    quat[1] = -quat[1];
+                }
+                ( (short (*)[2])( (XAnimTrackHeader *)stream->rot )->data )[0][0] = quat[0];
+                ( (short (*)[2])( (XAnimTrackHeader *)stream->rot )->data )[0][1] = quat[1];
+                for ( j = 1; j < rotCount; ++j ) {
+                    ReadQuat2( (const short *)pos, quat );
+                    pos += 2;
+                    ( (short (*)[2])( (XAnimTrackHeader *)stream->rot )->data )[j][0] = quat[0];
+                    ( (short (*)[2])( (XAnimTrackHeader *)stream->rot )->data )[j][1] = quat[1];
+                }
+                for ( j = 1; j < rotCount; ++j ) {
+                    cur = ( (short (*)[2])( (XAnimTrackHeader *)stream->rot )->data )[j];
+                    prev = ( (short (*)[2])( (XAnimTrackHeader *)stream->rot )->data )[j - 1];
+
+                    dot = cur[0] * prev[0] + cur[1] * prev[1];
+                    if ( dot < 0 ) {
                         cur[0] = -cur[0];
                         cur[1] = -cur[1];
                     }
                 }
-                ( (XAnimTrackHeader *)dm->rot )->keyCountMinusOne = rotCount - 1;
-            }
-
-            transCount = *(unsigned short *)pos;
-            pos     += 2;
-            if ( !transCount ) {
-                dm->trans = 0;
-            } else if ( transCount == 1 ) {
-                VectorCopy( (float *)pos, trans );
-                pos += 12;
-                dm->trans = (void *)alloc( 16 );
-                ( (float *)dm->trans )[0] = trans[0];
-                ( (float *)dm->trans )[2] = trans[1];
-                ( (float *)dm->trans )[3] = trans[2];
-                ( (XAnimTrackHeader *)dm->trans )->keyCountMinusOne = 0;
             } else {
-                if ( transCount < numFrames ) {
-                    if ( smallIndices ) {
-                        dm->trans = (void *)alloc( transCount + 7 );
-                        memcpy( ( (XAnimTrackHeader *)dm->trans )->frameIndex, pos, transCount );
-                        pos += transCount;
-                    } else {
-                        dm->trans = (void *)alloc( 2 * transCount + 6 );
-                        memcpy( ( (XAnimTrackHeader *)dm->trans )->frameIndex, pos, 2 * transCount );
-                        pos += 2 * transCount;
-                    }
-                } else {
-                    dm->trans = (void *)alloc( 8 );
+                size = 8 * rotCount;
+                ( (XAnimTrackHeader *)stream->rot )->data = (void *)alloc( size );
+                ReadQuat( (const short *)pos, quat );
+                pos += 6;
+                if ( negateFirst ) {
+                    quat[0] = -quat[0];
+                    quat[1] = -quat[1];
+                    quat[2] = -quat[2];
+                    quat[3] = -quat[3];
                 }
-                ( (XAnimTrackHeader *)dm->trans )->data = (void *)alloc( 12 * transCount );
-                for ( i = 0; i < transCount; ++i ) {
-                    ( (int (*)[3])( (XAnimTrackHeader *)dm->trans )->data )[i][0] = ( (int *)pos )[0];
-                    ( (int (*)[3])( (XAnimTrackHeader *)dm->trans )->data )[i][1] = ( (int *)pos )[1];
-                    ( (int (*)[3])( (XAnimTrackHeader *)dm->trans )->data )[i][2] = ( (int *)pos )[2];
-                    pos += 12;
-                }
-                ( (XAnimTrackHeader *)dm->trans )->keyCountMinusOne = transCount - 1;
-            }
-        }
-
-        bitsetBytes = ( ( partCount - 1 ) >> 3 ) + 1;
-        negateBits  = (const char *)pos;
-        pos        += bitsetBytes;
-        isSmallBits = (char *)alloc( bitsetBytes );
-        memcpy( isSmallBits, pos, bitsetBytes );
-        pos += bitsetBytes;
-        parts->compressedRotationBits = (unsigned char *)isSmallBits;
-
-        for ( i = 0; i < partCount; ++i ) {
-            unsigned int len = (unsigned int)strlen( (const char *)pos ) + 1;
-
-            partNames[i] = SL_GetStringOfLen( (const char *)pos, 0, len, 9 );
-            pos += len;
-        }
-
-        _alloca( 8 * partCount );
-        _alloca( 12 * partCount );
-        parts->partStreams = (void *)alloc( 8 * partCount );
-
-        for ( partIndex = 0; partIndex < partCount; ++partIndex ) {
-            unsigned char negateFirst;
-            unsigned char smallRotation;
-
-            negateFirst   = ( negateBits[partIndex >> 3] & ( 1 << ( partIndex & 7 ) ) ) != 0;
-            smallRotation = ( isSmallBits[partIndex >> 3] & ( 1 << ( partIndex & 7 ) ) ) != 0;
-            stream        = &( (XAnimPartStreamPair *)parts->partStreams )[partIndex];
-            rotCount = *(unsigned short *)pos;
-            pos     += 2;
-            if ( !rotCount ) {
-                stream->rot = 0;
-            } else if ( rotCount == 1 ) {
-                if ( smallRotation ) {
-                    ReadQuat2( (const short *)pos, quat );
-                    pos    += 2;
-                    if ( negateFirst ) {
-                        quat[0] = -quat[0];
-                        quat[1] = -quat[1];
-                    }
-                    stream->rot = (void *)alloc( 8 );
-                    ( (short *)stream->rot )[0] = quat[0];
-                    ( (short *)stream->rot )[1] = quat[1];
-                } else {
+                ( (short (*)[4])( (XAnimTrackHeader *)stream->rot )->data )[0][0] = quat[0];
+                ( (short (*)[4])( (XAnimTrackHeader *)stream->rot )->data )[0][1] = quat[1];
+                ( (short (*)[4])( (XAnimTrackHeader *)stream->rot )->data )[0][2] = quat[2];
+                ( (short (*)[4])( (XAnimTrackHeader *)stream->rot )->data )[0][3] = quat[3];
+                for ( j = 1; j < rotCount; ++j ) {
                     ReadQuat( (const short *)pos, quat );
                     pos += 6;
-                    if ( negateFirst ) {
-                        quat[0] = -quat[0];
-                        quat[1] = -quat[1];
-                        quat[2] = -quat[2];
-                        quat[3] = -quat[3];
-                    }
-                    stream->rot = (void *)alloc( 10 );
-                    ( (short *)stream->rot )[0] = quat[0];
-                    ( (short *)stream->rot )[1] = quat[1];
-                    ( (short *)stream->rot )[3] = quat[2];
-                    ( (short *)stream->rot )[4] = quat[3];
+                    ( (short (*)[4])( (XAnimTrackHeader *)stream->rot )->data )[j][0] = quat[0];
+                    ( (short (*)[4])( (XAnimTrackHeader *)stream->rot )->data )[j][1] = quat[1];
+                    ( (short (*)[4])( (XAnimTrackHeader *)stream->rot )->data )[j][2] = quat[2];
+                    ( (short (*)[4])( (XAnimTrackHeader *)stream->rot )->data )[j][3] = quat[3];
                 }
-                ( (XAnimTrackHeader *)stream->rot )->keyCountMinusOne = 0;
-            } else {
-                if ( rotCount < numFrames ) {
-                    if ( smallIndices ) {
-                        stream->rot = (void *)alloc( rotCount + 7 );
-                        memcpy( ( (XAnimTrackHeader *)stream->rot )->frameIndex, pos, rotCount );
-                        pos += rotCount;
-                    } else {
-                        stream->rot = (void *)alloc( 2 * rotCount + 6 );
-                        memcpy( ( (XAnimTrackHeader *)stream->rot )->frameIndex, pos, 2 * rotCount );
-                        pos += 2 * rotCount;
-                    }
-                } else {
-                    stream->rot = (void *)alloc( 8 );
-                }
-                if ( smallRotation ) {
-                    ( (XAnimTrackHeader *)stream->rot )->data = (void *)alloc( 4 * rotCount );
-                    ReadQuat2( (const short *)pos, quat );
-                    pos    += 2;
-                    if ( negateFirst ) {
-                        quat[0] = -quat[0];
-                        quat[1] = -quat[1];
-                    }
-                    ( (short (*)[2])( (XAnimTrackHeader *)stream->rot )->data )[0][0] = quat[0];
-                    ( (short (*)[2])( (XAnimTrackHeader *)stream->rot )->data )[0][1] = quat[1];
-                    for ( i = 1; i < rotCount; ++i ) {
-                        ReadQuat2( (const short *)pos, quat );
-                        ( (short (*)[2])( (XAnimTrackHeader *)stream->rot )->data )[i][0] = quat[0];
-                        pos += 2;
-                        ( (short (*)[2])( (XAnimTrackHeader *)stream->rot )->data )[i][1] = quat[1];
-                    }
-                    for ( i = 1; i < rotCount; ++i ) {
-                        short *prev = ( (short (*)[2])( (XAnimTrackHeader *)stream->rot )->data )[i - 1];
-                        short *cur  = ( (short (*)[2])( (XAnimTrackHeader *)stream->rot )->data )[i];
+                for ( j = 1; j < rotCount; ++j ) {
+                    cur = ( (short (*)[4])( (XAnimTrackHeader *)stream->rot )->data )[j];
+                    prev = ( (short (*)[4])( (XAnimTrackHeader *)stream->rot )->data )[j - 1];
 
-                        if ( cur[0] * prev[0] + cur[1] * prev[1] < 0 ) {
-                            cur[0] = -cur[0];
-                            cur[1] = -cur[1];
-                        }
-                    }
-                } else {
-                    ( (XAnimTrackHeader *)stream->rot )->data = (void *)alloc( 8 * rotCount );
-                    ReadQuat( (const short *)pos, quat );
-                    pos += 6;
-                    if ( negateFirst ) {
-                        quat[0] = -quat[0];
-                        quat[1] = -quat[1];
-                        quat[2] = -quat[2];
-                        quat[3] = -quat[3];
-                    }
-                    ( (short (*)[4])( (XAnimTrackHeader *)stream->rot )->data )[0][0] = quat[0];
-                    ( (short (*)[4])( (XAnimTrackHeader *)stream->rot )->data )[0][1] = quat[1];
-                    ( (short (*)[4])( (XAnimTrackHeader *)stream->rot )->data )[0][2] = quat[2];
-                    ( (short (*)[4])( (XAnimTrackHeader *)stream->rot )->data )[0][3] = quat[3];
-                    for ( i = 1; i < rotCount; ++i ) {
-                        ReadQuat( (const short *)pos, quat );
-                        ( (short (*)[4])( (XAnimTrackHeader *)stream->rot )->data )[i][0] = quat[0];
-                        ( (short (*)[4])( (XAnimTrackHeader *)stream->rot )->data )[i][1] = quat[1];
-                        ( (short (*)[4])( (XAnimTrackHeader *)stream->rot )->data )[i][2] = quat[2];
-                        ( (short (*)[4])( (XAnimTrackHeader *)stream->rot )->data )[i][3] = quat[3];
-                        pos += 6;
-                    }
-                    for ( i = 1; i < rotCount; ++i ) {
-                        short *prev = ( (short (*)[4])( (XAnimTrackHeader *)stream->rot )->data )[i - 1];
-                        short *cur  = ( (short (*)[4])( (XAnimTrackHeader *)stream->rot )->data )[i];
-
-                        if ( cur[0] * prev[0] + cur[1] * prev[1] + cur[2] * prev[2] + cur[3] * prev[3] < 0 ) {
-                            cur[0] = -cur[0];
-                            cur[1] = -cur[1];
-                            cur[2] = -cur[2];
-                            cur[3] = -cur[3];
-                        }
+                    dot = cur[0] * prev[0] + cur[1] * prev[1] + cur[2] * prev[2] + cur[3] * prev[3];
+                    if ( dot < 0 ) {
+                        cur[0] = -cur[0];
+                        cur[1] = -cur[1];
+                        cur[2] = -cur[2];
+                        cur[3] = -cur[3];
                     }
                 }
-                ( (XAnimTrackHeader *)stream->rot )->keyCountMinusOne = rotCount - 1;
             }
-
-            transCount = *(unsigned short *)pos;
-            pos     += 2;
-            if ( !transCount ) {
-                stream->trans = 0;
-            } else if ( transCount == 1 ) {
-                VectorCopy( (float *)pos, trans );
-                pos += 12;
-                stream->trans = (void *)alloc( 16 );
-                ( (float *)stream->trans )[0] = trans[0];
-                ( (float *)stream->trans )[2] = trans[1];
-                ( (float *)stream->trans )[3] = trans[2];
-                ( (XAnimTrackHeader *)stream->trans )->keyCountMinusOne = 0;
-            } else {
-                if ( transCount < numFrames ) {
-                    if ( smallIndices ) {
-                        stream->trans = (void *)alloc( transCount + 7 );
-                        memcpy( ( (XAnimTrackHeader *)stream->trans )->frameIndex, pos, transCount );
-                        pos += transCount;
-                    } else {
-                        stream->trans = (void *)alloc( 2 * transCount + 6 );
-                        memcpy( ( (XAnimTrackHeader *)stream->trans )->frameIndex, pos, 2 * transCount );
-                        pos += 2 * transCount;
-                    }
-                } else {
-                    stream->trans = (void *)alloc( 8 );
-                }
-                ( (XAnimTrackHeader *)stream->trans )->data = (void *)alloc( 12 * transCount );
-                for ( i = 0; i < transCount; ++i ) {
-                    ( (int (*)[3])( (XAnimTrackHeader *)stream->trans )->data )[i][0] = ( (int *)pos )[0];
-                    ( (int (*)[3])( (XAnimTrackHeader *)stream->trans )->data )[i][1] = ( (int *)pos )[1];
-                    ( (int (*)[3])( (XAnimTrackHeader *)stream->trans )->data )[i][2] = ( (int *)pos )[2];
-                    pos += 12;
-                }
-                ( (XAnimTrackHeader *)stream->trans )->keyCountMinusOne = transCount - 1;
-            }
+            ( (XAnimTrackHeader *)stream->rot )->keyCountMinusOne = rotCount - 1;
         }
 
-        ReadNoteTracks( pos, (int)animName, parts, alloc );
-
-        FS_FreeFile( Block );
-
-        fileData->parts    = parts;
-        fileData->freeData = XAnimFreeMemory;
+        transCount = XAnimLittleShort( *(short *)pos );
+        pos     += 2;
+        if ( !transCount ) {
+            stream->trans = 0;
+        } else if ( transCount == 1 ) {
+            VectorCopy( (float *)pos, trans );
+            pos += 12;
+            stream->trans = (void *)alloc( 16 );
+            ( (float *)stream->trans )[0] = trans[0];
+            ( (float *)stream->trans )[2] = trans[1];
+            ( (float *)stream->trans )[3] = trans[2];
+            ( (XAnimTrackHeader *)stream->trans )->keyCountMinusOne = 0;
+        } else {
+            if ( transCount < numFrames ) {
+                if ( smallIndices ) {
+                    size   = sizeof( XAnimTrackHeader ) + ( transCount - 1 ) * sizeof( unsigned char );
+                    header = (XAnimTrackHeader *)alloc( size );
+                    stream->trans = header;
+                    size   = transCount * sizeof( unsigned char );
+                    memcpy( header->frameIndex, pos, size );
+                    pos += size;
+                } else {
+                    size   = sizeof( XAnimTrackHeader ) + ( transCount - 1 ) * sizeof( unsigned short );
+                    header = (XAnimTrackHeader *)alloc( size );
+                    stream->trans = header;
+                    size   = transCount * sizeof( unsigned short );
+                    memcpy( header->frameIndex, pos, size );
+                    pos += size;
+                }
+            } else {
+                stream->trans = (void *)alloc( 8 );
+            }
+            size = 12 * transCount;
+            ( (XAnimTrackHeader *)stream->trans )->data = (void *)alloc( size );
+            for ( j = 0; j < transCount; ++j ) {
+                ( (float (*)[3])( (XAnimTrackHeader *)stream->trans )->data )[j][0] = ( (float *)pos )[0];
+                ( (float (*)[3])( (XAnimTrackHeader *)stream->trans )->data )[j][1] = ( (float *)pos )[1];
+                ( (float (*)[3])( (XAnimTrackHeader *)stream->trans )->data )[j][2] = ( (float *)pos )[2];
+                pos += 12;
+            }
+            ( (XAnimTrackHeader *)stream->trans )->keyCountMinusOne = transCount - 1;
+        }
     }
+
+    ReadNoteTracks( pos, (int)animName, parts, alloc );
+
+    FS_FreeFile( Block );
+
+    fileData->parts    = parts;
+    fileData->freeData = XAnimFreeMemory;
 }
 
 void __cdecl XAnimSetLeafNode(XAnim *tree, unsigned __int16 index, const char *animName)

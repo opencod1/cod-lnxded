@@ -1653,6 +1653,7 @@ xanim/xanim.cpp:XAnimIsPrimitive
 xanim/xanim.cpp:XAnimLoadPendingFiles
 xanim/xanim.cpp:XAnimNodeIsActive_m
 xanim/xanim.cpp:XAnimNotetrackExists_m
+xanim/xanim.cpp:XAnimPrecacheAnimTree_m
 xanim/xanim.cpp:XAnimProcessServerNotify
 xanim/xanim.cpp:XAnimProcessServerNotify_r
 xanim/xanim.cpp:XAnimPushTimingToSubtree_m

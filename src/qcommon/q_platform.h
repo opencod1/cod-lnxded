@@ -96,10 +96,7 @@ static __inline int strnicmp( const char *s1, const char *s2, int n ) {
 			return 1;
 		}
 	}
-	if ( *s1 != *s2 && n ) {
-		return -1;
-	}
-	return 0;
+	return ( *s1 != *s2 && n ) ? -1 : 0;
 }
 
 static __inline char *strlwr( char *s ) {

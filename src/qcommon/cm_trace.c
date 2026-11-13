@@ -86,9 +86,7 @@ static qboolean CM_SightTraceCylinderThroughCylinder( const traceWork_t *tw,
 													  float radius );
 
 static float CM_Q_fabs( float v ) {
-	int i = *( int * )&v & 0x7FFFFFFF;
-
-	return *( float * )&i;
+	return fabs( v );
 }
 
 void RotatePoint( vec3_t point, vec3_t matrix[3] ) {
@@ -1061,7 +1059,6 @@ void CM_Trace( trace_t *results, const vec3_t start, const vec3_t end,
 	cmodel_t *cmod;
 	traceWork_t tw;
 	vec3_t offset;
-	vec3_t unused;
 	int i;
 
 	( void )origin;
@@ -1164,7 +1161,8 @@ void CM_Trace( trace_t *results, const vec3_t start, const vec3_t end,
 
 		if ( tw.sphere.use ) {
 			for ( i = 0; i < 3; i++ ) {
-				tw.sphereExtents[i] = tw.sphere.radius + fabs( tw.sphere.offset[i] );
+				tw.sphereExtents[i] = tw.sphere.radius +
+									  CM_Q_fabs( tw.sphere.offset[i] );
 			}
 		}
 
@@ -1816,7 +1814,6 @@ int CM_SightTrace( int oldHitNum, const vec3_t start, const vec3_t end,
 	cmodel_t *cmod;
 	traceWork_t tw;
 	vec3_t offset;
-	vec3_t unused;
 	int i, hit;
 
 	( void )origin;
@@ -1902,7 +1899,8 @@ int CM_SightTrace( int oldHitNum, const vec3_t start, const vec3_t end,
 
 	if ( tw.sphere.use ) {
 		for ( i = 0; i < 3; i++ ) {
-			tw.sphereExtents[i] = tw.sphere.radius + fabs( tw.sphere.offset[i] );
+			tw.sphereExtents[i] = tw.sphere.radius +
+								  CM_Q_fabs( tw.sphere.offset[i] );
 		}
 	}
 
