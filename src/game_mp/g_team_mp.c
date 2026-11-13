@@ -113,9 +113,7 @@ void TeamplayInfoMessage( gentity_t *ent ) {
 	weaponFireInfo_t fireInfo;
 	int entityNum;
 	int health;
-	float deadPool;
-
-	deadPool = 8.0f;
+	const float minViewHeight = 8.0f;
 
 	if ( ent->client->sess.sessionState == STATE_PLAYING ) {
 		if ( ent->client->sess.sessionTeam == TEAM_FREE ) {
@@ -133,8 +131,8 @@ void TeamplayInfoMessage( gentity_t *ent ) {
 		AngleVectors( ent->client->ps.viewangles, forward, NULL, NULL );
 		CalcMuzzlePoint( ent, start );
 
-		if ( ent->client->ps.viewHeightCurrent < 8.0f ) {
-			start[2] += 8.0f - ent->client->ps.viewHeightCurrent;
+		if ( ent->client->ps.viewHeightCurrent < minViewHeight ) {
+			start[2] += minViewHeight - ent->client->ps.viewHeightCurrent;
 		}
 
 		VectorMA( start, 8192, forward, end );

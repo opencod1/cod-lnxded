@@ -56,10 +56,9 @@ void G_MissileLandAngles( gentity_t *ent, trace_t *trace, vec3_t angles, qboolea
 	float landPitch;
 	float pitchDelta;
 	float pitchDeltaAbs;
-	float deadPool;
+	const float settleAngle = 45.0f;
+	const float bounceAngle = 80.0f;
 
-	deadPool = 45.0f;
-	deadPool = 80.0f;
 	impactTime = level.previousTime
 				 + (int)( (float)( level.time - level.previousTime ) * trace->fraction );
 	BG_EvaluateTrajectory( &ent->s.apos, impactTime, angles );
@@ -73,7 +72,7 @@ void G_MissileLandAngles( gentity_t *ent, trace_t *trace, vec3_t angles, qboolea
 		if ( !forceAngles ) {
 			VectorCopy( angles, ent->s.apos.trBase );
 			ent->s.apos.trTime = impactTime;
-			if ( pitchDeltaAbs < 80.0f ) {
+			if ( pitchDeltaAbs < bounceAngle ) {
 				ent->s.apos.trDelta[0] = -( ( rand() / RAND_DIVISOR * 0.3f + 0.85f ) * ent->s.apos.trDelta[0] );
 			} else {
 				ent->s.apos.trDelta[0] *= rand() / RAND_DIVISOR * 0.3f + 0.85f;
@@ -81,13 +80,13 @@ void G_MissileLandAngles( gentity_t *ent, trace_t *trace, vec3_t angles, qboolea
 		}
 
 		angles[0] = AngleNormalize180( angles[0] );
-		if ( forceAngles || pitchDeltaAbs < 45.0f ) {
+		if ( forceAngles || pitchDeltaAbs < settleAngle ) {
 			if ( fabs( angles[0] ) > 90.0 ) {
 				angles[0] = AngleNormalize360( landPitch + 180.0f );
 			} else {
 				angles[0] = AngleNormalize360( landPitch );
 			}
-		} else if ( pitchDeltaAbs < 80.0f ) {
+		} else if ( pitchDeltaAbs < bounceAngle ) {
 			angles[0] = AngleNormalize360( angles[0] + pitchDelta * 0.25f );
 		} else {
 			angles[0] = AngleNormalize360( angles[0] );

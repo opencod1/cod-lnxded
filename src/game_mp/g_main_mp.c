@@ -361,9 +361,9 @@ int G_GetActivateEnt( gentity_t *ent, activateEnt_t *activateEnts ) {
 	int entNum;
 	int i, count, numHidden, numBlocked;
 	float dist, dot;
-	float deadPool;
+	float maxScore;
+	const float minDot = 0.76f;
 
-	deadPool = 0.76f;
 	other = NULL;
 	count = 0;
 	numHidden = 0;
@@ -401,12 +401,12 @@ int G_GetActivateEnt( gentity_t *ent, activateEnt_t *activateEnts ) {
 		if ( dot <= 0.0f ) {
 			continue;
 		}
-		if ( dot < 0.76f ) {
+		if ( dot < minDot ) {
 			continue;
 		}
 
-		deadPool = 256.0f;
-		activateEnts[count].score = ( 1.0f - ( dot - 0.76f ) / 0.24000001f ) * 256.0f;
+		maxScore = 256.0f;
+		activateEnts[count].score = ( 1.0f - ( dot - minDot ) / ( 1.0f - minDot ) ) * maxScore;
 		if ( other->s.eType == ET_ITEM && !BG_CanItemBeGrabbed( &other->s, &ent->client->ps, 0 ) ) {
 			activateEnts[count].score += 10000.0f;
 			numHidden++;

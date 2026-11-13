@@ -1434,8 +1434,6 @@ int BG_GetStackSlotForWeapon( const playerState_t *ps, int weapon, int preferred
 	}
 
 	weaponSlot = bg_weaponInfo[weapon]->weaponSlot;
-	weapon = 0;
-	weapon = 0;
 	switch ( weaponSlot ) {
 	case WEAPSLOT_PRIMARY:
 	case WEAPSLOT_PRIMARYB:
@@ -1460,6 +1458,8 @@ int BG_GetStackSlotForWeapon( const playerState_t *ps, int weapon, int preferred
 			 || bg_weaponInfo[(signed char)ps->weaponslots[weaponSlot]]->slotStackable ) {
 			return weaponSlot;
 		}
+		return WEAPSLOT_NONE;
+	default:
 		return WEAPSLOT_NONE;
 	}
 	return WEAPSLOT_NONE;
@@ -1596,7 +1596,6 @@ with it.
 float BG_GetMinSpreadForWeapon( const playerState_t *ps, int weaponIndex, int time ) {
 	const weaponInfo_t *weaponInfo;
 	float frac;
-	float lo, hi;
 
 	weaponInfo = bg_weaponInfo[weaponIndex];
 
@@ -1619,27 +1618,15 @@ float BG_GetMinSpreadForWeapon( const playerState_t *ps, int weaponIndex, int ti
 	}
 
 	if ( ps->viewHeightLerpTarget == ps->proneViewHeight ) {
-		lo = weaponInfo->hipSpreadDuckedMin;
-		hi = weaponInfo->hipSpreadProneMin;
-	} else if ( ps->viewHeightLerpTarget == ps->standViewHeight ) {
-		lo = weaponInfo->hipSpreadDuckedMin;
-		hi = weaponInfo->hipSpreadStandMin;
-	} else {
-		if ( !ps->viewHeightLerpDown ) {
-			lo = weaponInfo->hipSpreadProneMin;
-		} else {
-			lo = weaponInfo->hipSpreadStandMin;
-		}
-		hi = weaponInfo->hipSpreadDuckedMin;
+		return frac * ( weaponInfo->hipSpreadProneMin - weaponInfo->hipSpreadDuckedMin ) + weaponInfo->hipSpreadDuckedMin;
 	}
-	time = 0;
-	time = 0;
-	time = 0;
-	time = 0;
-	time = 0;
-	time = 0;
-	time = 0;
-	return frac * ( hi - lo ) + lo;
+	if ( ps->viewHeightLerpTarget == ps->standViewHeight ) {
+		return frac * ( weaponInfo->hipSpreadStandMin - weaponInfo->hipSpreadDuckedMin ) + weaponInfo->hipSpreadDuckedMin;
+	}
+	if ( ps->viewHeightLerpDown ) {
+		return frac * ( weaponInfo->hipSpreadDuckedMin - weaponInfo->hipSpreadStandMin ) + weaponInfo->hipSpreadStandMin;
+	}
+	return frac * ( weaponInfo->hipSpreadDuckedMin - weaponInfo->hipSpreadProneMin ) + weaponInfo->hipSpreadProneMin;
 }
 
 /*
@@ -2234,31 +2221,27 @@ static qboolean PM_Weapon_AllowReload( void ) {
 	int ammoIndex;
 	int clipIndex;
 	int clip, size;
-#if __GNUC__ == 2
-	int dead;
-
-	dead = bg_weaponInfo[pm->ps->weapon]->clipIndex + 0;
-	dead = bg_weaponInfo[pm->ps->weapon]->clipIndex + 3;
-#endif
 
 	ps = pm->ps;
 	clipIndex = bg_weaponInfo[pm->ps->weapon]->clipIndex;
 	ammoIndex = bg_weaponInfo[pm->ps->weapon]->ammoIndex;
-	if ( ps->ammo[ammoIndex] ) {
-		size = bg_ammoClipSizes[clipIndex];
-		clip = ps->ammoclip[clipIndex];
-		if ( clip < size ) {
-			if ( !pml.weaponInfo->noPartialReload ) {
-				return qtrue;
-			}
-			if ( !pml.weaponInfo->reloadAmmoAdd || pml.weaponInfo->reloadAmmoAdd >= size ) {
-				if ( !clip ) {
-					return qtrue;
-				}
-			} else if ( size - clip >= pml.weaponInfo->reloadAmmoAdd ) {
-				return qtrue;
-			}
+	if ( !ps->ammo[ammoIndex] ) {
+		return qfalse;
+	}
+	size = bg_ammoClipSizes[clipIndex];
+	clip = ps->ammoclip[clipIndex];
+	if ( clip >= size ) {
+		return qfalse;
+	}
+	if ( !pml.weaponInfo->noPartialReload ) {
+		return qtrue;
+	}
+	if ( !pml.weaponInfo->reloadAmmoAdd || pml.weaponInfo->reloadAmmoAdd >= size ) {
+		if ( !clip ) {
+			return qtrue;
 		}
+	} else if ( size - clip >= pml.weaponInfo->reloadAmmoAdd ) {
+		return qtrue;
 	}
 	return qfalse;
 }
@@ -2483,9 +2466,8 @@ void PM_AdjustAimSpreadScale( void ) {
 	float increase;
 	float add;
 	int i;
-	float deadPool;
+	const float turnScale = 0.01f;
 
-	deadPool = 0.01f;
 	rate = pml.weaponInfo->hipSpreadDecayRate;
 	if ( rate != 0.0f ) {
 		if ( pm->ps->groundEntityNum == ENTITYNUM_NONE && pm->ps->pm_type != PM_NORMAL_LINKED ) {
@@ -2504,7 +2486,7 @@ void PM_AdjustAimSpreadScale( void ) {
 			if ( pml.weaponInfo->hipSpreadTurnAdd != 0.0f ) {
 				for ( i = 0; i < 2; i++ ) {
 					add += (float)fabs( AngleSubtract( pm->cmd.angles[i] * 0.0054931641f, pm->oldcmd.angles[i] * 0.0054931641f ) )
-						   * 0.01f * pml.weaponInfo->hipSpreadTurnAdd / pml.frametime;
+						   * turnScale * pml.weaponInfo->hipSpreadTurnAdd / pml.frametime;
 				}
 			}
 			if ( pml.weaponInfo->hipSpreadMoveAdd != 0.0f && ( pm->cmd.forwardmove || pm->cmd.rightmove ) ) {
@@ -3218,9 +3200,8 @@ static void BG_CalculateWeaponPosition_IdleAngles( pmWeaponAngleState_t *state, 
 	float amount;
 	float stanceScale;
 	float idle;
-	float deadPool;
+	const float idleScaleRate = 0.5f;
 
-	deadPool = 0.5f;
 	ps = state->ps;
 	weaponInfo = BG_GetInfoForWeapon( ps->weapon );
 
@@ -3243,12 +3224,12 @@ static void BG_CalculateWeaponPosition_IdleAngles( pmWeaponAngleState_t *state, 
 
 	if ( stanceScale != state->idleScale ) {
 		if ( stanceScale > state->idleScale ) {
-			state->idleScale = state->idleScale + state->frametime * 0.5f;
+			state->idleScale = state->idleScale + state->frametime * idleScaleRate;
 			if ( state->idleScale > stanceScale ) {
 				state->idleScale = stanceScale;
 			}
 		} else {
-			state->idleScale = state->idleScale - state->frametime * 0.5f;
+			state->idleScale = state->idleScale - state->frametime * idleScaleRate;
 			if ( state->idleScale < stanceScale ) {
 				state->idleScale = stanceScale;
 			}

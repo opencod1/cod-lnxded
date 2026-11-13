@@ -2055,17 +2055,8 @@ qboolean PM_ShouldMakeFootsteps( void ) {
 	int flags;
 	int walking;
 	int stance;
-#if __GNUC__ == 2
-	int deadA;
-	int deadB;
 
-	if ( ( pm->ps->pm_flags & PMF_WALKING ) || pm->ps->leanf == 0.0f ) {
-		deadA = deadB + 1;
-	}
-	if ( deadA ) {
-		deadB = deadA + 1;
-	}
-#endif
+	walking = ( pm->ps->pm_flags & PMF_WALKING ) || pm->ps->leanf == 0.0f;
 	flags = pm->ps->pm_flags;
 	walking = flags & PMF_WALKING;
 	stance = PM_GetEffectiveStance( pm->ps );

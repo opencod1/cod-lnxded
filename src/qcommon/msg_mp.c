@@ -1200,9 +1200,10 @@ void MSG_ReadDeltaField( msg_t *msg, const byte *from, byte *to,
 		*toF = 0;
 		return;
 	}
-	bits = field->bits;
-	if ( bits < 0 ) {
-		bits = -bits;
+	if ( field->bits & 0x80000000 ) {
+		bits = -field->bits;
+	} else {
+		bits = field->bits;
 	}
 	lowBits = bits & 7;
 	v = lowBits ? (unsigned int)MSG_ReadBits( msg, lowBits ) : 0;

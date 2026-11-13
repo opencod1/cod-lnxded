@@ -182,9 +182,6 @@ PlayerCmd_switchToWeapon
 Switch to the named weapon if the player has it, returns true if so
 ==============
 */
-#if __GNUC__ == 2
-__inline
-#endif
 void PlayerCmd_switchToWeapon( unsigned int entnum ) {
 	gentity_t   *ent;
 	int weapon;

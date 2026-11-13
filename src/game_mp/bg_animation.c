@@ -372,22 +372,20 @@ int BG_AnimationIndexForString( char *string ) {
 	animation_t *anim;
 	animScriptAnim_t *newAnim;
 
-	BG_DEAD_STATEMENTS();
 	if ( !globalAnims ) {
 		hash = BG_StringHashValue( string );
 		for ( i = 0, anim = globalScriptData->animations; i < globalScriptData->numAnimations; i++, anim++ ) {
 			if ( hash == anim->hash && !Q_stricmp( string, anim->name ) ) {
-				goto found;
+				return i;
 			}
 		}
 
 		BG_AnimParseError( "BG_AnimationIndexForString: unknown player animation '%s'", string );
 	} else {
-
 		hash = BG_StringHashValue( string );
 		for ( i = 0, newAnim = globalAnims; i < *globalNumAnims; i++, newAnim++ ) {
 			if ( hash == newAnim->hash && !Q_stricmp( string, newAnim->name ) ) {
-				goto found;
+				return i;
 			}
 		}
 		newAnim = &globalAnims[*globalNumAnims];
@@ -397,13 +395,8 @@ int BG_AnimationIndexForString( char *string ) {
 		( *globalNumAnims )++;
 		return *globalNumAnims - 1;
 	}
-	goto notfound;
 
-found:
-	return i;
-
-notfound:
-	return -1;
+	return -1;      // shutup compiler
 }
 
 /*
@@ -2224,7 +2217,6 @@ static void BG_PlayerAngles( entityState_t *es, clientInfo_t *ci ) {
 	float dest;
 	animation_t *animation;
 
-	BG_DEAD_STATEMENTS();
 	GetLeanFraction( ci->leanFraction );
 	lean = ci->leanAmount;
 	headAngles[PITCH] = ci->viewPitch;
@@ -2234,9 +2226,16 @@ static void BG_PlayerAngles( entityState_t *es, clientInfo_t *ci ) {
 	VectorClear( legsAngles );
 	VectorClear( torsoAngles );
 
-	if ( ( es->eFlags & EF_TURRET_ACTIVE )
-		 || ( ci->conditions[ANIM_COND_MOVETYPE][0] & ANIM_MT_CLIMBING_MASK )
-		 || !( ci->conditions[ANIM_COND_MOVETYPE][0] & ( ( 1 << ANIM_MT_IDLE ) | ( 1 << ANIM_MT_IDLECR ) ) ) ) {
+	if ( es->eFlags & EF_TURRET_ACTIVE ) {
+		// always centred
+		ci->torso.yawing = qtrue;
+		ci->torso.pitching = qtrue;
+		ci->legs.yawing = qtrue;
+	} else if ( ci->conditions[ANIM_COND_MOVETYPE][0] & ANIM_MT_CLIMBING_MASK ) {
+		ci->torso.yawing = qtrue;
+		ci->torso.pitching = qtrue;
+		ci->legs.yawing = qtrue;
+	} else if ( !( ci->conditions[ANIM_COND_MOVETYPE][0] & ( ( 1 << ANIM_MT_IDLE ) | ( 1 << ANIM_MT_IDLECR ) ) ) ) {
 		ci->torso.yawing = qtrue;
 		ci->torso.pitching = qtrue;
 		ci->legs.yawing = qtrue;

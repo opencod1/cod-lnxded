@@ -486,9 +486,8 @@ float CanDamage( gentity_t *targ, const vec3_t origin ) {
 	float halfHeight;
 	int hits;
 	int i;
-	float deadPool;
+	const float side = 15;
 
-	deadPool = 15;
 	if ( targ->client ) {
 		VectorCopy( targ->r.currentOrigin, eyePos );
 		eyePos[2] += targ->client->ps.viewHeightCurrent;
@@ -508,13 +507,13 @@ float CanDamage( gentity_t *targ, const vec3_t origin ) {
 		VectorAdd( eyePos, targ->r.currentOrigin, dest[0] );
 		VectorScale( dest[0], 0.5f, dest[0] );
 
-		VectorMA( dest[0], 15, perp, dest[1] );
+		VectorMA( dest[0], side, perp, dest[1] );
 		dest[1][2] += halfHeight;
-		VectorMA( dest[0], 15, perp, dest[2] );
+		VectorMA( dest[0], side, perp, dest[2] );
 		dest[2][2] -= halfHeight;
-		VectorMA( dest[0], -15, perp, dest[3] );
+		VectorMA( dest[0], -side, perp, dest[3] );
 		dest[3][2] += halfHeight;
-		VectorMA( dest[0], -15, perp, dest[4] );
+		VectorMA( dest[0], -side, perp, dest[4] );
 		dest[4][2] -= halfHeight;
 
 		hits = 0;

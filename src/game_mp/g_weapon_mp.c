@@ -296,15 +296,14 @@ void Weapon_RocketLauncher_Fire( gentity_t *ent, float spread, const weaponFireI
 	vec3_t start;
 	float r, u;
 	float spreadDist;
-	float deadPool;
+	const float range = 16.0f;
 
-	deadPool = 16.0f;
-	spreadDist = FCAST( tan( spread * M_PI / 180 ) ) * 16.0f;
+	spreadDist = FCAST( tan( spread * M_PI / 180 ) ) * range;
 	gunrandom( &r, &u );
 	r *= spreadDist;
 	u *= spreadDist;
 
-	VectorScale( fireInfo->forward, 16.0f, dir );
+	VectorScale( fireInfo->forward, range, dir );
 	VectorMA( dir, r, fireInfo->right, dir );
 	VectorMA( dir, u, fireInfo->up, dir );
 

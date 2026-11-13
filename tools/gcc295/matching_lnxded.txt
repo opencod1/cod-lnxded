@@ -491,6 +491,7 @@ qcommon/msg_mp.c:MSG_ReadData
 qcommon/msg_mp.c:MSG_ReadDeltaArchivedEntity
 qcommon/msg_mp.c:MSG_ReadDeltaClient
 qcommon/msg_mp.c:MSG_ReadDeltaEntity
+qcommon/msg_mp.c:MSG_ReadDeltaField
 qcommon/msg_mp.c:MSG_ReadDeltaHudElems
 qcommon/msg_mp.c:MSG_ReadDeltaKey
 qcommon/msg_mp.c:MSG_ReadDeltaKeyByte
