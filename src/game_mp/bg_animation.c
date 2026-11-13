@@ -72,14 +72,6 @@ void trap_SafeDObjFree( int handle, unsigned int releaseTree );
 qboolean trap_DObjExists( gentity_t *ent );
 void *trap_XAnimCreateTree( void *anims );
 
-#define BG_DEAD_STATEMENTS() \
-	{ \
-		int dead; \
-		dead = bg_debugAnim.integer; \
-		dead = bg_debugAnim.integer + 7; \
-		dead = bg_debugAnim.integer + 14; \
-	}
-
 #define BG_ANIM_HANDLE(anim) (anim)
 #define BG_ANIM_KNOB_HANDLE(anim) (anim)
 void trap_XAnimSetCompleteGoalWeight( void *tree, scr_anim_t anim, float goalWeight,
@@ -620,8 +612,13 @@ void BG_FinalizePlayerAnims( void ) {
 
 		if ( !trap_XAnimIsPrimitive( treeAnim ) ) {
 			anim->flags |= 0x001;
-			Q_strncpyz( anim->name, listAnim->name, sizeof( anim->name ) );
-			anim->hash = listAnim->hash;
+			if ( listAnim ) {
+				Q_strncpyz( anim->name, listAnim->name, sizeof( anim->name ) );
+				anim->hash = listAnim->hash;
+			} else {
+				Q_strncpyz( anim->name, trap_XAnimGetAnimName( treeAnim ), sizeof( anim->name ) );
+				anim->hash = 0;
+			}
 			if ( !anim->blendTime ) {
 				anim->blendTime = -1;
 			}
@@ -2592,7 +2589,6 @@ void BG_UpdatePlayerDObj( BG_DOBJ_PARM, entityState_t *es, clientInfo_t *ci ) {
 	qboolean dobjExists;
 	int modelCount;
 
-	BG_DEAD_STATEMENTS();
 	dobjExists = trap_DObjExists( BG_DOBJ );
 
 	weapon = es->weapon;
@@ -2615,16 +2611,17 @@ void BG_UpdatePlayerDObj( BG_DOBJ_PARM, entityState_t *es, clientInfo_t *ci ) {
 
 	tree = ci->animTree;
 
-	models[0].boneName = 0;
-	models[0].model = BG_GetXModel( ci->modelName );
-	models[0].tagName = NULL;
-	modelCount = 1;
+	modelCount = 0;
+	models[modelCount].boneName = BG_GetSurfIndex( ci->modelName );
+	models[modelCount].model = BG_GetXModel( ci->modelName );
+	models[modelCount].tagName = NULL;
+	modelCount++;
 
 	for ( i = 0 ; i < MAX_ATTACHED_MODELS ; i++ ) {
 		if ( !ci->attachModelNames[i][0] ) {
 			continue;
 		}
-		models[modelCount].boneName = 0;
+		models[modelCount].boneName = BG_GetSurfIndex( ci->attachModelNames[i] );
 		models[modelCount].model = BG_GetXModel( ci->attachModelNames[i] );
 		models[modelCount].tagName = ci->attachTagNames[i];
 		modelCount++;

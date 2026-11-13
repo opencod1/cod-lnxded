@@ -90,8 +90,6 @@ static int com_pushedEventsTail = 0;
 int com_dobjInited = 0;
 int com_safemode = 0;
 static qboolean opening_qconsole = qfalse;
-static int com_unreferencedWord = 0;
-static qboolean com_eventOverflowWarned = qfalse;
 
 void Com_BeginRedirect( char *buffer, int buffersize, void ( *flush )( char * ) ) {
 	if ( !buffer || !buffersize || !flush ) {
@@ -161,6 +159,7 @@ void Com_PrintMessage( int channel, const char *msg ) {
 void QDECL Com_Printf( const char *fmt, ... ) {
 	va_list argptr;
 	char msg[MAXPRINTMSG];
+	static qboolean opening_qconsole = qfalse;
 
 	va_start( argptr, fmt );
 	_vsnprintf( msg, MAXPRINTMSG, fmt, argptr );
@@ -513,6 +512,8 @@ void Com_InitPushEvent( void ) {
 	com_pushedEventsHead = 0;
 	com_pushedEventsTail = 0;
 }
+
+static qboolean com_eventOverflowWarned = qfalse;
 
 void Com_PushEvent( sysEvent_t *event ) {
 	sysEvent_t  *ev;
