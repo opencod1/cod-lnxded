@@ -299,12 +299,6 @@ typedef struct scr_anim_s {
 	unsigned short  tree;
 } scr_anim_t;
 
-typedef struct scr_animtree_s {
-	void           *anims;
-} scr_animtree_t;
-
-typedef scr_animtree_t scr_animtree_pool_t[128];
-
 #define SCR_LOADING_SCRIPTS ( scrVarPub_loadingScripts )
 #define SCR_LOADING_ANIMS   ( scrVarPub_loadingAnims )
 
@@ -2822,7 +2816,7 @@ scr_animtree_t Scr_GetAnimTree( unsigned int index ) SCR_RAISES {
 		if ( type == VAR_INTEGER ) {
 			treeIndex = value->u.uintValue;
 			if ( treeIndex <= (unsigned int)scrAnimPub_treeCount[ xanim_activePoolSlot ] ) {
-				result = ( (scr_animtree_pool_t *)scrAnimPub_trees )[ xanim_activePoolSlot ][ treeIndex ];
+				result = scrAnimPub_trees[ xanim_activePoolSlot ][ treeIndex ];
 				if ( result.anims ) {
 					return result;
 				}
@@ -2837,7 +2831,7 @@ scr_animtree_t Scr_GetAnimTree( unsigned int index ) SCR_RAISES {
 		Scr_ErrorNoArg_m();
 	}
 	Scr_Error( va( "parameter %d does not exist", index + 1 ) );
-	return ( (scr_animtree_pool_t *)scrAnimPub_trees )[ xanim_activePoolSlot ][0];
+	return scrAnimPub_trees[ xanim_activePoolSlot ][0];
 }
 
 float Scr_GetFloat( unsigned int index ) SCR_RAISES {

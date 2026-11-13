@@ -64,19 +64,6 @@ int  FS_SetRestrictions( void );
 
 int  Sys_DirectoryHasContents_m( const char *path );
 
-int      unzReadCurrentFile( unzFile file, void *buf, unsigned len );
-
-int      unztell( unzFile file );
-int      unzSetCurrentFileInfoPosition( unzFile file, unsigned long pos );
-int      unzOpenCurrentFile( unzFile file );
-int      unzCloseCurrentFile( unzFile file );
-int      unzClose( unzFile file );
-unzFile  unzReOpen( const char *path, unzFile file );
-int      unzGetCurrentFileInfo( unzFile file, void *pfile_info, char *szFileName,
-								unsigned long fileNameBufferSize, void *extraField,
-								unsigned long extraFieldBufferSize, char *szComment,
-								unsigned long commentBufferSize );
-
 qboolean FS_Initialized( void ) {
 	return ( fs_searchpaths != NULL );
 }
@@ -190,8 +177,7 @@ int FS_filelength( fileHandle_t f ) {
 	int end;
 
 	if ( fsh[f].zipFile == qtrue ) {
-		/* unz_s.cur_file_info.uncompressed_size, read straight out of the handle */
-		return ( (int *) fsh[f].handleFiles.file.z )[17];
+		return ( (unz_s *) fsh[f].handleFiles.file.z )->cur_file_info.uncompressed_size;
 	}
 
 	h = FS_FileForHandle( f );
@@ -598,7 +584,7 @@ int FS_FOpenFileRead_Internal( const char *qpath, fileHandle_t *file, qboolean u
 	long hash;
 	char netpath[MAX_OSPATH];
 	int len;
-	unzFile z;
+	unz_s *zfi;
 	FILE *temp;
 
 	hash = 0;
@@ -701,24 +687,24 @@ int FS_FOpenFileRead_Internal( const char *qpath, fileHandle_t *file, qboolean u
 						Q_strncpyz( fsh[*file].name, qpath, sizeof( fsh[*file].name ) );
 						fsh[*file].zipFile = qtrue;
 
-						z = fsh[*file].handleFiles.file.z;
-						{
-							struct unzHead_s { FILE *file; };
-
-							temp = ( (struct unzHead_s *) z )->file;
-							unzSetCurrentFileInfoPosition( pak->handle, pakFile->zipPosition );
-							if ( z != pak->handle ) {
-								Com_Memcpy( z, pak->handle, 128 );  /* sizeof(unz_s) */
-							}
-							( (struct unzHead_s *) z )->file = temp;
-							unzOpenCurrentFile( fsh[*file].handleFiles.file.z );
+						zfi = (unz_s *) fsh[*file].handleFiles.file.z;
+						/* in case the file was new */
+						temp = zfi->file;
+						/* set the file position in the zip file (also sets the current file info) */
+						unzSetCurrentFileInfoPosition( pak->handle, pakFile->zipPosition );
+						if ( zfi != pak->handle ) {
+							Com_Memcpy( zfi, pak->handle, sizeof( unz_s ) );
 						}
+						/* we copy this back into the structure */
+						zfi->file = temp;
+						/* open the file in the zip */
+						unzOpenCurrentFile( fsh[*file].handleFiles.file.z );
 						fsh[*file].zipFilePos = pakFile->zipPosition;
 
 						if ( fs_debug->integer && !filter_flag ) {
 							Com_Printf( "FS_FOpenFileRead: %s (found in '%s')\n", qpath, pak->pakFilename );
 						}
-						return (int) ( (unsigned long *) z )[17];   /* unz_s + 68: cur_file_info.uncompressed_size */
+						return zfi->cur_file_info.uncompressed_size;
 					}
 					pakFile = pakFile->next;
 				} while ( pakFile );
@@ -1151,17 +1137,6 @@ void FS_WriteFile( const char *qpath, const void *buffer, int size ) {
 	FS_Write( buffer, size, f );
 	FS_FCloseFile( f );
 }
-
-typedef struct {
-	unsigned long number_entry;
-	unsigned long size_comment;
-} unz_global_info;
-
-unzFile  unzOpen( const char *path );
-int      unzGetGlobalInfo( unzFile file, unz_global_info *pglobal_info );
-int      unzGoToFirstFile( unzFile file );
-int      unzGoToNextFile( unzFile file );
-int      unzGetCurrentFileInfoPosition( unzFile file, unsigned long *pos );
 
 static pack_t *FS_LoadZipFile( char *zipfile, const char *basename ) {
 	fileInPack_t    *buildBuffer;

@@ -155,15 +155,6 @@ static void CMod_LoadNodes( lump_t *l ) {
 	}
 }
 
-typedef struct {
-	int contents;
-	float bounds[2][3];
-	int numSides;
-	cbrushside_t *sides;
-	int checkcount;
-	short axialMaterialNum[2][3];
-} cbrushBounds_t;
-
 static void CMod_LoadBrushes( lump_t *brushLump, lump_t *sidesLump ) {
 	const short *in;
 	const int *sideIn;
@@ -209,7 +200,7 @@ static void CMod_LoadBrushes( lump_t *brushLump, lump_t *sidesLump ) {
 
 		for ( axis = 0; axis < 3; axis++ ) {
 			for ( end = 0; end < 2; end++, sideIn += 2 ) {
-				( (cbrushBounds_t *)out )->bounds[end][axis] = *(const float *)&sideIn[0];
+				out->bounds[end][axis] = *(const float *)&sideIn[0];
 
 				materialNum = sideIn[1];
 				if ( materialNum < 0 || materialNum >= cm_numMaterials ) {
@@ -749,8 +740,8 @@ clipHandle_t CM_TempBoxModel( const vec3_t mins, const vec3_t maxs,
 	VectorCopy( mins, cm_boxModel.mins );
 	VectorCopy( maxs, cm_boxModel.maxs );
 
-	VectorCopy( mins, box_brush->mins );
-	VectorCopy( maxs, box_brush->maxs );
+	VectorCopy( mins, box_brush->bounds[0] );
+	VectorCopy( maxs, box_brush->bounds[1] );
 	box_brush->contents = contents;
 
 	if ( capsule ) {

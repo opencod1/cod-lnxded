@@ -179,12 +179,12 @@ void CM_TestBoxInBrush( traceWork_t *tw, const cbrush_t *brush ) {
 	float		t;
 	vec3_t		startp;
 
-	if ( tw->bounds[0][0] > brush->maxs[0] ||
-		 tw->bounds[0][1] > brush->maxs[1] ||
-		 tw->bounds[0][2] > brush->maxs[2] ||
-		 tw->bounds[1][0] < brush->mins[0] ||
-		 tw->bounds[1][1] < brush->mins[1] ||
-		 tw->bounds[1][2] < brush->mins[2] ) {
+	if ( tw->bounds[0][0] > brush->bounds[1][0] ||
+		 tw->bounds[0][1] > brush->bounds[1][1] ||
+		 tw->bounds[0][2] > brush->bounds[1][2] ||
+		 tw->bounds[1][0] < brush->bounds[0][0] ||
+		 tw->bounds[1][1] < brush->bounds[0][1] ||
+		 tw->bounds[1][2] < brush->bounds[0][2] ) {
 		return;
 	}
 
@@ -483,7 +483,7 @@ static void CM_TraceThroughBrush( traceWork_t *tw, const cbrush_t *brush ) {
 	startout = qtrue;
 	leadside = NULL;
 	sign = -1.0f;
-	bounds = brush->mins;
+	bounds = brush->bounds[0];
 	pass = 0;
 
 	if ( tw->sphere.use ) {
@@ -531,7 +531,7 @@ static void CM_TraceThroughBrush( traceWork_t *tw, const cbrush_t *brush ) {
 				break;
 			}
 			sign = 1.0f;
-			bounds = brush->maxs;
+			bounds = brush->bounds[1];
 			pass = 1;
 		}
 
@@ -628,7 +628,7 @@ static void CM_TraceThroughBrush( traceWork_t *tw, const cbrush_t *brush ) {
 				break;
 			}
 			sign = 1.0f;
-			bounds = brush->maxs;
+			bounds = brush->bounds[1];
 			pass = 1;
 		}
 
@@ -1320,7 +1320,7 @@ static int CM_SightTraceThroughBrush( const traceWork_t *tw,
 	enterFrac = 0.0f;
 	leaveFrac = 1.0f;
 	sign = -1.0f;
-	bounds = brush->mins;
+	bounds = brush->bounds[0];
 	pass = 0;
 
 	if ( tw->sphere.use ) {
@@ -1353,7 +1353,7 @@ static int CM_SightTraceThroughBrush( const traceWork_t *tw,
 				break;
 			}
 			sign = 1.0f;
-			bounds = brush->maxs;
+			bounds = brush->bounds[1];
 			pass = 1;
 		}
 
@@ -1424,7 +1424,7 @@ static int CM_SightTraceThroughBrush( const traceWork_t *tw,
 				break;
 			}
 			sign = 1.0f;
-			bounds = brush->maxs;
+			bounds = brush->bounds[1];
 			pass = 1;
 		}
 

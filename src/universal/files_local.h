@@ -25,32 +25,7 @@
 #define CODUO_FS_LANGUAGE_NAME_BUFFER_COUNT 2
 #define CODUO_FS_LANGUAGE_NAME_BUFFER_SIZE  64
 
-typedef void *unzFile;
-
-/*
- * minizip's unz_file_info, the struct Unz_GetCurrentFileInfo fills.
- */
-typedef struct {
-	unsigned int tm_sec, tm_min, tm_hour, tm_mday, tm_mon, tm_year;
-} unz_tm_unz;
-
-typedef struct {
-	unsigned int version;
-	unsigned int version_needed;
-	unsigned int flag;
-	unsigned int compression_method;
-	unsigned int dosDate;
-	unsigned int crc;
-	unsigned int compressed_size;
-	unsigned int uncompressed_size;
-	unsigned int size_filename;
-	unsigned int size_file_extra;
-	unsigned int size_file_comment;
-	unsigned int disk_num_start;
-	unsigned int internal_fa;
-	unsigned int external_fa;
-	unz_tm_unz   tmu_date;
-} unz_file_info;
+#include "../zlib/zlib-1.1.4/unzip.h"
 
 typedef union qfile_gu {
 	FILE        *o;

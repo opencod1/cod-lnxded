@@ -64,7 +64,7 @@ void CM_StoreBrushes( leafList_t *ll, int nodenum ) {
 		b->checkcount = cm_checkcount;
 
 		for ( i = 0; i < 3; i++ ) {
-			if ( b->mins[i] >= ll->bounds[1][i] || b->maxs[i] <= ll->bounds[0][i] ) {
+			if ( b->bounds[0][i] >= ll->bounds[1][i] || b->bounds[1][i] <= ll->bounds[0][i] ) {
 				break;
 			}
 		}
@@ -171,7 +171,7 @@ int CM_PointContents( const vec3_t p, clipHandle_t model ) {
 		b = &cm_brushes[brushnum];
 
 		for ( i = 0; i < 3; i++ ) {
-			if ( p[i] < b->mins[i] || p[i] > b->maxs[i] ) {
+			if ( p[i] < b->bounds[0][i] || p[i] > b->bounds[1][i] ) {
 				goto next;
 			}
 		}

@@ -425,7 +425,7 @@ typedef struct {
  * Animation trees (scr_animtree.cpp)
  */
 extern int scrAnimPub_treeCount[2];
-extern int scrAnimPub_trees[2][128];
+extern scr_animtree_t scrAnimPub_trees[2][128];
 extern unsigned short scrAnimPub_currentTreeRoot;
 
 /* scr_compiler.cpp */

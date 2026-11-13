@@ -1240,6 +1240,12 @@ void Com_SkipRestOfLine( char **data_p );
 void Scr_Init( int developer, int developerScript );
 void Scr_Shutdown( void );
 
+#ifndef GAMEDLL
+typedef struct scr_animtree_s {
+	void           *anims;
+} scr_animtree_t;
+#endif
+
 extern vm_t     *vm;
 
 extern vm_t     *cgvm;

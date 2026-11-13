@@ -14,7 +14,7 @@ unsigned short  scrAnimPub_currentTreeRoot;
 const char     *scrAnimPub_parseStart;
 char           *scrAnimPub_parseState;
 int             scrCompileGlob_animTreeValue;
-int             scrAnimPub_trees[SCR_ANIMTREE_POOL_COUNT][SCR_ANIMTREE_SLOTS];
+scr_animtree_t  scrAnimPub_trees[SCR_ANIMTREE_POOL_COUNT][SCR_ANIMTREE_SLOTS];
 unsigned short  scrAnimPub_treeNames[SCR_ANIMTREE_POOL_COUNT][SCR_ANIMTREE_SLOTS];
 int             scrAnimPub_treeCount[SCR_ANIMTREE_POOL_COUNT];
 qboolean        com_animCheckCached = qfalse;
@@ -24,15 +24,11 @@ qboolean        com_animCheckCached = qfalse;
 #define scrAnimPub_trees        scrAnimPub_trees
 #define scrAnimPub_pool         xanim_activePoolSlot
 
-#define SCR_ANIMTREE_AT( slot )         scrAnimPub_trees[ scrAnimPub_pool ][ (slot) ]
+/* each tree slot is a scr_animtree_t record (qcommon.h), which Scr_LoadAnimTreeAtIndex
+   stores whole; SCR_ANIMTREE_AT is its anims handle */
+#define SCR_ANIMTREE_REC( slot )        scrAnimPub_trees[ scrAnimPub_pool ][ (slot) ]
+#define SCR_ANIMTREE_AT( slot )         ( (int)SCR_ANIMTREE_REC( slot ).anims )
 #define SCR_ANIMTREE_NAME_AT( slot )    scrAnimPub_treeNames[ scrAnimPub_pool ][ (slot) ]
-
-typedef struct scr_animtree_s {
-	void           *anims;
-} scr_animtree_t;
-typedef scr_animtree_t scr_animtree_pool_t[SCR_ANIMTREE_SLOTS];
-#define SCR_ANIMTREE_REC( slot ) \
-	( (scr_animtree_pool_t *)scrAnimPub_trees )[ scrAnimPub_pool ][ (slot) ]
 
 extern void *Hunk_AllocAlignInternal( int size, int align );
 extern int Scr_IsIdentifier__FPCc();
@@ -438,10 +434,10 @@ int ConnectScriptToAnim__FUsiUsUsi( unsigned short unresolvedRoot, int nodeIndex
 int __cdecl Scr_GetAnimsIndex( void *anims )
 {
 	int  slot;
-	int *trees = scrAnimPub_trees[ scrAnimPub_pool ];
+	scr_animtree_t *trees = scrAnimPub_trees[ scrAnimPub_pool ];
 
 	for ( slot = scrAnimPub_treeCount[ scrAnimPub_pool ]; slot != 0; slot-- ) {
-		if ( trees[slot] == (int)anims ) {
+		if ( trees[slot].anims == anims ) {
 			break;
 		}
 	}

@@ -98,8 +98,7 @@ typedef struct cbrushside_t
 typedef struct cbrush_t
 {
 	int contents;
-	vec3_t mins;
-	vec3_t maxs;
+	vec3_t bounds[2];
 	int numSides;
 	cbrushside_t    *sides;
 	int checkcount;
