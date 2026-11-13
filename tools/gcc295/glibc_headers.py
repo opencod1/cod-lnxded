@@ -11,6 +11,8 @@ This reproduces glibc's own rules without running its configure/make:
 - every subdirectory's `headers` list (libio is the stdio implementation on Linux), each
   header taken from the first sysdeps directory that has it, else from its subdirectory;
 - the two generated headers (bits/stdio_lim.h, gnu/stubs.h).
+Then four dated glibc changes retail's headers predate are reverted (1999-04-29 to 1999-05-24: __bzero, the
+small memset stores, tolower for C++, FD_ZERO's memory output).
 Kernel headers (<linux/...>, <asm/...>) are not part of glibc: zig's are copied in.
 
 Source: glibc-2.1.1.tar.gz (ftp.gnu.org/gnu/glibc/) extracted into toolchain/src/.
@@ -154,6 +156,21 @@ def main():
     assert old in c, "ctype.h: __tobody guard not found"
     open(h, "w", encoding="latin1", newline="\n").write(c.replace(old, "#if __GNUC__ >= 2 && defined __OPTIMIZE__\n# define __tobody"))
     open(s2, "w", encoding="latin1", newline="\n").write(t)
+    # Retail's FD_ZERO has a memory output: glibc took it out on 1999-05-03 ("Remove memory output specification",
+    # glibc commit 6dc0d457), three days after the __bzero change above. Put the 1999-01-07 form back.
+    h = os.path.join(OUT, "bits", "select.h")
+    c = open(h, encoding="latin1").read()
+    old = ('			  : "=c" (__d0), "=D" (__d1)			      \\\n'
+           '			  : "a" (0), "0" (sizeof (__fd_set)		      \\\n'
+           '					  / sizeof (__fd_mask)),	      \\\n'
+           '			    "1" (&__FDS_BITS (fdsp)[0])			      \\\n')
+    assert old in c, "bits/select.h: __FD_ZERO not found"
+    new = ('			  : "=m" (__FDS_BITS (fdsp)[__FDELT (__FD_SETSIZE)]), \\\n'
+           '			    "=c" (__d0), "=D" (__d1)			      \\\n'
+           '			  : "a" (0), "1" (sizeof (__fd_set)		      \\\n'
+           '					  / sizeof (__fd_mask)),	      \\\n'
+           '			    "2" (&__FDS_BITS (fdsp)[0])			      \\\n')
+    open(h, "w", encoding="latin1", newline="\n").write(c.replace(old, new))
 
     # generated headers
     lim = open(os.path.join(SRC, "stdio-common", "stdio_lim.h.in")).read()
