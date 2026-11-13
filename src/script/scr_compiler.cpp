@@ -368,9 +368,10 @@ void         Scr_InsertDeveloperOpcodes__Fv( void );
 void         Scr_ShutdownDeveloperOpcodes__Fv( void );
 
 static void CompileRemoveRefToString( unsigned short string ) {
-	if ( !scrCompileGlob_bOwnsStrings ) {
-		SL_RemoveRefToString( string );
+	if ( scrCompileGlob_bOwnsStrings ) {
+		return;
 	}
+	SL_RemoveRefToString( string );
 }
 
 static void EmitCanonicalString( unsigned short string ) {
@@ -434,7 +435,8 @@ static void EmitOpcode( unsigned char opcode, int stackDelta, int localDepthMode
 	scrCompileGlob_codePos       = (int)TempMalloc( 1 );
 	scrCompileGlob_lastOpcodePos = scrCompileGlob_codePos;
 	*(unsigned char *)scrCompileGlob_codePos = opcode;
-	scrCompilePub_checksum = scrCompilePub_checksum * 31 + opcode;
+	scrCompilePub_checksum *= 31;
+	scrCompilePub_checksum += opcode;
 }
 
 static void EmitNOP( void ) {
@@ -442,66 +444,48 @@ static void EmitNOP( void ) {
 }
 
 static void EmitInteger( int value ) {
-	int    *out = (int *)TempMalloc( 4 );
-
-	scrCompileGlob_codePos = (int)out;
-	*out = value;
+	scrCompileGlob_codePos = (int)TempMalloc( 4 );
+	*(int *)scrCompileGlob_codePos = value;
 }
 
 static void EmitShort( short value ) {
-	short  *out = (short *)TempMalloc( 2 );
-
-	scrCompileGlob_codePos = (int)out;
-	*out = value;
+	scrCompileGlob_codePos = (int)TempMalloc( 2 );
+	*(short *)scrCompileGlob_codePos = value;
 }
 
 static void EmitByte( unsigned char value ) {
-	unsigned char  *out = (unsigned char *)TempMalloc( 1 );
-
-	scrCompileGlob_codePos = (int)out;
-	*out = value;
+	scrCompileGlob_codePos = (int)TempMalloc( 1 );
+	*(unsigned char *)scrCompileGlob_codePos = value;
 }
 
 static void EmitFloat( float value ) {
-	float  *out = (float *)TempMalloc( 4 );
-
-	scrCompileGlob_codePos = (int)out;
-	*out = value;
+	scrCompileGlob_codePos = (int)TempMalloc( 4 );
+	*(float *)scrCompileGlob_codePos = value;
 }
 
 static void EmitString( unsigned short value ) {
-	unsigned short *out = (unsigned short *)TempMalloc( 2 );
-
-	scrCompileGlob_codePos = (int)out;
-	*out = value;
+	scrCompileGlob_codePos = (int)TempMalloc( 2 );
+	*(unsigned short *)scrCompileGlob_codePos = value;
 }
 
 static void EmitBlankPos( void ) {
-	int    *out = (int *)TempMalloc( 4 );
-
-	scrCompileGlob_codePos = (int)out;
-	*out = 0;
+	scrCompileGlob_codePos = (int)TempMalloc( 4 );
+	*(int *)scrCompileGlob_codePos = 0;
 }
 
 static void EmitCodepos( const char *codePos ) {
-	const char **out = (const char **)TempMalloc( 4 );
-
-	scrCompileGlob_codePos = (int)out;
-	*out = codePos;
+	scrCompileGlob_codePos = (int)TempMalloc( 4 );
+	*(const char **)scrCompileGlob_codePos = codePos;
 }
 
 static void EmitBuiltinFunction( void *function ) {
-	void  **out = (void **)TempMalloc( 4 );
-
-	scrCompileGlob_codePos = (int)out;
-	*out = function;
+	scrCompileGlob_codePos = (int)TempMalloc( 4 );
+	*(void **)scrCompileGlob_codePos = function;
 }
 
 static void EmitBuiltinMethod( void *method ) {
-	void  **out = (void **)TempMalloc( 4 );
-
-	scrCompileGlob_codePos = (int)out;
-	*out = method;
+	scrCompileGlob_codePos = (int)TempMalloc( 4 );
+	*(void **)scrCompileGlob_codePos = method;
 }
 
 static void EmitGetFloat( float value ) {
@@ -664,14 +648,11 @@ static void EmitClearArray( sval_pos_t arraySourcePos, sval_pos_t indexSourcePos
 }
 
 static void EmitAnimation( sval_u string, sval_u sourcePos ) {
-	sval_u  src;
-
 	EmitOpcode( OP_GetAnimation, 1, LOCALDEPTH_NONE );
 	EmitInteger( -1 );
 	AddOpcodePos( sourcePos.sourcePosValue );
 
-	src = sourcePos;
-	Scr_EmitAnimation( (char *)scrCompileGlob_codePos, string.stringValue, src.sourcePosValue );
+	Scr_EmitAnimation( (char *)scrCompileGlob_codePos, string.stringValue, sourcePos.sourcePosValue );
 	CompileRemoveRefToString( string.stringValue );
 }
 

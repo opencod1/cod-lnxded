@@ -474,6 +474,10 @@ void ClientThink_real( gentity_t *ent, usercmd_t *ucmd ) {
 	vec3_t aimAngles;
 	vec3_t angles;
 	vec3_t weaponAxis[3], aimAxis[3], axis[3];
+	weaponInfo_t *weaponInfo;
+	float scale;
+	float frac;
+	int remaining;
 
 	client = ent->client;
 
@@ -575,25 +579,17 @@ void ClientThink_real( gentity_t *ent, usercmd_t *ucmd ) {
 	aimAngles[YAW] = client->ps.viewangles[YAW] + angles[YAW];
 	aimAngles[ROLL] = client->ps.viewangles[ROLL] + angles[ROLL];
 
-	BG_GetInfoForWeapon( client->ps.weapon );
-#if __GNUC__ == 2
-	{
-		int m;
-		int deadA;
-		int deadB;
-
-		if ( client->ps.shellshockTime + client->ps.shellshockDuration - viewState.time > 0 ) {
-			m = msec;
-			deadA = deadB + 1;
-		} else {
-			m = msec;
-			deadB = deadA + 1;
-		}
-		BG_CalculateWeaponPosition_Sway( &client->ps, client->previousViewAngles, client->swayOffsets, client->swayAngles, 1.0f, m );
+	weaponInfo = BG_GetInfoForWeapon( client->ps.weapon );
+	remaining = client->ps.shellshockTime + client->ps.shellshockDuration - viewState.time;
+	if ( remaining > 0 ) {
+		frac = (float)remaining / client->ps.shellshockDuration;
+		frac = ( 3.0f - frac * 2 ) * frac * frac;
+	} else {
+		frac = 0.0f;
 	}
-#else
-	BG_CalculateWeaponPosition_Sway( &client->ps, client->previousViewAngles, client->swayOffsets, client->swayAngles, 1.0f, msec );
-#endif
+	scale = ( weaponInfo->swayShellShockScale - 1.0f ) * frac + 1.0f;
+	scale = 1.0f;
+	BG_CalculateWeaponPosition_Sway( &client->ps, client->previousViewAngles, client->swayOffsets, client->swayAngles, scale, msec );
 
 	weaponState.ps = viewState.ps;
 	weaponState.speed = viewState.speed;
