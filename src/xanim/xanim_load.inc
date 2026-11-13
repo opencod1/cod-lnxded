@@ -149,9 +149,6 @@ typedef struct XAnimPartStreamPair_s {
     void *rot;
 } XAnimPartStreamPair;
 
-static __inline short XAnimLittleShort( short l ) {
-    return l;
-}
 void __cdecl XAnimPrecacheAnimTree_m( const char *animName, int (__cdecl *alloc)(int) )
 {
     char                 Buffer[1024];
@@ -205,7 +202,7 @@ void __cdecl XAnimPrecacheAnimTree_m( const char *animName, int (__cdecl *alloc)
     }
 
     pos     = (unsigned char *)Block;
-    version = XAnimLittleShort( *(short *)pos );
+    version = LittleShort( *(short *)pos );
     pos    += 2;
     if ( version != 14 ) {
         FS_FreeFile( Block );
@@ -214,9 +211,9 @@ void __cdecl XAnimPrecacheAnimTree_m( const char *animName, int (__cdecl *alloc)
         return;
     }
 
-    fileFrames = XAnimLittleShort( *(short *)pos );
+    fileFrames = LittleShort( *(short *)pos );
     pos      += 2;
-    partCount = XAnimLittleShort( *(short *)pos );
+    partCount = LittleShort( *(short *)pos );
     pos      += 2;
 
     partNameHandles    = (unsigned short *)alloc( 2 * partCount + 2 );
@@ -227,7 +224,7 @@ void __cdecl XAnimPrecacheAnimTree_m( const char *animName, int (__cdecl *alloc)
     pos           += 1;
     looped         = flags & 1;
     hasDeltaMotion = ( flags >> 1 ) & 1;
-    frameRate      = XAnimLittleShort( *(short *)pos );
+    frameRate      = LittleShort( *(short *)pos );
     pos           += 2;
 
     parts                  = (XAnimParts *)alloc( 32 );
@@ -249,7 +246,7 @@ void __cdecl XAnimPrecacheAnimTree_m( const char *animName, int (__cdecl *alloc)
         dm = (XAnimPartStreamPair *)alloc( 8 );
         parts->deltaMotion = dm;
 
-        rotCount = XAnimLittleShort( *(short *)pos );
+        rotCount = LittleShort( *(short *)pos );
         pos     += 2;
         if ( !rotCount ) {
             dm->rot = 0;
@@ -305,7 +302,7 @@ void __cdecl XAnimPrecacheAnimTree_m( const char *animName, int (__cdecl *alloc)
             ( (XAnimTrackHeader *)dm->rot )->keyCountMinusOne = rotCount - 1;
         }
 
-        transCount = XAnimLittleShort( *(short *)pos );
+        transCount = LittleShort( *(short *)pos );
         pos     += 2;
         if ( !transCount ) {
             dm->trans = 0;
@@ -371,7 +368,7 @@ void __cdecl XAnimPrecacheAnimTree_m( const char *animName, int (__cdecl *alloc)
         negateFirst   = ( negateBits[i >> 3] >> ( i & 7 ) ) & 1;
         smallRotation = ( isSmallBits[i >> 3] >> ( i & 7 ) ) & 1;
         stream        = &( (XAnimPartStreamPair *)parts->partStreams )[i];
-        rotCount = XAnimLittleShort( *(short *)pos );
+        rotCount = LittleShort( *(short *)pos );
         pos     += 2;
         if ( !rotCount ) {
             stream->rot = 0;
@@ -488,7 +485,7 @@ void __cdecl XAnimPrecacheAnimTree_m( const char *animName, int (__cdecl *alloc)
             ( (XAnimTrackHeader *)stream->rot )->keyCountMinusOne = rotCount - 1;
         }
 
-        transCount = XAnimLittleShort( *(short *)pos );
+        transCount = LittleShort( *(short *)pos );
         pos     += 2;
         if ( !transCount ) {
             stream->trans = 0;

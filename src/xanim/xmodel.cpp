@@ -373,10 +373,6 @@ void XModelSurfsFree(XModelSurfs *entry);
 void XModelExpandQuatToAxis(float *quat);
 void ReadQuat(const short *packed, short *out);
 
-static __inline short XModelLittleShort( short l ) {
-	return l;
-}
-
 void __cdecl XModelEnforceExist(int enforce)
 {
     xmodel_enforceExist = enforce;
@@ -835,7 +831,7 @@ XModelSurfs *__cdecl XModelSurfsPrecache(const char *name, XModelAllocFn alloc)
     }
 
     cursor = (const unsigned char *)fileBuffer;
-    version = XModelLittleShort(*(const short *)cursor);
+    version = LittleShort(*(const short *)cursor);
     cursor += 2;
     if ( version != XMODEL_ASSET_VERSION )
     {
@@ -846,7 +842,7 @@ XModelSurfs *__cdecl XModelSurfsPrecache(const char *name, XModelAllocFn alloc)
         return 0;
     }
 
-    surfaceCount = XModelLittleShort(*(const short *)cursor);
+    surfaceCount = LittleShort(*(const short *)cursor);
     cursor += 2;
 
     surfs = (XModelSurfsData *)alloc(12);
@@ -916,7 +912,7 @@ XModelPartsEntry *__cdecl XModelPartsPrecache(const char *name, XModelAllocFn al
     }
 
     cursor = (const unsigned char *)fileBuffer;
-    version = XModelLittleShort(*(const short *)cursor);
+    version = LittleShort(*(const short *)cursor);
     cursor += 2;
     if ( version != XMODEL_ASSET_VERSION )
     {
@@ -927,9 +923,9 @@ XModelPartsEntry *__cdecl XModelPartsPrecache(const char *name, XModelAllocFn al
         return 0;
     }
 
-    childPartCount = XModelLittleShort(*(const short *)cursor);
+    childPartCount = LittleShort(*(const short *)cursor);
     cursor += 2;
-    rootPartCount = XModelLittleShort(*(const short *)cursor);
+    rootPartCount = LittleShort(*(const short *)cursor);
     cursor += 2;
     totalPartCount = childPartCount + rootPartCount;
 
@@ -1183,7 +1179,7 @@ XModel *__cdecl XModelPrecache(const char *name, int loadSurfaces,
             if ( *namePool )
             {
                 ++info->lodCount;
-                info->lodRecords[lodIndex].surfaceCount = XModelLittleShort(*(const short *)cursor);
+                info->lodRecords[lodIndex].surfaceCount = LittleShort(*(const short *)cursor);
                 cursor += 2;
                 info->lodRecords[lodIndex].surfaceNameTable =
                     (unsigned short *)alloc(2 * info->lodRecords[lodIndex].surfaceCount);

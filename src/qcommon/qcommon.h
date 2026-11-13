@@ -788,7 +788,9 @@ void Com_BitClear( int array[], int bitNum );
 
 void Swap_Init( void );
 short BigShort( short l );
-short LittleShort( short l );
+static __inline short LittleShort( short l ) {
+	return l;
+}
 int BigLong( int l );
 static __inline int LittleLong( int l ) {
 	return l;

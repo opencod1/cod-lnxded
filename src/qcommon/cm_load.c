@@ -384,10 +384,6 @@ static void CMod_LoadLeafSurfaces( lump_t *l ) {
 	}
 }
 
-static __inline short CM_LittleShort( short l ) {
-	return l;
-}
-
 #define MAX_TERRAIN_VERTS       0x2000
 #define MAX_TERRAIN_INDEXES     0xC000
 
@@ -424,7 +420,7 @@ static void CMod_LoadLeafCurvesAndTerrain( lump_t *surfLump, lump_t *vertLump,
 	for ( i = 0; i < count; i++, in++, out++ ) {
 		int materialNum;
 
-		materialNum = CM_LittleShort( in->materialIndex );
+		materialNum = LittleShort( in->materialIndex );
 		out->checkcount = 0;
 		out->materialNum = materialNum;
 		out->contents = cm_materials[materialNum].contentFlags;
@@ -434,7 +430,7 @@ static void CMod_LoadLeafCurvesAndTerrain( lump_t *surfLump, lump_t *vertLump,
 			int numVerts;
 			int numIndexes;
 
-			n = numVerts = CM_LittleShort( in->a );
+			n = numVerts = LittleShort( in->a );
 			if ( (unsigned int)n > MAX_TERRAIN_VERTS ) {
 				Com_Error( ERR_DROP,
 						   "\x15" "CMod_LoadLeafpatchesAndTerrain: more than %i verts in terrain\n",
@@ -447,7 +443,7 @@ static void CMod_LoadLeafCurvesAndTerrain( lump_t *surfLump, lump_t *vertLump,
 				points[j][2] = LittleFloat( src[2] );
 			}
 
-			numIndexes = CM_LittleShort( in->b );
+			numIndexes = LittleShort( in->b );
 			if ( (unsigned int)numIndexes > MAX_TERRAIN_INDEXES ) {
 				Com_Error( ERR_DROP,
 						   "\x15" "CMod_LoadLeafpatchesAndTerrain: more than %i indexes in terrain\n",
@@ -456,7 +452,7 @@ static void CMod_LoadLeafCurvesAndTerrain( lump_t *surfLump, lump_t *vertLump,
 			{
 				const short *isrc = indexes + LittleLong( in->secondIndex );
 				for ( j = 0; j < numIndexes; j++, isrc++ ) {
-					heightIndexes[j] = CM_LittleShort( *isrc );
+					heightIndexes[j] = LittleShort( *isrc );
 				}
 			}
 
@@ -468,8 +464,8 @@ static void CMod_LoadLeafCurvesAndTerrain( lump_t *surfLump, lump_t *vertLump,
 			const float *src;
 			int width, height;
 
-			width = CM_LittleShort( in->a );
-			height = CM_LittleShort( in->b );
+			width = LittleShort( in->a );
+			height = LittleShort( in->b );
 			n = width * height;
 			if ( (unsigned int)n > MAX_TERRAIN_VERTS ) {
 				Com_Error( ERR_DROP,
