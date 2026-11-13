@@ -513,12 +513,12 @@ char *Sys_GetClipboardData( void ) {
 	return NULL;
 }
 
-void *Sys_GetBotLibAPI( void *parms ) {
-	return NULL;
+int Sys_FunctionCheckSum( void *f1 ) {
+	return 0;
 }
 
-void *Sys_GetBotAIAPI( void *parms ) {
-	return NULL;
+int Sys_MonkeyShouldBeSpanked( void ) {
+	return 0;
 }
 
 void Sys_UnableToLoadDllError_m( void ) {
