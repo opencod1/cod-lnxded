@@ -531,6 +531,55 @@ def build_gas(libiberty):
     link("as.exe", gobjs, gbld, [lib, libiberty])
 
 
+HOST_STAT = """
+/* tools/gcc295/build.py: Windows' stat has no inode numbers (st_ino is always 0), so to stat_needed every
+   input file is the DT_NEEDED library being looked for, and no library another one needs (libc.so.6's
+   ld-linux.so.2) is ever loaded. Take the file's identity from its volume serial and file index instead,
+   folded into st_dev and the 16 bits of st_ino. */
+#ifdef _WIN32
+#include <sys/stat.h>
+struct host_file_info { unsigned int attr, times[6], serial, size_hi, size_lo, links, index_hi, index_lo; };
+__declspec(dllimport) void * __stdcall CreateFileA (const char *, unsigned int, unsigned int, void *, unsigned int,
+                                                    unsigned int, void *);
+__declspec(dllimport) int __stdcall GetFileInformationByHandle (void *, struct host_file_info *);
+__declspec(dllimport) int __stdcall CloseHandle (void *);
+
+static int
+host_bfd_stat (bfd *abfd, struct stat *st)
+{
+  struct host_file_info fi;
+  void *h;
+  int r = bfd_stat (abfd, st);
+  if (r != 0)
+    return r;
+  /* no access rights (enough to read its information), FILE_SHARE_READ | WRITE | DELETE, OPEN_EXISTING */
+  h =CreateFileA (bfd_get_filename (abfd), 0, 7, NULL, 3, 0, NULL);
+  if (h != (void *) -1)
+    {
+      if (GetFileInformationByHandle (h, &fi))
+        {
+          st->st_dev = fi.serial ^ (fi.index_lo >> 16) ^ ((fi.index_hi << 16) | (fi.index_hi >> 16));
+          st->st_ino = fi.index_lo & 0xffff;
+        }
+      CloseHandle (h);
+    }
+  return 0;
+}
+#define bfd_stat host_bfd_stat
+#endif
+"""
+
+
+def host_stat_fix(path):
+    """Put HOST_STAT into a generated ld emulation (genscripts.sh's e*.c), once."""
+    t = open(path, encoding="latin1").read()
+    if "host_bfd_stat" in t:
+        return
+    old = '#include "sysdep.h"\n'
+    assert old in t, path + ": no sysdep.h include"
+    open(path, "w", encoding="latin1", newline="\n").write(t.replace(old, old + HOST_STAT, 1))
+
+
 def build_ld(libiberty):
     src, bld = os.path.join(BINSRC, "ld"), os.path.join(BINBLD, "ld")
     bbld, bsrc = os.path.join(BINBLD, "bfd"), os.path.join(BINSRC, "bfd")
@@ -540,6 +589,7 @@ def build_ld(libiberty):
     if newer(os.path.join(bld, "eelf_i386.c"), os.path.join(src, "emultempl", "elf32.em")):
         run(["bash", sh_src + "/genscripts.sh", sh_src, "/usr/local/lib", TARGET, TARGET, TARGET,
              "elf_i386", "", "elf_i386", TARGET], bld)
+    host_stat_fix(os.path.join(bld, "eelf_i386.c"))
     with open(os.path.join(bld, "ldemul-list.h"), "w", newline="\n") as f:
         f.write("extern ld_emulation_xfer_type ld_elf_i386_emulation;\n\n"
                 "#define EMULATION_LIST \\\n  &ld_elf_i386_emulation, \\\n  0\n")

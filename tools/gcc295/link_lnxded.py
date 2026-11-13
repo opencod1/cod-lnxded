@@ -8,7 +8,7 @@ Everything it links besides the engine is built here from source, as for link.py
 start.S, abi-note.S and init.c, made relocatable together as csu/Makefile does), crti/crtn (link.py),
 crtbegin/crtend (gcc-2.95.2's crtstuff.c, the non-PIC ones an executable gets) and libgcc.a (every
 member gcc's Makefile puts in it, in its order: libgcc.a is re-archived from `*.o`, so alphabetically).
-The shared libraries are stubs written from retail's dynamic symbols: .gnu.version_r says which library
+The shared libraries are Red Hat 6.2's (below), or else stubs written from retail's dynamic symbols: .gnu.version_r says which library
 and version each import came from. Most of what retail exports (defined here, version 1) ld exports by
 itself: libgcc's -fPIC members load the C++ runtime's type_info objects and functions through the GOT, and
 ld 2.9.x makes every symbol a GOT32 relocation names dynamic, even in an executable. The rest (glibc's
@@ -35,23 +35,29 @@ many of the differing bytes are outside the fields ld relocated: those are diffe
 itself, the rest are addresses that moved.
 
 usage:
-    python tools/gcc295/link_lnxded.py [-v] [--no-compile] [--no-stand-in] [--all-exports] [--jobs N] [--ld LD]
-                                       [-m EMULATION]
+    python tools/gcc295/link_lnxded.py [-v] [--no-compile] [--stubs] [--no-stand-in] [--all-exports] [--jobs N]
+                                       [--ld LD] [-m EMULATION]
         -v            list every differing object, and the first differing ranges of each
         --no-compile  reuse the engine objects from the last run
-        --no-stand-in don't add the object that names the imports retail has and nothing of ours mentions
-        --all-exports have the libc stub refer to everything retail exports (the old way: one PLT slot more)
+        --stubs       link against stubs of the libraries, not Red Hat 6.2's (the default when they're extracted)
+        --no-stand-in (stubs) don't add the object that names the imports retail has and nothing of ours mentions
+        --all-exports (stubs) have the libc stub refer to everything retail exports (the old way: one PLT slot more)
         --ld LD       the linker for the final link: a path, or rh71 / rh62 for Red Hat 7.1's ld 2.10.91.0.2 /
                       6.2's 2.9.5.0.22 (build_rh_ld.py). The default is ld 2.9.1. crt1.o's -r and the library stubs stay
                       ld 2.9.1's either way: they stand in for files built elsewhere. Another ld writes
                       cod_lnxded.<name> (and its .map) beside cod_lnxded.
         -m EMULATION  the final link's emulation (default elf_i386; rh71 also has elf_i386_glibc21)
 
-The stand-in for __finite, __finitef and __finitel makes three PLT slots retail doesn't have: every ld of the time
-(2.9.1, 2.9.5, 2.10, 2.11) gives an executable a PLT slot for any function a regular object names and a shared
-library defines, relocation or not. In retail's .dynsym they sit among libc.so's symbols (ld met them while
-reading libc.so, not an object), with libm's GLIBC_2.1 version, so something in the real libraries put them
-there, which the stubs don't reproduce.
+The libraries are Red Hat 6.2's glibc-2.1.3-15 (libc, libm, libdl, libpthread, ld-linux.so.2 and glibc-devel's
+libc_nonshared.a) when tools/gcc295/rpm.py has extracted them into toolchain/src/rh62-glibc and rh62-glibc-devel:
+with them every dynamic section comes out as retail's (.dynsym in retail's order, .hash, .dynstr, .gnu.version*
+identical, .plt its size), so retail was linked against them. Its crt1.o, crti.o and crtn.o are byte for byte the
+ones built here; crtbegin.o and crtend.o are gcc-2.95.2's, not the egcs-1.1.2 package's.
+
+Otherwise (or with --stubs) the libraries are stubs, as described above. Retail's __finite, __finitef and __finitel
+(in .dynsym, no relocation against them) then need an object naming them, a stand-in that makes three PLT slots
+retail doesn't have: every ld of the time gives an executable a PLT slot for any function a regular object names
+and a shared library defines. The real libraries put them in .dynsym without one.
 """
 import argparse
 import concurrent.futures
@@ -260,6 +266,34 @@ def stubs(retail, exports=None):
                base + ".o"], "linking the %s stub" % lib)
         out.append(os.path.join(K.OUT, "lib", lib))
     return out
+
+
+RH62 = os.path.join(M.REPO, "toolchain", "src")
+
+
+def have_real_libs():
+    return all(os.path.isdir(os.path.join(RH62, d)) for d in ("rh62-glibc", "rh62-glibc-devel"))
+
+
+def real_libs():
+    """Red Hat 6.2's glibc-2.1.3-15 libraries (rpm.py extracts the glibc and glibc-devel packages into
+    toolchain/src/rh62-glibc and rh62-glibc-devel), copied under their sonames, which is how ld finds what
+    a library needs (-rpath-link). libc.so is glibc-devel's script, GROUP ( libc.so.6 libc_nonshared.a )."""
+    lib = os.path.join(RH62, "rh62-glibc", "lib")
+    dev = os.path.join(RH62, "rh62-glibc-devel", "usr", "lib")
+    if not os.path.isdir(lib) or not os.path.isdir(dev):
+        raise SystemExit("no Red Hat 6.2 glibc in toolchain/src (extract glibc-2.1.3-15 and glibc-devel-2.1.3-15 "
+                         "from Red Hat 6.2's RPMS with tools/gcc295/rpm.py into rh62-glibc and rh62-glibc-devel)")
+    out = os.path.join(OUT, "rh62lib")
+    os.makedirs(out, exist_ok=True)
+    for so, real in (("libm.so.6", "libm-2.1.3.so"), ("libdl.so.2", "libdl-2.1.3.so"),
+                     ("libpthread.so.0", "libpthread-0.8.so"), ("libc.so.6", "libc-2.1.3.so"),
+                     ("ld-linux.so.2", "ld-2.1.3.so")):
+        data = open(os.path.join(lib, real), "rb").read()
+        open(os.path.join(out, so), "wb").write(data)
+    data = open(os.path.join(dev, "libc_nonshared.a"), "rb").read()
+    open(os.path.join(out, "libc_nonshared.a"), "wb").write(data)
+    return [os.path.join(out, n) for n in LIBS], [os.path.join(out, "libc_nonshared.a")], out
 
 
 def symbols_of(path):
@@ -666,6 +700,7 @@ def main():
     ap.add_argument("--all-exports", action="store_true", help="the libc stub refers to everything retail exports")
     ap.add_argument("--ld", default=None, help="the final link's ld: a path, rh71 or rh62 (default: ld 2.9.1)")
     ap.add_argument("-m", dest="emulation", default="elf_i386", help="the final link's emulation")
+    ap.add_argument("--stubs", action="store_true", help="link against library stubs, not Red Hat 6.2's glibc")
     a = ap.parse_args()
     final_ld, suffix = LD, ""
     if a.ld:
@@ -676,6 +711,9 @@ def main():
                                                     if a.ld in LD_RH else ""))
     if a.emulation != "elf_i386":
         suffix += "." + a.emulation
+    real = not a.stubs and have_real_libs()
+    if a.stubs:
+        suffix += ".stubs"
     low_priority()
     os.makedirs(K.OUT, exist_ok=True)
     os.makedirs(ML.OUT, exist_ok=True)
@@ -702,14 +740,19 @@ def main():
             referenced |= r
     retail_names = {s[1] for s in imports(retail.e)}
     extra = sorted(referenced - defined - retail_names - {"_GLOBAL_OFFSET_TABLE_"})
-    libs = stubs(retail.e, None if a.all_exports else ())
+    nonshared, rpath = [], []
+    if real:
+        libs, nonshared, d = real_libs()
+        rpath = ["-rpath-link", os.path.relpath(d, OUT), "-L", os.path.relpath(d, OUT)]  # relative: ld splits the path list at ":"
+    else:
+        libs = stubs(retail.e, None if a.all_exports else ())
     out = os.path.join(OUT, "cod_lnxded" + suffix)
     mapfile = os.path.join(OUT, "cod_lnxded%s.map" % suffix)
 
     def link(more):
-        cmd = ([final_ld, "-m", a.emulation, "-dynamic-linker", "/lib/ld-linux.so.2", "-s", "-o", out, "-Map", mapfile]
+        cmd = ([final_ld, "-m", a.emulation, "-dynamic-linker", "/lib/ld-linux.so.2", "-s", "-o", out, "-Map", mapfile] + rpath
                + ["--defsym=%s=0" % n for n in extra] + [first, crti, begin] + libs[:3]
-               + [o for l, o in order] + asm + [gcclib, libs[3], gcclib] + more + [end, crtn])
+               + [o for l, o in order] + asm + [gcclib, libs[3]] + nonshared + [gcclib] + more + [end, crtn])
         r = subprocess.run(cmd, stderr=subprocess.PIPE, stdout=subprocess.PIPE, text=True, cwd=OUT)
         if r.returncode:
             raise SystemExit("linking failed:\n%s%s" % (r.stdout[-3000:], r.stderr[-3000:]))
@@ -727,17 +770,20 @@ def main():
     # sections can be compared; it gives them PLT slots retail doesn't have.
     missing = [s[1] for s in imports(retail.e) if s[6] and s[5] == 0 and s[1] not in ours_dyn]
     more = []
-    if missing and not a.no_stand_in:
+    if missing and not a.no_stand_in and not real:
         s = os.path.join(K.OUT, "stand_in.s")
         open(s, "w", newline="\n").write("".join("\t.globl %s\n" % n for n in missing))
         more = [assemble(s, os.path.join(K.OUT, "stand_in.o"))]
+    if real:
+        wanted = []
     if wanted and not a.all_exports:
         libs = stubs(retail.e, set(wanted))
     if more or (wanted and not a.all_exports):
         link(more)
     if final_ld != LD:
         print("final link with %s -m %s" % (final_ld, a.emulation))
-    print("linked %s: %d engine objects (%d files failed to compile)" % (out, len(order), len(failed)))
+    print("linked %s: %d engine objects (%d files failed to compile), against %s" % (
+        out, len(order), len(failed), "Red Hat 6.2's glibc 2.1.3" if real else "library stubs"))
     for n in notes:
         print("  note:", n)
     if extra:
@@ -747,7 +793,7 @@ def main():
         print("  the libc stub refers to %d of retail's exports: %s" % (len(wanted), " ".join(wanted)))
     if missing:
         print("  retail imports %d symbols nothing of ours mentions: %s%s" % (len(missing), " ".join(missing),
-              "" if a.no_stand_in else " (a stand-in object names them; --no-stand-in leaves them out)"))
+              "" if a.no_stand_in or real else " (a stand-in object names them; --no-stand-in leaves them out)"))
     print()
     labels = {os.path.normcase(os.path.abspath(o)): l for l, o in order}
     for p, l in [(first, "crt1.o"), (crti, "crti.o"), (begin, "crtbegin.o"), (end, "crtend.o"), (crtn, "crtn.o")]:
