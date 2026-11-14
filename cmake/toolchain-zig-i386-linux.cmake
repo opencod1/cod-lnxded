@@ -14,20 +14,28 @@ if(NOT ZIG_GLIBC)
 endif()
 set(ZIG_TARGET "x86-linux-gnu.${ZIG_GLIBC}")
 
-# zig on PATH, else the copy `pip install ziglang` puts beside Python
+# zig given (-DZIG_EXE=...), on PATH, or the copy `pip install ziglang` puts beside a Python: the one CMake finds,
+# else the python on PATH (CMake's pick may be another install without ziglang)
 find_program(ZIG_EXE zig)
 if(NOT ZIG_EXE)
   find_package(Python3 COMPONENTS Interpreter QUIET)
-  if(Python3_FOUND)
-    execute_process(
-      COMMAND ${Python3_EXECUTABLE} -c "import ziglang,os;print(os.path.dirname(ziglang.__file__))"
-      OUTPUT_VARIABLE _zigdir OUTPUT_STRIP_TRAILING_WHITESPACE ERROR_QUIET)
-    find_program(ZIG_EXE zig HINTS ${_zigdir} NO_DEFAULT_PATH)
-  endif()
+  find_program(_zig_path_python NAMES python python3)
+  foreach(_py IN ITEMS ${Python3_EXECUTABLE} ${_zig_path_python})
+    if(NOT ZIG_EXE AND _py)
+      execute_process(
+        COMMAND ${_py} -c "import ziglang,os;print(os.path.dirname(ziglang.__file__))"
+        OUTPUT_VARIABLE _zigdir OUTPUT_STRIP_TRAILING_WHITESPACE ERROR_QUIET)
+      if(_zigdir)
+        find_program(ZIG_EXE zig HINTS ${_zigdir} NO_DEFAULT_PATH)
+      endif()
+    endif()
+  endforeach()
 endif()
 if(NOT ZIG_EXE)
-  message(FATAL_ERROR "zig not found: pip install ziglang, or put zig on PATH")
+  message(FATAL_ERROR "zig not found: pip install ziglang, or put zig on PATH, or pass -DZIG_EXE=")
 endif()
+# CMake reads this file again for its compiler checks; hand them what was found here
+list(APPEND CMAKE_TRY_COMPILE_PLATFORM_VARIABLES ZIG_EXE ZIG_GLIBC)
 
 set(CMAKE_C_COMPILER   ${ZIG_EXE} cc)
 set(CMAKE_CXX_COMPILER ${ZIG_EXE} c++)
